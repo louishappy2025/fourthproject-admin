@@ -1,0 +1,595 @@
+// ===== 通用结构 =====
+export interface PageResp<T> {
+  pageNumber: number
+  pageSize: number
+  totalRow: number
+  records: T[]
+}
+
+// ===== 认证 =====
+export interface LoginReq {
+  username: string
+  password: string
+}
+
+export interface LoginResp {
+  token: string
+}
+
+export interface AdminUser {
+  adminUserId: number
+  username: string
+  roleCode: string
+}
+
+// ===== 支付订单 =====
+export type OrderStatus = 'pending' | 'success' | 'failed' | 'expired'
+
+export interface PayOrder {
+  platformOrderNo: string
+  merchantOrderNo: string
+  merchantId: number
+  merchantName?: string
+  productId: number
+  productName?: string
+  supplierId: number
+  supplierName?: string
+  channelId: number
+  channelName?: string
+  agentId?: number
+  agentName?: string
+  amount: number
+  realAmount?: number
+  status: OrderStatus
+  isTest: number
+  payUrl?: string
+  createdAt: string
+  updatedAt?: string
+  notifyUrl?: string
+  clientIp?: string
+}
+
+export interface PayOrderQuery {
+  pageNumber?: number
+  pageSize?: number
+  platformOrderNo?: string
+  merchantOrderNo?: string
+  status?: string
+  isTest?: number
+  merchantId?: number
+  productId?: number
+  supplierId?: number
+  channelId?: number
+  amountMin?: number
+  amountMax?: number
+  agentId?: number
+  startAt?: string
+  endAt?: string
+}
+
+export interface CreatePayOrderReq {
+  merchantId: number
+  merchantOrderNo: string
+  productIdentifier: string
+  amount: number
+  notifyUrl: string
+  returnUrl?: string
+  clientIp: string
+  isTest: number
+}
+
+export interface CreatePayOrderResp {
+  platformOrderNo: string
+  payUrl: string
+  status: string
+}
+
+// ===== 代付订单 =====
+export interface WithdrawOrder {
+  platformOrderNo: string
+  merchantOrderNo: string
+  merchantId: number
+  merchantName?: string
+  productId?: number
+  productName?: string
+  supplierId?: number
+  supplierName?: string
+  channelId?: number
+  channelName?: string
+  amount: number
+  bankCardNo?: string
+  bankName?: string
+  accountName?: string
+  status: OrderStatus
+  isTest: number
+  createdAt: string
+  updatedAt?: string
+}
+
+export interface CreateWithdrawOrderReq {
+  merchantId: number
+  merchantOrderNo: string
+  productIdentifier: string
+  amount: number
+  bankCardNo: string
+  bankName: string
+  accountName: string
+  notifyUrl: string
+  isTest: number
+}
+
+export interface RepairLog {
+  id: number
+  platformOrderNo: string
+  merchantOrderNo?: string
+  orderType: string
+  status: string
+  operatorName?: string
+  remark?: string
+  createdAt: string
+}
+
+export interface RepairLogQuery {
+  platformOrderNo?: string
+  merchantOrderNo?: string
+  status?: string
+  startAt?: string
+  endAt?: string
+  pageNumber?: number
+  pageSize?: number
+}
+
+export interface OrderRepairReq {
+  platformOrderNo: string
+  orderType: 'pay' | 'withdraw'
+}
+
+// ===== 商户 =====
+export interface Merchant {
+  id: number
+  account: string
+  merchantName: string
+  agentId?: number
+  agentName?: string
+  orderIpWhitelist?: string
+  airplaneGroupId?: number
+  remindAmount?: number
+  status: number
+  orderEnabled: number
+  realtimeEnabled: number
+  createdAt?: string
+}
+
+export interface MerchantForm {
+  id?: number | null
+  account: string
+  merchantName: string
+  agentId?: number | null
+  orderIpWhitelist?: string
+  airplaneGroupId?: number | null
+  remindAmount?: number | null
+  status: number
+  orderEnabled: number
+  realtimeEnabled: number
+}
+
+export interface MerchantQuery {
+  pageNumber?: number
+  pageSize?: number
+  account?: string
+  agentId?: number
+  status?: number
+}
+
+export interface MerchantRate {
+  id: number
+  merchantId: number
+  productId: number
+  productName?: string
+  merchantRate: number
+  agentRate: number
+  protectEnable: number
+}
+
+export interface MerchantRateForm {
+  productId: number
+  merchantRate: number
+  agentRate: number
+  protectEnable: number
+}
+
+// ===== 供应商 =====
+export interface Supplier {
+  id: number
+  supplierName: string
+  serviceName?: string
+  merchantIdentifier?: string
+  appId?: string
+  secretKey?: string
+  orderSubmitUrl?: string
+  queryStatusUrl?: string
+  callbackUrl?: string
+  callbackType?: string
+  callbackTimeoutMinutes?: number
+  status: number
+  createdAt?: string
+}
+
+export interface SupplierForm {
+  id?: number | null
+  supplierName: string
+  serviceName?: string
+  merchantIdentifier?: string
+  appId?: string
+  secretKey?: string
+  orderSubmitUrl?: string
+  queryStatusUrl?: string
+  callbackUrl?: string
+  callbackType?: string
+  callbackTimeoutMinutes?: number
+  status: number
+}
+
+export interface SupplierQuery {
+  pageNumber?: number
+  pageSize?: number
+  supplierName?: string
+  status?: number
+}
+
+// ===== 通道 =====
+export interface Channel {
+  id: number
+  supplierId: number
+  supplierName?: string
+  channelName: string
+  channelCode: string
+  rate: number
+  weight: number
+  priorityStatus: number
+  singleFee: number
+  status: number
+  createdAt?: string
+}
+
+export interface ChannelForm {
+  id?: number | null
+  supplierId: number
+  channelName: string
+  channelCode: string
+  rate: number
+  weight: number
+  priorityStatus: number
+  singleFee: number
+  status: number
+}
+
+export interface ChannelQuery {
+  pageNumber?: number
+  pageSize?: number
+  channelName?: string
+  channelCode?: string
+  supplierId?: number
+  status?: number
+  priorityStatus?: number
+}
+
+// ===== 产品 =====
+export interface Product {
+  id: number
+  productName: string
+  productIdentifier: string
+  pollingStrategy: string
+  status: number
+  createdAt?: string
+}
+
+export interface ProductForm {
+  id?: number | null
+  productName: string
+  productIdentifier: string
+  pollingStrategy: string
+  status: number
+}
+
+export interface ProductQuery {
+  pageNumber?: number
+  pageSize?: number
+  productName?: string
+  productIdentifier?: string
+  status?: number
+}
+
+// ===== 账单 =====
+export interface SystemBill {
+  date: string
+  paySuccessAmount: number
+  paySuccessCount: number
+  withdrawSuccessAmount: number
+  withdrawSuccessCount: number
+  totalFee: number
+  [key: string]: unknown
+}
+
+export interface CustomerBill {
+  merchantId: number
+  merchantName?: string
+  date: string
+  payAmount: number
+  payCount: number
+  withdrawAmount: number
+  withdrawCount: number
+  fee: number
+  [key: string]: unknown
+}
+
+export interface LedgerTransaction {
+  id: number
+  ownerType: string
+  ownerId: number
+  ownerName?: string
+  bizType: string
+  bizRef?: string
+  flowType: string
+  amountBefore: number
+  amountChange: number
+  amountAfter: number
+  operatorUsername: string
+  operatedAt: string
+}
+
+export interface LedgerQuery {
+  pageNumber?: number
+  pageSize?: number
+  ownerType?: string
+  ownerName?: string
+  bizType?: string
+  bizRef?: string
+  startAt?: string
+  endAt?: string
+}
+
+export interface LedgerAdjustment {
+  id: number
+  ownerType: string
+  ownerId: number
+  ownerName?: string
+  bizRef?: string
+  amount: number
+  remark?: string
+  operatorName?: string
+  createdAt: string
+}
+
+export interface LedgerPrepay {
+  id: number
+  ownerType: string
+  ownerId: number
+  ownerName?: string
+  bizRef?: string
+  amount: number
+  remark?: string
+  operatorName?: string
+  createdAt: string
+}
+
+// ===== 数据分析 =====
+export interface AnalyticsItem {
+  name: string
+  totalAmount: number
+  successAmount: number
+  failAmount: number
+  totalCount: number
+  successCount: number
+  failCount: number
+  successRate?: number
+  [key: string]: unknown
+}
+
+// ===== 机器人管理员 =====
+export interface RobotAdmin {
+  id: number
+  airplaneAccount: string
+  remark?: string
+  createdAt?: string
+}
+
+export interface RobotAdminForm {
+  airplaneAccount: string
+  remark?: string
+}
+
+export interface RobotAdminQuery {
+  pageNumber?: number
+  pageSize?: number
+  account?: string
+}
+
+// ===== 系统管理 - 角色 =====
+export interface Role {
+  id: number
+  roleName: string
+  roleCode: string
+  status: number
+  createdAt?: string
+}
+
+export interface RoleForm {
+  id?: number | null
+  roleName: string
+  roleCode: string
+  status: number
+}
+
+export interface RoleQuery {
+  pageNumber?: number
+  pageSize?: number
+  roleName?: string
+  roleCode?: string
+  status?: number
+}
+
+// ===== 系统管理 - 用户 =====
+export interface SystemUser {
+  id: number
+  username: string
+  roleId: number
+  roleName?: string
+  roleCode?: string
+  status: number
+  lastLoginAt?: string
+  createdAt?: string
+}
+
+export interface SystemUserForm {
+  username: string
+  password: string
+  roleId: number
+}
+
+export interface SystemUserQuery {
+  pageNumber?: number
+  pageSize?: number
+  username?: string
+  roleId?: number
+  status?: number
+}
+
+// ===== 系统管理 - 代理 =====
+export interface Agent {
+  id: number
+  account: string
+  balance: number
+  status: number
+  createdAt?: string
+}
+
+export interface AgentForm {
+  id?: number | null
+  account: string
+  balance: number
+  status: number
+}
+
+export interface AgentQuery {
+  pageNumber?: number
+  pageSize?: number
+  account?: string
+  status?: number
+}
+
+// ===== 系统配置 =====
+export interface SysConfig {
+  configKey: string
+  configValue: string
+  remark?: string
+  updatedAt?: string
+}
+
+export interface SysConfigForm {
+  configKey: string
+  configValue: string
+}
+
+// ===== 机器人配置 =====
+export interface RobotConfig {
+  id: number
+  robotName: string
+  token: string
+  internalGroupId?: number
+  status: string
+  dailyCutTime?: string
+  reminderIntervalHours?: number
+  sendFeeRateChange: number
+  enableAdSending: number
+  enableRepair: number
+  forwardSupplierReplyToMerchant: number
+  createdAt?: string
+}
+
+export interface RobotConfigForm {
+  id?: number | null
+  robotName: string
+  token: string
+  internalGroupId?: number | null
+  status: string
+  dailyCutTime?: string
+  reminderIntervalHours?: number | null
+  sendFeeRateChange: number
+  enableAdSending: number
+  enableRepair: number
+  forwardSupplierReplyToMerchant: number
+}
+
+// ===== 系统安全 =====
+export interface IpLockReq {
+  ip: string
+  lockedMinutes?: number
+  lockedUntil?: string
+}
+
+export interface IpLockStatus {
+  ip: string
+  lockedUntil: string
+  remainingSeconds: number
+}
+
+export interface IpLockRecord {
+  id: number
+  ip: string
+  lockedUntil: string
+  remainingSeconds?: number
+  createdAt?: string
+}
+
+export interface IpLockListQuery {
+  pageNumber?: number
+  pageSize?: number
+  ip?: string
+}
+
+// ===== 系统监控 =====
+export interface LoginLog {
+  id: number
+  username: string
+  ip: string
+  location?: string
+  osName?: string
+  loginType: string
+  userType?: string
+  remark?: string
+  loginAt: string
+}
+
+export interface LoginLogQuery {
+  pageNumber?: number
+  pageSize?: number
+  username?: string
+  ip?: string
+  loginType?: string
+  userType?: string
+  startAt?: string
+  endAt?: string
+}
+
+export interface OpLog {
+  id: number
+  username: string
+  ip: string
+  bizType: string
+  bizDescription?: string
+  opStatus: string
+  requestParams?: string
+  operatedAt: string
+}
+
+export interface OpLogQuery {
+  pageNumber?: number
+  pageSize?: number
+  username?: string
+  ip?: string
+  bizType?: string
+  opStatus?: string
+  startAt?: string
+  endAt?: string
+}

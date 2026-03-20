@@ -1,0 +1,19 @@
+<template>
+  <el-tag :type="tagType" size="small" class="status-tag">{{ label }}</el-tag>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+
+const props = defineProps<{ status: string }>()
+
+const statusMap: Record<string, { label: string; type: 'success' | 'warning' | 'danger' | 'info' }> = {
+  pending: { label: '待处理', type: 'warning' },
+  success: { label: '成功', type: 'success' },
+  failed: { label: '失败', type: 'danger' },
+  expired: { label: '已过期', type: 'info' },
+}
+
+const tagType = computed(() => statusMap[props.status]?.type || 'info')
+const label = computed(() => statusMap[props.status]?.label || props.status)
+</script>

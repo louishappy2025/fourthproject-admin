@@ -1,0 +1,204 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/login',
+      name: 'Login',
+      component: () => import('@/views/login/LoginView.vue'),
+      meta: { requiresAuth: false, title: '登录' },
+    },
+    {
+      path: '/',
+      component: () => import('@/components/layout/AppLayout.vue'),
+      meta: { requiresAuth: true },
+      children: [
+        {
+          path: '',
+          redirect: '/dashboard',
+        },
+        {
+          path: 'dashboard',
+          name: 'Dashboard',
+          component: () => import('@/views/dashboard/DashboardView.vue'),
+          meta: { title: '数据概览', icon: 'DataLine' },
+        },
+        // 支付管理
+        {
+          path: 'pay/orders',
+          name: 'PayOrders',
+          component: () => import('@/views/pay/PayOrderList.vue'),
+          meta: { title: '支付订单', icon: 'CreditCard', group: '支付管理' },
+        },
+        {
+          path: 'pay/orders/:platformOrderNo',
+          name: 'PayOrderDetail',
+          component: () => import('@/views/pay/PayOrderDetail.vue'),
+          meta: { title: '支付订单详情', hidden: true },
+        },
+        {
+          path: 'pay/repair-logs',
+          name: 'PayRepairLogs',
+          component: () => import('@/views/pay/PayRepairLogs.vue'),
+          meta: { title: '支付补单', icon: 'RefreshRight', group: '支付管理' },
+        },
+        {
+          path: 'withdraw/orders',
+          name: 'WithdrawOrders',
+          component: () => import('@/views/withdraw/WithdrawOrderList.vue'),
+          meta: { title: '代付订单', icon: 'Money', group: '支付管理' },
+        },
+        {
+          path: 'withdraw/repair-logs',
+          name: 'WithdrawRepairLogs',
+          component: () => import('@/views/withdraw/WithdrawRepairLogs.vue'),
+          meta: { title: '代付补单', icon: 'RefreshLeft', group: '支付管理' },
+        },
+        // 商户管理
+        {
+          path: 'merchants',
+          name: 'Merchants',
+          component: () => import('@/views/merchant/MerchantList.vue'),
+          meta: { title: '商户管理', icon: 'Shop', group: '商户管理' },
+        },
+        {
+          path: 'merchants/:id',
+          name: 'MerchantDetail',
+          component: () => import('@/views/merchant/MerchantDetail.vue'),
+          meta: { title: '商户详情', hidden: true },
+        },
+        // 供应商/通道/产品
+        {
+          path: 'suppliers',
+          name: 'Suppliers',
+          component: () => import('@/views/supplier/SupplierList.vue'),
+          meta: { title: '供应商管理', icon: 'OfficeBuilding', group: '渠道管理' },
+        },
+        {
+          path: 'channels',
+          name: 'Channels',
+          component: () => import('@/views/channel/ChannelList.vue'),
+          meta: { title: '通道管理', icon: 'Switch', group: '渠道管理' },
+        },
+        {
+          path: 'products',
+          name: 'Products',
+          component: () => import('@/views/product/ProductList.vue'),
+          meta: { title: '产品管理', icon: 'Goods', group: '渠道管理' },
+        },
+        // 账单模块
+        {
+          path: 'bill/system',
+          name: 'SystemBill',
+          component: () => import('@/views/bill/SystemBill.vue'),
+          meta: { title: '系统账单', icon: 'Document', group: '账单管理' },
+        },
+        {
+          path: 'bill/customer',
+          name: 'CustomerBill',
+          component: () => import('@/views/bill/CustomerBill.vue'),
+          meta: { title: '商户账单', icon: 'DocumentCopy', group: '账单管理' },
+        },
+        {
+          path: 'bill/ledger-tx',
+          name: 'LedgerTx',
+          component: () => import('@/views/bill/LedgerTx.vue'),
+          meta: { title: '账本流水', icon: 'List', group: '账单管理' },
+        },
+        {
+          path: 'bill/ledger-adjust',
+          name: 'LedgerAdjust',
+          component: () => import('@/views/bill/LedgerAdjust.vue'),
+          meta: { title: '调账记录', icon: 'Edit', group: '账单管理' },
+        },
+        {
+          path: 'bill/ledger-prepay',
+          name: 'LedgerPrepay',
+          component: () => import('@/views/bill/LedgerPrepay.vue'),
+          meta: { title: '预付记录', icon: 'Wallet', group: '账单管理' },
+        },
+        // 数据分析
+        {
+          path: 'analytics',
+          name: 'Analytics',
+          component: () => import('@/views/analytics/AnalyticsView.vue'),
+          meta: { title: '数据分析', icon: 'TrendCharts' },
+        },
+        // 系统管理
+        {
+          path: 'system/roles',
+          name: 'Roles',
+          component: () => import('@/views/system/RoleList.vue'),
+          meta: { title: '角色管理', icon: 'UserFilled', group: '系统管理' },
+        },
+        {
+          path: 'system/users',
+          name: 'Users',
+          component: () => import('@/views/system/UserList.vue'),
+          meta: { title: '用户管理', icon: 'User', group: '系统管理' },
+        },
+        {
+          path: 'system/agents',
+          name: 'Agents',
+          component: () => import('@/views/system/AgentList.vue'),
+          meta: { title: '代理管理', icon: 'Avatar', group: '系统管理' },
+        },
+        // 配置管理
+        {
+          path: 'config/sys',
+          name: 'SysConfig',
+          component: () => import('@/views/config/SysConfig.vue'),
+          meta: { title: '系统配置', icon: 'Setting', group: '配置管理' },
+        },
+        {
+          path: 'config/robot',
+          name: 'RobotConfig',
+          component: () => import('@/views/config/RobotConfig.vue'),
+          meta: { title: '机器人配置', icon: 'Service', group: '配置管理' },
+        },
+        {
+          path: 'robot-admins',
+          name: 'RobotAdmins',
+          component: () => import('@/views/robot-admin/RobotAdminList.vue'),
+          meta: { title: '机器人管理员', icon: 'ChatDotRound', group: '配置管理' },
+        },
+        // 安全 & 监控
+        {
+          path: 'security',
+          name: 'Security',
+          component: () => import('@/views/security/SecurityView.vue'),
+          meta: { title: 'IP 安全管理', icon: 'Lock', group: '系统监控' },
+        },
+        {
+          path: 'monitor/login-logs',
+          name: 'LoginLogs',
+          component: () => import('@/views/monitor/LoginLogs.vue'),
+          meta: { title: '登录日志', icon: 'Key', group: '系统监控' },
+        },
+        {
+          path: 'monitor/op-logs',
+          name: 'OpLogs',
+          component: () => import('@/views/monitor/OpLogs.vue'),
+          meta: { title: '操作日志', icon: 'Memo', group: '系统监控' },
+        },
+      ],
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: '/dashboard',
+    },
+  ],
+})
+
+router.beforeEach((to) => {
+  const token = localStorage.getItem('token')
+  if (to.meta.requiresAuth !== false && !token) {
+    return { name: 'Login', query: { redirect: to.fullPath } }
+  }
+  if (to.name === 'Login' && token) {
+    return { path: '/dashboard' }
+  }
+})
+
+export default router

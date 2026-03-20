@@ -1,0 +1,161 @@
+<template>
+  <div class="page-container">
+    <div class="page-title-bar">
+      <h2>用户管理</h2>
+      <el-button type="primary" :icon="Plus" @click="openCreateForm">新增用户</el-button>
+    </div>
+
+    <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
+      <el-form-item label="用户名">
+        <el-input v-model="query.username" placeholder="请输入" clearable style="width: 160px" />
+      </el-form-item>
+      <el-form-item label="状态">
+        <el-select v-model="query.status" placeholder="全部" clearable style="width: 100px">
+          <el-option label="启用" :value="1" />
+          <el-option label="禁用" :value="0" />
+        </el-select>
+      </el-form-item>
+    </SearchBar>
+
+    <div class="table-card">
+      <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
+        <el-table-column label="ID" prop="id" width="70" />
+        <el-table-column label="用户名" prop="username" min-width="140" />
+        <el-table-column label="角色" prop="roleName" min-width="120" show-overflow-tooltip />
+        <el-table-column label="角色代码" prop="roleCode" min-width="120" show-overflow-tooltip />
+        <el-table-column label="状态" min-width="80" align="center">
+          <template #default="{ row }">
+            <el-switch v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+          </template>
+        </el-table-column>
+        <el-table-column label="最后登录" prop="lastLoginAt" min-width="160" />
+        <el-table-column label="创建时间" prop="createdAt" min-width="160" />
+        <el-table-column label="操作" min-width="120" fixed="right">
+          <template #default="{ row }">
+            <el-button text type="warning" size="small" @click="openResetPwd(row)">重置密码</el-button>
+          </template>
+        </el-table-column>
+      </PageTable>
+    </div>
+
+    <!-- 新增用户 -->
+    <el-dialog v-model="createVisible" title="新增用户" width="420px">
+      <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="80px">
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="createForm.username" placeholder="请输入" />
+        </el-form-item>
+        <el-form-item label="密码" prop="password">
+          <el-input v-model="createForm.password" type="password" placeholder="请输入" show-password />
+        </el-form-item>
+        <el-form-item label="角色ID" prop="roleId">
+          <el-input-number v-model="createForm.roleId" :min="1" style="width: 100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="createVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="handleCreate">创建</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 重置密码 -->
+    <el-dialog v-model="resetPwdVisible" title="重置密码" width="380px">
+      <el-form ref="resetFormRef" :model="resetForm" :rules="resetRules" label-width="90px">
+        <el-form-item label="新密码" prop="newPassword">
+          <el-input v-model="resetForm.newPassword" type="password" placeholder="请输入新密码" show-password />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="resetPwdVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="handleResetPwd">确认重置</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, onMounted } from 'vue'
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
+import SearchBar from '@/components/common/SearchBar.vue'
+import PageTable from '@/components/common/PageTable.vue'
+import { userApi } from '@/api/system'
+import type { SystemUser, SystemUserForm, SystemUserQuery } from '@/types'
+
+const list = ref<SystemUser[]>([])
+const total = ref(0)
+const loading = ref(false)
+const saving = ref(false)
+const createVisible = ref(false)
+const resetPwdVisible = ref(false)
+const currentUserId = ref(0)
+const createFormRef = ref<FormInstance>()
+const resetFormRef = ref<FormInstance>()
+const query = reactive<SystemUserQuery>({ pageNumber: 1, pageSize: 20 })
+
+const createForm = reactive<SystemUserForm>({ username: '', password: '', roleId: 1 })
+const resetForm = reactive({ newPassword: '' })
+
+const createRules: FormRules = {
+  username: [{ required: true, message: '请输入用户名' }],
+  password: [{ required: true, min: 6, message: '密码至少6位' }],
+  roleId: [{ required: true, type: 'number', min: 1, message: '请输入角色ID' }],
+}
+
+const resetRules: FormRules = {
+  newPassword: [{ required: true, min: 6, message: '密码至少6位' }],
+}
+
+async function loadData() {
+  loading.value = true
+  try {
+    const res = await userApi.getList(query)
+    list.value = res.records
+    total.value = res.totalRow
+  } finally { loading.value = false }
+}
+
+function onSearch() { query.pageNumber = 1; loadData() }
+function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, username: '', status: undefined }); loadData() }
+function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
+
+function openCreateForm() {
+  Object.assign(createForm, { username: '', password: '', roleId: 1 })
+  createVisible.value = true
+}
+
+async function handleCreate() {
+  const valid = await createFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  saving.value = true
+  try {
+    await userApi.create(createForm)
+    ElMessage.success('用户创建成功')
+    createVisible.value = false
+    loadData()
+  } finally { saving.value = false }
+}
+
+async function toggleStatus(row: SystemUser) {
+  await userApi.updateStatus(row.id, { status: row.status })
+  ElMessage.success('状态已更新')
+}
+
+function openResetPwd(row: SystemUser) {
+  currentUserId.value = row.id
+  resetForm.newPassword = ''
+  resetPwdVisible.value = true
+}
+
+async function handleResetPwd() {
+  const valid = await resetFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  saving.value = true
+  try {
+    await userApi.resetPassword(currentUserId.value, { newPassword: resetForm.newPassword })
+    ElMessage.success('密码重置成功')
+    resetPwdVisible.value = false
+  } finally { saving.value = false }
+}
+
+onMounted(loadData)
+</script>
