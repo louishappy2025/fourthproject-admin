@@ -71,10 +71,12 @@ import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { User, Lock, Money } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { useAppStore } from '@/stores/app'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
+const appStore = useAppStore()
 
 const formRef = ref<FormInstance>()
 const loading = ref(false)
@@ -92,8 +94,10 @@ async function handleLogin() {
   loading.value = true
   try {
     await authStore.login(form.username, form.password)
+    appStore.resetHomeTab()
     ElMessage.success('登录成功')
-    const redirect = (route.query.redirect as string) || '/dashboard'
+    const defaultHome = authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard'
+    const redirect = (route.query.redirect as string) || defaultHome
     router.push(redirect)
   } catch {
     ElMessage.error('用户名或密码错误')

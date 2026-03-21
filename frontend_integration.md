@@ -10,6 +10,38 @@
 > ```
 > **注意**: 所有接口的入参和出参均使用 DTO，不直接暴露数据库实体类字段。
 
+### 多租户（平台级）
+
+- JWT 载荷含 **`tid`（租户 ID）**；登录成功响应中的 **`tenantId`** 与之对应。**超级管理员**账号在库中 `admin_user.tenant_id` 为空，登录后 **`tenantId` 为 `null`**，JWT 中无 `tid`。
+- **租户内后台用户**（如 `admin`、`finance` 等，且绑定具体租户）：所有业务列表/详情由后端 **按 JWT 租户自动过滤**，请求中 **无需、也不应** 手动传 `tenantId` 来切换租户。
+- **超级管理员**：可读跨租户汇总数据；对 **租户业务数据**（商户、订单、费率、系统配置等）的 **写入** 受限制，应使用 **对应租户的管理员账号** 操作，或使用 **`/api/platform/tenants`** 管理租户本身。
+- **第三方回调**（如 `/api/thirdparty/pay/callback`）**不带 JWT**，平台根据订单上的 `tenant_id` 写入账本、补单日志等。
+
+#### 控制台路由决策树
+
+登录成功后，前端根据 `tenantId` 决定进入哪个控制台：
+
+```
+POST /api/auth/login
+  ├─ tenantId == null  →  进入【超级管理员总台】
+  │    可见模块：租户管理（/api/platform/tenants）、只读跨租账单汇总
+  │    禁止模块：供应商 / 通道 / 商户 / 订单等业务写接口（服务端返回 403）
+  └─ tenantId != null  →  进入【租户管理控制台】
+       可见模块：本租户全套业务（供应商 / 商户 / 订单 / 账单 / 机器人等）
+       禁止模块：/api/platform/tenants（服务端返回 403）
+```
+
+#### 接口权限矩阵
+
+| 接口分类 | HTTP 方法 | 路径前缀示例 | 超级管理员 | 租户管理员 |
+|---|---|---|---|---|
+| 租户管理 | GET / POST / PUT / DELETE | `/api/platform/tenants/**` | ✅ 完整 CRUD | ❌ 403 |
+| 业务数据（读） | GET | `/api/suppliers`, `/api/merchants`, `/api/pay/orders` 等 | ✅ 查看全部租户数据 | ✅ 仅本租户 |
+| 业务数据（写） | POST / PUT / DELETE | `/api/suppliers`, `/api/merchants` 等 | ❌ 403 | ✅ 仅本租户 |
+| 收银台下单 | POST | `/api/pay/cashier`, `/api/withdraw/cashier` | ✅（订单归属从商户继承） | ✅ 本租户 |
+| 账单 / 分析 | GET | `/api/bills/**`, `/api/analytics/**` | ✅ 跨租户汇总 | ✅ 仅本租户 |
+| 认证 | POST / GET / PUT | `/api/auth/**` | ✅ | ✅ |
+
 ---
 
 ## 1. 认证模块
@@ -22,19 +54,56 @@
 { "username": "admin", "password": "123456" }
 ```
 
-**响应**:
+**响应（租户管理员）**:
 ```json
-{ "token": "eyJhbGciOiJIUzI1NiJ9..." }
+{
+  "token": "eyJhbGciOiJIUzI1NiJ9...",
+  "message": "ok",
+  "tenantId": 1
+}
 ```
+
+**响应（超级管理员）**:
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiJ9...",
+  "message": "ok",
+  "tenantId": null
+}
+```
+
+`tenantId`：当前账号所属租户 ID；**超级管理员**为 `null`，前端应据此跳转至总台视图（见上方控制台路由决策树）。
 
 ### 1.2 获取当前用户信息
 `GET /api/auth/me`  
 需要登录。
 
-**响应**:
+**响应**（与 `AdminAuthContext` 一致）:
 ```json
-{ "adminUserId": 1, "username": "admin", "roleCode": "super_admin" }
+{ "adminUserId": 1, "username": "admin", "roleCode": "admin", "tenantId": 1 }
 ```
+`tenantId` 为 `null` 时表示超级管理员上下文。
+
+---
+
+## 1A. 租户管理（仅超级管理员）
+
+基础路径：`/api/platform/tenants`  
+**角色要求**：`super_admin`。
+
+### 1A.1 分页列表
+`GET /api/platform/tenants?pageNumber=1&pageSize=20&tenantCode=&tenantName=&status=`
+
+### 1A.2 新增或编辑
+`POST /api/platform/tenants`  
+请求体（`TenantSaveReq`）：`tenantCode`、`tenantName`、`status`；编辑时带 `id`。
+
+### 1A.3 启用/禁用
+`PUT /api/platform/tenants/{id}/status`  
+请求体：`{ "status": 1 }` 或 `0`（以服务端约定为准）。
+
+### 1A.4 删除
+`DELETE /api/platform/tenants/{id}`
 
 ---
 
@@ -281,6 +350,8 @@
 
 ## 5. 供应商管理
 
+> **租户归属说明**：供应商与通道均归属于**当前登录租户**，由各租户独立维护，租户间不共享。超级管理员账号无法创建或修改供应商及通道（服务端返回 **403**），请使用对应租户的管理员账号操作。
+
 ### 5.1 供应商列表
 `GET /api/suppliers`
 
@@ -324,6 +395,8 @@
 ---
 
 ## 6. 通道管理
+
+> **租户归属说明**：通道归属于**当前登录租户**，与供应商一样由各租户独立维护。超级管理员账号无法创建或修改通道（服务端返回 **403**）。
 
 ### 6.1 通道列表
 `GET /api/channels`

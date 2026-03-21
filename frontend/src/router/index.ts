@@ -182,6 +182,13 @@ const router = createRouter({
           component: () => import('@/views/monitor/OpLogs.vue'),
           meta: { title: '操作日志', icon: 'Memo', group: '系统监控' },
         },
+        // 平台管理（仅超级管理员）
+        {
+          path: 'platform/tenants',
+          name: 'PlatformTenants',
+          component: () => import('@/views/platform/TenantList.vue'),
+          meta: { title: '租户管理', icon: 'Grid', group: '平台管理', superAdminOnly: true },
+        },
       ],
     },
     {
@@ -191,13 +198,21 @@ const router = createRouter({
   ],
 })
 
+function getHomePathForRole(): string {
+  const raw = localStorage.getItem('tenantId')
+  // 已登录且 tenantId 明确为 "null" 字符串 → 超级管理员
+  return raw === 'null' ? '/platform/tenants' : '/dashboard'
+}
+
 router.beforeEach((to) => {
   const token = localStorage.getItem('token')
+
   if (to.meta.requiresAuth !== false && !token) {
     return { name: 'Login', query: { redirect: to.fullPath } }
   }
+
   if (to.name === 'Login' && token) {
-    return { path: '/dashboard' }
+    return { path: getHomePathForRole() }
   }
 })
 

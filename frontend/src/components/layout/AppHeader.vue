@@ -14,7 +14,7 @@
 
       <!-- Breadcrumb -->
       <el-breadcrumb separator="/">
-        <el-breadcrumb-item :to="{ path: '/dashboard' }">首页</el-breadcrumb-item>
+        <el-breadcrumb-item :to="{ path: homeRoute }">首页</el-breadcrumb-item>
         <el-breadcrumb-item v-if="currentTitle">{{ currentTitle }}</el-breadcrumb-item>
       </el-breadcrumb>
     </div>
@@ -31,7 +31,9 @@
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item disabled>
-              <span class="role-badge">{{ authStore.user?.roleCode }}</span>
+              <span class="role-badge">
+                {{ authStore.isSuperAdmin ? '超级管理员' : authStore.user?.roleCode }}
+              </span>
             </el-dropdown-item>
             <el-dropdown-item divided command="logout">
               <el-icon><SwitchButton /></el-icon>
@@ -58,6 +60,7 @@ const route = useRoute()
 const router = useRouter()
 
 const currentTitle = computed(() => route.meta?.title as string | undefined)
+const homeRoute = computed(() => authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard')
 const userInitial = computed(() => {
   const name = authStore.user?.username || ''
   return name.charAt(0).toUpperCase()

@@ -14,12 +14,39 @@ export interface LoginReq {
 
 export interface LoginResp {
   token: string
+  message?: string
+  tenantId: number | null
 }
 
 export interface AdminUser {
   adminUserId: number
   username: string
   roleCode: string
+  tenantId: number | null
+}
+
+// ===== 平台租户（仅超级管理员可见）=====
+export interface Tenant {
+  id: number
+  tenantCode: string
+  tenantName: string
+  status: number
+  createdAt?: string
+}
+
+export interface TenantForm {
+  id?: number | null
+  tenantCode: string
+  tenantName: string
+  status: number
+}
+
+export interface TenantQuery {
+  pageNumber?: number
+  pageSize?: number
+  tenantCode?: string
+  tenantName?: string
+  status?: number
 }
 
 // ===== 支付订单 =====

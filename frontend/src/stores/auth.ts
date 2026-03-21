@@ -3,40 +3,79 @@ import { ref, computed } from 'vue'
 import type { AdminUser } from '@/types'
 import { authApi } from '@/api/auth'
 
+const STORAGE_TOKEN = 'token'
+const STORAGE_TENANT_ID = 'tenantId'
+
+function readStoredTenantId(): number | null {
+  const raw = localStorage.getItem(STORAGE_TENANT_ID)
+  if (raw === null || raw === 'null') return null
+  const parsed = Number(raw)
+  return isNaN(parsed) ? null : parsed
+}
+
 export const useAuthStore = defineStore('auth', () => {
-  const token = ref<string>(localStorage.getItem('token') || '')
+  const token = ref<string>(localStorage.getItem(STORAGE_TOKEN) || '')
+  const tenantId = ref<number | null>(readStoredTenantId())
   const user = ref<AdminUser | null>(null)
 
   const isLoggedIn = computed(() => !!token.value)
+  const isSuperAdmin = computed(() => isLoggedIn.value && tenantId.value === null)
 
   function setToken(newToken: string) {
     token.value = newToken
-    localStorage.setItem('token', newToken)
+    localStorage.setItem(STORAGE_TOKEN, newToken)
+  }
+
+  function setTenantId(id: number | null) {
+    tenantId.value = id
+    localStorage.setItem(STORAGE_TENANT_ID, String(id))
   }
 
   function clearAuth() {
     token.value = ''
+    tenantId.value = null
     user.value = null
-    localStorage.removeItem('token')
+    localStorage.removeItem(STORAGE_TOKEN)
+    localStorage.removeItem(STORAGE_TENANT_ID)
   }
 
+  // 仅在页面刷新时懒加载用户信息，不清除认证状态（由 HTTP 拦截器处理 401 跳转）
   async function fetchUserInfo() {
+    if (!token.value) return
     try {
       user.value = await authApi.me()
+      if (user.value.tenantId !== undefined) {
+        setTenantId(user.value.tenantId)
+      }
     } catch {
-      clearAuth()
+      // 401 已由 HTTP 拦截器处理（跳转登录），这里静默忽略
     }
   }
 
+  // 登录：直接从响应读取 token 和 tenantId，不 await fetchUserInfo（避免导航冲突导致空白页）
   async function login(username: string, password: string) {
     const resp = await authApi.login({ username, password })
     setToken(resp.token)
-    await fetchUserInfo()
+    setTenantId(resp.tenantId)
+    // 异步加载用户详情，不阻塞导航
+    fetchUserInfo().catch(() => {})
   }
 
   function logout() {
     clearAuth()
   }
 
-  return { token, user, isLoggedIn, setToken, clearAuth, fetchUserInfo, login, logout }
+  return {
+    token,
+    tenantId,
+    user,
+    isLoggedIn,
+    isSuperAdmin,
+    setToken,
+    setTenantId,
+    clearAuth,
+    fetchUserInfo,
+    login,
+    logout,
+  }
 })
