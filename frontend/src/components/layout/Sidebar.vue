@@ -21,7 +21,7 @@
       class="sidebar-menu"
       router
     >
-      <!-- ===== 超级管理员菜单 ===== -->
+      <!-- ===== 超级管理员菜单（跨租户只读 + 平台管理）===== -->
       <template v-if="authStore.isSuperAdmin">
         <!-- 租户管理 -->
         <el-menu-item index="/platform/tenants">
@@ -29,11 +29,69 @@
           <template #title>租户管理</template>
         </el-menu-item>
 
-        <!-- 数据分析（只读汇总）-->
+        <!-- 数据概览 -->
+        <el-menu-item index="/dashboard">
+          <el-icon><DataLine /></el-icon>
+          <template #title>数据概览</template>
+        </el-menu-item>
+
+        <!-- 支付管理（只读）-->
+        <el-sub-menu index="pay">
+          <template #title>
+            <el-icon><CreditCard /></el-icon>
+            <span>支付管理</span>
+          </template>
+          <el-menu-item index="/pay/orders">支付订单</el-menu-item>
+          <el-menu-item index="/pay/repair-logs">支付补单</el-menu-item>
+          <el-menu-item index="/withdraw/orders">代付订单</el-menu-item>
+          <el-menu-item index="/withdraw/repair-logs">代付补单</el-menu-item>
+        </el-sub-menu>
+
+        <!-- 商户管理（只读）-->
+        <el-menu-item index="/merchants">
+          <el-icon><Shop /></el-icon>
+          <template #title>商户管理</template>
+        </el-menu-item>
+
+        <!-- 渠道管理（只读）-->
+        <el-sub-menu index="channel">
+          <template #title>
+            <el-icon><Connection /></el-icon>
+            <span>渠道管理</span>
+          </template>
+          <el-menu-item index="/suppliers">供应商管理</el-menu-item>
+          <el-menu-item index="/channels">通道管理</el-menu-item>
+          <el-menu-item index="/products">产品管理</el-menu-item>
+        </el-sub-menu>
+
+        <!-- 账单管理（只读）-->
+        <el-sub-menu index="bill">
+          <template #title>
+            <el-icon><Document /></el-icon>
+            <span>账单管理</span>
+          </template>
+          <el-menu-item index="/bill/system">系统账单</el-menu-item>
+          <el-menu-item index="/bill/customer">商户账单</el-menu-item>
+          <el-menu-item index="/bill/ledger-tx">账本流水</el-menu-item>
+          <el-menu-item index="/bill/ledger-adjust">调账记录</el-menu-item>
+          <el-menu-item index="/bill/ledger-prepay">预付记录</el-menu-item>
+        </el-sub-menu>
+
+        <!-- 数据分析 -->
         <el-menu-item index="/analytics">
           <el-icon><TrendCharts /></el-icon>
           <template #title>数据分析</template>
         </el-menu-item>
+
+        <!-- 平台角色与用户 -->
+        <el-sub-menu index="system">
+          <template #title>
+            <el-icon><Setting /></el-icon>
+            <span>平台账号管理</span>
+          </template>
+          <el-menu-item index="/system/roles">角色管理</el-menu-item>
+          <el-menu-item index="/system/users">用户管理</el-menu-item>
+        </el-sub-menu>
 
         <!-- 系统监控 -->
         <el-sub-menu index="monitor">

@@ -14,7 +14,8 @@
 
 - JWT 载荷含 **`tid`（租户 ID）**；登录成功响应中的 **`tenantId`** 与之对应。**超级管理员**账号在库中 `admin_user.tenant_id` 为空，登录后 **`tenantId` 为 `null`**，JWT 中无 `tid`。
 - **租户内后台用户**（如 `admin`、`finance` 等，且绑定具体租户）：所有业务列表/详情由后端 **按 JWT 租户自动过滤**，请求中 **无需、也不应** 手动传 `tenantId` 来切换租户。
-- **超级管理员**：可读跨租户汇总数据；对 **租户业务数据**（商户、订单、费率、系统配置等）的 **写入** 受限制，应使用 **对应租户的管理员账号** 操作，或使用 **`/api/platform/tenants`** 管理租户本身。
+- **超级管理员**：可读 **跨租户** 业务列表与汇总（列表/详情不按租户过滤）；对 **租户业务数据**（商户、产品、通道、供应商、代理、订单、费率、系统配置等）的 **新增/修改/删除** 返回 **403**，须用 **对应租户的管理员账号** 操作。可使用 **`/api/platform/tenants`** 管理租户实体。
+- **平台级角色与用户（总台自用）**：超级管理员可通过 **`/api/system/roles`**、**`/api/system/users`** 维护 **系统级角色**（`role.tenant_id = null`）与 **平台账号**（`admin_user.tenant_id = null`）。**POST 保存角色**：无 `id` 时创建系统级角色；带 `id` **仅允许** 更新系统级角色，改租户侧角色 **403**。内置 **`super_admin`** 角色不可删、不可改状态。**新建平台用户** 时 `roleId` 须为系统级角色，使用租户角色 **403**。租户管理员仅维护 **本租户** 角色与用户，**不得** 将 **`super_admin`** 赋给新用户（**403**）。建议前端总台对「租户侧角色」仅做只读展示，删除/启停入口仅面向系统级角色，避免误操作。
 - **第三方回调**（如 `/api/thirdparty/pay/callback`）**不带 JWT**，平台根据订单上的 `tenant_id` 写入账本、补单日志等。
 
 #### 控制台路由决策树
@@ -24,23 +25,34 @@
 ```
 POST /api/auth/login
   ├─ tenantId == null  →  进入【超级管理员总台】
-  │    可见模块：租户管理（/api/platform/tenants）、只读跨租账单汇总
-  │    禁止模块：供应商 / 通道 / 商户 / 订单等业务写接口（服务端返回 403）
+  │    可见模块：
+  │      · 租户管理（/api/platform/tenants，需 super_admin）
+  │      · 业务数据只读：商户 / 产品 / 通道 / 供应商 / 代理 / 订单 / 账单 / 分析 / 账本等（列表跨租户）
+  │      · 平台角色与用户：/api/system/roles、/api/system/users（仅可操作「系统级角色」与「平台账号」，规则见下文）
+  │    禁止/受限：上述业务模块的 POST/PUT/DELETE（403）；系统配置写入（403）
   └─ tenantId != null  →  进入【租户管理控制台】
-       可见模块：本租户全套业务（供应商 / 商户 / 订单 / 账单 / 机器人等）
-       禁止模块：/api/platform/tenants（服务端返回 403）
+       可见模块：本租户全套业务（供应商 / 商户 / 订单 / 账单 / 机器人等，含读写）
+       禁止模块：/api/platform/tenants（403）
 ```
 
 #### 接口权限矩阵
 
 | 接口分类 | HTTP 方法 | 路径前缀示例 | 超级管理员 | 租户管理员 |
 |---|---|---|---|---|
-| 租户管理 | GET / POST / PUT / DELETE | `/api/platform/tenants/**` | ✅ 完整 CRUD | ❌ 403 |
+| 租户管理 | GET / POST / PUT / DELETE | `/api/platform/tenants/**` | ✅ 完整 CRUD（需 `super_admin`） | ❌ 403 |
 | 业务数据（读） | GET | `/api/suppliers`, `/api/merchants`, `/api/pay/orders` 等 | ✅ 查看全部租户数据 | ✅ 仅本租户 |
 | 业务数据（写） | POST / PUT / DELETE | `/api/suppliers`, `/api/merchants` 等 | ❌ 403 | ✅ 仅本租户 |
 | 收银台下单 | POST | `/api/pay/cashier`, `/api/withdraw/cashier` | ✅（订单归属从商户继承） | ✅ 本租户 |
 | 账单 / 分析 | GET | `/api/bills/**`, `/api/analytics/**` | ✅ 跨租户汇总 | ✅ 仅本租户 |
+| 账本 | GET | `/api/ledger/**` | ✅ 跨租户 | ✅ 仅本租户 |
+| 系统配置（读/写） | GET / POST / DELETE | `/api/system/config/**` | GET ✅ 跨租户；写 ❌ 403 | ✅ 仅本租户 |
+| 角色 / 管理员用户 | GET | `/api/system/roles`, `/api/system/users` | ✅ 列表含全部租户 + 系统级 | ✅ 仅本租户 |
+| 角色（写） | POST 等 | `/api/system/roles` | ✅ 仅 **新增** 系统级；**更新** 仅 `tenant_id=null` 的角色；❌ 改租户角色 403 | ✅ 本租户角色 |
+| 管理员用户（写） | POST 等 | `/api/system/users` | ✅ 仅 **平台账号** + **系统级** `roleId`；❌ 使用租户角色 403 | ✅ 本租户用户；❌ 分配 `super_admin` 403 |
 | 认证 | POST / GET / PUT | `/api/auth/**` | ✅ | ✅ |
+
+> **注意**：`/api/system/config` 的 GET 接口现需要认证（JWT），未登录访问返回 401。
+> 订单详情 `GET /api/pay/orders/{no}` 和 `GET /api/withdraw/orders/{no}` 对租户管理员做了越权保护，知道其他租户单号也无法访问（返回 404）。
 
 ---
 
@@ -601,6 +613,14 @@ POST /api/auth/login
 
 ## 11. 系统管理
 
+> **总台 vs 租户（角色与用户）**  
+> - **列表**：超级管理员 `GET` 返回 **全库** 角色与用户（含各租户 + 系统级）；租户管理员仅 **本租户**。  
+> - **超级管理员写角色**：`POST /api/system/roles` **无 `id`** 时创建 **系统级角色**（服务端 `tenant_id = null`）；**带 `id` 更新** 时，**仅允许** 更新原本就是系统级的角色（否则 **403**）。内置 **`super_admin`** 角色不可删、不可改状态（**403**）。  
+> - **超级管理员写用户**：`POST /api/system/users` 新建用户为 **平台账号**（`tenant_id = null`），**`roleId` 必须是系统级角色**（`role.tenant_id = null`），否则 **403**。  
+> - **租户管理员写用户**：不得将 **`super_admin`** 赋给新用户（**403**）。  
+> - **用户启停 / 重置密码**：超级管理员可对 **任意** `admin_user` 调用 `PUT /api/system/users/{id}/status` 与 `PUT .../reset-password`（跨租户运维）；租户管理员仅可操作 **本租户** 用户。  
+> 前端总台可在「角色管理」中区分展示：系统级角色（供平台账号使用）与租户角色（列表可见但超管不可编辑）；新建平台用户时 `roleId` 下拉仅展示系统级角色。
+
 ### 11.1 角色列表
 `GET /api/system/roles`
 
@@ -624,6 +644,8 @@ POST /api/auth/login
 { "id": null, "roleName": "运营", "roleCode": "operator", "status": 1 }
 ```
 
+**说明**：租户管理员提交后角色归属 **当前租户**；超级管理员提交且无 `id` 时创建 **系统级角色**（供平台账号绑定）。超级管理员 **不得** 通过带 `id` 的 POST 修改 **租户侧** 角色。
+
 ### 11.3 角色启停
 `PUT /api/system/roles/{id}/status`
 
@@ -643,15 +665,18 @@ POST /api/auth/login
 ```json
 {
   "id": 1,
+  "tenantId": 1,
   "username": "admin",
   "roleId": 1,
-  "roleName": "超级管理员",
-  "roleCode": "super_admin",
+  "roleName": "管理员",
+  "roleCode": "admin",
   "status": 1,
   "lastLoginAt": "2026-03-20T15:00:00",
   "createdAt": "2026-03-01T10:00:00"
 }
 ```
+
+`tenantId`：**租户管理员** 为具体租户 ID；**平台账号（超级管理员等）** 为 `null`。
 
 ### 11.6 新增用户
 `POST /api/system/users`
@@ -659,6 +684,8 @@ POST /api/auth/login
 ```json
 { "username": "operator1", "password": "Pass@1234", "roleId": 2 }
 ```
+
+**说明**：租户管理员创建的用户归属 **当前租户**，`roleId` 须为本租户角色且 **不能** 为 `super_admin`。超级管理员创建 **平台用户**，`roleId` 须为 **系统级角色**（与内置 `super_admin` 等同为 `tenant_id` 空）。
 
 ### 11.7 用户启停
 `PUT /api/system/users/{id}/status`
@@ -711,11 +738,16 @@ POST /api/auth/login
 
 ## 12. 系统配置
 
+> **认证说明**：所有系统配置接口（含读接口）均需要有效 JWT（`Authorization: Bearer <token>`）。未登录访问返回 **401**。
+> 系统配置属于**租户业务数据**，超级管理员账号无法写入（返回 **403**），读时可跨租户查看所有配置。
+
 ### 12.1 配置列表
-`GET /api/system/config`
+`GET /api/system/config`  
+需要认证。超管可见所有租户配置，租户管理员仅见本租户配置。
 
 ### 12.2 配置详情
-`GET /api/system/config/{configKey}`
+`GET /api/system/config/{configKey}`  
+需要认证。租户管理员越权访问其他租户的 key 返回 **404**。
 
 ### 12.3 新增 / 更新配置
 `POST /api/system/config`
@@ -887,8 +919,9 @@ POST /api/auth/login
 
 ## 架构说明
 
-- **认证**: JWT HS256，Token 在 Header 中携带，拦截器统一解析
-- **权限**: `@RequireRoles` 注解控制，`*` 表示任意登录用户均可访问
+- **认证**: JWT HS256，Token 在 Header 中携带，拦截器统一解析；载荷含 `uid`、`sub`、`role`、`tid`（租户 ID）。**超级管理员**无 `tid`，服务端 `tenantId` 为 `null`。
+- **权限**: `@RequireRoles` 注解控制，`*` 表示任意登录用户均可访问；`/api/platform/tenants` 等需 `super_admin`
+- **租户隔离**: 读接口在 Service 层按 `TenantScope.currentTenantIdOrNull()` 决定是否追加 `tenant_id` 条件；`null`（超管）不按租户过滤。**写租户业务** 通过 `requireTenantIdForWrite()`，超管恒为 **403**
 - **时区**: 服务端统一使用 `Asia/Shanghai`（UTC+8），所有日期时间字段输出 ISO-8601 格式
 - **分页**: 所有列表接口统一返回 `PageResp<T>` 结构
 - **DTO 规范**: 所有接口入参使用 `*SaveReq` / `*PageRequest`，出参使用 `*Resp`，不直接暴露数据库实体

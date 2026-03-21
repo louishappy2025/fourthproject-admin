@@ -20,6 +20,12 @@
     <div class="table-card">
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="70" />
+        <el-table-column v-if="authStore.isSuperAdmin" label="账号类型" min-width="100" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.tenantId == null" type="warning" size="small">平台账号</el-tag>
+            <el-tag v-else type="info" size="small">租户 {{ row.tenantId }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="用户名" prop="username" min-width="140" />
         <el-table-column label="角色" prop="roleName" min-width="120" show-overflow-tooltip />
         <el-table-column label="角色代码" prop="roleCode" min-width="120" show-overflow-tooltip />
@@ -79,7 +85,10 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { userApi } from '@/api/system'
+import { useAuthStore } from '@/stores/auth'
 import type { SystemUser, SystemUserForm, SystemUserQuery } from '@/types'
+
+const authStore = useAuthStore()
 
 const list = ref<SystemUser[]>([])
 const total = ref(0)

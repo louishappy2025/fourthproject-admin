@@ -459,6 +459,7 @@ export interface RoleQuery {
 // ===== 系统管理 - 用户 =====
 export interface SystemUser {
   id: number
+  tenantId?: number | null
   username: string
   roleId: number
   roleName?: string
