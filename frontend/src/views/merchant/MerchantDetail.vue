@@ -3,7 +3,7 @@
     <div class="page-title-bar">
       <div class="title-with-back">
         <el-button text :icon="ArrowLeft" @click="$router.back()">返回</el-button>
-        <h2>商户详情</h2>
+        <h2>支付商户详情</h2>
       </div>
     </div>
 
@@ -18,6 +18,11 @@
             <div class="detail-row"><span class="label">状态</span><el-tag :type="merchant.status ? 'success' : 'danger'" size="small">{{ merchant.status ? '启用' : '禁用' }}</el-tag></div>
             <div class="detail-row"><span class="label">接单</span><el-tag :type="merchant.orderEnabled ? 'success' : 'info'" size="small">{{ merchant.orderEnabled ? '开启' : '关闭' }}</el-tag></div>
             <div class="detail-row"><span class="label">实时通知</span><el-tag :type="merchant.realtimeEnabled ? 'success' : 'info'" size="small">{{ merchant.realtimeEnabled ? '开启' : '关闭' }}</el-tag></div>
+            <div class="detail-row">
+              <span class="label">余额</span>
+              <span class="value amount-green">{{ merchant.balance != null ? `¥${merchant.balance.toFixed(2)}` : '-' }}</span>
+              <el-button v-if="canWrite" type="primary" size="small" plain style="margin-left: 8px" @click="openAdjustDialog">调账</el-button>
+            </div>
             <div class="detail-row"><span class="label">提醒金额</span><span class="value">{{ merchant.remindAmount != null ? `¥${merchant.remindAmount.toFixed(2)}` : '-' }}</span></div>
             <div class="detail-row"><span class="label">飞机群ID</span><span class="value mono">{{ merchant.airplaneGroupId || '-' }}</span></div>
             <div class="detail-row"><span class="label">IP 白名单</span><span class="value small">{{ merchant.orderIpWhitelist || '-' }}</span></div>
@@ -29,7 +34,7 @@
         <div class="detail-card">
           <div class="detail-card-title">
             费率设置
-            <el-button type="primary" size="small" :icon="Plus" style="margin-left: auto" @click="openRateForm(null)">新增费率</el-button>
+            <el-button v-if="canWrite" type="primary" size="small" :icon="Plus" style="margin-left: auto" @click="openRateForm(null)">新增费率</el-button>
           </div>
           <el-table :data="rates" size="small" style="width: 100%" :border="false">
             <el-table-column label="产品" prop="productName" min-width="100" />
@@ -53,6 +58,22 @@
         </div>
       </div>
     </div>
+
+    <!-- 调账弹窗 -->
+    <el-dialog v-model="adjustDialogVisible" title="支付商户余额调账" width="400px" :close-on-click-modal="false">
+      <el-form ref="adjustFormRef" :model="adjustForm" label-width="90px">
+        <el-form-item label="调账金额" prop="amount" :rules="[{ required: true, message: '请输入金额' }]">
+          <el-input-number v-model="adjustForm.amount" :step="100" :precision="2" style="width: 100%" placeholder="正数增加，负数减少" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="adjustForm.remark" placeholder="如：预付款入账" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="adjustDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="adjustSaving" @click="handleAdjust">确认调账</el-button>
+      </template>
+    </el-dialog>
 
     <!-- 费率编辑弹窗 -->
     <el-dialog v-model="rateDialogVisible" :title="editingRate?.id ? '编辑费率' : '新增费率'" width="400px">
@@ -83,15 +104,22 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, Plus } from '@element-plus/icons-vue'
-import { merchantApi } from '@/api/merchant'
-import type { Merchant, MerchantRate, MerchantRateForm } from '@/types'
+import { payMerchantApi } from '@/api/merchant'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
+import type { Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq } from '@/types'
 
+const { canWrite } = useTenantBusinessWrite()
 const route = useRoute()
 const merchantId = Number(route.params.id)
 
 const loading = ref(false)
 const merchant = ref<Merchant | null>(null)
 const rates = ref<MerchantRate[]>([])
+
+const adjustDialogVisible = ref(false)
+const adjustSaving = ref(false)
+const adjustFormRef = ref()
+const adjustForm = reactive<MerchantBalanceAdjustReq>({ amount: 0, remark: '' })
 
 const rateDialogVisible = ref(false)
 const rateSaving = ref(false)
@@ -102,11 +130,28 @@ const rateForm = reactive<MerchantRateForm>({ productId: 0, merchantRate: 0, age
 async function loadData() {
   loading.value = true
   try {
-    const [m, r] = await Promise.all([merchantApi.getDetail(merchantId), merchantApi.getRates(merchantId)])
+    const [m, r] = await Promise.all([payMerchantApi.getDetail(merchantId), payMerchantApi.getRates(merchantId)])
     merchant.value = m
     rates.value = r
   } finally {
     loading.value = false
+  }
+}
+
+function openAdjustDialog() {
+  Object.assign(adjustForm, { amount: 0, remark: '' })
+  adjustDialogVisible.value = true
+}
+
+async function handleAdjust() {
+  adjustSaving.value = true
+  try {
+    const res = await payMerchantApi.adjustBalance(merchantId, adjustForm)
+    ElMessage.success(`调账成功，余额：¥${res.balanceBefore.toFixed(2)} → ¥${res.balanceAfter.toFixed(2)}`)
+    adjustDialogVisible.value = false
+    if (merchant.value) merchant.value.balance = res.balanceAfter
+  } finally {
+    adjustSaving.value = false
   }
 }
 
@@ -123,10 +168,10 @@ function openRateForm(rate: MerchantRate | null) {
 async function saveRate() {
   rateSaving.value = true
   try {
-    await merchantApi.setRate(merchantId, rateForm)
+    await payMerchantApi.setRate(merchantId, rateForm)
     ElMessage.success('费率保存成功')
     rateDialogVisible.value = false
-    rates.value = await merchantApi.getRates(merchantId)
+    rates.value = await payMerchantApi.getRates(merchantId)
   } finally {
     rateSaving.value = false
   }
@@ -146,4 +191,5 @@ onMounted(loadData)
 .value { font-size: 13px; color: #e2e8f0; }
 .value.mono { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .value.small { font-size: 12px; word-break: break-all; }
+.amount-green { color: #10b981; font-weight: 600; }
 </style>

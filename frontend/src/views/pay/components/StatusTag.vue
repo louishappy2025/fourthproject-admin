@@ -8,10 +8,10 @@ import { computed } from 'vue'
 const props = defineProps<{ status: string }>()
 
 const statusMap: Record<string, { label: string; type: 'success' | 'warning' | 'danger' | 'info' }> = {
-  pending: { label: '待处理', type: 'warning' },
+  created: { label: '已创建', type: 'info' },
+  waiting_callback: { label: '待回调', type: 'warning' },
   success: { label: '成功', type: 'success' },
   failed: { label: '失败', type: 'danger' },
-  expired: { label: '已过期', type: 'info' },
 }
 
 const tagType = computed(() => statusMap[props.status]?.type || 'info')

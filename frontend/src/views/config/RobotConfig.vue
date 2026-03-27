@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>机器人配置</h2>
-      <el-button type="primary" :icon="Plus" @click="openForm(null)">新增机器人</el-button>
+      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增机器人</el-button>
     </div>
 
     <div class="robot-list" v-loading="loading">
@@ -16,8 +16,8 @@
             <el-tag :type="robot.status === 'running' ? 'success' : 'info'" size="small">
               {{ robot.status === 'running' ? '运行中' : '已停止' }}
             </el-tag>
-            <el-button text type="warning" size="small" @click="openForm(robot)">编辑</el-button>
-            <el-button text type="danger" size="small" @click="handleDelete(robot)">删除</el-button>
+            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(robot)">编辑</el-button>
+            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(robot)">删除</el-button>
           </div>
         </div>
         <div class="robot-info">
@@ -94,8 +94,10 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus, Service } from '@element-plus/icons-vue'
 import { robotConfigApi } from '@/api/robot'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { RobotConfig, RobotConfigForm } from '@/types'
 
+const { canWrite } = useTenantBusinessWrite()
 const list = ref<RobotConfig[]>([])
 const loading = ref(false)
 const dialogVisible = ref(false)

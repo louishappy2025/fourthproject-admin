@@ -55,37 +55,69 @@ const router = createRouter({
           component: () => import('@/views/withdraw/WithdrawRepairLogs.vue'),
           meta: { title: '代付补单', icon: 'RefreshLeft', group: '支付管理' },
         },
-        // 商户管理
+        // 支付商户
         {
-          path: 'merchants',
-          name: 'Merchants',
+          path: 'pay/merchants',
+          name: 'PayMerchants',
           component: () => import('@/views/merchant/MerchantList.vue'),
-          meta: { title: '商户管理', icon: 'Shop', group: '商户管理' },
+          meta: { title: '支付商户', icon: 'Shop', group: '支付管理' },
         },
         {
-          path: 'merchants/:id',
-          name: 'MerchantDetail',
+          path: 'pay/merchants/:id',
+          name: 'PayMerchantDetail',
           component: () => import('@/views/merchant/MerchantDetail.vue'),
-          meta: { title: '商户详情', hidden: true },
+          meta: { title: '支付商户详情', hidden: true },
         },
-        // 供应商/通道/产品
+        // 代付商户
         {
-          path: 'suppliers',
-          name: 'Suppliers',
+          path: 'withdraw/merchants',
+          name: 'WithdrawMerchants',
+          component: () => import('@/views/merchant/WithdrawMerchantList.vue'),
+          meta: { title: '代付商户', icon: 'Shop', group: '代付管理' },
+        },
+        {
+          path: 'withdraw/merchants/:id',
+          name: 'WithdrawMerchantDetail',
+          component: () => import('@/views/merchant/WithdrawMerchantDetail.vue'),
+          meta: { title: '代付商户详情', hidden: true },
+        },
+        // 代收管理
+        {
+          path: 'pay/suppliers',
+          name: 'PaySuppliers',
           component: () => import('@/views/supplier/SupplierList.vue'),
-          meta: { title: '供应商管理', icon: 'OfficeBuilding', group: '渠道管理' },
+          meta: { title: '支付供应商', icon: 'OfficeBuilding', group: '支付管理' },
         },
         {
-          path: 'channels',
-          name: 'Channels',
+          path: 'pay/channels',
+          name: 'PayChannels',
           component: () => import('@/views/channel/ChannelList.vue'),
-          meta: { title: '通道管理', icon: 'Switch', group: '渠道管理' },
+          meta: { title: '支付通道', icon: 'Switch', group: '支付管理' },
         },
         {
-          path: 'products',
-          name: 'Products',
+          path: 'pay/products',
+          name: 'PayProducts',
           component: () => import('@/views/product/ProductList.vue'),
-          meta: { title: '产品管理', icon: 'Goods', group: '渠道管理' },
+          meta: { title: '支付产品', icon: 'Goods', group: '支付管理' },
+        },
+        // 代付管理
+        {
+          path: 'withdraw/suppliers',
+          name: 'WithdrawSuppliers',
+          component: () => import('@/views/supplier/WithdrawSupplierList.vue'),
+          meta: { title: '代付供应商', icon: 'OfficeBuilding', group: '代付管理' },
+        },
+        {
+          path: 'withdraw/channels',
+          name: 'WithdrawChannels',
+          component: () => import('@/views/channel/WithdrawChannelList.vue'),
+          meta: { title: '代付通道', icon: 'Switch', group: '代付管理' },
+        },
+        {
+          path: 'withdraw/products',
+          name: 'WithdrawProducts',
+          component: () => import('@/views/product/WithdrawProductList.vue'),
+          meta: { title: '代付产品', icon: 'Goods', group: '代付管理' },
         },
         // 账单模块
         {
@@ -124,6 +156,13 @@ const router = createRouter({
           name: 'Analytics',
           component: () => import('@/views/analytics/AnalyticsView.vue'),
           meta: { title: '数据分析', icon: 'TrendCharts' },
+        },
+        // 实时监控
+        {
+          path: 'realtime',
+          name: 'Realtime',
+          component: () => import('@/views/realtime/RealtimeView.vue'),
+          meta: { title: '实时监控', icon: 'VideoPlay' },
         },
         // 系统管理
         {
@@ -204,15 +243,27 @@ function getHomePathForRole(): string {
   return raw === 'null' ? '/platform/tenants' : '/dashboard'
 }
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const token = localStorage.getItem('token')
+
+  if (to.name === 'Login' && token) {
+    return { path: getHomePathForRole() }
+  }
 
   if (to.meta.requiresAuth !== false && !token) {
     return { name: 'Login', query: { redirect: to.fullPath } }
   }
 
-  if (to.name === 'Login' && token) {
-    return { path: getHomePathForRole() }
+  // 刷新后 Pinia 状态清空，需重新拉取 /api/auth/me（避免循环依赖：动态 import store）
+  if (to.meta.requiresAuth !== false && token) {
+    const { useAuthStore } = await import('@/stores/auth')
+    const authStore = useAuthStore()
+    if (!authStore.user) {
+      await authStore.fetchUserInfo()
+    }
+    if (!localStorage.getItem('token')) {
+      return { name: 'Login', query: { redirect: to.fullPath } }
+    }
   }
 })
 

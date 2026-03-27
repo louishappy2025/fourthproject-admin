@@ -1,8 +1,8 @@
 <template>
   <div class="page-container">
     <div class="page-title-bar">
-      <h2>产品管理</h2>
-      <el-button type="primary" :icon="Plus" @click="openForm(null)">新增产品</el-button>
+      <h2>支付产品</h2>
+      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增产品</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -34,20 +34,22 @@
         </el-table-column>
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
-            <el-switch v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+            <el-switch v-if="canWrite" v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+            <el-tag v-else :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="120" fixed="right">
           <template #default="{ row }">
-            <el-button text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <span v-if="!canWrite" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑产品' : '新增产品'" width="460px" :close-on-click-modal="false">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑支付产品' : '新增支付产品'" width="460px" :close-on-click-modal="false">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
         <el-form-item label="产品名称" prop="productName">
           <el-input v-model="form.productName" placeholder="如: 快捷支付" />
@@ -80,9 +82,11 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
-import { productApi } from '@/api/product'
+import { payProductApi } from '@/api/product'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Product, ProductForm, ProductQuery } from '@/types'
 
+const { canWrite } = useTenantBusinessWrite()
 const list = ref<Product[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -100,7 +104,7 @@ const rules: FormRules = {
 async function loadData() {
   loading.value = true
   try {
-    const res = await productApi.getList(query)
+    const res = await payProductApi.getList(query)
     list.value = res.records
     total.value = res.totalRow
   } finally { loading.value = false }
@@ -122,7 +126,7 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
-    await productApi.save(form)
+    await payProductApi.save(form)
     ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()
@@ -130,13 +134,13 @@ async function handleSave() {
 }
 
 async function toggleStatus(row: Product) {
-  await productApi.updateStatus(row.id, { status: row.status })
+  await payProductApi.updateStatus(row.id, { status: row.status })
   ElMessage.success('状态已更新')
 }
 
 async function handleDelete(row: Product) {
   await ElMessageBox.confirm(`确认删除产品「${row.productName}」？`, '删除确认', { type: 'warning' })
-  await productApi.delete(row.id)
+  await payProductApi.delete(row.id)
   ElMessage.success('删除成功')
   loadData()
 }
@@ -146,4 +150,5 @@ onMounted(loadData)
 
 <style scoped>
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
+.text-muted { color: #6b7280; font-size: 13px; }
 </style>

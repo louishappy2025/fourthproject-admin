@@ -42,26 +42,25 @@
             <span>支付管理</span>
           </template>
           <el-menu-item index="/pay/orders">支付订单</el-menu-item>
-          <el-menu-item index="/pay/repair-logs">支付补单</el-menu-item>
-          <el-menu-item index="/withdraw/orders">代付订单</el-menu-item>
-          <el-menu-item index="/withdraw/repair-logs">代付补单</el-menu-item>
+          <el-menu-item index="/pay/merchants">支付商户</el-menu-item>
+          <el-menu-item index="/pay/suppliers">支付供应商</el-menu-item>
+          <el-menu-item index="/pay/channels">支付通道</el-menu-item>
+          <el-menu-item index="/pay/products">支付产品</el-menu-item>
+          <el-menu-item index="/pay/repair-logs">补单日志(支付)</el-menu-item>
         </el-sub-menu>
 
-        <!-- 商户管理（只读）-->
-        <el-menu-item index="/merchants">
-          <el-icon><Shop /></el-icon>
-          <template #title>商户管理</template>
-        </el-menu-item>
-
-        <!-- 渠道管理（只读）-->
-        <el-sub-menu index="channel">
+        <!-- 代付管理（只读）-->
+        <el-sub-menu index="withdraw">
           <template #title>
-            <el-icon><Connection /></el-icon>
-            <span>渠道管理</span>
+            <el-icon><Money /></el-icon>
+            <span>代付管理</span>
           </template>
-          <el-menu-item index="/suppliers">供应商管理</el-menu-item>
-          <el-menu-item index="/channels">通道管理</el-menu-item>
-          <el-menu-item index="/products">产品管理</el-menu-item>
+          <el-menu-item index="/withdraw/orders">代付订单</el-menu-item>
+          <el-menu-item index="/withdraw/merchants">代付商户</el-menu-item>
+          <el-menu-item index="/withdraw/suppliers">代付供应商</el-menu-item>
+          <el-menu-item index="/withdraw/channels">代付通道</el-menu-item>
+          <el-menu-item index="/withdraw/products">代付产品</el-menu-item>
+          <el-menu-item index="/withdraw/repair-logs">补单日志(代付)</el-menu-item>
         </el-sub-menu>
 
         <!-- 账单管理（只读）-->
@@ -81,6 +80,12 @@
         <el-menu-item index="/analytics">
           <el-icon><TrendCharts /></el-icon>
           <template #title>数据分析</template>
+        </el-menu-item>
+
+        <!-- 实时监控 -->
+        <el-menu-item index="/realtime">
+          <el-icon><VideoPlay /></el-icon>
+          <template #title>实时监控</template>
         </el-menu-item>
 
         <!-- 平台角色与用户 -->
@@ -120,26 +125,25 @@
             <span>支付管理</span>
           </template>
           <el-menu-item index="/pay/orders">支付订单</el-menu-item>
-          <el-menu-item index="/pay/repair-logs">支付补单</el-menu-item>
-          <el-menu-item index="/withdraw/orders">代付订单</el-menu-item>
-          <el-menu-item index="/withdraw/repair-logs">代付补单</el-menu-item>
+          <el-menu-item index="/pay/merchants">支付商户</el-menu-item>
+          <el-menu-item index="/pay/suppliers">支付供应商</el-menu-item>
+          <el-menu-item index="/pay/channels">支付通道</el-menu-item>
+          <el-menu-item index="/pay/products">支付产品</el-menu-item>
+          <el-menu-item index="/pay/repair-logs">补单日志(支付)</el-menu-item>
         </el-sub-menu>
 
-        <!-- 商户管理 -->
-        <el-menu-item index="/merchants">
-          <el-icon><Shop /></el-icon>
-          <template #title>商户管理</template>
-        </el-menu-item>
-
-        <!-- 渠道管理 -->
-        <el-sub-menu index="channel">
+        <!-- 代付管理 -->
+        <el-sub-menu index="withdraw">
           <template #title>
-            <el-icon><Connection /></el-icon>
-            <span>渠道管理</span>
+            <el-icon><Money /></el-icon>
+            <span>代付管理</span>
           </template>
-          <el-menu-item index="/suppliers">供应商管理</el-menu-item>
-          <el-menu-item index="/channels">通道管理</el-menu-item>
-          <el-menu-item index="/products">产品管理</el-menu-item>
+          <el-menu-item index="/withdraw/orders">代付订单</el-menu-item>
+          <el-menu-item index="/withdraw/merchants">代付商户</el-menu-item>
+          <el-menu-item index="/withdraw/suppliers">代付供应商</el-menu-item>
+          <el-menu-item index="/withdraw/channels">代付通道</el-menu-item>
+          <el-menu-item index="/withdraw/products">代付产品</el-menu-item>
+          <el-menu-item index="/withdraw/repair-logs">补单日志(代付)</el-menu-item>
         </el-sub-menu>
 
         <!-- 账单管理 -->
@@ -159,6 +163,12 @@
         <el-menu-item index="/analytics">
           <el-icon><TrendCharts /></el-icon>
           <template #title>数据分析</template>
+        </el-menu-item>
+
+        <!-- 实时监控 -->
+        <el-menu-item index="/realtime">
+          <el-icon><VideoPlay /></el-icon>
+          <template #title>实时监控</template>
         </el-menu-item>
 
         <!-- 系统管理 -->
@@ -204,8 +214,8 @@ import { useRoute } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import {
-  DataLine, CreditCard, Shop, Connection, Document, TrendCharts,
-  Setting, Tools, Monitor, Money, Grid,
+  DataLine, CreditCard, Document, TrendCharts,
+  Setting, Tools, Monitor, Money, Grid, VideoPlay,
 } from '@element-plus/icons-vue'
 
 const appStore = useAppStore()

@@ -1,19 +1,39 @@
 import http from './http'
-import type { PageResp, Supplier, SupplierForm, SupplierQuery } from '@/types'
+import type { PageResp, Supplier, SupplierForm, SupplierQuery, WithdrawSupplier, WithdrawSupplierForm, WithdrawSupplierQuery } from '@/types'
 
-export const supplierApi = {
+export const paySupplierApi = {
   getList: (params: SupplierQuery) =>
-    http.get<PageResp<Supplier>, PageResp<Supplier>>('/api/suppliers', { params }),
+    http.get<PageResp<Supplier>, PageResp<Supplier>>('/api/pay/suppliers', { params }),
 
   getDetail: (id: number) =>
-    http.get<Supplier, Supplier>(`/api/suppliers/${id}`),
+    http.get<Supplier, Supplier>(`/api/pay/suppliers/${id}`),
 
   save: (data: SupplierForm) =>
-    http.post<Supplier, Supplier>('/api/suppliers', data),
+    http.post<Supplier, Supplier>('/api/pay/suppliers', data),
 
   updateStatus: (id: number, data: { status: number }) =>
-    http.put(`/api/suppliers/${id}/status`, data),
+    http.put(`/api/pay/suppliers/${id}/status`, data),
 
   delete: (id: number) =>
-    http.delete(`/api/suppliers/${id}`),
+    http.delete(`/api/pay/suppliers/${id}`),
 }
+
+export const withdrawSupplierApi = {
+  getList: (params: WithdrawSupplierQuery) =>
+    http.get<PageResp<WithdrawSupplier>, PageResp<WithdrawSupplier>>('/api/withdraw/suppliers', { params }),
+
+  getDetail: (id: number) =>
+    http.get<WithdrawSupplier, WithdrawSupplier>(`/api/withdraw/suppliers/${id}`),
+
+  save: (data: WithdrawSupplierForm) =>
+    http.post<WithdrawSupplier, WithdrawSupplier>('/api/withdraw/suppliers', data),
+
+  updateStatus: (id: number, data: { status: number }) =>
+    http.put(`/api/withdraw/suppliers/${id}/status`, data),
+
+  delete: (id: number) =>
+    http.delete(`/api/withdraw/suppliers/${id}`),
+}
+
+/** @deprecated 旧路径，已拆分为 paySupplierApi / withdrawSupplierApi */
+export const supplierApi = paySupplierApi

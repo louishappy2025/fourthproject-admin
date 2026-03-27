@@ -168,3 +168,7 @@ async function handleResetPwd() {
 
 onMounted(loadData)
 </script>
+
+<style scoped>
+.text-muted { color: #6b7280; font-size: 13px; }
+</style>

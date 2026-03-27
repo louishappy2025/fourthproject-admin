@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>代理管理</h2>
-      <el-button type="primary" :icon="Plus" @click="openForm(null)">新增代理</el-button>
+      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增代理</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -26,14 +26,16 @@
         </el-table-column>
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
-            <el-switch v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+            <el-switch v-if="canWrite" v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+            <el-tag v-else :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="120" fixed="right">
           <template #default="{ row }">
-            <el-button text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <span v-if="!canWrite" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -66,8 +68,10 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { agentApi } from '@/api/system'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Agent, AgentForm, AgentQuery } from '@/types'
 
+const { canWrite } = useTenantBusinessWrite()
 const list = ref<Agent[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -128,4 +132,5 @@ onMounted(loadData)
 
 <style scoped>
 .amount-blue { color: #60a5fa; font-weight: 600; }
+.text-muted { color: #6b7280; font-size: 13px; }
 </style>

@@ -14,10 +14,10 @@
       </el-form-item>
       <el-form-item label="状态">
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 120px">
-          <el-option label="待处理" value="pending" />
+          <el-option label="已创建" value="created" />
+          <el-option label="待回调" value="waiting_callback" />
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failed" />
-          <el-option label="已过期" value="expired" />
         </el-select>
       </el-form-item>
       <el-form-item label="是否测试">
@@ -61,7 +61,8 @@
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="80" fixed="right">
           <template #default="{ row }">
-            <el-button text type="warning" size="small" @click="doRepair(row)">补单</el-button>
+            <el-button v-if="canWrite" text type="warning" size="small" @click="doRepair(row)">补单</el-button>
+            <span v-if="!canWrite" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -78,8 +79,10 @@ import PageTable from '@/components/common/PageTable.vue'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawApi } from '@/api/withdraw'
 import { payApi } from '@/api/pay'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { WithdrawOrder, PayOrderQuery } from '@/types'
 
+const { canWrite } = useTenantBusinessWrite()
 const list = ref<WithdrawOrder[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -116,4 +119,5 @@ onMounted(loadData)
 <style scoped>
 .amount-text { color: #60a5fa; font-weight: 600; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
+.text-muted { color: #6b7280; font-size: 13px; }
 </style>

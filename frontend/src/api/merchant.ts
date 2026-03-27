@@ -1,25 +1,57 @@
 import http from './http'
-import type { PageResp, Merchant, MerchantForm, MerchantQuery, MerchantRate, MerchantRateForm } from '@/types'
+import type { PageResp, Merchant, MerchantForm, MerchantQuery, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq, MerchantBalanceAdjustResp } from '@/types'
 
-export const merchantApi = {
+export const payMerchantApi = {
   getList: (params: MerchantQuery) =>
-    http.get<PageResp<Merchant>, PageResp<Merchant>>('/api/merchants', { params }),
+    http.get<PageResp<Merchant>, PageResp<Merchant>>('/api/pay/merchants', { params }),
 
   getDetail: (id: number) =>
-    http.get<Merchant, Merchant>(`/api/merchants/${id}`),
+    http.get<Merchant, Merchant>(`/api/pay/merchants/${id}`),
 
   save: (data: MerchantForm) =>
-    http.post<Merchant, Merchant>('/api/merchants', data),
+    http.post<Merchant, Merchant>('/api/pay/merchants', data),
 
   updateStatus: (id: number, data: { status: number; orderEnabled: number; realtimeEnabled: number }) =>
-    http.put(`/api/merchants/${id}/status`, data),
+    http.put(`/api/pay/merchants/${id}/status`, data),
 
   delete: (id: number) =>
-    http.delete(`/api/merchants/${id}`),
+    http.delete(`/api/pay/merchants/${id}`),
 
   getRates: (id: number) =>
-    http.get<MerchantRate[], MerchantRate[]>(`/api/merchants/${id}/rates`),
+    http.get<MerchantRate[], MerchantRate[]>(`/api/pay/merchants/${id}/rates`),
 
   setRate: (id: number, data: MerchantRateForm) =>
-    http.post(`/api/merchants/${id}/rate`, data),
+    http.post(`/api/pay/merchants/${id}/rate`, data),
+
+  adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
+    http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/pay/merchants/${id}/adjust-balance`, data),
 }
+
+export const withdrawMerchantApi = {
+  getList: (params: MerchantQuery) =>
+    http.get<PageResp<Merchant>, PageResp<Merchant>>('/api/withdraw/merchants', { params }),
+
+  getDetail: (id: number) =>
+    http.get<Merchant, Merchant>(`/api/withdraw/merchants/${id}`),
+
+  save: (data: MerchantForm) =>
+    http.post<Merchant, Merchant>('/api/withdraw/merchants', data),
+
+  updateStatus: (id: number, data: { status: number; orderEnabled: number; realtimeEnabled: number }) =>
+    http.put(`/api/withdraw/merchants/${id}/status`, data),
+
+  delete: (id: number) =>
+    http.delete(`/api/withdraw/merchants/${id}`),
+
+  getRates: (id: number) =>
+    http.get<MerchantRate[], MerchantRate[]>(`/api/withdraw/merchants/${id}/rates`),
+
+  setRate: (id: number, data: MerchantRateForm) =>
+    http.post(`/api/withdraw/merchants/${id}/rate`, data),
+
+  adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
+    http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/withdraw/merchants/${id}/adjust-balance`, data),
+}
+
+/** @deprecated 旧路径，已拆分为 payMerchantApi / withdrawMerchantApi */
+export const merchantApi = payMerchantApi

@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>系统配置</h2>
-      <el-button type="primary" :icon="Plus" @click="openForm(null)">新增配置</el-button>
+      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增配置</el-button>
     </div>
 
     <div class="table-card" v-loading="loading">
@@ -14,8 +14,9 @@
         <el-table-column label="更新时间" prop="updatedAt" min-width="160" />
         <el-table-column label="操作" min-width="120" fixed="right">
           <template #default="{ row }">
-            <el-button text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <span v-if="!canWrite" class="text-muted">—</span>
           </template>
         </el-table-column>
       </el-table>
@@ -43,8 +44,10 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { sysConfigApi } from '@/api/config'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { SysConfig, SysConfigForm } from '@/types'
 
+const { canWrite } = useTenantBusinessWrite()
 const list = ref<SysConfig[]>([])
 const loading = ref(false)
 const dialogVisible = ref(false)
@@ -92,4 +95,5 @@ onMounted(loadData)
 
 <style scoped>
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #60a5fa; }
+.text-muted { color: #6b7280; font-size: 13px; }
 </style>

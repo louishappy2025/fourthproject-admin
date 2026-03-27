@@ -1,8 +1,8 @@
 <template>
   <div class="page-container">
     <div class="page-title-bar">
-      <h2>通道管理</h2>
-      <el-button type="primary" :icon="Plus" @click="openForm(null)">新增通道</el-button>
+      <h2>支付通道</h2>
+      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增通道</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -43,25 +43,29 @@
         </el-table-column>
         <el-table-column label="优先" min-width="70" align="center">
           <template #default="{ row }">
-            <el-switch v-model="row.priorityStatus" :active-value="1" :inactive-value="0" @change="togglePriority(row)" />
+            <el-switch v-if="canWrite" v-model="row.priorityStatus" :active-value="1" :inactive-value="0" @change="togglePriority(row)" />
+            <el-tag v-else :type="row.priorityStatus ? 'success' : 'info'" size="small">{{ row.priorityStatus ? '优先' : '普通' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="状态" min-width="70" align="center">
           <template #default="{ row }">
-            <el-switch v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+            <el-switch v-if="canWrite" v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+            <el-tag v-else :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="120" fixed="right">
+        <el-table-column label="操作" min-width="180" fixed="right">
           <template #default="{ row }">
-            <el-button text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button text type="primary" size="small" @click="openProducts(row)">关联产品</el-button>
+            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <span v-if="!canWrite" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑通道' : '新增通道'" width="500px" :close-on-click-modal="false">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑支付通道' : '新增支付通道'" width="500px" :close-on-click-modal="false">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
         <el-form-item label="供应商ID" prop="supplierId">
           <el-input-number v-model="form.supplierId" :min="1" style="width: 100%" />
@@ -99,6 +103,35 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
+
+    <!-- 关联产品管理弹窗 -->
+    <el-dialog v-model="productsDialogVisible" :title="`通道「${currentChannel?.channelName}」关联产品`" width="520px" :close-on-click-modal="false">
+      <div class="products-dialog-body">
+        <div class="products-list-section">
+          <div class="section-title">已关联产品</div>
+          <div v-if="channelProducts.length === 0" class="empty-tip">暂无关联产品</div>
+          <div v-for="cp in channelProducts" :key="cp.id" class="product-item">
+            <span>产品ID：{{ cp.productId }}</span>
+            <el-button v-if="canWrite" text type="danger" size="small" :loading="unlinkingId === cp.id" @click="handleUnlink(cp)">解除</el-button>
+          </div>
+        </div>
+        <el-divider v-if="canWrite" />
+        <div v-if="canWrite" class="link-section">
+          <div class="section-title">新增关联</div>
+          <el-form :inline="true">
+            <el-form-item label="产品ID">
+              <el-input-number v-model="linkProductId" :min="1" style="width: 150px" />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" size="small" :loading="linking" @click="handleLink">关联</el-button>
+            </el-form-item>
+          </el-form>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="productsDialogVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -108,9 +141,11 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
-import { channelApi } from '@/api/channel'
-import type { Channel, ChannelForm, ChannelQuery } from '@/types'
+import { payChannelApi } from '@/api/channel'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
+import type { Channel, ChannelForm, ChannelQuery, ChannelProduct } from '@/types'
 
+const { canWrite } = useTenantBusinessWrite()
 const list = ref<Channel[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -128,10 +163,17 @@ const rules: FormRules = {
   channelCode: [{ required: true, message: '请输入通道代码' }],
 }
 
+const productsDialogVisible = ref(false)
+const currentChannel = ref<Channel | null>(null)
+const channelProducts = ref<ChannelProduct[]>([])
+const linkProductId = ref(1)
+const linking = ref(false)
+const unlinkingId = ref<number | null>(null)
+
 async function loadData() {
   loading.value = true
   try {
-    const res = await channelApi.getList(query)
+    const res = await payChannelApi.getList(query)
     list.value = res.records
     total.value = res.totalRow
   } finally { loading.value = false }
@@ -148,12 +190,44 @@ function openForm(row: Channel | null) {
   dialogVisible.value = true
 }
 
+async function openProducts(row: Channel) {
+  currentChannel.value = row
+  channelProducts.value = []
+  productsDialogVisible.value = true
+  try {
+    channelProducts.value = await payChannelApi.getProducts(row.id)
+  } catch {
+    channelProducts.value = []
+  }
+}
+
+async function handleLink() {
+  if (!currentChannel.value || !linkProductId.value) return
+  linking.value = true
+  try {
+    const cp = await payChannelApi.linkProduct(currentChannel.value.id, { productId: linkProductId.value })
+    channelProducts.value.push(cp)
+    ElMessage.success('关联成功')
+    linkProductId.value = 1
+  } finally { linking.value = false }
+}
+
+async function handleUnlink(cp: ChannelProduct) {
+  if (!currentChannel.value) return
+  unlinkingId.value = cp.id
+  try {
+    await payChannelApi.unlinkProduct(currentChannel.value.id, cp.productId)
+    channelProducts.value = channelProducts.value.filter(p => p.id !== cp.id)
+    ElMessage.success('已解除关联')
+  } finally { unlinkingId.value = null }
+}
+
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
   saving.value = true
   try {
-    await channelApi.save(form)
+    await payChannelApi.save(form)
     ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()
@@ -161,18 +235,18 @@ async function handleSave() {
 }
 
 async function toggleStatus(row: Channel) {
-  await channelApi.updateStatus(row.id, { status: row.status })
+  await payChannelApi.updateStatus(row.id, { status: row.status })
   ElMessage.success('状态已更新')
 }
 
 async function togglePriority(row: Channel) {
-  await channelApi.updatePriority(row.id, { priorityStatus: row.priorityStatus })
+  await payChannelApi.updatePriority(row.id, { priorityStatus: row.priorityStatus })
   ElMessage.success('优先级已更新')
 }
 
 async function handleDelete(row: Channel) {
   await ElMessageBox.confirm(`确认删除通道「${row.channelName}」？`, '删除确认', { type: 'warning' })
-  await channelApi.delete(row.id)
+  await payChannelApi.delete(row.id)
   ElMessage.success('删除成功')
   loadData()
 }
@@ -182,4 +256,10 @@ onMounted(loadData)
 
 <style scoped>
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
+.text-muted { color: #6b7280; font-size: 13px; }
+.products-dialog-body { padding: 4px 0; }
+.section-title { font-size: 13px; font-weight: 600; color: #94a3b8; margin-bottom: 10px; }
+.empty-tip { font-size: 13px; color: #6b7280; padding: 8px 0; }
+.product-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; color: #e2e8f0; }
+.link-section { padding-top: 4px; }
 </style>

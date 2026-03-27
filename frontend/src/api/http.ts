@@ -24,6 +24,16 @@ http.interceptors.response.use(
 
     if (status === 401) {
       localStorage.removeItem('token')
+      localStorage.removeItem('tenantId')
+      import('@/stores/auth')
+        .then(({ useAuthStore }) => {
+          try {
+            useAuthStore().clearAuth()
+          } catch {
+            /* Pinia 未挂载时仅依赖 localStorage */
+          }
+        })
+        .catch(() => {})
       router.push('/login')
       ElMessage.error('登录已过期，请重新登录')
     } else if (status === 403) {

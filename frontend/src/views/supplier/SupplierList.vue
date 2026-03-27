@@ -1,8 +1,8 @@
 <template>
   <div class="page-container">
     <div class="page-title-bar">
-      <h2>供应商管理</h2>
-      <el-button type="primary" :icon="Plus" @click="openForm(null)">新增供应商</el-button>
+      <h2>支付供应商</h2>
+      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增供应商</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -21,27 +21,35 @@
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="70" />
         <el-table-column label="供应商名称" prop="supplierName" min-width="140" show-overflow-tooltip />
-        <el-table-column label="服务名称" prop="serviceName" min-width="120" show-overflow-tooltip />
-        <el-table-column label="商户标识" prop="merchantIdentifier" min-width="120" show-overflow-tooltip>
+        <el-table-column label="服务名称" prop="serviceName" min-width="100" show-overflow-tooltip />
+        <el-table-column label="商户标识" prop="merchantIdentifier" min-width="130" show-overflow-tooltip>
           <template #default="{ row }"><span class="mono-text">{{ row.merchantIdentifier }}</span></template>
+        </el-table-column>
+        <el-table-column label="余额" prop="balance" min-width="100" align="right">
+          <template #default="{ row }">
+            <span v-if="row.balance != null" class="amount-green">¥{{ row.balance.toFixed(2) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
         </el-table-column>
         <el-table-column label="回调超时(分)" prop="callbackTimeoutMinutes" min-width="110" align="center" />
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
-            <el-switch v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+            <el-switch v-if="canWrite" v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+            <el-tag v-else :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="120" fixed="right">
           <template #default="{ row }">
-            <el-button text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <span v-if="!canWrite" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑供应商' : '新增供应商'" width="600px" :close-on-click-modal="false">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑支付供应商' : '新增支付供应商'" width="600px" :close-on-click-modal="false">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
         <el-form-item label="供应商名称" prop="supplierName">
           <el-input v-model="form.supplierName" placeholder="请输入" />
@@ -64,11 +72,17 @@
         <el-form-item label="查询地址">
           <el-input v-model="form.queryStatusUrl" placeholder="https://" />
         </el-form-item>
+        <el-form-item label="余额查询地址">
+          <el-input v-model="form.balanceQueryUrl" placeholder="https://" />
+        </el-form-item>
         <el-form-item label="回调地址">
           <el-input v-model="form.callbackUrl" placeholder="https://" />
         </el-form-item>
         <el-form-item label="回调类型">
-          <el-input v-model="form.callbackType" placeholder="default" />
+          <el-select v-model="form.callbackType" style="width: 100%">
+            <el-option label="abpay（AB支付）" value="abpay" />
+            <el-option label="default（测试/兜底）" value="default" />
+          </el-select>
         </el-form-item>
         <el-form-item label="回调超时(分)">
           <el-input-number v-model="form.callbackTimeoutMinutes" :min="1" style="width: 100%" />
@@ -91,9 +105,11 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
-import { supplierApi } from '@/api/supplier'
+import { paySupplierApi } from '@/api/supplier'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Supplier, SupplierForm, SupplierQuery } from '@/types'
 
+const { canWrite } = useTenantBusinessWrite()
 const list = ref<Supplier[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -105,8 +121,8 @@ const query = reactive<SupplierQuery>({ pageNumber: 1, pageSize: 20 })
 
 const form = reactive<SupplierForm>({
   supplierName: '', serviceName: '', merchantIdentifier: '', appId: '',
-  secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', callbackUrl: '',
-  callbackType: 'default', callbackTimeoutMinutes: 30, status: 1,
+  secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', callbackUrl: '',
+  callbackType: 'abpay', callbackTimeoutMinutes: 60, status: 1,
 })
 
 const rules: FormRules = { supplierName: [{ required: true, message: '请输入供应商名称' }] }
@@ -114,7 +130,7 @@ const rules: FormRules = { supplierName: [{ required: true, message: '请输入�
 async function loadData() {
   loading.value = true
   try {
-    const res = await supplierApi.getList(query)
+    const res = await paySupplierApi.getList(query)
     list.value = res.records
     total.value = res.totalRow
   } finally { loading.value = false }
@@ -127,7 +143,7 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 function openForm(row: Supplier | null) {
   isEdit.value = !!row
   if (row) Object.assign(form, { ...row, id: row.id })
-  else Object.assign(form, { id: null, supplierName: '', serviceName: '', merchantIdentifier: '', appId: '', secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', callbackUrl: '', callbackType: 'default', callbackTimeoutMinutes: 30, status: 1 })
+  else Object.assign(form, { id: null, supplierName: '', serviceName: '', merchantIdentifier: '', appId: '', secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', callbackUrl: '', callbackType: 'abpay', callbackTimeoutMinutes: 60, status: 1 })
   dialogVisible.value = true
 }
 
@@ -136,7 +152,7 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
-    await supplierApi.save(form)
+    await paySupplierApi.save(form)
     ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()
@@ -144,13 +160,13 @@ async function handleSave() {
 }
 
 async function toggleStatus(row: Supplier) {
-  await supplierApi.updateStatus(row.id, { status: row.status })
+  await paySupplierApi.updateStatus(row.id, { status: row.status })
   ElMessage.success('状态已更新')
 }
 
 async function handleDelete(row: Supplier) {
-  await ElMessageBox.confirm(`确认删除供应商「${row.supplierName}」？`, '删除确认', { type: 'warning' })
-  await supplierApi.delete(row.id)
+  await ElMessageBox.confirm(`确认删除支付供应商「${row.supplierName}」？`, '删除确认', { type: 'warning' })
+  await paySupplierApi.delete(row.id)
   ElMessage.success('删除成功')
   loadData()
 }
@@ -160,4 +176,6 @@ onMounted(loadData)
 
 <style scoped>
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
+.text-muted { color: #6b7280; font-size: 13px; }
+.amount-green { color: #10b981; font-weight: 600; }
 </style>

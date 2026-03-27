@@ -50,7 +50,7 @@ export interface TenantQuery {
 }
 
 // ===== 支付订单 =====
-export type OrderStatus = 'pending' | 'success' | 'failed' | 'expired'
+export type OrderStatus = 'created' | 'waiting_callback' | 'success' | 'failed'
 
 export interface PayOrder {
   platformOrderNo: string
@@ -181,10 +181,23 @@ export interface Merchant {
   orderIpWhitelist?: string
   airplaneGroupId?: number
   remindAmount?: number
+  balance?: number
   status: number
   orderEnabled: number
   realtimeEnabled: number
   createdAt?: string
+}
+
+export interface MerchantBalanceAdjustReq {
+  amount: number
+  remark?: string
+}
+
+export interface MerchantBalanceAdjustResp {
+  merchantId: number
+  balanceBefore: number
+  balanceAfter: number
+  amount: number
 }
 
 export interface MerchantForm {
@@ -225,7 +238,7 @@ export interface MerchantRateForm {
   protectEnable: number
 }
 
-// ===== 供应商 =====
+// ===== 代收供应商（/api/pay/suppliers）=====
 export interface Supplier {
   id: number
   supplierName: string
@@ -235,9 +248,12 @@ export interface Supplier {
   secretKey?: string
   orderSubmitUrl?: string
   queryStatusUrl?: string
+  balanceQueryUrl?: string
+  callbackMonitor?: string
   callbackUrl?: string
   callbackType?: string
   callbackTimeoutMinutes?: number
+  balance?: number
   status: number
   createdAt?: string
 }
@@ -251,6 +267,8 @@ export interface SupplierForm {
   secretKey?: string
   orderSubmitUrl?: string
   queryStatusUrl?: string
+  balanceQueryUrl?: string
+  callbackMonitor?: string
   callbackUrl?: string
   callbackType?: string
   callbackTimeoutMinutes?: number
@@ -264,7 +282,50 @@ export interface SupplierQuery {
   status?: number
 }
 
-// ===== 通道 =====
+// ===== 代付供应商（/api/withdraw/suppliers）=====
+export interface WithdrawSupplier {
+  id: number
+  supplierName: string
+  serviceName?: string
+  merchantIdentifier?: string
+  appId?: string
+  secretKey?: string
+  orderSubmitUrl?: string
+  queryStatusUrl?: string
+  multiServiceUrl?: string
+  returnOrderUrl?: string
+  callbackUrl?: string
+  callbackType?: string
+  callbackTimeoutMinutes?: number
+  status: number
+  createdAt?: string
+}
+
+export interface WithdrawSupplierForm {
+  id?: number | null
+  supplierName: string
+  serviceName?: string
+  merchantIdentifier?: string
+  appId?: string
+  secretKey?: string
+  orderSubmitUrl?: string
+  queryStatusUrl?: string
+  multiServiceUrl?: string
+  returnOrderUrl?: string
+  callbackUrl?: string
+  callbackType?: string
+  callbackTimeoutMinutes?: number
+  status: number
+}
+
+export interface WithdrawSupplierQuery {
+  pageNumber?: number
+  pageSize?: number
+  supplierName?: string
+  status?: number
+}
+
+// ===== 通道（代收/代付共用结构，路径不同）=====
 export interface Channel {
   id: number
   supplierId: number
@@ -301,7 +362,15 @@ export interface ChannelQuery {
   priorityStatus?: number
 }
 
-// ===== 产品 =====
+export interface ChannelProduct {
+  id: number
+  channelId: number
+  productId: number
+  tenantId?: number
+  createdAt?: string
+}
+
+// ===== 产品（代收/代付共用结构，路径不同）=====
 export interface Product {
   id: number
   productName: string
@@ -620,4 +689,34 @@ export interface OpLogQuery {
   opStatus?: string
   startAt?: string
   endAt?: string
+}
+
+// ===== 实时监控 =====
+export interface RealtimeMerchant {
+  merchantId: number
+  merchantName: string
+  account: string
+  balance: number
+  status: number
+  orderEnabled: number
+  todaySuccessCount: number
+  todaySuccessAmount: number
+  todayPlatformIncome: number
+  last1hSuccessCount: number
+  last1hTotalCount: number
+  last1hSuccessRate: number
+}
+
+export interface RealtimeSupplier {
+  supplierId: number
+  supplierName: string
+  orderType: string
+  balance: number
+  status: number
+  todaySuccessCount: number
+  todaySuccessAmount: number
+  todayPlatformIncome: number
+  last1hSuccessCount: number
+  last1hTotalCount: number
+  last1hSuccessRate: number
 }

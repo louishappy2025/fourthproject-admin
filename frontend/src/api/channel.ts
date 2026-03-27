@@ -1,22 +1,63 @@
 import http from './http'
-import type { PageResp, Channel, ChannelForm, ChannelQuery } from '@/types'
+import type { PageResp, Channel, ChannelForm, ChannelQuery, ChannelProduct } from '@/types'
 
-export const channelApi = {
+export const payChannelApi = {
   getList: (params: ChannelQuery) =>
-    http.get<PageResp<Channel>, PageResp<Channel>>('/api/channels', { params }),
+    http.get<PageResp<Channel>, PageResp<Channel>>('/api/pay/channels', { params }),
 
   getDetail: (id: number) =>
-    http.get<Channel, Channel>(`/api/channels/${id}`),
+    http.get<Channel, Channel>(`/api/pay/channels/${id}`),
 
   save: (data: ChannelForm) =>
-    http.post<Channel, Channel>('/api/channels', data),
+    http.post<Channel, Channel>('/api/pay/channels', data),
 
   updateStatus: (id: number, data: { status: number }) =>
-    http.put(`/api/channels/${id}/status`, data),
+    http.put(`/api/pay/channels/${id}/status`, data),
 
   updatePriority: (id: number, data: { priorityStatus: number }) =>
-    http.put(`/api/channels/${id}/priority`, data),
+    http.put(`/api/pay/channels/${id}/priority`, data),
 
   delete: (id: number) =>
-    http.delete(`/api/channels/${id}`),
+    http.delete(`/api/pay/channels/${id}`),
+
+  getProducts: (id: number) =>
+    http.get<ChannelProduct[], ChannelProduct[]>(`/api/pay/channels/${id}/products`),
+
+  linkProduct: (id: number, data: { productId: number }) =>
+    http.post<ChannelProduct, ChannelProduct>(`/api/pay/channels/${id}/products`, data),
+
+  unlinkProduct: (id: number, productId: number) =>
+    http.delete(`/api/pay/channels/${id}/products/${productId}`),
 }
+
+export const withdrawChannelApi = {
+  getList: (params: ChannelQuery) =>
+    http.get<PageResp<Channel>, PageResp<Channel>>('/api/withdraw/channels', { params }),
+
+  getDetail: (id: number) =>
+    http.get<Channel, Channel>(`/api/withdraw/channels/${id}`),
+
+  save: (data: ChannelForm) =>
+    http.post<Channel, Channel>('/api/withdraw/channels', data),
+
+  updateStatus: (id: number, data: { status: number }) =>
+    http.put(`/api/withdraw/channels/${id}/status`, data),
+
+  updatePriority: (id: number, data: { priorityStatus: number }) =>
+    http.put(`/api/withdraw/channels/${id}/priority`, data),
+
+  delete: (id: number) =>
+    http.delete(`/api/withdraw/channels/${id}`),
+
+  getProducts: (id: number) =>
+    http.get<ChannelProduct[], ChannelProduct[]>(`/api/withdraw/channels/${id}/products`),
+
+  linkProduct: (id: number, data: { productId: number }) =>
+    http.post<ChannelProduct, ChannelProduct>(`/api/withdraw/channels/${id}/products`, data),
+
+  unlinkProduct: (id: number, productId: number) =>
+    http.delete(`/api/withdraw/channels/${id}/products/${productId}`),
+}
+
+/** @deprecated 旧路径，已拆分为 payChannelApi / withdrawChannelApi */
+export const channelApi = payChannelApi

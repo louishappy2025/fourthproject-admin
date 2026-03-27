@@ -1,8 +1,8 @@
 <template>
   <div class="page-container">
     <div class="page-title-bar">
-      <h2>商户管理</h2>
-      <el-button type="primary" :icon="Plus" @click="openForm(null)">新增商户</el-button>
+      <h2>支付商户</h2>
+      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增支付商户</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -44,9 +44,9 @@
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="180" fixed="right">
           <template #default="{ row }">
-            <el-button text type="primary" size="small" @click="router.push(`/merchants/${row.id}`)">详情</el-button>
-            <el-button text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
+            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </PageTable>
@@ -55,7 +55,7 @@
     <!-- 新增/编辑弹窗 -->
     <el-dialog
       v-model="dialogVisible"
-      :title="isEdit ? '编辑商户' : '新增商户'"
+      :title="isEdit ? '编辑支付商户' : '新增支付商户'"
       width="560px"
       :close-on-click-modal="false"
     >
@@ -111,9 +111,11 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
-import { merchantApi } from '@/api/merchant'
+import { payMerchantApi } from '@/api/merchant'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Merchant, MerchantForm, MerchantQuery } from '@/types'
 
+const { canWrite } = useTenantBusinessWrite()
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
@@ -138,7 +140,7 @@ const rules: FormRules = {
 async function loadData() {
   loading.value = true
   try {
-    const res = await merchantApi.getList(query)
+    const res = await payMerchantApi.getList(query)
     list.value = res.records
     total.value = res.totalRow
   } finally {
@@ -165,7 +167,7 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
-    await merchantApi.save(form)
+    await payMerchantApi.save(form)
     ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()
@@ -175,8 +177,8 @@ async function handleSave() {
 }
 
 async function handleDelete(row: Merchant) {
-  await ElMessageBox.confirm(`确认删除商户「${row.merchantName}」？`, '删除确认', { type: 'warning' })
-  await merchantApi.delete(row.id)
+  await ElMessageBox.confirm(`确认删除支付商户「${row.merchantName}」？`, '删除确认', { type: 'warning' })
+  await payMerchantApi.delete(row.id)
   ElMessage.success('删除成功')
   loadData()
 }

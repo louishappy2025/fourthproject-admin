@@ -14,10 +14,10 @@
       </el-form-item>
       <el-form-item label="状态">
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 120px">
-          <el-option label="待处理" value="pending" />
+          <el-option label="已创建" value="created" />
+          <el-option label="待回调" value="waiting_callback" />
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failed" />
-          <el-option label="已过期" value="expired" />
         </el-select>
       </el-form-item>
       <el-form-item label="是否测试">
@@ -85,7 +85,7 @@
         <el-table-column label="操作" min-width="120" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
-            <el-button text type="warning" size="small" @click="doRepair(row)">补单</el-button>
+            <el-button v-if="canWrite" text type="warning" size="small" @click="doRepair(row)">补单</el-button>
           </template>
         </el-table-column>
       </PageTable>
@@ -102,8 +102,10 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import StatusTag from './components/StatusTag.vue'
 import { payApi } from '@/api/pay'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { PayOrder, PayOrderQuery } from '@/types'
 
+const { canWrite } = useTenantBusinessWrite()
 const router = useRouter()
 const list = ref<PayOrder[]>([])
 const total = ref(0)

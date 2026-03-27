@@ -1,0 +1,187 @@
+<template>
+  <div class="page-container">
+    <div class="page-title-bar">
+      <h2>代付商户</h2>
+      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增代付商户</el-button>
+    </div>
+
+    <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
+      <el-form-item label="账号">
+        <el-input v-model="query.account" placeholder="请输入账号" clearable style="width: 160px" />
+      </el-form-item>
+      <el-form-item label="状态">
+        <el-select v-model="query.status" placeholder="全部" clearable style="width: 100px">
+          <el-option label="启用" :value="1" />
+          <el-option label="禁用" :value="0" />
+        </el-select>
+      </el-form-item>
+    </SearchBar>
+
+    <div class="table-card">
+      <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
+        <el-table-column label="ID" prop="id" width="70" />
+        <el-table-column label="账号" prop="account" min-width="130" show-overflow-tooltip />
+        <el-table-column label="商户名称" prop="merchantName" min-width="140" show-overflow-tooltip />
+        <el-table-column label="代理" prop="agentName" min-width="100" show-overflow-tooltip />
+        <el-table-column label="状态" min-width="80" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="接单" min-width="70" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.orderEnabled ? 'success' : 'info'" size="small">{{ row.orderEnabled ? '开' : '关' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="实时通知" min-width="80" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.realtimeEnabled ? 'success' : 'info'" size="small">{{ row.realtimeEnabled ? '开' : '关' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="提醒金额" prop="remindAmount" min-width="100" align="right">
+          <template #default="{ row }">{{ row.remindAmount != null ? `¥${row.remindAmount.toFixed(2)}` : '-' }}</template>
+        </el-table-column>
+        <el-table-column label="创建时间" prop="createdAt" min-width="160" />
+        <el-table-column label="操作" min-width="180" fixed="right">
+          <template #default="{ row }">
+            <el-button text type="primary" size="small" @click="router.push(`/withdraw/merchants/${row.id}`)">详情</el-button>
+            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </PageTable>
+    </div>
+
+    <!-- 新增/编辑弹窗 -->
+    <el-dialog
+      v-model="dialogVisible"
+      :title="isEdit ? '编辑代付商户' : '新增代付商户'"
+      width="560px"
+      :close-on-click-modal="false"
+    >
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
+        <el-form-item label="账号" prop="account">
+          <el-input v-model="form.account" placeholder="请输入账号" :disabled="isEdit" />
+        </el-form-item>
+        <el-form-item label="商户名称" prop="merchantName">
+          <el-input v-model="form.merchantName" placeholder="请输入商户名称" />
+        </el-form-item>
+        <el-form-item label="代理ID">
+          <el-input-number v-model="form.agentId" :min="0" placeholder="选填" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="IP 白名单">
+          <el-input v-model="form.orderIpWhitelist" placeholder="多个IP用逗号分隔" />
+        </el-form-item>
+        <el-form-item label="提醒金额">
+          <el-input-number v-model="form.remindAmount" :min="0" :precision="2" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="飞机群ID">
+          <el-input-number v-model="form.airplaneGroupId" :min="0" style="width: 100%" />
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="8">
+            <el-form-item label="状态">
+              <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="接单">
+              <el-switch v-model="form.orderEnabled" :active-value="1" :inactive-value="0" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="实时通知">
+              <el-switch v-model="form.realtimeEnabled" :active-value="1" :inactive-value="0" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
+import SearchBar from '@/components/common/SearchBar.vue'
+import PageTable from '@/components/common/PageTable.vue'
+import { withdrawMerchantApi } from '@/api/merchant'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
+import type { Merchant, MerchantForm, MerchantQuery } from '@/types'
+
+const { canWrite } = useTenantBusinessWrite()
+const router = useRouter()
+const list = ref<Merchant[]>([])
+const total = ref(0)
+const loading = ref(false)
+const dialogVisible = ref(false)
+const saving = ref(false)
+const isEdit = ref(false)
+const formRef = ref<FormInstance>()
+
+const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
+
+const form = reactive<MerchantForm>({
+  account: '', merchantName: '', agentId: null, orderIpWhitelist: '',
+  airplaneGroupId: null, remindAmount: null, status: 1, orderEnabled: 1, realtimeEnabled: 1,
+})
+
+const rules: FormRules = {
+  account: [{ required: true, message: '请输入账号' }],
+  merchantName: [{ required: true, message: '请输入商户名称' }],
+}
+
+async function loadData() {
+  loading.value = true
+  try {
+    const res = await withdrawMerchantApi.getList(query)
+    list.value = res.records
+    total.value = res.totalRow
+  } finally {
+    loading.value = false
+  }
+}
+
+function onSearch() { query.pageNumber = 1; loadData() }
+function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, account: '', status: undefined }); loadData() }
+function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
+
+function openForm(row: Merchant | null) {
+  isEdit.value = !!row
+  if (row) {
+    Object.assign(form, { id: row.id, account: row.account, merchantName: row.merchantName, agentId: row.agentId || null, orderIpWhitelist: row.orderIpWhitelist || '', airplaneGroupId: row.airplaneGroupId || null, remindAmount: row.remindAmount || null, status: row.status, orderEnabled: row.orderEnabled, realtimeEnabled: row.realtimeEnabled })
+  } else {
+    Object.assign(form, { id: null, account: '', merchantName: '', agentId: null, orderIpWhitelist: '', airplaneGroupId: null, remindAmount: null, status: 1, orderEnabled: 1, realtimeEnabled: 1 })
+  }
+  dialogVisible.value = true
+}
+
+async function handleSave() {
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (!valid) return
+  saving.value = true
+  try {
+    await withdrawMerchantApi.save(form)
+    ElMessage.success('保存成功')
+    dialogVisible.value = false
+    loadData()
+  } finally {
+    saving.value = false
+  }
+}
+
+async function handleDelete(row: Merchant) {
+  await ElMessageBox.confirm(`确认删除代付商户「${row.merchantName}」？`, '删除确认', { type: 'warning' })
+  await withdrawMerchantApi.delete(row.id)
+  ElMessage.success('删除成功')
+  loadData()
+}
+
+onMounted(loadData)
+</script>

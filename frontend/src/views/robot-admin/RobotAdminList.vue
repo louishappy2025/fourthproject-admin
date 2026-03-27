@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>机器人管理员</h2>
-      <el-button type="primary" :icon="Plus" @click="openForm">新增管理员</el-button>
+      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm">新增管理员</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -49,8 +49,10 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { robotAdminApi } from '@/api/robot'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { RobotAdmin, RobotAdminForm, RobotAdminQuery } from '@/types'
 
+const { canWrite } = useTenantBusinessWrite()
 const list = ref<RobotAdmin[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -97,3 +99,7 @@ async function handleDelete(row: RobotAdmin) {
 
 onMounted(loadData)
 </script>
+
+<style scoped>
+.text-muted { color: #6b7280; font-size: 13px; }
+</style>
