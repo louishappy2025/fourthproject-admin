@@ -94,6 +94,25 @@ export interface PayOrderQuery {
   endAt?: string
 }
 
+/** 管理端收银台下单（POST /api/pay/cashier、/api/withdraw/cashier） */
+export interface CashierCreateRequest {
+  merchantId: number
+  productId: number
+  amount: number
+  merchantOrderNo: string
+  /** JSON 字符串，见对接文档 */
+  extraParams?: string
+  testOrder: boolean
+}
+
+export interface CashierCreateResponse {
+  platformOrderNo: string
+  status: string
+  amount: number
+  payUrl: string | null
+}
+
+/** @deprecated 请使用 CashierCreateRequest */
 export interface CreatePayOrderReq {
   merchantId: number
   merchantOrderNo: string
@@ -105,6 +124,7 @@ export interface CreatePayOrderReq {
   isTest: number
 }
 
+/** @deprecated 请使用 CashierCreateResponse */
 export interface CreatePayOrderResp {
   platformOrderNo: string
   payUrl: string
@@ -133,6 +153,7 @@ export interface WithdrawOrder {
   updatedAt?: string
 }
 
+/** @deprecated 请使用 CashierCreateRequest */
 export interface CreateWithdrawOrderReq {
   merchantId: number
   merchantOrderNo: string

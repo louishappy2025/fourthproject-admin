@@ -46,6 +46,7 @@
           <el-menu-item index="/pay/suppliers">支付供应商</el-menu-item>
           <el-menu-item index="/pay/channels">支付通道</el-menu-item>
           <el-menu-item index="/pay/products">支付产品</el-menu-item>
+          <el-menu-item index="/pay/cashier">收银台(支付)</el-menu-item>
           <el-menu-item index="/pay/repair-logs">补单日志(支付)</el-menu-item>
         </el-sub-menu>
 
@@ -60,6 +61,7 @@
           <el-menu-item index="/withdraw/suppliers">代付供应商</el-menu-item>
           <el-menu-item index="/withdraw/channels">代付通道</el-menu-item>
           <el-menu-item index="/withdraw/products">代付产品</el-menu-item>
+          <el-menu-item index="/withdraw/cashier">收银台(代付)</el-menu-item>
           <el-menu-item index="/withdraw/repair-logs">补单日志(代付)</el-menu-item>
         </el-sub-menu>
 
@@ -129,6 +131,7 @@
           <el-menu-item index="/pay/suppliers">支付供应商</el-menu-item>
           <el-menu-item index="/pay/channels">支付通道</el-menu-item>
           <el-menu-item index="/pay/products">支付产品</el-menu-item>
+          <el-menu-item index="/pay/cashier">收银台(支付)</el-menu-item>
           <el-menu-item index="/pay/repair-logs">补单日志(支付)</el-menu-item>
         </el-sub-menu>
 
@@ -143,6 +146,7 @@
           <el-menu-item index="/withdraw/suppliers">代付供应商</el-menu-item>
           <el-menu-item index="/withdraw/channels">代付通道</el-menu-item>
           <el-menu-item index="/withdraw/products">代付产品</el-menu-item>
+          <el-menu-item index="/withdraw/cashier">收银台(代付)</el-menu-item>
           <el-menu-item index="/withdraw/repair-logs">补单日志(代付)</el-menu-item>
         </el-sub-menu>
 

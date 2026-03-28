@@ -1,9 +1,17 @@
 import http from './http'
-import type { PageResp, WithdrawOrder, PayOrderQuery, CreateWithdrawOrderReq, RepairLog, RepairLogQuery } from '@/types'
+import type {
+  PageResp,
+  WithdrawOrder,
+  PayOrderQuery,
+  CashierCreateRequest,
+  CashierCreateResponse,
+  RepairLog,
+  RepairLogQuery,
+} from '@/types'
 
 export const withdrawApi = {
-  createOrder: (data: CreateWithdrawOrderReq) =>
-    http.post('/api/withdraw/cashier', data),
+  cashier: (data: CashierCreateRequest) =>
+    http.post<CashierCreateResponse, CashierCreateResponse>('/api/withdraw/cashier', data),
 
   getOrders: (params: PayOrderQuery) =>
     http.get<PageResp<WithdrawOrder>, PageResp<WithdrawOrder>>('/api/withdraw/orders', { params }),
