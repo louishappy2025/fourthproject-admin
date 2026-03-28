@@ -94,8 +94,9 @@ function onPageChange() {
   font-size: 13px;
 }
 
-:deep(.el-table__body tr.el-table__row--striped td) {
-  background: rgba(255, 255, 255, 0.015);
+/* 与 EP 一致使用 td.el-table__cell，否则优先级低于官方条纹样式 */
+:deep(.el-table__body tr.el-table__row--striped > td.el-table__cell) {
+  background-color: var(--el-fill-color-lighter) !important;
 }
 
 :deep(.el-pagination) {

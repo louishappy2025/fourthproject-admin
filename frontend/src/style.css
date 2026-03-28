@@ -35,8 +35,13 @@ html, body {
   --el-border-color: rgba(255, 255, 255, 0.1);
   --el-border-color-light: rgba(255, 255, 255, 0.06);
   --el-border-color-lighter: rgba(255, 255, 255, 0.04);
-  --el-fill-color: rgba(255, 255, 255, 0.04);
-  --el-fill-color-light: rgba(255, 255, 255, 0.02);
+  /* 与暗色 UI 一致；勿留 EP 默认 #fafafa，否则表格斑马纹等会变成白底浅色字不可读 */
+  --el-fill-color: rgba(255, 255, 255, 0.06);
+  --el-fill-color-light: rgba(255, 255, 255, 0.04);
+  --el-fill-color-lighter: rgba(255, 255, 255, 0.065);
+  --el-fill-color-extra-light: rgba(255, 255, 255, 0.03);
+  --el-fill-color-dark: rgba(0, 0, 0, 0.22);
+  --el-fill-color-darker: rgba(0, 0, 0, 0.32);
   --el-fill-color-blank: transparent;
   --el-mask-color: rgba(0, 0, 0, 0.7);
 
@@ -120,6 +125,16 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 12px;
   padding: 20px;
+}
+
+/* 表格斑马纹：覆盖 EP 对 td.el-table__cell 的规则，保证暗色条纹与正文色对比足够 */
+.el-table--striped .el-table__body tr.el-table__row--striped > td.el-table__cell {
+  background-color: var(--el-fill-color-lighter) !important;
+}
+
+.text-muted {
+  color: #64748b;
+  font-size: 13px;
 }
 
 /* Element Plus 组件暗色样式调整 */
