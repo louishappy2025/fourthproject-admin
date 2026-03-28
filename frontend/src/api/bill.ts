@@ -1,12 +1,21 @@
 import http from './http'
-import type { PageResp, SystemBill, CustomerBill, LedgerTransaction, LedgerQuery, LedgerAdjustment, LedgerPrepay } from '@/types'
+import type {
+  PageResp, SystemBill, CustomerBill, LedgerTransaction, LedgerQuery, LedgerAdjustment, LedgerPrepay,
+  BillGenerateSystemReq, BillGenerateCustomerReq,
+} from '@/types'
 
 export const billApi = {
-  getSystemBill: (params: { date: string }) =>
+  getSystemBill: (params: { billDate: string }) =>
     http.get<SystemBill, SystemBill>('/api/bills/system', { params }),
 
-  getCustomerBill: (params: { merchantId?: number; date: string }) =>
+  getCustomerBill: (params: { billDate: string; customerType?: string }) =>
     http.get<CustomerBill[], CustomerBill[]>('/api/bills/customer', { params }),
+
+  generateSystemBill: (data: BillGenerateSystemReq) =>
+    http.post<SystemBill, SystemBill>('/api/bills/system/generate', data),
+
+  generateCustomerBill: (data: BillGenerateCustomerReq) =>
+    http.post<CustomerBill[], CustomerBill[]>('/api/bills/customer/generate', data),
 
   getLedgerTransactions: (params: LedgerQuery) =>
     http.get<PageResp<LedgerTransaction>, PageResp<LedgerTransaction>>('/api/ledger/transactions', { params }),

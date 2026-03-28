@@ -25,6 +25,11 @@ export interface AdminUser {
   tenantId: number | null
 }
 
+export interface ChangePasswordReq {
+  oldPassword: string
+  newPassword: string
+}
+
 // ===== 平台租户（仅超级管理员可见）=====
 export interface Tenant {
   id: number
@@ -206,6 +211,8 @@ export interface Merchant {
   status: number
   orderEnabled: number
   realtimeEnabled: number
+  /** 1 表示测试商户；收银台可与测试产品联动 testOrder */
+  isTest?: number
   createdAt?: string
 }
 
@@ -244,12 +251,17 @@ export interface MerchantQuery {
 
 export interface MerchantRate {
   id: number
-  merchantId: number
-  productId: number
+  merchantId?: number
+  payMerchantId?: number
+  withdrawMerchantId?: number
+  productId?: number
+  payProductId?: number
+  withdrawProductId?: number
   productName?: string
   merchantRate: number
   agentRate: number
   protectEnable: number
+  createdAt?: string
 }
 
 export interface MerchantRateForm {
@@ -398,6 +410,8 @@ export interface Product {
   productIdentifier: string
   pollingStrategy: string
   status: number
+  /** 1 表示测试产品；收银台可与测试商户联动 testOrder */
+  isTest?: number
   createdAt?: string
 }
 
@@ -418,6 +432,15 @@ export interface ProductQuery {
 }
 
 // ===== 账单 =====
+export interface BillGenerateSystemReq {
+  billDate: string
+}
+
+export interface BillGenerateCustomerReq {
+  billDate: string
+  customerType?: string
+}
+
 export interface SystemBill {
   date: string
   paySuccessAmount: number

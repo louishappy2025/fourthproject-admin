@@ -8,8 +8,8 @@
       <el-alert type="info" show-icon :closable="false" class="hint-alert">
         金额单位为<strong>元</strong>；银行卡信息通过 <code>extraParams</code> JSON 提交，与对接文档一致。
       </el-alert>
-      <el-alert v-if="form.testOrder" type="warning" show-icon :closable="false" class="hint-alert">
-        已勾选「测试单」，将按接口以 <code>testOrder: true</code> 落库。
+      <el-alert v-if="isTestContext" type="warning" show-icon :closable="false" class="hint-alert">
+        当前为<strong>测试单</strong>场景（测试商户或测试产品，或已手动勾选）：提交时 <code>testOrder: true</code>。
       </el-alert>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px" class="cashier-form">
@@ -92,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { withdrawApi } from '@/api/withdraw'
 import { withdrawMerchantApi } from '@/api/merchant'
@@ -123,6 +123,22 @@ const form = reactive({
 const rawExtraParams = ref('')
 
 const result = ref<CashierCreateResponse | null>(null)
+
+const selectedMerchant = computed(() => merchants.value.find((x) => x.id === form.merchantId))
+const selectedProduct = computed(() => products.value.find((x) => x.id === form.productId))
+const isTestContext = computed(
+  () => form.testOrder || selectedMerchant.value?.isTest === 1 || selectedProduct.value?.isTest === 1,
+)
+
+watch(
+  () => [form.merchantId, form.productId] as const,
+  () => {
+    const m = selectedMerchant.value
+    const p = selectedProduct.value
+    if (m?.isTest === 1 || p?.isTest === 1) form.testOrder = true
+    else if (m && p) form.testOrder = false
+  },
+)
 
 const rules: FormRules = {
   merchantId: [{ required: true, message: '请选择代付商户', trigger: 'change' }],

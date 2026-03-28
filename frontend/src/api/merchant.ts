@@ -23,6 +23,9 @@ export const payMerchantApi = {
   setRate: (id: number, data: MerchantRateForm) =>
     http.post(`/api/pay/merchants/${id}/rate`, data),
 
+  deleteRate: (merchantId: number, rateId: number) =>
+    http.delete(`/api/pay/merchants/${merchantId}/rates/${rateId}`),
+
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/pay/merchants/${id}/adjust-balance`, data),
 }
@@ -48,6 +51,9 @@ export const withdrawMerchantApi = {
 
   setRate: (id: number, data: MerchantRateForm) =>
     http.post(`/api/withdraw/merchants/${id}/rate`, data),
+
+  deleteRate: (merchantId: number, rateId: number) =>
+    http.delete(`/api/withdraw/merchants/${merchantId}/rates/${rateId}`),
 
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/withdraw/merchants/${id}/adjust-balance`, data),

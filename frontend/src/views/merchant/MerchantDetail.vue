@@ -49,9 +49,10 @@
                 <el-tag :type="row.protectEnable ? 'success' : 'info'" size="small">{{ row.protectEnable ? '是' : '否' }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" min-width="70" fixed="right">
+            <el-table-column label="操作" min-width="120" fixed="right">
               <template #default="{ row }">
                 <el-button text type="warning" size="small" @click="openRateForm(row)">编辑</el-button>
+                <el-button v-if="canWrite" text type="danger" size="small" @click="removeRate(row)">删除</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -79,7 +80,7 @@
     <el-dialog v-model="rateDialogVisible" :title="editingRate?.id ? '编辑费率' : '新增费率'" width="400px">
       <el-form ref="rateFormRef" :model="rateForm" label-width="90px">
         <el-form-item label="产品ID" prop="productId">
-          <el-input-number v-model="rateForm.productId" :min="1" style="width: 100%" />
+          <el-input-number v-model="rateForm.productId" :min="1" :disabled="!!editingRate?.id" style="width: 100%" />
         </el-form-item>
         <el-form-item label="商户费率">
           <el-input-number v-model="rateForm.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
@@ -102,7 +103,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { payMerchantApi } from '@/api/merchant'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
@@ -126,6 +127,10 @@ const rateSaving = ref(false)
 const editingRate = ref<MerchantRate | null>(null)
 const rateFormRef = ref()
 const rateForm = reactive<MerchantRateForm>({ productId: 0, merchantRate: 0, agentRate: 0, protectEnable: 0 })
+
+function rateLineProductId(rate: MerchantRate): number {
+  return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
+}
 
 async function loadData() {
   loading.value = true
@@ -158,7 +163,7 @@ async function handleAdjust() {
 function openRateForm(rate: MerchantRate | null) {
   editingRate.value = rate
   if (rate) {
-    Object.assign(rateForm, { productId: rate.productId, merchantRate: rate.merchantRate, agentRate: rate.agentRate, protectEnable: rate.protectEnable })
+    Object.assign(rateForm, { productId: rateLineProductId(rate), merchantRate: rate.merchantRate, agentRate: rate.agentRate, protectEnable: rate.protectEnable })
   } else {
     Object.assign(rateForm, { productId: 0, merchantRate: 0, agentRate: 0, protectEnable: 0 })
   }
@@ -175,6 +180,17 @@ async function saveRate() {
   } finally {
     rateSaving.value = false
   }
+}
+
+async function removeRate(row: MerchantRate) {
+  try {
+    await ElMessageBox.confirm('确定删除该产品的费率配置？', '删除费率', { type: 'warning' })
+  } catch {
+    return
+  }
+  await payMerchantApi.deleteRate(merchantId, row.id)
+  ElMessage.success('已删除')
+  rates.value = await payMerchantApi.getRates(merchantId)
 }
 
 onMounted(loadData)

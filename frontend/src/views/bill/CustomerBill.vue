@@ -13,6 +13,10 @@
       </el-form-item>
     </SearchBar>
 
+    <div class="table-toolbar">
+      <el-button type="primary" :loading="generating" @click="handleGenerate">生成客户账单</el-button>
+    </div>
+
     <div class="table-card" v-loading="loading">
       <el-table :data="list" stripe style="width: 100%">
         <el-table-column label="商户ID" prop="merchantId" min-width="80" />
@@ -36,6 +40,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import { billApi } from '@/api/bill'
 import type { CustomerBill } from '@/types'
@@ -43,14 +48,35 @@ import type { CustomerBill } from '@/types'
 const merchantId = ref<number | undefined>(undefined)
 const date = ref(new Date().toISOString().slice(0, 10))
 const loading = ref(false)
+const generating = ref(false)
 const list = ref<CustomerBill[]>([])
 
 async function loadData() {
   loading.value = true
   try {
-    const res = await billApi.getCustomerBill({ merchantId: merchantId.value, date: date.value })
-    list.value = Array.isArray(res) ? res : []
+    const res = await billApi.getCustomerBill({ billDate: date.value, customerType: 'merchant' })
+    let rows = Array.isArray(res) ? res : []
+    if (merchantId.value != null && merchantId.value > 0) {
+      rows = rows.filter((r) => r.merchantId === merchantId.value)
+    }
+    list.value = rows
   } finally { loading.value = false }
+}
+
+async function handleGenerate() {
+  if (!date.value) return
+  generating.value = true
+  try {
+    const res = await billApi.generateCustomerBill({ billDate: date.value, customerType: 'merchant' })
+    let rows = Array.isArray(res) ? res : []
+    if (merchantId.value != null && merchantId.value > 0) {
+      rows = rows.filter((r) => r.merchantId === merchantId.value)
+    }
+    list.value = rows
+    ElMessage.success('已生成客户账单')
+  } finally {
+    generating.value = false
+  }
 }
 
 function onSearch() { loadData() }
@@ -63,4 +89,8 @@ onMounted(loadData)
 .amount-green { color: #10b981; font-weight: 600; }
 .amount-blue { color: #60a5fa; font-weight: 600; }
 .amount-orange { color: #f59e0b; font-weight: 600; }
+
+.table-toolbar {
+  margin-bottom: 12px;
+}
 </style>

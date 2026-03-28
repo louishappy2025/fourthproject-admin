@@ -2,13 +2,16 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>系统账单</h2>
-      <el-date-picker
-        v-model="date"
-        type="date"
-        placeholder="选择日期"
-        value-format="YYYY-MM-DD"
-        @change="loadData"
-      />
+      <div class="title-actions">
+        <el-date-picker
+          v-model="date"
+          type="date"
+          placeholder="选择日期"
+          value-format="YYYY-MM-DD"
+          @change="loadData"
+        />
+        <el-button type="primary" :loading="generating" @click="handleGenerate">生成账单</el-button>
+      </div>
     </div>
 
     <div v-loading="loading" class="bill-content">
@@ -36,19 +39,32 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import { billApi } from '@/api/bill'
 import type { SystemBill } from '@/types'
 
 const date = ref(new Date().toISOString().slice(0, 10))
 const loading = ref(false)
+const generating = ref(false)
 const bill = ref<SystemBill | null>(null)
 
 async function loadData() {
   if (!date.value) return
   loading.value = true
   try {
-    bill.value = await billApi.getSystemBill({ date: date.value })
+    bill.value = await billApi.getSystemBill({ billDate: date.value })
   } finally { loading.value = false }
+}
+
+async function handleGenerate() {
+  if (!date.value) return
+  generating.value = true
+  try {
+    bill.value = await billApi.generateSystemBill({ billDate: date.value })
+    ElMessage.success('已生成系统账单')
+  } finally {
+    generating.value = false
+  }
 }
 
 onMounted(loadData)
@@ -89,5 +105,12 @@ onMounted(loadData)
 .bill-sub {
   font-size: 12px;
   color: #4b5563;
+}
+
+.title-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 </style>
