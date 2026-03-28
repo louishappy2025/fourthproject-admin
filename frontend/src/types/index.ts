@@ -58,6 +58,7 @@ export interface TenantQuery {
 export type OrderStatus = 'created' | 'waiting_callback' | 'success' | 'failed'
 
 export interface PayOrder {
+  id?: number
   platformOrderNo: string
   merchantOrderNo: string
   merchantId: number
@@ -99,6 +100,9 @@ export interface PayOrderQuery {
   endAt?: string
 }
 
+/** 代付订单列表查询，与文档「同支付订单列表」一致 */
+export type WithdrawOrderQuery = PayOrderQuery
+
 /** 管理端收银台下单（POST /api/pay/cashier、/api/withdraw/cashier） */
 export interface CashierCreateRequest {
   merchantId: number
@@ -138,6 +142,7 @@ export interface CreatePayOrderResp {
 
 // ===== 代付订单 =====
 export interface WithdrawOrder {
+  id?: number
   platformOrderNo: string
   merchantOrderNo: string
   merchantId: number
@@ -364,7 +369,10 @@ export interface Channel {
   supplierId: number
   supplierName?: string
   channelName: string
-  channelCode: string
+  /** 三方通道产品编号，与文档 supplierProductId 一致 */
+  supplierProductId?: string
+  /** @deprecated 旧接口字段，若仍存在则与 supplierProductId 同义 */
+  channelCode?: string
   rate: number
   weight: number
   priorityStatus: number
@@ -377,7 +385,7 @@ export interface ChannelForm {
   id?: number | null
   supplierId: number
   channelName: string
-  channelCode: string
+  supplierProductId: string
   rate: number
   weight: number
   priorityStatus: number
@@ -389,7 +397,8 @@ export interface ChannelQuery {
   pageNumber?: number
   pageSize?: number
   channelName?: string
-  channelCode?: string
+  /** 模糊匹配三方产品编号 */
+  supplierProductId?: string
   supplierId?: number
   status?: number
   priorityStatus?: number

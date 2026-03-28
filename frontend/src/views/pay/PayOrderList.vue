@@ -42,6 +42,21 @@
           style="width: 300px"
         />
       </el-form-item>
+      <el-form-item label="商户ID">
+        <el-input-number v-model="query.merchantId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      </el-form-item>
+      <el-form-item label="产品ID">
+        <el-input-number v-model="query.productId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      </el-form-item>
+      <el-form-item label="供应商ID">
+        <el-input-number v-model="query.supplierId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      </el-form-item>
+      <el-form-item label="通道ID">
+        <el-input-number v-model="query.channelId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      </el-form-item>
+      <el-form-item label="代理ID">
+        <el-input-number v-model="query.agentId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      </el-form-item>
     </SearchBar>
 
     <div class="table-card">
@@ -145,7 +160,23 @@ function onSearch() {
 }
 
 function onReset() {
-  Object.assign(query, { pageNumber: 1, pageSize: 20, platformOrderNo: '', merchantOrderNo: '', status: '', isTest: undefined, amountMin: undefined, amountMax: undefined, startAt: undefined, endAt: undefined })
+  Object.assign(query, {
+    pageNumber: 1,
+    pageSize: 20,
+    platformOrderNo: '',
+    merchantOrderNo: '',
+    status: '',
+    isTest: undefined,
+    amountMin: undefined,
+    amountMax: undefined,
+    merchantId: undefined,
+    productId: undefined,
+    supplierId: undefined,
+    channelId: undefined,
+    agentId: undefined,
+    startAt: undefined,
+    endAt: undefined,
+  })
   dateRange.value = null
   loadData()
 }

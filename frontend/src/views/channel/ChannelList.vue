@@ -9,8 +9,11 @@
       <el-form-item label="通道名称">
         <el-input v-model="query.channelName" placeholder="请输入" clearable style="width: 160px" />
       </el-form-item>
-      <el-form-item label="通道代码">
-        <el-input v-model="query.channelCode" placeholder="请输入" clearable style="width: 160px" />
+      <el-form-item label="三方产品编号">
+        <el-input v-model="query.supplierProductId" placeholder="模糊" clearable style="width: 140px" />
+      </el-form-item>
+      <el-form-item label="供应商ID">
+        <el-input-number v-model="query.supplierId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 120px" />
       </el-form-item>
       <el-form-item label="状态">
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 100px">
@@ -30,8 +33,8 @@
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="70" />
         <el-table-column label="通道名称" prop="channelName" min-width="140" show-overflow-tooltip />
-        <el-table-column label="通道代码" prop="channelCode" min-width="130">
-          <template #default="{ row }"><span class="mono-text">{{ row.channelCode }}</span></template>
+        <el-table-column label="三方产品编号" min-width="130" show-overflow-tooltip>
+          <template #default="{ row }"><span class="mono-text">{{ supplierProductIdOf(row) }}</span></template>
         </el-table-column>
         <el-table-column label="供应商" prop="supplierName" min-width="120" show-overflow-tooltip />
         <el-table-column label="费率" prop="rate" min-width="80" align="right">
@@ -73,8 +76,8 @@
         <el-form-item label="通道名称" prop="channelName">
           <el-input v-model="form.channelName" placeholder="请输入" />
         </el-form-item>
-        <el-form-item label="通道代码" prop="channelCode">
-          <el-input v-model="form.channelCode" placeholder="如: QUICK_A" />
+        <el-form-item label="三方产品编号" prop="supplierProductId">
+          <el-input v-model="form.supplierProductId" placeholder="通道 supplierProductId，如 QUICK_A" />
         </el-form-item>
         <el-form-item label="费率">
           <el-input-number v-model="form.rate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
@@ -155,12 +158,16 @@ const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<ChannelQuery>({ pageNumber: 1, pageSize: 20 })
 
-const form = reactive<ChannelForm>({ supplierId: 0, channelName: '', channelCode: '', rate: 0, weight: 100, priorityStatus: 0, singleFee: 0, status: 1 })
+const form = reactive<ChannelForm>({ supplierId: 0, channelName: '', supplierProductId: '', rate: 0, weight: 100, priorityStatus: 0, singleFee: 0, status: 1 })
 
 const rules: FormRules = {
   supplierId: [{ required: true, type: 'number', min: 1, message: '请输入供应商ID' }],
   channelName: [{ required: true, message: '请输入通道名称' }],
-  channelCode: [{ required: true, message: '请输入通道代码' }],
+  supplierProductId: [{ required: true, message: '请输入三方产品编号' }],
+}
+
+function supplierProductIdOf(row: Channel) {
+  return row.supplierProductId ?? row.channelCode ?? '—'
 }
 
 const productsDialogVisible = ref(false)
@@ -180,13 +187,14 @@ async function loadData() {
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, channelName: '', channelCode: '', status: undefined, priorityStatus: undefined }); loadData() }
+function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, channelName: '', supplierProductId: '', supplierId: undefined, status: undefined, priorityStatus: undefined }); loadData() }
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
 function openForm(row: Channel | null) {
   isEdit.value = !!row
-  if (row) Object.assign(form, { id: row.id, supplierId: row.supplierId, channelName: row.channelName, channelCode: row.channelCode, rate: row.rate, weight: row.weight, priorityStatus: row.priorityStatus, singleFee: row.singleFee, status: row.status })
-  else Object.assign(form, { id: null, supplierId: 0, channelName: '', channelCode: '', rate: 0, weight: 100, priorityStatus: 0, singleFee: 0, status: 1 })
+  const sid = row ? (row.supplierProductId ?? row.channelCode ?? '') : ''
+  if (row) Object.assign(form, { id: row.id, supplierId: row.supplierId, channelName: row.channelName, supplierProductId: sid, rate: row.rate, weight: row.weight, priorityStatus: row.priorityStatus, singleFee: row.singleFee, status: row.status })
+  else Object.assign(form, { id: null, supplierId: 0, channelName: '', supplierProductId: '', rate: 0, weight: 100, priorityStatus: 0, singleFee: 0, status: 1 })
   dialogVisible.value = true
 }
 

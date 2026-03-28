@@ -6,7 +6,7 @@
 
     <div class="table-card cashier-card">
       <el-alert type="info" show-icon :closable="false" class="hint-alert">
-        金额单位为<strong>元</strong>；<code>productId</code> 为库中支付产品主键。三方扩展参数写入 <code>extraParams</code>（JSON），与对接文档一致。
+        金额单位为<strong>元</strong>；<code>productId</code> 为库中支付产品主键。传给三方的<strong>产品编号</strong>由通道配置的 <code>supplierProductId</code> 自动带出，一般无需在 <code>extraParams</code> 中传 <code>productId</code>。可选填 <code>clientIp</code>、<code>returnUrl</code>、<code>notifyUrl</code> 等。
       </el-alert>
       <el-alert v-if="isTestContext" type="warning" show-icon :closable="false" class="hint-alert">
         当前为<strong>测试单</strong>场景（测试商户或测试产品，或已手动勾选）：提交时 <code>testOrder: true</code>。正式单请勿使用测试产品。
@@ -47,9 +47,6 @@
         </el-form-item>
 
         <el-divider content-position="left">extraParams（可选）</el-divider>
-        <el-form-item label="三方产品编码">
-          <el-input v-model="tpProductId" placeholder="写入 JSON 的 productId 字段（字符串）" clearable />
-        </el-form-item>
         <el-form-item label="clientIp">
           <el-input v-model="clientIp" placeholder="如 1.2.3.4" clearable />
         </el-form-item>
@@ -116,7 +113,6 @@ const form = reactive({
   testOrder: false,
 })
 
-const tpProductId = ref('')
 const clientIp = ref('')
 const returnUrl = ref('')
 const notifyUrl = ref('')
@@ -171,7 +167,6 @@ function buildExtraParams(): string | undefined {
     }
   }
   const o: Record<string, string> = {}
-  if (tpProductId.value.trim()) o.productId = tpProductId.value.trim()
   if (clientIp.value.trim()) o.clientIp = clientIp.value.trim()
   if (returnUrl.value.trim()) o.returnUrl = returnUrl.value.trim()
   if (notifyUrl.value.trim()) o.notifyUrl = notifyUrl.value.trim()
@@ -223,7 +218,6 @@ function reset() {
   formRef.value?.resetFields()
   form.amount = 100
   form.testOrder = false
-  tpProductId.value = ''
   clientIp.value = ''
   returnUrl.value = ''
   notifyUrl.value = ''

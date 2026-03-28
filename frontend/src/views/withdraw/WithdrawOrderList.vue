@@ -26,8 +26,28 @@
           <el-option label="测试" :value="1" />
         </el-select>
       </el-form-item>
+      <el-form-item label="金额区间">
+        <el-input v-model.number="query.amountMin" placeholder="最小" style="width: 100px" />
+        <span class="range-sep">-</span>
+        <el-input v-model.number="query.amountMax" placeholder="最大" style="width: 100px" />
+      </el-form-item>
       <el-form-item label="创建时间">
         <el-date-picker v-model="dateRange" type="daterange" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
+      </el-form-item>
+      <el-form-item label="商户ID">
+        <el-input-number v-model="query.merchantId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      </el-form-item>
+      <el-form-item label="产品ID">
+        <el-input-number v-model="query.productId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      </el-form-item>
+      <el-form-item label="供应商ID">
+        <el-input-number v-model="query.supplierId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      </el-form-item>
+      <el-form-item label="通道ID">
+        <el-input-number v-model="query.channelId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      </el-form-item>
+      <el-form-item label="代理ID">
+        <el-input-number v-model="query.agentId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
       </el-form-item>
     </SearchBar>
 
@@ -80,7 +100,7 @@ import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawApi } from '@/api/withdraw'
 import { payApi } from '@/api/pay'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { WithdrawOrder, PayOrderQuery } from '@/types'
+import type { WithdrawOrder, WithdrawOrderQuery } from '@/types'
 
 const { canWrite } = useTenantBusinessWrite()
 const list = ref<WithdrawOrder[]>([])
@@ -88,7 +108,16 @@ const total = ref(0)
 const loading = ref(false)
 const dateRange = ref<[string, string] | null>(null)
 
-const query = reactive<PayOrderQuery>({ pageNumber: 1, pageSize: 20 })
+const query = reactive<WithdrawOrderQuery>({
+  pageNumber: 1,
+  pageSize: 20,
+  platformOrderNo: '',
+  merchantOrderNo: '',
+  status: '',
+  isTest: undefined,
+  amountMin: undefined,
+  amountMax: undefined,
+})
 
 watch(dateRange, (v) => { query.startAt = v?.[0] || undefined; query.endAt = v?.[1] || undefined })
 
@@ -104,7 +133,27 @@ async function loadData() {
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, platformOrderNo: '', merchantOrderNo: '', status: '', isTest: undefined, startAt: undefined, endAt: undefined }); dateRange.value = null; loadData() }
+function onReset() {
+  Object.assign(query, {
+    pageNumber: 1,
+    pageSize: 20,
+    platformOrderNo: '',
+    merchantOrderNo: '',
+    status: '',
+    isTest: undefined,
+    amountMin: undefined,
+    amountMax: undefined,
+    merchantId: undefined,
+    productId: undefined,
+    supplierId: undefined,
+    channelId: undefined,
+    agentId: undefined,
+    startAt: undefined,
+    endAt: undefined,
+  })
+  dateRange.value = null
+  loadData()
+}
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
 
 async function doRepair(row: WithdrawOrder) {
@@ -117,6 +166,7 @@ onMounted(loadData)
 </script>
 
 <style scoped>
+.range-sep { padding: 0 6px; color: #6b7280; }
 .amount-text { color: #60a5fa; font-weight: 600; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
