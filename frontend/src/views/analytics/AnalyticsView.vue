@@ -17,38 +17,51 @@
       </div>
     </div>
 
+    <el-tabs v-model="orderType" class="analytics-tabs order-type-tabs">
+      <el-tab-pane label="代收（支付）" name="pay" />
+      <el-tab-pane label="代付（提现）" name="withdraw" />
+    </el-tabs>
+
     <el-tabs v-model="activeTab" class="analytics-tabs">
       <el-tab-pane label="按产品" name="products">
-        <AnalyticsTable :data="products" name-label="产品名称" :loading="loadingMap.products" />
+        <AnalyticsTable :data="currentData.products" name-label="产品名称" :loading="loadingMap[orderType].products" />
       </el-tab-pane>
       <el-tab-pane label="按商户" name="merchants">
-        <AnalyticsTable :data="merchants" name-label="商户名称" :loading="loadingMap.merchants" />
+        <AnalyticsTable :data="currentData.merchants" name-label="商户名称" :loading="loadingMap[orderType].merchants" />
       </el-tab-pane>
       <el-tab-pane label="按供应商" name="suppliers">
-        <AnalyticsTable :data="suppliers" name-label="供应商名称" :loading="loadingMap.suppliers" />
+        <AnalyticsTable :data="currentData.suppliers" name-label="供应商名称" :loading="loadingMap[orderType].suppliers" />
       </el-tab-pane>
       <el-tab-pane label="按通道" name="channels">
-        <AnalyticsTable :data="channels" name-label="通道名称" :loading="loadingMap.channels" />
+        <AnalyticsTable :data="currentData.channels" name-label="通道名称" :loading="loadingMap[orderType].channels" />
       </el-tab-pane>
     </el-tabs>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, defineComponent, h } from 'vue'
+import { ref, reactive, computed, onMounted, defineComponent, h } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { analyticsApi } from '@/api/analytics'
 import type { AnalyticsItem } from '@/types'
 
 const dateRange = ref<[string, string] | null>(null)
+const orderType = ref<'pay' | 'withdraw'>('pay')
 const activeTab = ref('products')
 
-const products = ref<AnalyticsItem[]>([])
-const merchants = ref<AnalyticsItem[]>([])
-const suppliers = ref<AnalyticsItem[]>([])
-const channels = ref<AnalyticsItem[]>([])
+type DataGroup = { products: AnalyticsItem[]; merchants: AnalyticsItem[]; suppliers: AnalyticsItem[]; channels: AnalyticsItem[] }
+type LoadingGroup = { products: boolean; merchants: boolean; suppliers: boolean; channels: boolean }
 
-const loadingMap = reactive({ products: false, merchants: false, suppliers: false, channels: false })
+const payData = reactive<DataGroup>({ products: [], merchants: [], suppliers: [], channels: [] })
+const withdrawData = reactive<DataGroup>({ products: [], merchants: [], suppliers: [], channels: [] })
+const loadingMap = reactive<{ pay: LoadingGroup; withdraw: LoadingGroup }>({
+  pay: { products: false, merchants: false, suppliers: false, channels: false },
+  withdraw: { products: false, merchants: false, suppliers: false, channels: false },
+})
+
+const currentData = computed(() => orderType.value === 'pay' ? payData : withdrawData)
+
+const fmtAmt = (v: number | undefined) => v != null ? `¥${v.toFixed(2)}` : '-'
 
 const AnalyticsTable = defineComponent({
   props: { data: Array, nameLabel: String, loading: Boolean },
@@ -62,14 +75,26 @@ const AnalyticsTable = defineComponent({
       }, [
         h('el-table-column', { label: props.nameLabel, prop: 'name', minWidth: '160', showOverflowTooltip: true }),
         h('el-table-column', { label: '总金额', prop: 'totalAmount', minWidth: '120', align: 'right',
-          formatter: (_: unknown, __: unknown, v: number) => v != null ? `¥${v.toFixed(2)}` : '-' }),
+          formatter: (_: unknown, __: unknown, v: number) => fmtAmt(v) }),
         h('el-table-column', { label: '成功金额', prop: 'successAmount', minWidth: '120', align: 'right',
-          formatter: (_: unknown, __: unknown, v: number) => v != null ? `¥${v.toFixed(2)}` : '-' }),
-        h('el-table-column', { label: '总笔数', prop: 'totalCount', minWidth: '90', align: 'center' }),
-        h('el-table-column', { label: '成功笔数', prop: 'successCount', minWidth: '90', align: 'center' }),
-        h('el-table-column', { label: '失败笔数', prop: 'failCount', minWidth: '90', align: 'center' }),
-        h('el-table-column', { label: '成功率', minWidth: '100', align: 'center',
-          formatter: (row: AnalyticsItem) => row.totalCount > 0 ? `${(row.successCount / row.totalCount * 100).toFixed(1)}%` : '-' }),
+          formatter: (_: unknown, __: unknown, v: number) => fmtAmt(v) }),
+        h('el-table-column', { label: '总笔数', prop: 'totalCount', minWidth: '80', align: 'center' }),
+        h('el-table-column', { label: '成功笔数', prop: 'successCount', minWidth: '80', align: 'center' }),
+        h('el-table-column', { label: '成功率', minWidth: '90', align: 'center',
+          formatter: (row: AnalyticsItem) =>
+            row.successRate != null
+              ? `${(row.successRate as number).toFixed(1)}%`
+              : row.totalCount > 0 ? `${(row.successCount / row.totalCount * 100).toFixed(1)}%` : '-' }),
+        h('el-table-column', { label: '商户手续费', prop: 'fee', minWidth: '120', align: 'right',
+          formatter: (_: unknown, __: unknown, v: number) => fmtAmt(v) }),
+        h('el-table-column', { label: '通道成本', prop: 'channelCost', minWidth: '120', align: 'right',
+          formatter: (_: unknown, __: unknown, v: number) => fmtAmt(v) }),
+        h('el-table-column', { label: '代理佣金', prop: 'agentIncome', minWidth: '110', align: 'right',
+          formatter: (_: unknown, __: unknown, v: number) => fmtAmt(v) }),
+        h('el-table-column', { label: '平台净收益', prop: 'platformIncome', minWidth: '120', align: 'right',
+          formatter: (_: unknown, __: unknown, v: number) => fmtAmt(v) }),
+        h('el-table-column', { label: '商户实收', prop: 'merchantIncome', minWidth: '120', align: 'right',
+          formatter: (_: unknown, __: unknown, v: number) => fmtAmt(v) }),
       ])
     ])
   }
@@ -77,12 +102,9 @@ const AnalyticsTable = defineComponent({
 
 const getParams = () => dateRange.value ? { startAt: dateRange.value[0], endAt: dateRange.value[1] } : undefined
 
-async function loadAll() {
-  loadingMap.products = true
-  loadingMap.merchants = true
-  loadingMap.suppliers = true
-  loadingMap.channels = true
-
+async function loadPay() {
+  const g = loadingMap.pay
+  g.products = g.merchants = g.suppliers = g.channels = true
   const params = getParams()
   const [p, m, s, c] = await Promise.allSettled([
     analyticsApi.byProducts(params),
@@ -90,16 +112,33 @@ async function loadAll() {
     analyticsApi.bySuppliers(params),
     analyticsApi.byChannels(params),
   ])
+  if (p.status === 'fulfilled') payData.products = p.value || []
+  if (m.status === 'fulfilled') payData.merchants = m.value || []
+  if (s.status === 'fulfilled') payData.suppliers = s.value || []
+  if (c.status === 'fulfilled') payData.channels = c.value || []
+  g.products = g.merchants = g.suppliers = g.channels = false
+}
 
-  if (p.status === 'fulfilled') products.value = p.value || []
-  if (m.status === 'fulfilled') merchants.value = m.value || []
-  if (s.status === 'fulfilled') suppliers.value = s.value || []
-  if (c.status === 'fulfilled') channels.value = c.value || []
+async function loadWithdraw() {
+  const g = loadingMap.withdraw
+  g.products = g.merchants = g.suppliers = g.channels = true
+  const params = getParams()
+  const [p, m, s, c] = await Promise.allSettled([
+    analyticsApi.withdrawByProducts(params),
+    analyticsApi.withdrawByMerchants(params),
+    analyticsApi.withdrawBySuppliers(params),
+    analyticsApi.withdrawByChannels(params),
+  ])
+  if (p.status === 'fulfilled') withdrawData.products = p.value || []
+  if (m.status === 'fulfilled') withdrawData.merchants = m.value || []
+  if (s.status === 'fulfilled') withdrawData.suppliers = s.value || []
+  if (c.status === 'fulfilled') withdrawData.channels = c.value || []
+  g.products = g.merchants = g.suppliers = g.channels = false
+}
 
-  loadingMap.products = false
-  loadingMap.merchants = false
-  loadingMap.suppliers = false
-  loadingMap.channels = false
+function loadAll() {
+  loadPay()
+  loadWithdraw()
 }
 
 onMounted(loadAll)
@@ -114,6 +153,10 @@ onMounted(loadAll)
 
 .analytics-tabs {
   margin-top: 4px;
+}
+
+.order-type-tabs {
+  margin-bottom: 0;
 }
 
 :deep(.el-tabs__header) {

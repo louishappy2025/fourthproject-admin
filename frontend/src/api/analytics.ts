@@ -19,4 +19,16 @@ export const analyticsApi = {
 
   byChannels: (params?: AnalyticsQuery) =>
     http.get<AnalyticsItem[], AnalyticsItem[]>('/api/analytics/pay/channels', { params }),
+
+  withdrawByProducts: (params?: AnalyticsQuery) =>
+    http.get<AnalyticsItem[], AnalyticsItem[]>('/api/analytics/withdraw/products', { params }),
+
+  withdrawByMerchants: (params?: AnalyticsQuery) =>
+    http.get<AnalyticsItem[], AnalyticsItem[]>('/api/analytics/withdraw/merchants', { params }),
+
+  withdrawBySuppliers: (params?: AnalyticsQuery) =>
+    http.get<AnalyticsItem[], AnalyticsItem[]>('/api/analytics/withdraw/suppliers', { params }),
+
+  withdrawByChannels: (params?: AnalyticsQuery) =>
+    http.get<AnalyticsItem[], AnalyticsItem[]>('/api/analytics/withdraw/channels', { params }),
 }

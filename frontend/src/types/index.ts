@@ -527,11 +527,16 @@ export interface AnalyticsItem {
   name: string
   totalAmount: number
   successAmount: number
-  failAmount: number
+  failAmount?: number
   totalCount: number
   successCount: number
-  failCount: number
+  failCount?: number
   successRate?: number
+  fee?: number
+  channelCost?: number
+  agentIncome?: number
+  platformIncome?: number
+  merchantIncome?: number
   [key: string]: unknown
 }
 
