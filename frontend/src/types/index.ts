@@ -73,6 +73,12 @@ export interface PayOrder {
   agentName?: string
   amount: number
   realAmount?: number
+  fee?: number
+  cost?: number
+  agentCommission?: number
+  income?: number
+  merchantRate?: number
+  agentRate?: number
   status: OrderStatus
   isTest: number
   payUrl?: string
@@ -154,6 +160,12 @@ export interface WithdrawOrder {
   channelId?: number
   channelName?: string
   amount: number
+  fee?: number
+  cost?: number
+  agentCommission?: number
+  income?: number
+  merchantRate?: number
+  agentRate?: number
   bankCardNo?: string
   bankName?: string
   accountName?: string

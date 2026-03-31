@@ -84,6 +84,18 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
+        <el-table-column label="手续费" prop="fee" min-width="100" align="right">
+          <template #default="{ row }">
+            <span v-if="row.fee != null" class="fee-text">¥{{ row.fee.toFixed(2) }}</span>
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="平台收益" prop="income" min-width="100" align="right">
+          <template #default="{ row }">
+            <span v-if="row.income != null" class="income-text">¥{{ row.income.toFixed(2) }}</span>
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" prop="status" min-width="90" align="center">
           <template #default="{ row }">
             <StatusTag :status="row.status" />
@@ -209,5 +221,19 @@ onMounted(loadData)
 .amount-text {
   color: #60a5fa;
   font-weight: 600;
+}
+
+.fee-text {
+  color: #f59e0b;
+  font-weight: 600;
+}
+
+.income-text {
+  color: #10b981;
+  font-weight: 600;
+}
+
+.text-muted {
+  color: #6b7280;
 }
 </style>
