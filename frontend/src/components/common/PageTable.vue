@@ -84,20 +84,47 @@ function onPageChange() {
   overflow: hidden;
 }
 
-:deep(.el-table__header th) {
+/* ─── 统一行高：固定 td/th 高度，确保所有页面表格行高一致 ─── */
+:deep(.el-table__header tr > th.el-table__cell) {
+  height: 44px;
+  padding: 0 !important;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
 
-:deep(.el-table__row td) {
+:deep(.el-table__body tr > td.el-table__cell) {
+  height: 52px;
+  padding: 0 !important;
   font-size: 13px;
 }
 
-/* 防止单元格内容换行导致行高不一致（日期列等窄列尤甚） */
+/* 单元格内容容器：flex 垂直居中 + 禁止换行 */
 :deep(.el-table__cell .cell) {
+  display: flex;
+  align-items: center;
   white-space: nowrap;
+  height: 100%;
+  padding: 0 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+  justify-content: flex-start; /* 默认左对齐 */
+}
+
+/* EP align 对齐映射：EP 在 td/th 上添加 is-right/is-center class 或 inline text-align，
+   flex 容器下需手动映射为 justify-content */
+:deep(td.el-table__cell.is-right .cell),
+:deep(th.el-table__cell.is-right .cell),
+:deep(td.el-table__cell[style*="text-align: right"] .cell),
+:deep(th.el-table__cell[style*="text-align: right"] .cell) {
+  justify-content: flex-end;
+}
+:deep(td.el-table__cell.is-center .cell),
+:deep(th.el-table__cell.is-center .cell),
+:deep(td.el-table__cell[style*="text-align: center"] .cell),
+:deep(th.el-table__cell[style*="text-align: center"] .cell) {
+  justify-content: center;
 }
 
 /* 斑马纹行 - 使用预计算实色（rgba(255,255,255,0.065) 叠加 #141824） */
