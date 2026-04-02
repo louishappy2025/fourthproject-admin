@@ -132,6 +132,30 @@ html, body {
   background-color: var(--el-fill-color-lighter) !important;
 }
 
+/* 固定列（fixed="right/left"）背景修复
+   由于 --el-table-bg-color 设为 transparent，EP 的固定列 sticky 定位会透出后面的列内容。
+   给固定列单元格强制不透明背景，与 table-card 的深色背景一致。 */
+.el-table .el-table-fixed-column--right,
+.el-table .el-table-fixed-column--left {
+  background-color: #141824 !important;
+}
+
+.el-table__row:hover > .el-table__cell.el-table-fixed-column--right,
+.el-table__row:hover > .el-table__cell.el-table-fixed-column--left {
+  background-color: var(--el-table-row-hover-bg-color) !important;
+}
+
+.el-table--striped .el-table__row--striped > .el-table__cell.el-table-fixed-column--right,
+.el-table--striped .el-table__row--striped > .el-table__cell.el-table-fixed-column--left {
+  background-color: var(--el-fill-color-lighter) !important;
+}
+
+/* 固定列表头同样需要不透明背景 */
+.el-table__header-wrapper .el-table-fixed-column--right,
+.el-table__header-wrapper .el-table-fixed-column--left {
+  background-color: #1a1f2e !important;
+}
+
 .text-muted {
   color: #64748b;
   font-size: 13px;
