@@ -92,19 +92,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { withdrawApi } from '@/api/withdraw'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { withdrawProductApi } from '@/api/product'
-import type { Merchant, Product, CashierCreateResponse } from '@/types'
+import type { MerchantOption, ProductOption, CashierCreateResponse } from '@/types'
 
 const formRef = ref<FormInstance>()
 const loadingMerchants = ref(false)
 const loadingProducts = ref(false)
 const submitting = ref(false)
-const merchants = ref<Merchant[]>([])
-const products = ref<Product[]>([])
+const merchants = ref<MerchantOption[]>([])
+const products = ref<ProductOption[]>([])
 
 const form = reactive({
   merchantId: undefined as number | undefined,
@@ -124,21 +124,7 @@ const rawExtraParams = ref('')
 
 const result = ref<CashierCreateResponse | null>(null)
 
-const selectedMerchant = computed(() => merchants.value.find((x) => x.id === form.merchantId))
-const selectedProduct = computed(() => products.value.find((x) => x.id === form.productId))
-const isTestContext = computed(
-  () => form.testOrder || selectedMerchant.value?.isTest === 1 || selectedProduct.value?.isTest === 1,
-)
-
-watch(
-  () => [form.merchantId, form.productId] as const,
-  () => {
-    const m = selectedMerchant.value
-    const p = selectedProduct.value
-    if (m?.isTest === 1 || p?.isTest === 1) form.testOrder = true
-    else if (m && p) form.testOrder = false
-  },
-)
+const isTestContext = computed(() => form.testOrder)
 
 const rules: FormRules = {
   merchantId: [{ required: true, message: '请选择代付商户', trigger: 'change' }],
@@ -190,11 +176,11 @@ async function loadOptions() {
   loadingProducts.value = true
   try {
     const [mr, pr] = await Promise.all([
-      withdrawMerchantApi.getList({ pageNumber: 1, pageSize: 500 }),
-      withdrawProductApi.getList({ pageNumber: 1, pageSize: 500 }),
+      withdrawMerchantApi.getOptions(),
+      withdrawProductApi.getOptions(),
     ])
-    merchants.value = mr.records
-    products.value = pr.records
+    merchants.value = mr || []
+    products.value = pr || []
   } finally {
     loadingMerchants.value = false
     loadingProducts.value = false

@@ -53,8 +53,10 @@
         <el-form-item label="密码" prop="password">
           <el-input v-model="createForm.password" type="password" placeholder="请输入" show-password />
         </el-form-item>
-        <el-form-item label="角色ID" prop="roleId">
-          <el-input-number v-model="createForm.roleId" :min="1" style="width: 100%" />
+        <el-form-item label="角色" prop="roleId">
+          <el-select v-model="createForm.roleId" filterable placeholder="请选择角色" style="width: 100%">
+            <el-option v-for="r in roleOptions" :key="r.id" :label="r.roleName" :value="r.id" />
+          </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -84,9 +86,9 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
-import { userApi } from '@/api/system'
+import { userApi, roleApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
-import type { SystemUser, SystemUserForm, SystemUserQuery } from '@/types'
+import type { SystemUser, SystemUserForm, SystemUserQuery, RoleOption } from '@/types'
 
 const authStore = useAuthStore()
 
@@ -100,6 +102,7 @@ const currentUserId = ref(0)
 const createFormRef = ref<FormInstance>()
 const resetFormRef = ref<FormInstance>()
 const query = reactive<SystemUserQuery>({ pageNumber: 1, pageSize: 20 })
+const roleOptions = ref<RoleOption[]>([])
 
 const createForm = reactive<SystemUserForm>({ username: '', password: '', roleId: 1 })
 const resetForm = reactive({ newPassword: '' })
@@ -107,7 +110,7 @@ const resetForm = reactive({ newPassword: '' })
 const createRules: FormRules = {
   username: [{ required: true, message: '请输入用户名' }],
   password: [{ required: true, min: 6, message: '密码至少6位' }],
-  roleId: [{ required: true, type: 'number', min: 1, message: '请输入角色ID' }],
+  roleId: [{ required: true, type: 'number', min: 1, message: '请选择角色' }],
 }
 
 const resetRules: FormRules = {
@@ -121,6 +124,12 @@ async function loadData() {
     list.value = res.records
     total.value = res.totalRow
   } finally { loading.value = false }
+}
+
+async function loadRoleOptions() {
+  try {
+    roleOptions.value = await roleApi.getOptions() || []
+  } catch { /* 不影响主流程 */ }
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
@@ -166,7 +175,7 @@ async function handleResetPwd() {
   } finally { saving.value = false }
 }
 
-onMounted(loadData)
+onMounted(() => { loadData(); loadRoleOptions() })
 </script>
 
 <style scoped>

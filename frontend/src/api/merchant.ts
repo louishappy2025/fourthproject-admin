@@ -1,7 +1,10 @@
 import http from './http'
-import type { PageResp, Merchant, MerchantForm, MerchantQuery, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq, MerchantBalanceAdjustResp } from '@/types'
+import type { PageResp, Merchant, MerchantForm, MerchantQuery, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq, MerchantBalanceAdjustResp, MerchantOption } from '@/types'
 
 export const payMerchantApi = {
+  getOptions: () =>
+    http.get<MerchantOption[], MerchantOption[]>('/api/pay/merchants/options'),
+
   getList: (params: MerchantQuery) =>
     http.get<PageResp<Merchant>, PageResp<Merchant>>('/api/pay/merchants', { params }),
 
@@ -31,6 +34,9 @@ export const payMerchantApi = {
 }
 
 export const withdrawMerchantApi = {
+  getOptions: () =>
+    http.get<MerchantOption[], MerchantOption[]>('/api/withdraw/merchants/options'),
+
   getList: (params: MerchantQuery) =>
     http.get<PageResp<Merchant>, PageResp<Merchant>>('/api/withdraw/merchants', { params }),
 

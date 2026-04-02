@@ -1,7 +1,10 @@
 import http from './http'
-import type { PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery, Agent, AgentForm, AgentQuery } from '@/types'
+import type { PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery, Agent, AgentForm, AgentQuery, RoleOption, AgentOption } from '@/types'
 
 export const roleApi = {
+  getOptions: () =>
+    http.get<RoleOption[], RoleOption[]>('/api/system/roles/options'),
+
   getList: (params: RoleQuery) =>
     http.get<PageResp<Role>, PageResp<Role>>('/api/system/roles', { params }),
 
@@ -30,6 +33,9 @@ export const userApi = {
 }
 
 export const agentApi = {
+  getOptions: () =>
+    http.get<AgentOption[], AgentOption[]>('/api/system/agents/options'),
+
   getList: (params: AgentQuery) =>
     http.get<PageResp<Agent>, PageResp<Agent>>('/api/system/agents', { params }),
 

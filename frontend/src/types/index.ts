@@ -225,12 +225,65 @@ export interface Merchant {
   airplaneGroupId?: number
   remindAmount?: number
   balance?: number
+  settlementAmount?: number
   status: number
   orderEnabled: number
   realtimeEnabled: number
+  notifyUrl?: string
   /** 1 表示测试商户；收银台可与测试产品联动 testOrder */
   isTest?: number
   createdAt?: string
+  todaySuccessCount?: number
+  todaySuccessAmount?: number
+  todayPlatformIncome?: number
+  last1hSuccessRate?: number
+  extendMode?: string
+  monitorAmount?: number
+}
+
+// ===== 下拉 Options 精简类型 =====
+export interface MerchantOption {
+  id: number
+  account: string
+  merchantName: string
+  agentName?: string
+  status: number
+}
+
+export interface SupplierOption {
+  id: number
+  supplierName: string
+  serviceName?: string
+  status: number
+}
+
+export interface ChannelOption {
+  id: number
+  channelName: string
+  supplierName?: string
+  rate?: number
+  status: number
+}
+
+export interface ProductOption {
+  id: number
+  productName: string
+  productIdentifier: string
+  status: number
+}
+
+export interface RoleOption {
+  id: number
+  roleName: string
+  roleCode: string
+  status: number
+}
+
+export interface AgentOption {
+  id: number
+  account: string
+  balance?: number
+  status: number
 }
 
 export interface MerchantBalanceAdjustReq {

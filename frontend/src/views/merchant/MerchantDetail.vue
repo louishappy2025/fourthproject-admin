@@ -79,8 +79,10 @@
     <!-- 费率编辑弹窗 -->
     <el-dialog v-model="rateDialogVisible" :title="editingRate?.id ? '编辑费率' : '新增费率'" width="400px">
       <el-form ref="rateFormRef" :model="rateForm" label-width="90px">
-        <el-form-item label="产品ID" prop="productId">
-          <el-input-number v-model="rateForm.productId" :min="1" :disabled="!!editingRate?.id" style="width: 100%" />
+        <el-form-item label="支付产品" prop="productId">
+          <el-select v-model="rateForm.productId" filterable placeholder="请选择" style="width: 100%" :disabled="!!editingRate?.id">
+            <el-option v-for="p in productOptions" :key="p.id" :label="p.productName" :value="p.id" />
+          </el-select>
         </el-form-item>
         <el-form-item label="商户费率">
           <el-input-number v-model="rateForm.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
@@ -106,8 +108,9 @@ import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { payMerchantApi } from '@/api/merchant'
+import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq } from '@/types'
+import type { Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq, ProductOption } from '@/types'
 
 const { canWrite } = useTenantBusinessWrite()
 const route = useRoute()
@@ -116,6 +119,7 @@ const merchantId = Number(route.params.id)
 const loading = ref(false)
 const merchant = ref<Merchant | null>(null)
 const rates = ref<MerchantRate[]>([])
+const productOptions = ref<ProductOption[]>([])
 
 const adjustDialogVisible = ref(false)
 const adjustSaving = ref(false)
@@ -193,7 +197,10 @@ async function removeRate(row: MerchantRate) {
   rates.value = await payMerchantApi.getRates(merchantId)
 }
 
-onMounted(loadData)
+onMounted(() => {
+  loadData()
+  payProductApi.getOptions().then(r => { productOptions.value = r || [] }).catch(() => {})
+})
 </script>
 
 <style scoped>

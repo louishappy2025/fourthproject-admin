@@ -16,7 +16,7 @@
 - **租户内后台用户**（如 `admin`、`finance` 等，且绑定具体租户）：所有业务列表/详情由后端 **按 JWT 租户自动过滤**，请求中 **无需、也不应** 手动传 `tenantId` 来切换租户。
 - **超级管理员**：可读 **跨租户** 业务列表与汇总（列表/详情不按租户过滤）；对 **租户业务数据**（商户、产品、通道、供应商、代理、订单、费率、系统配置等）的 **新增/修改/删除** 返回 **403**，须用 **对应租户的管理员账号** 操作。可使用 **`/api/platform/tenants`** 管理租户实体。
 - **平台级角色与用户（总台自用）**：超级管理员可通过 **`/api/system/roles`**、**`/api/system/users`** 维护 **系统级角色**（`role.tenant_id = null`）与 **平台账号**（`admin_user.tenant_id = null`）。**POST 保存角色**：无 `id` 时创建系统级角色；带 `id` **仅允许** 更新系统级角色，改租户侧角色 **403**。内置 **`super_admin`** 角色不可删、不可改状态。**新建平台用户** 时 `roleId` 须为系统级角色，使用租户角色 **403**。租户管理员仅维护 **本租户** 角色与用户，**不得** 将 **`super_admin`** 赋给新用户（**403**）。建议前端总台对「租户侧角色」仅做只读展示，删除/启停入口仅面向系统级角色，避免误操作。
-- **第三方回调**（如 `/api/thirdparty/pay/callback`）**不带 JWT**，平台根据订单上的 `tenant_id` 写入账本、补单日志等。
+- **第三方回调**（`/api/thirdparty/pay/callback`、`/api/thirdparty/withdraw/callback`、`/api/thirdparty/abpay/callback`、`/api/thirdparty/huiying/callback`）**不带 JWT**，平台根据订单上的 `tenant_id` 写入账本、补单日志等；AB支付与汇盈的专属端点接收 `form-urlencoded`，处理后返回字符串 `success`。
 
 #### 控制台路由决策树
 
@@ -40,8 +40,8 @@ POST /api/auth/login
 | 接口分类 | HTTP 方法 | 路径前缀示例 | 超级管理员 | 租户管理员 |
 |---|---|---|---|---|
 | 租户管理 | GET / POST / PUT / DELETE | `/api/platform/tenants/**` | ✅ 完整 CRUD（需 `super_admin`） | ❌ 403 |
-| 业务数据（读） | GET | `/api/suppliers`, `/api/merchants`, `/api/pay/orders` 等 | ✅ 查看全部租户数据 | ✅ 仅本租户 |
-| 业务数据（写） | POST / PUT / DELETE | `/api/suppliers`, `/api/merchants` 等 | ❌ 403 | ✅ 仅本租户 |
+| 业务数据（读） | GET | `/api/pay/merchants`, `/api/withdraw/merchants`, `/api/pay/orders` 等 | ✅ 查看全部租户数据 | ✅ 仅本租户 |
+| 业务数据（写） | POST / PUT / DELETE | `/api/pay/merchants`, `/api/withdraw/merchants` 等 | ❌ 403 | ✅ 仅本租户 |
 | 收银台下单 | POST | `/api/pay/cashier`, `/api/withdraw/cashier` | ✅（订单归属从商户继承） | ✅ 本租户 |
 | 账单 / 分析 | GET | `/api/bills/**`, `/api/analytics/**` | ✅ 跨租户汇总 | ✅ 仅本租户 |
 | 账本 | GET | `/api/ledger/**` | ✅ 跨租户 | ✅ 仅本租户 |
@@ -52,7 +52,7 @@ POST /api/auth/login
 | 认证 | POST / GET / PUT | `/api/auth/**` | ✅ | ✅ |
 
 > **注意**：`/api/system/config` 的 GET 接口现需要认证（JWT），未登录访问返回 401。
-> 订单详情 `GET /api/pay/orders/{no}` 和 `GET /api/withdraw/orders/{no}` 对租户管理员做了越权保护，知道其他租户单号也无法访问（返回 404）。
+> 订单详情 `GET /api/pay/orders/{platformOrderNo}` 和 `GET /api/withdraw/orders/{platformOrderNo}` 对租户管理员做了越权保护，知道其他租户单号也无法访问（返回 404）。
 
 ---
 
@@ -96,6 +96,19 @@ POST /api/auth/login
 ```
 `tenantId` 为 `null` 时表示超级管理员上下文。
 
+### 1.3 修改当前用户密码
+`PUT /api/auth/password`  
+需要登录。
+
+**请求体**:
+```json
+{ "oldPassword": "OldPass@1234", "newPassword": "NewPass@5678" }
+```
+
+**说明**：
+- 旧密码校验失败返回 `400 BAD_REQUEST`，`message` 为错误原因。
+- 修改成功返回 `200`，无响应体。
+
 ---
 
 ## 1A. 租户管理（仅超级管理员）
@@ -104,7 +117,9 @@ POST /api/auth/login
 **角色要求**：`super_admin`。
 
 ### 1A.1 分页列表
-`GET /api/platform/tenants?pageNumber=1&pageSize=20&tenantCode=&tenantName=&status=`
+`GET /api/platform/tenants`
+
+示例：`GET /api/platform/tenants?pageNumber=1&pageSize=20&tenantCode=&tenantName=&status=`
 
 ### 1A.2 新增或编辑
 `POST /api/platform/tenants`  
@@ -119,61 +134,234 @@ POST /api/auth/login
 
 ---
 
+---
+
+## 0. 费用模型与资金流转
+
+> 理解本章是正确展示订单利润字段、数据分析页面的前提。
+
+### 0.1 基本概念
+
+| 字段 | 含义 | 存储位置 |
+|------|------|----------|
+| `amount` | 订单金额（元） | `pay_order` / `withdraw_order` |
+| `merchant_rate` | 商户费率（小数，0.006 = 0.6%） | `pay_order`，快照自费率配置 |
+| `fee` | 商户手续费 = `amount × merchant_rate`，四舍五入保留 2 位 | `pay_order` / `withdraw_order` |
+| `cost` | 通道成本 = `amount × channel_rate + single_fee` | `pay_order` / `withdraw_order` |
+| `agent_rate` | 代理费率（小数），快照自费率配置 | `pay_order` / `withdraw_order` |
+| `agent_commission` | 代理佣金 = `amount × agent_rate`，成功回调时打入代理余额 | `pay_order` / `withdraw_order` |
+| `income` | **平台净收益** = `fee − cost − agent_commission`，下单时快照 | `pay_order` / `withdraw_order` |
+
+> **费率关系**：代理费率 = 商户费率 − 平台自留数值。例如商户费率 0.8%，代理拿 0.3%，平台在通道成本之外净赚 0.5% 左右。
+
+### 0.2 代收（pay）完整资金流
+
+```
+用户付款 amount
+    │
+    ▼
+三方收款 → 三方回调成功
+    │
+    ├─ fee = amount × merchant_rate       → 平台向商户收取的手续费
+    ├─ cost = amount × channel_rate + …   → 平台付给通道/供应商的成本
+    ├─ agent_commission = amount × agent_rate  → 打入代理账户余额
+    └─ income = fee − cost − agent_commission  → 平台净收益，写入账本
+```
+
+**前端展示**：订单列表 `income` 字段即为当笔平台净收益；数据分析页可拆开展示 `fee`（商户手续费）、`channelCost`（通道成本）、`agentIncome`（代理佣金）、`platformIncome`（平台净收益）、`merchantIncome`（商户实收 = `amount − fee`）。
+
+### 0.3 代付（withdraw）完整资金流
+
+```
+商户发起代付 amount
+    │
+    ▼
+三方代付出款 → 三方回调成功
+    │
+    ├─ fee = amount × merchant_rate       → 商户付给平台的手续费
+    ├─ cost = amount × channel_rate + …   → 平台付给通道/供应商的成本
+    ├─ agent_commission = amount × agent_rate  → 打入代理账户余额
+    └─ income = fee − cost − agent_commission  → 平台净收益，写入账本
+```
+
+> 代付商户的实际结算金额 = `amount + fee`（商户需额外支付手续费）。
+
+### 0.4 账本流水（`ledger_transaction`）写入时机
+
+| 事件 | `owner_type` | `flow_type` | `amount_change` | `biz_type` |
+|------|-------------|------------|----------------|-----------|
+| 三方回调成功 | `platform` | `credit` | `+income` | `pay` / `withdraw` |
+| 三方回调失败 | `platform` | `debit` | `−income` | `pay` / `withdraw` |
+| 代理佣金发放（成功回调） | `agent` | `credit` | `+agent_commission` | `agent_commission` |
+| 手工调账（商户余额） | `pay_merchant` / `withdraw_merchant` | `in` / `out` | 调账金额 | `manual_adjust` |
+
+> **注意**：订单超时过期（`expired`）不写账本。
+
+### 0.5 订单状态说明
+
+| 状态 | 含义 |
+|------|------|
+| `created` | 已创建（未提交三方） |
+| `waiting_callback` | 等待三方回调 |
+| `success` | 成功 |
+| `failed` | 失败（已写补单日志） |
+| `expired` | 超时未回调，自动置为过期 |
+
+---
+
 ## 2. 支付 / 代付收银台
+
+### 2.0 作用说明与需求对照（《小鸭四方系统-完整需求文档》）
+
+**收银台在系统里的作用**
+
+- **支付收银台**、**代付收银台**用于后台在选定**代收商户 / 代付商户**的前提下发起下单，与商户调用平台开放接口（`merchant_api.md` 中的 `/open/pay/unifiedOrder`、`/open/withdraw/createOrder`）**共用同一套下单内核**（产品 → 通道 → 供应商选路、写订单、调三方等）。
+- **差异仅在于入口与鉴权**：收银台走管理端 JWT，请求体直接带 **`merchantId`（库主键）**；商户 API 走签名 + **`mchNo`**，服务端解析为对应商户后再进入同一流程。
+
+**金额单位**
+
+- 收银台接口 `amount` 为 **元**（`BigDecimal`，与 `CashierCreateRequest` 一致）。
+- 商户开放 API 文档中为 **分**；前端两套页面勿混用单位。
+
+**下拉数据来源（租户内）**
+
+| 收银台场景 | 商户列表 | 产品列表 |
+|------------|----------|----------|
+| 支付 | `GET /api/pay/merchants` → 取 `id` 作为 `merchantId` | `GET /api/pay/products/options` → 取 `id` 作为 `productId`，`productName` 用于显示 |
+| 代付 | `GET /api/withdraw/merchants` → 取 `id` 作为 `merchantId` | `GET /api/withdraw/products/options` → 取 `id` 作为 `productId`，`productName` 用于显示 |
+
+列表仅展示本租户数据；超级管理员跨租户只读时，下单仍需落在具体租户侧业务规则内（见前文权限矩阵）。
+
+**需求 3.2.6 支付收银台表单 ↔ 接口字段**
+
+| 需求字段 | 接口字段 | 说明 |
+|----------|----------|------|
+| 商户* | `merchantId` | 代收商户主键，来自 `GET /api/pay/merchants` |
+| 产品* | `productId` | 支付产品主键（**非** `product_identifier`） |
+| 金额* | `amount` | 正数，单位 **元** |
+| 额外参数 | `extraParams` | JSON 字符串，键与三方适配器一致（见 2.1 说明） |
+| （表单常用）商户订单号 | `merchantOrderNo` | 商户侧唯一单号；需求正文未单列，**接口必填**，建议前端生成（如前缀+时间戳）或提供输入框 |
+| 测试单 | `testOrder` | 需求：**选测试商户为测试下单 / 通过测试产品下单为测试单**。接口以 `testOrder` 落库；前端应在「测试商户或测试产品」场景下传 `true`，或提供「测试单」开关与其绑定，并在 UI 做黄框/红字提示（对齐附录 8.2「测试产品提示」） |
+
+**操作**：**提交** → 调用下文 `POST /api/pay/cashier` 或 `POST /api/withdraw/cashier`；**重置** → 仅前端清空表单。
+
+**需求 3.3.7 名录提款 / 代付收银台表单 ↔ 接口字段**
+
+代付管理中的「收银台」与「名录提款」在**接口层**均可视为同一类能力：走 **`POST /api/withdraw/cashier`**，仅前端菜单或表单布局可不同。
+
+| 需求字段 | 接口字段 | 说明 |
+|----------|----------|------|
+| 产品 | `productId` | 代付产品主键，来自 `GET /api/withdraw/products` |
+| 类型 | （无独立字段） | 若业务需要，可写入 `extraParams` 自定义键（如 `withdrawType`）或并入扩展 JSON；当前 DTO 无单独 `type` 枚举字段 |
+| 金额 | `amount` | 正数，单位 **元** |
+| 银行名称 | `extraParams.bankName` | 与汇盈等适配器字段一致 |
+| 户名 | `extraParams.accountName` | |
+| 账号 | `extraParams.cardNumber` | 银行卡号 |
+| 额外参数 | `extraParams` 其余键 | 按需扩展 |
+| 商户 | `merchantId` | 代付商户主键；名录提款若隐含当前上下文商户，仍须映射为明确 `merchantId` |
+| 商户订单号 | `merchantOrderNo` | 同支付收银台，建议生成或输入 |
+| 测试单 | `testOrder` | 与支付侧规则一致（测试产品 → 测试订单） |
+
+代付 `extraParams` 常含 `subbranch`（支行）、`cardType`（默认 `"0"`）等，详见 2.2。
+
+---
 
 ### 2.1 创建支付订单
 `POST /api/pay/cashier`
 
-**请求体**:
+字段与需求表单的对应关系见 **2.0**。
+
+**请求体**（字段对应 `CashierCreateRequest`）:
 ```json
 {
   "merchantId": 1,
-  "merchantOrderNo": "M20260101001",
-  "productIdentifier": "quick_pay",
+  "productId": 2,
   "amount": 100.00,
-  "notifyUrl": "https://merchant.com/notify",
-  "returnUrl": "https://merchant.com/return",
-  "clientIp": "1.2.3.4",
-  "isTest": 0
+  "merchantOrderNo": "M20260101001",
+  "extraParams": "{\"clientIp\":\"1.2.3.4\",\"returnUrl\":\"https://merchant.com/return\"}",
+  "testOrder": false
 }
 ```
 
-**响应**:
+> **说明**：
+> - `productId`：产品数据库 ID（整数），不是 `product_identifier` 字符串。
+> - `extraParams`：JSON 字符串，传递三方下单所需的附加参数（如 `clientIp`、`returnUrl`）。三方的产品编号（如 AbPay 的 `productId`）由平台从通道配置的 `supplierProductId` 自动读取，无需商户传入。
+> - 若 `extraParams` 中传入 `notifyUrl`，则本次订单优先使用该地址覆盖供应商默认回调地址；未传时使用供应商配置。
+> - `testOrder`：布尔值（`true`/`false`），标记是否为测试单。
+> - 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
+
+**响应**（`CashierCreateResponse`）:
 ```json
 {
-  "platformOrderNo": "PAY20260101000001",
-  "payUrl": "https://third-party.com/pay?...",
-  "status": "pending"
+  "platformOrderNo": "P2026-03-20T153000000-abcd1234",
+  "status": "waiting_callback",
+  "amount": 100.00,
+  "payUrl": "https://third-party.com/pay?token=xxx"
 }
 ```
+
+> `payUrl`：三方返回的支付链接（供应商 `callbackType` 为具体三方时有值，`default` 时为 `null`）。
 
 ### 2.2 创建代付订单
 `POST /api/withdraw/cashier`
 
-**请求体**:
+字段与需求（名录提款 / 代付收银台）的对应关系见 **2.0**。
+
+**请求体**（字段对应 `CashierCreateRequest`）:
 ```json
 {
   "merchantId": 1,
-  "merchantOrderNo": "W20260101001",
-  "productIdentifier": "bank_transfer",
+  "productId": 3,
   "amount": 500.00,
-  "bankCardNo": "6222020000001",
-  "bankName": "建设银行",
-  "accountName": "张三",
-  "notifyUrl": "https://merchant.com/notify",
-  "isTest": 0
+  "merchantOrderNo": "W20260101001",
+  "extraParams": "{\"bankName\":\"中国工商银行\",\"subbranch\":\"北京朝阳支行\",\"accountName\":\"张三\",\"cardNumber\":\"6222020000001\",\"cardType\":\"0\"}",
+  "testOrder": false
 }
 ```
 
-### 2.3 第三方支付回调
+> **说明**：银行卡信息（收款行、支行、收款人、卡号、卡类型）通过 `extraParams` JSON 字符串传入，平台在对接三方时自动解析并转发。`cardType` 默认 `"0"` 表示人民币银行卡，不参与签名。
+> 若 `extraParams` 中传入 `notifyUrl`，则本次订单优先使用该地址覆盖供应商默认回调地址；未传时使用供应商配置。
+> 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
+
+**响应**（同 2.1 格式，`payUrl` 代付场景为 `null`）:
+```json
+{
+  "platformOrderNo": "W2026-03-20T153000000-efgh5678",
+  "status": "waiting_callback",
+  "amount": 500.00,
+  "payUrl": null
+}
+```
+
+### 2.3 第三方支付回调（JSON）
 `POST /api/thirdparty/pay/callback`
 
-第三方直接调用，平台内部处理。
+通用 JSON 格式回调端点（`callbackType=default`），第三方直接调用，平台内部处理。
 
-### 2.4 第三方代付回调
+### 2.4 第三方代付回调（JSON）
 `POST /api/thirdparty/withdraw/callback`
 
-### 2.5 订单补单
+通用 JSON 格式回调端点（`callbackType=default`），第三方直接调用，平台内部处理。
+
+### 2.5 三方代收回调（form-urlencoded，通用参数化路径）
+`POST /api/thirdparty/pay/{callbackType}/callback`  
+**Content-Type**: `application/x-www-form-urlencoded`
+
+参数化代收回调端点，`callbackType` 由 URL 路径传入（如 `abpay`），平台根据此值选择对应验签与解析逻辑，处理完成返回字符串 `success`。
+
+**示例**：`POST /api/thirdparty/pay/abpay/callback`（AB 支付代收）
+
+### 2.6 三方代付回调（form-urlencoded，通用参数化路径）
+`POST /api/thirdparty/withdraw/{callbackType}/callback`  
+**Content-Type**: `application/x-www-form-urlencoded`
+
+参数化代付回调端点，同上，`callbackType` 示例值：`huiying_df`（汇盈代付）。
+
+**示例**：`POST /api/thirdparty/withdraw/huiying_df/callback`（汇盈代付）
+
+> **扩展说明**：新增三方供应商只需实现 `ThirdPartyCallbackMapper` 接口并注册对应 `callbackType`，无需新增 Controller 接口，供应商 `callbackUrl` 配置中填写对应路径即可。
+
+### 2.7 订单补单
 `POST /api/order/repair`
 
 **请求体**:
@@ -183,7 +371,7 @@ POST /api/auth/login
 
 ---
 
-## 3. 支付管理
+## 3. 订单管理（支付订单 / 代付订单）
 
 ### 3.1 支付订单列表
 `GET /api/pay/orders`
@@ -195,7 +383,7 @@ POST /api/auth/login
 | pageSize | int | 每页条数，默认 20 |
 | platformOrderNo | string | 平台订单号（模糊） |
 | merchantOrderNo | string | 商户订单号（模糊） |
-| status | string | 状态（pending/success/failed/expired） |
+| status | string | 状态：`created` / `waiting_callback` / `success` / `failed` |
 | isTest | int | 是否测试单 |
 | merchantId | long | 商户 ID |
 | productId | long | 产品 ID |
@@ -230,6 +418,8 @@ POST /api/auth/login
 }
 ```
 
+> **status 枚举值**：`created`（已创建）/ `waiting_callback`（等待三方回调）/ `success`（支付成功）/ `failed`（支付失败）
+
 ### 3.2 支付订单详情
 `GET /api/pay/orders/{platformOrderNo}`
 
@@ -243,7 +433,7 @@ POST /api/auth/login
 ### 3.4 代付订单列表
 `GET /api/withdraw/orders`
 
-查询参数同支付订单列表。
+查询参数同支付订单列表（`status` 枚举值相同）。
 
 **响应示例**（`records` 内每条记录）:
 ```json
@@ -266,6 +456,8 @@ POST /api/auth/login
 }
 ```
 
+> **status 枚举值**：`created` / `waiting_callback` / `success` / `failed`
+
 ### 3.5 代付订单详情
 `GET /api/withdraw/orders/{platformOrderNo}`
 
@@ -276,8 +468,29 @@ POST /api/auth/login
 
 ## 4. 商户管理
 
-### 4.1 商户列表
-`GET /api/merchants`
+> 商户分为**代收商户**（`pay_merchant`）和**代付商户**（`withdraw_merchant`），两类商户完全独立，拥有独立的账号、密钥、费率配置和余额。
+>
+> - 代收商户管理路径：`/api/pay/merchants`
+> - 代付商户管理路径：`/api/withdraw/merchants`
+
+---
+
+### 4.A 代收商户管理（`/api/pay/merchants`）
+
+#### 4.A.0 代收商户选项列表（下拉专用）
+`GET /api/pay/merchants/options`
+
+**无需参数**，返回所有代收商户（含 agentName），不含 today 统计，用于**订单列表、统计页面**的商户筛选下拉。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "account": "pm001", "merchantName": "代收测试商户", "agentName": "代理A", "status": 1 }
+]
+```
+
+#### 4.A.1 代收商户列表（分页）
+`GET /api/pay/merchants`
 
 **查询参数**: pageNumber、pageSize、account（模糊）、agentId、status
 
@@ -285,63 +498,83 @@ POST /api/auth/login
 ```json
 {
   "id": 1,
-  "account": "merchant001",
-  "merchantName": "测试商户",
+  "account": "pm001",
+  "merchantName": "代收测试商户",
   "agentId": 2,
   "agentName": "代理A",
-  "orderIpWhitelist": "1.2.3.4",
   "remindAmount": 1000.00,
+  "balance": 5000.00,
+  "settlementAmount": 5000.00,
   "status": 1,
   "orderEnabled": 1,
   "realtimeEnabled": 1,
-  "createdAt": "2026-03-20T10:00:00"
+  "notifyUrl": "https://merchant.com/pay-notify",
+  "createdAt": "2026-03-20T10:00:00",
+  "todaySuccessCount": 12,
+  "todaySuccessAmount": 3600.00,
+  "todayPlatformIncome": 36.00,
+  "last1hSuccessRate": 85.00
 }
 ```
 
-### 4.2 商户详情
-`GET /api/merchants/{id}`
+**今日统计字段说明**:
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| `settlementAmount` | decimal | 结算金额（与 balance 同源，待结算余额） |
+| `todaySuccessCount` | long | 今日成功单数 |
+| `todaySuccessAmount` | decimal | 今日成功金额（商户实收） |
+| `todayPlatformIncome` | decimal | 今日平台记账金额（fee − cost − agent_commission） |
+| `last1hSuccessRate` | decimal | 近 1 小时成功率（百分比，如 85.00 表示 85%） |
+
+#### 4.A.2 代收商户详情
+`GET /api/pay/merchants/{id}`
 
 响应结构同列表单条记录。
 
-### 4.3 新增 / 更新商户
-`POST /api/merchants`
+#### 4.A.3 新增 / 更新代收商户
+`POST /api/pay/merchants`
 
 **请求体** (新增时不传 id，更新时传 id):
 ```json
 {
   "id": null,
-  "account": "merchant001",
-  "merchantName": "测试商户",
+  "account": "pm001",
+  "merchantName": "代收测试商户",
   "agentId": 1,
   "orderIpWhitelist": "1.2.3.4,5.6.7.8",
-  "airplaneGroupId": 12345678,
   "remindAmount": 1000.00,
+  "notifyUrl": "https://merchant.com/pay-notify",
   "status": 1,
   "orderEnabled": 1,
   "realtimeEnabled": 1
 }
 ```
 
-### 4.4 商户启停
-`PUT /api/merchants/{id}/status`
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupId`、`notifyPersons`、`remindAmount`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`notifyUrl`
+
+#### 4.A.4 代收商户启停
+`PUT /api/pay/merchants/{id}/status`
 
 ```json
 { "status": 1, "orderEnabled": 1, "realtimeEnabled": 0 }
 ```
 
-### 4.5 删除商户
-`DELETE /api/merchants/{id}`
+#### 4.A.5 删除代收商户
+`DELETE /api/pay/merchants/{id}`
 
-### 4.6 商户费率列表
-`GET /api/merchants/{id}/rates`
+#### 4.A.6 代收商户费率列表
+`GET /api/pay/merchants/{id}/rates`
 
 **响应**:
 ```json
 [
   {
     "id": 1,
-    "merchantId": 1,
-    "productId": 2,
+    "payMerchantId": 1,
+    "payProductId": 2,
     "productName": "快捷支付",
     "merchantRate": 0.006,
     "agentRate": 0.004,
@@ -351,78 +584,289 @@ POST /api/auth/login
 ]
 ```
 
-### 4.7 设置商户费率
-`POST /api/merchants/{id}/rate`
+#### 4.A.7 设置代收商户费率
+`POST /api/pay/merchants/{id}/rate`
 
 ```json
 { "productId": 2, "merchantRate": 0.006, "agentRate": 0.004, "protectEnable": 0 }
 ```
 
+> 该接口为 **upsert**：若商户下该产品费率已存在则更新，否则新增。
+
+#### 4.A.8 删除代收商户费率
+`DELETE /api/pay/merchants/{id}/rates/{rateId}`
+
+**路径参数**：
+- `id`：代收商户 ID
+- `rateId`：费率记录 ID（从费率列表接口获取）
+
+**响应**：`200 OK`，无响应体。
+
+#### 4.A.9 代收商户余额调账
+`POST /api/pay/merchants/{id}/adjust-balance`
+
+**请求体**（正数增加余额，负数减少余额）:
+```json
+{ "amount": 1000.00, "remark": "预付款入账" }
+```
+
 ---
 
-## 5. 供应商管理
+### 4.B 代付商户管理（`/api/withdraw/merchants`）
 
-> **租户归属说明**：供应商与通道均归属于**当前登录租户**，由各租户独立维护，租户间不共享。超级管理员账号无法创建或修改供应商及通道（服务端返回 **403**），请使用对应租户的管理员账号操作。
+#### 4.B.0 代付商户选项列表（下拉专用）
+`GET /api/withdraw/merchants/options`
 
-### 5.1 供应商列表
-`GET /api/suppliers`
+**无需参数**，返回所有代付商户（含 agentName），不含 today 统计，用于**订单列表、统计页面**的商户筛选下拉。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "account": "wm001", "merchantName": "代付测试商户", "agentName": "代理A", "status": 1 }
+]
+```
+
+#### 4.B.1 代付商户列表（分页）
+`GET /api/withdraw/merchants`
+
+**查询参数**: pageNumber、pageSize、account（模糊）、agentId、status
+
+**响应示例**（`records` 内每条记录）:
+```json
+{
+  "id": 1,
+  "account": "wm001",
+  "merchantName": "代付测试商户",
+  "agentId": 2,
+  "agentName": "代理A",
+  "remindAmount": 1000.00,
+  "balance": 5000.00,
+  "settlementAmount": 5000.00,
+  "status": 1,
+  "orderEnabled": 1,
+  "extendMode": "normal",
+  "monitorAmount": -1,
+  "notifyUrl": "https://merchant.com/withdraw-notify",
+  "createdAt": "2026-03-20T10:00:00",
+  "todaySuccessCount": 5,
+  "todaySuccessAmount": 10000.00,
+  "todayPlatformIncome": 50.00,
+  "last1hSuccessRate": 100.00
+}
+```
+
+**今日统计字段说明**:
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| `settlementAmount` | decimal | 结算金额（与 balance 同源，待结算余额） |
+| `todaySuccessCount` | long | 今日成功单数 |
+| `todaySuccessAmount` | decimal | 今日成功金额（商户实付） |
+| `todayPlatformIncome` | decimal | 今日平台记账金额（fee − cost − agent_commission） |
+| `last1hSuccessRate` | decimal | 近 1 小时成功率（百分比，如 100.00 表示 100%） |
+
+#### 4.B.2 代付商户详情
+`GET /api/withdraw/merchants/{id}`
+
+响应结构同列表单条记录。
+
+#### 4.B.3 新增 / 更新代付商户
+`POST /api/withdraw/merchants`
+
+**请求体** (新增时不传 id，更新时传 id):
+```json
+{
+  "id": null,
+  "account": "wm001",
+  "merchantName": "代付测试商户",
+  "agentId": 1,
+  "remindAmount": 1000.00,
+  "notifyUrl": "https://merchant.com/withdraw-notify",
+  "extendMode": "normal",
+  "monitorAmount": -1,
+  "status": 1,
+  "orderEnabled": 1
+}
+```
+
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupId`、`notifyPersons`、`remindAmount`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`notifyUrl`、`extendMode`、`monitorAmount`
+
+#### 4.B.4 代付商户启停
+`PUT /api/withdraw/merchants/{id}/status`
+
+```json
+{ "status": 1, "orderEnabled": 1, "realtimeEnabled": 1 }
+```
+
+#### 4.B.5 删除代付商户
+`DELETE /api/withdraw/merchants/{id}`
+
+#### 4.B.6 代付商户费率列表
+`GET /api/withdraw/merchants/{id}/rates`
+
+**响应**:
+```json
+[
+  {
+    "id": 1,
+    "withdrawMerchantId": 1,
+    "withdrawProductId": 2,
+    "productName": "银行卡代付",
+    "merchantRate": 0.006,
+    "agentRate": 0.004,
+    "protectEnable": 0,
+    "createdAt": "2026-03-20T10:00:00"
+  }
+]
+```
+
+#### 4.B.7 设置代付商户费率
+`POST /api/withdraw/merchants/{id}/rate`
+
+```json
+{ "productId": 2, "merchantRate": 0.006, "agentRate": 0.004, "protectEnable": 0 }
+```
+
+> 该接口为 **upsert**：若商户下该产品费率已存在则更新，否则新增。
+
+#### 4.B.8 删除代付商户费率
+`DELETE /api/withdraw/merchants/{id}/rates/{rateId}`
+
+**路径参数**：
+- `id`：代付商户 ID
+- `rateId`：费率记录 ID（从费率列表接口获取）
+
+**响应**：`200 OK`，无响应体。
+
+#### 4.B.9 代付商户余额调账
+`POST /api/withdraw/merchants/{id}/adjust-balance`
+
+**请求体**（正数增加余额，负数减少余额）:
+```json
+{ "amount": 1000.00, "remark": "预付款入账" }
+```
+
+> 调账成功后会在账本流水（`ledger_transaction`）中写入一条 `bizType=manual_adjust` 的记录，可通过 `/api/ledger/transactions` 查询。
+
+---
+
+## 5. 支付管理（供应商 / 通道 / 产品）
+
+> **租户归属说明**：供应商、通道、产品均归属于**当前登录租户**，由各租户独立维护，租户间不共享。超级管理员账号无法创建或修改（服务端返回 **403**），请使用对应租户的管理员账号操作。
+>
+> **路径规则**：支付管理的资源以 `/api/pay/` 为前缀，代付管理以 `/api/withdraw/` 为前缀，两套路径完全独立，无需传 `orderType` 参数。
+
+### 5.1 代收供应商选项列表（下拉专用）
+`GET /api/pay/suppliers/options`
+
+**无需参数**，返回所有启用中（status=1）的代收供应商，用于**新增/编辑代收通道**时选择所属供应商。secretKey 脱敏。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "supplierName": "AB支付", "serviceName": "快捷收款", "status": 1 }
+]
+```
+
+### 5.2 代收供应商列表（分页）
+`GET /api/pay/suppliers`
 
 **查询参数**: pageNumber、pageSize、supplierName（模糊）、status
 
 > **注意**: 列表接口中 `secretKey` 字段脱敏为 `"***"`，详情接口返回完整值。
 
-### 5.2 供应商详情
-`GET /api/suppliers/{id}`
+**响应字段** (`records` 每条记录):
 
-### 5.3 新增 / 更新供应商
-`POST /api/suppliers`
+| 字段 | 说明 |
+|------|------|
+| `id` | 供应商 ID |
+| `supplierName` | 供应商名称 |
+| `serviceName` | 服务名 |
+| `balanceQueryUrl` | 余额查询地址（代收专有） |
+| `callbackMonitor` | 回调监控配置 JSON（代收专有） |
+| `balance` | 余额 |
+| `status` | 状态（1=启用，0=停用） |
+
+### 5.2 支付供应商详情
+`GET /api/pay/suppliers/{id}`
+
+### 5.3 新增 / 更新支付供应商
+`POST /api/pay/suppliers`
+
+> 数据写入 `pay_supplier` 独立表，与代付供应商完全隔离。
 
 ```json
 {
   "id": null,
-  "supplierName": "三方A",
-  "serviceName": "快捷支付",
-  "merchantIdentifier": "XXXXX",
-  "appId": "app001",
-  "secretKey": "sk_xxx",
-  "orderSubmitUrl": "https://api.supplier.com/pay",
-  "queryStatusUrl": "https://api.supplier.com/query",
-  "callbackUrl": "https://platform.com/thirdparty/pay/callback",
-  "callbackType": "default",
-  "callbackTimeoutMinutes": 30,
+  "supplierName": "AB支付-代收",
+  "serviceName": "代收",
+  "merchantIdentifier": "M17066050245",
+  "appId": "",
+  "secretKey": "your_secret_key",
+  "orderSubmitUrl": "http://mch-api.ab-pay.net/api/pay/unifiedOrder",
+  "queryStatusUrl": "http://mch-api.ab-pay.net/api/pay/query",
+  "balanceQueryUrl": "http://mch-api.ab-pay.net/api/mch/queryBalance",
+  "callbackMonitor": null,
+  "callbackUrl": "https://yourdomain.com/api/thirdparty/abpay/callback",
+  "callbackType": "abpay",
+  "callbackTimeoutMinutes": 60,
   "status": 1
 }
 ```
 
-### 5.4 供应商启停
-`PUT /api/suppliers/{id}/status`
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
+- 可选字段：`appId`、`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`callbackMonitor`、`airplaneGroupId`、`singlePrefix`
+
+> **`callbackType` 枚举值说明**：
+>
+> | 值 | 对应三方 | 回调端点示例 | 说明 |
+> |----|---------|------------|------|
+> | `abpay` | AB 支付（代收） | `/api/thirdparty/pay/abpay/callback` | form-urlencoded，state=2/5 为成功 |
+> | `huiying_df` | 汇盈（代付） | `/api/thirdparty/withdraw/huiying_df/callback` | form-urlencoded，status=success 为成功 |
+> | `default` | 测试/未配置 | `/api/thirdparty/pay/callback` | 兜底实现，不调用真实三方 API，JSON 格式 |
+>
+> **`callbackUrl`** 须填写本平台**公网可访问**的三方回调接收地址；回调端点支持参数化路径，如 `callbackType=abpay` 对应 `/api/thirdparty/pay/abpay/callback`。若未填写，平台将根据 `callbackType` 自动生成回调地址。
+
+### 5.4 支付供应商启停
+`PUT /api/pay/suppliers/{id}/status`
 
 ```json
 { "status": 1 }
 ```
 
-### 5.5 删除供应商
-`DELETE /api/suppliers/{id}`
+### 5.5 删除支付供应商
+`DELETE /api/pay/suppliers/{id}`
 
 ---
 
-## 6. 通道管理
+### 5.6 代收通道选项列表（下拉专用）
+`GET /api/pay/channels/options`
 
-> **租户归属说明**：通道归属于**当前登录租户**，与供应商一样由各租户独立维护。超级管理员账号无法创建或修改通道（服务端返回 **403**）。
+**无需参数**，返回所有启用中（status=1）的代收通道（含 supplierName），用于通道-产品关联、统计筛选等下拉场景。
 
-### 6.1 通道列表
-`GET /api/channels`
+**响应示例**:
+```json
+[
+  { "id": 1, "channelName": "快捷通道A", "supplierName": "AB支付", "rate": 0.005, "status": 1 }
+]
+```
 
-**查询参数**: pageNumber、pageSize、channelName（模糊）、channelCode（模糊）、supplierId、status、priorityStatus
+### 5.7 代收通道列表（分页）
+`GET /api/pay/channels`
+
+**查询参数**: pageNumber、pageSize、channelName（模糊）、supplierProductId（模糊）、supplierId、status、priorityStatus
 
 **响应示例**（`records` 内每条记录）:
 ```json
 {
   "id": 1,
   "supplierId": 2,
-  "supplierName": "三方A",
+  "supplierName": "AB支付",
   "channelName": "快捷通道A",
-  "channelCode": "QUICK_A",
+  "supplierProductId": "QUICK_A",
   "rate": 0.006,
   "weight": 100,
   "priorityStatus": 0,
@@ -432,18 +876,20 @@ POST /api/auth/login
 }
 ```
 
-### 6.2 通道详情
-`GET /api/channels/{id}`
+### 5.7 支付通道详情
+`GET /api/pay/channels/{id}`
 
-### 6.3 新增 / 更新通道
-`POST /api/channels`
+### 5.8 新增 / 更新支付通道
+`POST /api/pay/channels`
+
+> 数据写入 `pay_channel` 独立表，`supplierId` 须为 `pay_supplier` 表中的记录。
 
 ```json
 {
   "id": null,
   "supplierId": 1,
   "channelName": "快捷通道A",
-  "channelCode": "QUICK_A",
+  "supplierProductId": "QUICK_A",
   "rate": 0.006,
   "weight": 100,
   "priorityStatus": 0,
@@ -452,37 +898,92 @@ POST /api/auth/login
 }
 ```
 
-### 6.4 通道启停
-`PUT /api/channels/{id}/status`
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`supplierId`、`channelName`、`supplierProductId`、`rate`、`weight`、`priorityStatus`、`singleFee`、`status`
+- 可选字段：`limitRules`、`openTimeRules`、`testAmount`
+
+> **`supplierProductId`**：填写三方供应商（如 AbPay）分配给本通道的产品编号，平台下单时会将此值作为 `productId` 传给三方，与商户侧的 `product_identifier` 无关。
+
+### 5.9 支付通道启停
+`PUT /api/pay/channels/{id}/status`
 
 ```json
 { "status": 1 }
 ```
 
-### 6.5 通道优先切换
-`PUT /api/channels/{id}/priority`
+### 5.10 支付通道优先切换
+`PUT /api/pay/channels/{id}/priority`
 
 ```json
 { "priorityStatus": 1 }
 ```
 
-### 6.6 删除通道
-`DELETE /api/channels/{id}`
+### 5.11 删除支付通道
+`DELETE /api/pay/channels/{id}`
+
+### 5.12 查看支付通道已关联产品
+`GET /api/pay/channels/{id}/products`
+
+**响应示例**:
+```json
+[
+  { "id": 1, "channelId": 3, "productId": 2, "tenantId": 1, "createdAt": "2026-03-20T10:00:00" }
+]
+```
+
+### 5.13 关联支付产品到通道
+`POST /api/pay/channels/{id}/products`
+
+```json
+{ "productId": 2 }
+```
+
+若已关联则直接返回现有记录（幂等）。
+
+### 5.14 解除支付通道-产品关联
+`DELETE /api/pay/channels/{id}/products/{productId}`
+
+响应 200，无 body。
 
 ---
 
-## 7. 产品管理
+### 5.15 支付产品选项列表（下拉专用）
+`GET /api/pay/products/options`
 
-### 7.1 产品列表
-`GET /api/products`
+**无需参数**，返回所有**启用中**（status=1）的产品列表，用于「新增/编辑费率」弹窗中的产品下拉选择器。
+
+**响应示例**:
+```json
+[
+  {
+    "id": 1,
+    "productName": "快捷支付",
+    "productIdentifier": "quick_pay",
+    "status": 1
+  },
+  {
+    "id": 2,
+    "productName": "网银支付",
+    "productIdentifier": "bank_pay",
+    "status": 1
+  }
+]
+```
+
+> **前端使用说明**：打开「新增费率」弹窗时调用此接口，用返回的 `productName`（显示）+ `id`（提交）渲染产品下拉框，取代目前手动输入产品 ID 的方式。
+
+### 5.16 支付产品列表（分页）
+`GET /api/pay/products`
 
 **查询参数**: pageNumber、pageSize、productName（模糊）、productIdentifier（模糊）、status
 
-### 7.2 产品详情
-`GET /api/products/{id}`
+### 5.17 支付产品详情
+`GET /api/pay/products/{id}`
 
-### 7.3 新增 / 更新产品
-`POST /api/products`
+### 5.17 新增 / 更新支付产品
+`POST /api/pay/products`
+
+> 数据写入 `pay_product` 独立表，与代付产品完全隔离。
 
 ```json
 {
@@ -494,31 +995,269 @@ POST /api/auth/login
 }
 ```
 
-### 7.4 产品启停
-`PUT /api/products/{id}/status`
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`productName`、`productIdentifier`、`pollingStrategy`、`status`
+- 可选字段：`iconCodes`、`limitRules`、`openTimeRules`
+
+### 5.18 支付产品启停
+`PUT /api/pay/products/{id}/status`
 
 ```json
 { "status": 1 }
 ```
 
-### 7.5 删除产品
-`DELETE /api/products/{id}`
+### 5.19 删除支付产品
+`DELETE /api/pay/products/{id}`
 
 ---
 
-## 8. 账单模块
+## 6. 代付管理（供应商 / 通道 / 产品）
 
-### 8.1 系统账单
+> **路径规则**：代付管理资源以 `/api/withdraw/` 为前缀，与支付管理（`/api/pay/`）完全独立，使用独立的数据库表。
+
+### 6.1 代付供应商选项列表（下拉专用）
+`GET /api/withdraw/suppliers/options`
+
+**无需参数**，返回所有启用中（status=1）的代付供应商，用于**新增/编辑代付通道**时选择所属供应商。secretKey 脱敏。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "supplierName": "汇盈代付", "serviceName": "银行卡代付", "status": 1 }
+]
+```
+
+### 6.2 代付供应商列表（分页）
+`GET /api/withdraw/suppliers`
+
+**查询参数**: pageNumber、pageSize、supplierName（模糊）、status
+
+> 列表中 `secretKey` 脱敏为 `"***"`，详情接口返回完整值。
+
+**响应字段** (与支付供应商不同的字段):
+
+| 字段 | 说明 |
+|------|------|
+| `multiServiceUrl` | 多服页面地址（代付专有） |
+| `returnOrderUrl` | 回单地址（代付专有） |
+
+### 6.2 代付供应商详情
+`GET /api/withdraw/suppliers/{id}`
+
+### 6.3 新增 / 更新代付供应商
+`POST /api/withdraw/suppliers`
+
+> 数据写入 `withdraw_supplier` 独立表，与代收供应商完全隔离。代付供应商有专有字段 `multiServiceUrl`（多服地址）、`returnOrderUrl`（回单地址）。
+
+```json
+{
+  "id": null,
+  "supplierName": "汇盈代付",
+  "serviceName": "代付",
+  "merchantIdentifier": "your_mch_id",
+  "appId": "",
+  "secretKey": "your_secret_key",
+  "orderSubmitUrl": "https://sh.huiyingpay8899.top/api/order/create",
+  "queryStatusUrl": "https://sh.huiyingpay8899.top/api/order/query",
+  "multiServiceUrl": "https://sh.huiyingpay8899.top/multi",
+  "returnOrderUrl": "https://sh.huiyingpay8899.top/return",
+  "callbackUrl": "https://yourdomain.com/api/thirdparty/huiying/callback",
+  "callbackType": "huiying_df",
+  "callbackTimeoutMinutes": 60,
+  "status": 1
+}
+```
+
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
+- 可选字段：`appId`、`callbackIpWhitelist`、`multiServiceUrl`、`returnOrderUrl`、`callbackTimeoutMinutes`、`airplaneGroupId`、`singlePrefix`
+
+> **`callbackType`** 代付固定填 `huiying_df`（汇盈代付）或 `default`（测试用）；回调端点为 `/api/thirdparty/withdraw/{callbackType}/callback`。
+
+### 6.4 代付供应商启停
+`PUT /api/withdraw/suppliers/{id}/status`
+
+```json
+{ "status": 1 }
+```
+
+### 6.5 删除代付供应商
+`DELETE /api/withdraw/suppliers/{id}`
+
+---
+
+### 6.6 代付通道选项列表（下拉专用）
+`GET /api/withdraw/channels/options`
+
+**无需参数**，返回所有启用中（status=1）的代付通道（含 supplierName），用于通道-产品关联、统计筛选等下拉场景。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "channelName": "银行卡通道", "supplierName": "汇盈代付", "rate": 0.005, "status": 1 }
+]
+```
+
+### 6.7 代付通道列表（分页）
+`GET /api/withdraw/channels`
+
+**查询参数**: pageNumber、pageSize、channelName（模糊）、supplierProductId（模糊）、supplierId、status、priorityStatus
+
+**响应字段** 同支付通道（无 `orderType` 字段，数据来自独立的 `withdraw_channel` 表）。
+
+### 6.7 代付通道详情
+`GET /api/withdraw/channels/{id}`
+
+### 6.8 新增 / 更新代付通道
+`POST /api/withdraw/channels`
+
+> 数据写入 `withdraw_channel` 独立表，`supplierId` 须为 `withdraw_supplier` 表中的记录。
+
+```json
+{
+  "id": null,
+  "supplierId": 2,
+  "channelName": "银行卡代付",
+  "supplierProductId": "BANK_CARD",
+  "rate": 0.003,
+  "weight": 100,
+  "priorityStatus": 0,
+  "singleFee": 2.00,
+  "status": 1
+}
+```
+
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`supplierId`、`channelName`、`supplierProductId`、`rate`、`weight`、`priorityStatus`、`singleFee`、`status`
+- 可选字段：`limitRules`、`openTimeRules`、`testAmount`
+
+### 6.9 代付通道启停
+`PUT /api/withdraw/channels/{id}/status`
+
+```json
+{ "status": 1 }
+```
+
+### 6.10 代付通道优先切换
+`PUT /api/withdraw/channels/{id}/priority`
+
+```json
+{ "priorityStatus": 1 }
+```
+
+### 6.11 删除代付通道
+`DELETE /api/withdraw/channels/{id}`
+
+### 6.12 查看代付通道已关联产品
+`GET /api/withdraw/channels/{id}/products`
+
+### 6.13 关联代付产品到通道
+`POST /api/withdraw/channels/{id}/products`
+
+```json
+{ "productId": 5 }
+```
+
+### 6.14 解除代付通道-产品关联
+`DELETE /api/withdraw/channels/{id}/products/{productId}`
+
+---
+
+### 6.15 代付产品选项列表（下拉专用）
+`GET /api/withdraw/products/options`
+
+**无需参数**，返回所有**启用中**（status=1）的代付产品列表，用于「新增/编辑费率」弹窗中的产品下拉选择器。
+
+**响应示例**:
+```json
+[
+  {
+    "id": 1,
+    "productName": "银行卡提现",
+    "productIdentifier": "bank_withdraw",
+    "status": 1
+  }
+]
+```
+
+> **前端使用说明**：打开「新增费率」弹窗时调用此接口，用 `productName`（显示）+ `id`（提交）渲染产品下拉框。
+
+### 6.16 代付产品列表（分页）
+`GET /api/withdraw/products`
+
+**查询参数**: pageNumber、pageSize、productName（模糊）、productIdentifier（模糊）、status
+
+### 6.17 代付产品详情
+`GET /api/withdraw/products/{id}`
+
+### 6.17 新增 / 更新代付产品
+`POST /api/withdraw/products`
+
+> 数据写入 `withdraw_product` 独立表，与代收产品完全隔离。
+
+```json
+{
+  "id": null,
+  "productName": "银行卡提现",
+  "productIdentifier": "bank_withdraw",
+  "pollingStrategy": "weight",
+  "status": 1
+}
+```
+
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`productName`、`productIdentifier`、`pollingStrategy`、`status`
+- 可选字段：`iconCodes`、`limitRules`、`openTimeRules`
+
+### 6.18 代付产品启停
+`PUT /api/withdraw/products/{id}/status`
+
+```json
+{ "status": 1 }
+```
+
+### 6.19 删除代付产品
+`DELETE /api/withdraw/products/{id}`
+
+---
+
+## 7. 账单模块
+
+### 7.1 系统账单
 `GET /api/bills/system`
 
-**查询参数**: date（YYYY-MM-DD）
+**查询参数**: billDate（YYYY-MM-DD）
 
-### 8.2 商户账单
+### 7.2 商户账单
 `GET /api/bills/customer`
 
-**查询参数**: merchantId、date
+**查询参数**: billDate（YYYY-MM-DD）、customerType（可选，默认 `merchant`）
 
-### 8.3 账本流水
+### 7.2A 生成系统账单
+`POST /api/bills/system/generate`
+
+**请求体**:
+```json
+{ "billDate": "2026-03-20" }
+```
+
+**说明**：
+- 生成后返回该日期的系统账单对象（同 `GET /api/bills/system`）。
+- `billDate` 为 `LocalDate`（格式 `YYYY-MM-DD`）。
+
+### 7.2B 生成客户账单
+`POST /api/bills/customer/generate`
+
+**请求体**:
+```json
+{ "billDate": "2026-03-20", "customerType": "merchant" }
+```
+
+**说明**：
+- `customerType` 可选，默认 `merchant`。
+- 生成后返回该日期客户账单列表（同 `GET /api/bills/customer`）。
+
+### 7.3 账本流水
 `GET /api/ledger/transactions`
 
 **查询参数**: pageNumber、pageSize、ownerType（merchant/supplier/agent）、ownerName（模糊）、bizType、bizRef（模糊）、startAt、endAt
@@ -540,21 +1279,23 @@ POST /api/auth/login
 }
 ```
 
-### 8.4 调账记录
+### 7.4 调账记录
 `GET /api/ledger/adjustments`
 
 **查询参数**: pageNumber、pageSize、ownerType、ownerName、bizRef、startAt、endAt
 
-### 8.5 预付记录
+### 7.5 预付记录
 `GET /api/ledger/prepay`
 
 **查询参数**: pageNumber、pageSize、ownerType、ownerName、bizRef、startAt、endAt
 
 ---
 
-## 9. 数据分析
+## 8. 数据分析
 
-### 9.1 按产品统计
+> 各统计接口的响应均为数组，每条记录对应一个维度（产品/商户/供应商/通道），字段说明见下文。
+
+### 8.1 按产品统计
 `GET /api/analytics/pay/products`
 
 **查询参数**:
@@ -563,28 +1304,145 @@ POST /api/auth/login
 |------|------|------|------|
 | startAt | datetime | 否 | 开始时间（ISO 8601），默认今日 00:00 |
 | endAt | datetime | 否 | 结束时间（ISO 8601），默认明日 00:00 |
-| isTest | int | 否 | 是否测试单 |
+| isTest | int | 否 | 是否测试单（0/1） |
 
-### 9.2 按商户统计
+**响应示例**（数组，每条代表一个产品）：
+```json
+[
+  {
+    "name": "快捷支付",
+    "totalCount": 100,
+    "totalAmount": 50000.00,
+    "successCount": 85,
+    "successAmount": 42500.00,
+    "successRate": 85.000000,
+    "fee": 255.00,
+    "channelCost": 127.50,
+    "agentIncome": 63.75,
+    "platformIncome": 63.75,
+    "merchantIncome": 42245.00
+  }
+]
+```
+
+**响应字段说明**（统计口径均为成功订单，除 `totalCount`/`totalAmount` 外）：
+
+| 字段 | 说明 | 计算公式 |
+|------|------|----------|
+| `totalCount` | 全部订单数（含失败/过期） | — |
+| `totalAmount` | 全部订单金额合计 | — |
+| `successCount` | 成功订单数 | — |
+| `successAmount` | 成功订单金额合计 | — |
+| `successRate` | 成功率（百分比） | `successCount / totalCount × 100` |
+| `fee` | 商户手续费合计 | `Σ(amount × merchant_rate)` |
+| `channelCost` | 通道成本合计 | `Σ(amount × channel_rate + single_fee)` |
+| `agentIncome` | 代理佣金合计 | `Σ(amount × agent_rate)` |
+| `platformIncome` | **平台净收益** | `fee − channelCost − agentIncome` |
+| `merchantIncome` | 商户实收合计 | `successAmount − fee` |
+
+### 8.2 按商户统计
 `GET /api/analytics/pay/merchants`
 
-查询参数同 9.1。
+查询参数同 8.1，响应结构同 8.1（`name` 为商户名称）。
 
-### 9.3 按供应商统计
+### 8.3 按供应商统计
 `GET /api/analytics/pay/suppliers`
 
-查询参数同 9.1。
+查询参数同 8.1，响应结构同 8.1（`name` 为供应商名称）。
 
-### 9.4 按通道统计
+### 8.4 按通道统计
 `GET /api/analytics/pay/channels`
 
-查询参数同 9.1。
+查询参数同 8.1，响应结构同 8.1（`name` 为通道名称）。
+
+### 8.5 代付按产品统计
+`GET /api/analytics/withdraw/products`
+
+查询参数同 8.1，响应结构同 8.1。
+
+### 8.6 代付按商户统计
+`GET /api/analytics/withdraw/merchants`
+
+查询参数同 8.1，响应结构同 8.1。
+
+### 8.7 代付按供应商统计
+`GET /api/analytics/withdraw/suppliers`
+
+查询参数同 8.1，响应结构同 8.1。
+
+### 8.8 代付按通道统计
+`GET /api/analytics/withdraw/channels`
+
+查询参数同 8.1，响应结构同 8.1。
 
 ---
 
-## 10. 机器人管理员
+## 9A. 实时监控
 
-### 10.1 列表
+> 实时监控提供以商户和供应商为维度的当前业务状态快照，默认统计今日数据与近 1 小时成功率，无需传参。
+
+### 9A.1 支付监控（商户维度）
+`GET /api/realtime/merchants`
+
+**响应示例**（数组，每条代表一个商户）:
+```json
+[
+  {
+    "merchantId": 1,
+    "merchantName": "测试商户",
+    "account": "merchant001",
+    "balance": 5000.00,
+    "status": 1,
+    "orderEnabled": 1,
+    "todaySuccessCount": 120,
+    "todaySuccessAmount": 60000.00,
+    "todayPlatformIncome": 360.00,
+    "last1hSuccessCount": 15,
+    "last1hTotalCount": 18,
+    "last1hSuccessRate": 83.333333
+  }
+]
+```
+
+| 字段 | 说明 |
+|------|------|
+| `balance` | 商户当前余额 |
+| `todaySuccessCount` | 今日成功订单数 |
+| `todaySuccessAmount` | 今日成功订单总金额 |
+| `todayPlatformIncome` | 今日平台收益 |
+| `last1hSuccessCount` | 近 1 小时成功单数 |
+| `last1hTotalCount` | 近 1 小时总单数 |
+| `last1hSuccessRate` | 近 1 小时成功率（百分比） |
+
+### 9A.2 代付监控（供应商维度）
+`GET /api/realtime/suppliers`
+
+**响应示例**（数组，每条代表一个供应商）:
+```json
+[
+  {
+    "supplierId": 2,
+    "supplierName": "汇盈代付",
+    "orderType": "withdraw",
+    "balance": 200000.00,
+    "status": 1,
+    "todaySuccessCount": 45,
+    "todaySuccessAmount": 90000.00,
+    "todayPlatformIncome": 270.00,
+    "last1hSuccessCount": 8,
+    "last1hTotalCount": 10,
+    "last1hSuccessRate": 80.000000
+  }
+]
+```
+
+字段说明同 9A.1，另增 `orderType` 字段（`pay`/`withdraw`）。
+
+---
+
+## 9. 机器人管理员
+
+### 9.1 列表
 `GET /api/robot-admins`
 
 **查询参数**: pageNumber、pageSize、account（模糊）
@@ -599,19 +1457,19 @@ POST /api/auth/login
 }
 ```
 
-### 10.2 新增
+### 9.2 新增
 `POST /api/robot-admins`
 
 ```json
 { "airplaneAccount": "bot_001", "remark": "主群机器人" }
 ```
 
-### 10.3 删除
+### 9.3 删除
 `DELETE /api/robot-admins/{id}`
 
 ---
 
-## 11. 系统管理
+## 10. 系统管理
 
 > **总台 vs 租户（角色与用户）**  
 > - **列表**：超级管理员 `GET` 返回 **全库** 角色与用户（含各租户 + 系统级）；租户管理员仅 **本租户**。  
@@ -621,7 +1479,20 @@ POST /api/auth/login
 > - **用户启停 / 重置密码**：超级管理员可对 **任意** `admin_user` 调用 `PUT /api/system/users/{id}/status` 与 `PUT .../reset-password`（跨租户运维）；租户管理员仅可操作 **本租户** 用户。  
 > 前端总台可在「角色管理」中区分展示：系统级角色（供平台账号使用）与租户角色（列表可见但超管不可编辑）；新建平台用户时 `roleId` 下拉仅展示系统级角色。
 
-### 11.1 角色列表
+### 10.1 角色选项列表（下拉专用）
+`GET /api/system/roles/options`
+
+**无需参数**，返回所有启用中（status=1）的角色，用于**新增/编辑管理员**时的角色下拉选择。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "roleName": "超级管理员", "roleCode": "super_admin", "status": 1 },
+  { "id": 2, "roleName": "运营", "roleCode": "operator", "status": 1 }
+]
+```
+
+### 10.2 角色列表（分页）
 `GET /api/system/roles`
 
 **查询参数**: pageNumber、pageSize、roleName（模糊）、roleCode（模糊）、status
@@ -637,7 +1508,7 @@ POST /api/auth/login
 }
 ```
 
-### 11.2 新增 / 更新角色
+### 10.2 新增 / 更新角色
 `POST /api/system/roles`
 
 ```json
@@ -646,17 +1517,17 @@ POST /api/auth/login
 
 **说明**：租户管理员提交后角色归属 **当前租户**；超级管理员提交且无 `id` 时创建 **系统级角色**（供平台账号绑定）。超级管理员 **不得** 通过带 `id` 的 POST 修改 **租户侧** 角色。
 
-### 11.3 角色启停
+### 10.3 角色启停
 `PUT /api/system/roles/{id}/status`
 
 ```json
 { "status": 0 }
 ```
 
-### 11.4 删除角色
+### 10.4 删除角色
 `DELETE /api/system/roles/{id}`
 
-### 11.5 用户列表
+### 10.5 用户列表
 `GET /api/system/users`
 
 **查询参数**: pageNumber、pageSize、username（模糊）、roleId、status
@@ -678,7 +1549,7 @@ POST /api/auth/login
 
 `tenantId`：**租户管理员** 为具体租户 ID；**平台账号（超级管理员等）** 为 `null`。
 
-### 11.6 新增用户
+### 10.6 新增用户
 `POST /api/system/users`
 
 ```json
@@ -687,21 +1558,33 @@ POST /api/auth/login
 
 **说明**：租户管理员创建的用户归属 **当前租户**，`roleId` 须为本租户角色且 **不能** 为 `super_admin`。超级管理员创建 **平台用户**，`roleId` 须为 **系统级角色**（与内置 `super_admin` 等同为 `tenant_id` 空）。
 
-### 11.7 用户启停
+### 10.7 用户启停
 `PUT /api/system/users/{id}/status`
 
 ```json
 { "status": 0 }
 ```
 
-### 11.8 重置用户密码
+### 10.8 重置用户密码
 `PUT /api/system/users/{id}/reset-password`
 
 ```json
 { "newPassword": "NewPass@5678" }
 ```
 
-### 11.9 代理列表
+### 10.9 代理选项列表（下拉专用）
+`GET /api/system/agents/options`
+
+**无需参数**，返回所有启用中（status=1）的代理，用于**新增/编辑商户**时的代理下拉选择。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "account": "agent001", "balance": 5000.00, "status": 1 }
+]
+```
+
+### 10.10 代理列表（分页）
 `GET /api/system/agents`
 
 **查询参数**: pageNumber、pageSize、account（模糊）、status
@@ -717,53 +1600,53 @@ POST /api/auth/login
 }
 ```
 
-### 11.10 新增 / 更新代理
+### 10.10 新增 / 更新代理
 `POST /api/system/agents`
 
 ```json
 { "id": null, "account": "agent001", "balance": 0, "status": 1 }
 ```
 
-### 11.11 代理启停
+### 10.11 代理启停
 `PUT /api/system/agents/{id}/status`
 
 ```json
 { "status": 1 }
 ```
 
-### 11.12 删除代理
+### 10.12 删除代理
 `DELETE /api/system/agents/{id}`
 
 ---
 
-## 12. 系统配置
+## 11. 系统配置
 
 > **认证说明**：所有系统配置接口（含读接口）均需要有效 JWT（`Authorization: Bearer <token>`）。未登录访问返回 **401**。
 > 系统配置属于**租户业务数据**，超级管理员账号无法写入（返回 **403**），读时可跨租户查看所有配置。
 
-### 12.1 配置列表
+### 11.1 配置列表
 `GET /api/system/config`  
 需要认证。超管可见所有租户配置，租户管理员仅见本租户配置。
 
-### 12.2 配置详情
+### 11.2 配置详情
 `GET /api/system/config/{configKey}`  
 需要认证。租户管理员越权访问其他租户的 key 返回 **404**。
 
-### 12.3 新增 / 更新配置
+### 11.3 新增 / 更新配置
 `POST /api/system/config`
 
 ```json
 { "configKey": "site_title", "configValue": "FourSide" }
 ```
 
-### 12.4 删除配置
+### 11.4 删除配置
 `DELETE /api/system/config/{configKey}`
 
 ---
 
-## 13. 机器人配置
+## 12. 机器人配置
 
-### 13.1 配置列表
+### 12.1 配置列表
 `GET /api/system/robots`
 
 **响应示例**（数组，每项）:
@@ -781,10 +1664,10 @@ POST /api/auth/login
 }
 ```
 
-### 13.2 配置详情
+### 12.2 配置详情
 `GET /api/system/robots/{id}`
 
-### 13.3 新增 / 更新配置
+### 12.3 新增 / 更新配置
 `POST /api/system/robots`
 
 ```json
@@ -803,14 +1686,14 @@ POST /api/auth/login
 }
 ```
 
-### 13.4 删除配置
+### 12.4 删除配置
 `DELETE /api/system/robots/{id}`
 
 ---
 
-## 14. 系统安全
+## 13. 系统安全
 
-### 14.1 锁定 IP
+### 13.1 锁定 IP
 `POST /api/security/ip-lock`
 
 ```json
@@ -821,22 +1704,24 @@ POST /api/auth/login
 { "ip": "1.2.3.4", "lockedUntil": "2026-03-20T10:00:00" }
 ```
 
-### 14.2 查询 IP 锁定状态
-`GET /api/security/ip-lock?ip=1.2.3.4`
+### 13.2 查询 IP 锁定状态
+`GET /api/security/ip-lock`
+
+**查询参数**: ip（如 `1.2.3.4`）
 
 **响应**:
 ```json
 { "ip": "1.2.3.4", "lockedUntil": "2026-03-20T10:00:00", "remainingSeconds": 3600 }
 ```
 
-### 14.3 解锁 IP
+### 13.3 解锁 IP
 `DELETE /api/security/ip-lock/{ip}`
 
 ---
 
-## 15. 系统监控
+## 14. 系统监控
 
-### 15.1 登录日志
+### 14.1 登录日志
 `GET /api/monitor/login-logs`
 
 **查询参数**: pageNumber、pageSize、username（模糊）、ip（模糊）、loginType（success/fail）、userType、startAt、endAt
@@ -856,7 +1741,7 @@ POST /api/auth/login
 }
 ```
 
-### 15.2 操作日志
+### 14.2 操作日志
 `GET /api/monitor/op-logs`
 
 **查询参数**: pageNumber、pageSize、username（模糊）、ip（模糊）、bizType、opStatus（success/fail）、startAt、endAt
@@ -875,7 +1760,7 @@ POST /api/auth/login
 }
 ```
 
-### 15.3 IP 锁定列表
+### 14.3 IP 锁定列表
 `GET /api/monitor/ip-locks`
 
 **查询参数**: pageNumber、pageSize、ip（模糊）

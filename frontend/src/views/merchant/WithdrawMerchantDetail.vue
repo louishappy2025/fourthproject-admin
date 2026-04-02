@@ -79,8 +79,10 @@
     <!-- 费率编辑弹窗 -->
     <el-dialog v-model="rateDialogVisible" :title="editingRate?.id ? '编辑费率' : '新增费率'" width="400px">
       <el-form ref="rateFormRef" :model="rateForm" label-width="90px">
-        <el-form-item label="产品ID" prop="productId">
-          <el-input-number v-model="rateForm.productId" :min="1" :disabled="!!editingRate?.id" style="width: 100%" />
+        <el-form-item label="代付产品" prop="productId">
+          <el-select v-model="rateForm.productId" filterable placeholder="请选择" style="width: 100%" :disabled="!!editingRate?.id">
+            <el-option v-for="p in productOptions" :key="p.id" :label="p.productName" :value="p.id" />
+          </el-select>
         </el-form-item>
         <el-form-item label="商户费率">
           <el-input-number v-model="rateForm.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
@@ -106,8 +108,9 @@ import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { withdrawMerchantApi } from '@/api/merchant'
+import { withdrawProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq } from '@/types'
+import type { Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq, ProductOption } from '@/types'
 
 const { canWrite } = useTenantBusinessWrite()
 const route = useRoute()
@@ -127,6 +130,7 @@ const rateSaving = ref(false)
 const editingRate = ref<MerchantRate | null>(null)
 const rateFormRef = ref()
 const rateForm = reactive<MerchantRateForm>({ productId: 0, merchantRate: 0, agentRate: 0, protectEnable: 0 })
+const productOptions = ref<ProductOption[]>([])
 
 function rateLineProductId(rate: MerchantRate): number {
   return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
@@ -193,7 +197,10 @@ async function removeRate(row: MerchantRate) {
   rates.value = await withdrawMerchantApi.getRates(merchantId)
 }
 
-onMounted(loadData)
+onMounted(() => {
+  loadData()
+  withdrawProductApi.getOptions().then(r => { productOptions.value = r || [] }).catch(() => {})
+})
 </script>
 
 <style scoped>

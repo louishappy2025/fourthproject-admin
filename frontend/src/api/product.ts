@@ -1,7 +1,10 @@
 import http from './http'
-import type { PageResp, Product, ProductForm, ProductQuery } from '@/types'
+import type { PageResp, Product, ProductForm, ProductQuery, ProductOption } from '@/types'
 
 export const payProductApi = {
+  getOptions: () =>
+    http.get<ProductOption[], ProductOption[]>('/api/pay/products/options'),
+
   getList: (params: ProductQuery) =>
     http.get<PageResp<Product>, PageResp<Product>>('/api/pay/products', { params }),
 
@@ -19,6 +22,9 @@ export const payProductApi = {
 }
 
 export const withdrawProductApi = {
+  getOptions: () =>
+    http.get<ProductOption[], ProductOption[]>('/api/withdraw/products/options'),
+
   getList: (params: ProductQuery) =>
     http.get<PageResp<Product>, PageResp<Product>>('/api/withdraw/products', { params }),
 

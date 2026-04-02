@@ -70,8 +70,10 @@
 
     <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑支付通道' : '新增支付通道'" width="500px" :close-on-click-modal="false">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
-        <el-form-item label="供应商ID" prop="supplierId">
-          <el-input-number v-model="form.supplierId" :min="1" style="width: 100%" />
+        <el-form-item label="供应商" prop="supplierId">
+          <el-select v-model="form.supplierId" filterable placeholder="请选择" style="width: 100%">
+            <el-option v-for="s in supplierOptions" :key="s.id" :label="s.supplierName" :value="s.id" />
+          </el-select>
         </el-form-item>
         <el-form-item label="通道名称" prop="channelName">
           <el-input v-model="form.channelName" placeholder="请输入" />
@@ -122,8 +124,10 @@
         <div v-if="canWrite" class="link-section">
           <div class="section-title">新增关联</div>
           <el-form :inline="true">
-            <el-form-item label="产品ID">
-              <el-input-number v-model="linkProductId" :min="1" style="width: 150px" />
+            <el-form-item label="选择产品">
+              <el-select v-model="linkProductId" filterable placeholder="请选择产品" style="width: 200px" clearable>
+                <el-option v-for="p in productOptions" :key="p.id" :label="p.productName" :value="p.id" />
+              </el-select>
             </el-form-item>
             <el-form-item>
               <el-button type="primary" size="small" :loading="linking" @click="handleLink">关联</el-button>
@@ -145,8 +149,10 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { payChannelApi } from '@/api/channel'
+import { paySupplierApi } from '@/api/supplier'
+import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { Channel, ChannelForm, ChannelQuery, ChannelProduct } from '@/types'
+import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, SupplierOption, ProductOption } from '@/types'
 
 const { canWrite } = useTenantBusinessWrite()
 const list = ref<Channel[]>([])
@@ -157,6 +163,8 @@ const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<ChannelQuery>({ pageNumber: 1, pageSize: 20 })
+const supplierOptions = ref<SupplierOption[]>([])
+const productOptions = ref<ProductOption[]>([])
 
 const form = reactive<ChannelForm>({ supplierId: 0, channelName: '', supplierProductId: '', rate: 0, weight: 100, priorityStatus: 0, singleFee: 0, status: 1 })
 
@@ -173,7 +181,7 @@ function supplierProductIdOf(row: Channel) {
 const productsDialogVisible = ref(false)
 const currentChannel = ref<Channel | null>(null)
 const channelProducts = ref<ChannelProduct[]>([])
-const linkProductId = ref(1)
+const linkProductId = ref<number | undefined>(undefined)
 const linking = ref(false)
 const unlinkingId = ref<number | null>(null)
 
@@ -184,6 +192,12 @@ async function loadData() {
     list.value = res.records
     total.value = res.totalRow
   } finally { loading.value = false }
+}
+
+async function loadOptions() {
+  const [s, p] = await Promise.allSettled([paySupplierApi.getOptions(), payProductApi.getOptions()])
+  if (s.status === 'fulfilled') supplierOptions.value = s.value || []
+  if (p.status === 'fulfilled') productOptions.value = p.value || []
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
@@ -216,7 +230,7 @@ async function handleLink() {
     const cp = await payChannelApi.linkProduct(currentChannel.value.id, { productId: linkProductId.value })
     channelProducts.value.push(cp)
     ElMessage.success('关联成功')
-    linkProductId.value = 1
+    linkProductId.value = undefined
   } finally { linking.value = false }
 }
 
@@ -259,7 +273,7 @@ async function handleDelete(row: Channel) {
   loadData()
 }
 
-onMounted(loadData)
+onMounted(() => { loadData(); loadOptions() })
 </script>
 
 <style scoped>

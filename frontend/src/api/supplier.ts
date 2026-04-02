@@ -1,7 +1,10 @@
 import http from './http'
-import type { PageResp, Supplier, SupplierForm, SupplierQuery, WithdrawSupplier, WithdrawSupplierForm, WithdrawSupplierQuery } from '@/types'
+import type { PageResp, Supplier, SupplierForm, SupplierQuery, WithdrawSupplier, WithdrawSupplierForm, WithdrawSupplierQuery, SupplierOption } from '@/types'
 
 export const paySupplierApi = {
+  getOptions: () =>
+    http.get<SupplierOption[], SupplierOption[]>('/api/pay/suppliers/options'),
+
   getList: (params: SupplierQuery) =>
     http.get<PageResp<Supplier>, PageResp<Supplier>>('/api/pay/suppliers', { params }),
 
@@ -19,6 +22,9 @@ export const paySupplierApi = {
 }
 
 export const withdrawSupplierApi = {
+  getOptions: () =>
+    http.get<SupplierOption[], SupplierOption[]>('/api/withdraw/suppliers/options'),
+
   getList: (params: WithdrawSupplierQuery) =>
     http.get<PageResp<WithdrawSupplier>, PageResp<WithdrawSupplier>>('/api/withdraw/suppliers', { params }),
 

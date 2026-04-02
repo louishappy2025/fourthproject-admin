@@ -38,8 +38,28 @@
             <el-tag :type="row.realtimeEnabled ? 'success' : 'info'" size="small">{{ row.realtimeEnabled ? '开' : '关' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="提醒金额" prop="remindAmount" min-width="100" align="right">
-          <template #default="{ row }">{{ row.remindAmount != null ? `¥${row.remindAmount.toFixed(2)}` : '-' }}</template>
+        <el-table-column label="余额" prop="balance" min-width="100" align="right">
+          <template #default="{ row }">{{ row.balance != null ? `¥${row.balance.toFixed(2)}` : '-' }}</template>
+        </el-table-column>
+        <el-table-column label="今日成功金额" prop="todaySuccessAmount" min-width="120" align="right">
+          <template #default="{ row }">
+            <span v-if="row.todaySuccessAmount != null" class="today-amount">¥{{ row.todaySuccessAmount.toFixed(2) }}</span>
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="今日平台收益" prop="todayPlatformIncome" min-width="120" align="right">
+          <template #default="{ row }">
+            <span v-if="row.todayPlatformIncome != null" class="today-income">¥{{ row.todayPlatformIncome.toFixed(2) }}</span>
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="近1h成功率" prop="last1hSuccessRate" min-width="100" align="center">
+          <template #default="{ row }">
+            <span v-if="row.last1hSuccessRate != null" :class="row.last1hSuccessRate >= 80 ? 'rate-good' : row.last1hSuccessRate >= 50 ? 'rate-warn' : 'rate-bad'">
+              {{ row.last1hSuccessRate.toFixed(1) }}%
+            </span>
+            <span v-else class="text-muted">-</span>
+          </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="180" fixed="right">
@@ -66,8 +86,10 @@
         <el-form-item label="商户名称" prop="merchantName">
           <el-input v-model="form.merchantName" placeholder="请输入商户名称" />
         </el-form-item>
-        <el-form-item label="代理ID">
-          <el-input-number v-model="form.agentId" :min="0" placeholder="选填" style="width: 100%" />
+        <el-form-item label="代理">
+          <el-select v-model="form.agentId" filterable clearable placeholder="选填" style="width: 100%">
+            <el-option v-for="a in agentOptions" :key="a.id" :label="a.account" :value="a.id" />
+          </el-select>
         </el-form-item>
         <el-form-item label="IP 白名单">
           <el-input v-model="form.orderIpWhitelist" placeholder="多个IP用逗号分隔" />
@@ -112,8 +134,9 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { withdrawMerchantApi } from '@/api/merchant'
+import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { Merchant, MerchantForm, MerchantQuery } from '@/types'
+import type { Merchant, MerchantForm, MerchantQuery, AgentOption } from '@/types'
 
 const { canWrite } = useTenantBusinessWrite()
 const router = useRouter()
@@ -124,6 +147,7 @@ const dialogVisible = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
+const agentOptions = ref<AgentOption[]>([])
 
 const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 
@@ -146,6 +170,12 @@ async function loadData() {
   } finally {
     loading.value = false
   }
+}
+
+async function loadAgentOptions() {
+  try {
+    agentOptions.value = await agentApi.getOptions() || []
+  } catch { /* 加载失败不影响主流程 */ }
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
@@ -183,5 +213,14 @@ async function handleDelete(row: Merchant) {
   loadData()
 }
 
-onMounted(loadData)
+onMounted(() => { loadData(); loadAgentOptions() })
 </script>
+
+<style scoped>
+.today-amount { color: #60a5fa; font-weight: 600; }
+.today-income { color: #10b981; font-weight: 600; }
+.rate-good { color: #10b981; font-weight: 600; }
+.rate-warn { color: #f59e0b; font-weight: 600; }
+.rate-bad { color: #ef4444; font-weight: 600; }
+.text-muted { color: #6b7280; }
+</style>
