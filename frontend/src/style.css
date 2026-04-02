@@ -65,11 +65,13 @@ html, body {
   --el-select-option-selected-bg: rgba(59, 130, 246, 0.15);
   --el-select-option-selected-font-color: #60a5fa;
 
-  /* Table */
-  --el-table-bg-color: transparent;
-  --el-table-tr-bg-color: rgba(255, 255, 255, 0.01);
-  --el-table-row-hover-bg-color: rgba(59, 130, 246, 0.07);
-  --el-table-header-bg-color: rgba(255, 255, 255, 0.03);
+  /* Table - 使用不透明底色，确保 fixed 列遮挡正常（transparent 会导致 sticky 列透视） */
+  --el-table-bg-color: #141824;
+  --el-table-tr-bg-color: #141824;
+  --el-table-row-hover-bg-color: #1d2744;
+  --el-table-header-bg-color: #1a1f2e;
+  --el-table-fixed-right-column: #141824;
+  --el-table-fixed-left-column: #141824;
   --el-table-border-color: rgba(255, 255, 255, 0.06);
   --el-table-header-text-color: #94a3b8;
   --el-table-text-color: #cbd5e1;
@@ -121,38 +123,42 @@ html, body {
 }
 
 .table-card {
-  background: rgba(20, 24, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #141824;
+  border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 12px;
   padding: 20px;
 }
 
-/* 表格斑马纹：覆盖 EP 对 td.el-table__cell 的规则，保证暗色条纹与正文色对比足够 */
+/* 表格斑马纹：覆盖 EP 对 td.el-table__cell 的规则，使用预计算实色（避免透明叠加失效） */
 .el-table--striped .el-table__body tr.el-table__row--striped > td.el-table__cell {
-  background-color: var(--el-fill-color-lighter) !important;
+  background-color: #232732 !important;
 }
 
-/* 固定列（fixed="right/left"）背景修复
-   由于 --el-table-bg-color 设为 transparent，EP 的固定列 sticky 定位会透出后面的列内容。
-   给固定列单元格强制不透明背景，与 table-card 的深色背景一致。 */
-.el-table .el-table-fixed-column--right,
-.el-table .el-table-fixed-column--left {
+/* 固定列（fixed="right/left"）强制不透明背景
+   --el-table-bg-color 已改为不透明 #141824，这里再明确覆盖各状态，确保不同行类型下
+   fixed 列均不透视，颜色与同行普通单元格视觉一致（用预计算的实色替代 rgba 透明叠加）。 */
+
+/* 普通行 */
+.el-table td.el-table__cell.el-table-fixed-column--right,
+.el-table td.el-table__cell.el-table-fixed-column--left {
   background-color: #141824 !important;
 }
 
-.el-table__row:hover > .el-table__cell.el-table-fixed-column--right,
-.el-table__row:hover > .el-table__cell.el-table-fixed-column--left {
-  background-color: var(--el-table-row-hover-bg-color) !important;
+/* 斑马纹行（rgba(255,255,255,0.065) 叠加 #141824 → #232732） */
+.el-table--striped .el-table__row--striped > td.el-table__cell.el-table-fixed-column--right,
+.el-table--striped .el-table__row--striped > td.el-table__cell.el-table-fixed-column--left {
+  background-color: #232732 !important;
 }
 
-.el-table--striped .el-table__row--striped > .el-table__cell.el-table-fixed-column--right,
-.el-table--striped .el-table__row--striped > .el-table__cell.el-table-fixed-column--left {
-  background-color: var(--el-fill-color-lighter) !important;
+/* hover 行（rgba(59,130,246,0.07) 叠加 #141824 → #1d2744） */
+.el-table__row:hover > td.el-table__cell.el-table-fixed-column--right,
+.el-table__row:hover > td.el-table__cell.el-table-fixed-column--left {
+  background-color: #1d2744 !important;
 }
 
-/* 固定列表头同样需要不透明背景 */
-.el-table__header-wrapper .el-table-fixed-column--right,
-.el-table__header-wrapper .el-table-fixed-column--left {
+/* 表头固定列 */
+.el-table th.el-table__cell.el-table-fixed-column--right,
+.el-table th.el-table__cell.el-table-fixed-column--left {
   background-color: #1a1f2e !important;
 }
 
@@ -258,30 +264,46 @@ html, body {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
 }
 
-.el-button--primary {
-  background: linear-gradient(135deg, #3b82f6, #4f46e5) !important;
-  border-color: transparent !important;
-}
-
-.el-button--primary:hover {
-  opacity: 0.9;
-}
-
 .el-button {
   border-radius: 6px !important;
   font-size: 13px !important;
+  font-weight: 500 !important;
 }
 
-.el-button--default {
+/* 实色 Primary 按钮 */
+.el-button--primary:not(.is-text):not(.is-link) {
+  background: linear-gradient(135deg, #3b82f6, #4f46e5) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+}
+.el-button--primary:not(.is-text):not(.is-link):hover {
+  opacity: 0.88;
+}
+
+/* Default 按钮 */
+.el-button--default:not(.is-text):not(.is-link) {
   background: rgba(255, 255, 255, 0.06) !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
   color: #94a3b8 !important;
 }
-
-.el-button--default:hover {
+.el-button--default:not(.is-text):not(.is-link):hover {
   background: rgba(255, 255, 255, 0.1) !important;
   color: #e2e8f0 !important;
 }
+
+/* Text 按钮（表格操作列最常用）- 确保各 type 有明确文字色 */
+.el-button.is-text.el-button--primary  { color: #60a5fa !important; }
+.el-button.is-text.el-button--warning  { color: #fbbf24 !important; }
+.el-button.is-text.el-button--danger   { color: #f87171 !important; }
+.el-button.is-text.el-button--success  { color: #34d399 !important; }
+.el-button.is-text.el-button--info     { color: #94a3b8 !important; }
+
+.el-button.is-text:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+.el-button.is-text.el-button--primary:hover  { background-color: rgba(96, 165, 250, 0.12) !important; }
+.el-button.is-text.el-button--warning:hover  { background-color: rgba(251, 191, 36, 0.12) !important; }
+.el-button.is-text.el-button--danger:hover   { background-color: rgba(248, 113, 113, 0.12) !important; }
 
 .el-message-box {
   background: #1c2133 !important;
