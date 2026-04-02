@@ -71,11 +71,12 @@ function onPageChange() {
 }
 
 :deep(.el-table) {
-  background: transparent;
-  --el-table-bg-color: transparent;
-  --el-table-tr-bg-color: rgba(255, 255, 255, 0.02);
-  --el-table-row-hover-bg-color: rgba(59, 130, 246, 0.08);
-  --el-table-header-bg-color: rgba(255, 255, 255, 0.04);
+  /* 不透明底色，确保 fixed 列 sticky 遮挡正常 */
+  background: #141824;
+  --el-table-bg-color: #141824;
+  --el-table-tr-bg-color: #141824;
+  --el-table-row-hover-bg-color: #1d2744;
+  --el-table-header-bg-color: #1a1f2e;
   --el-table-border-color: rgba(255, 255, 255, 0.06);
   --el-table-header-text-color: #94a3b8;
   --el-table-text-color: #cbd5e1;
@@ -94,9 +95,33 @@ function onPageChange() {
   font-size: 13px;
 }
 
-/* 与 EP 一致使用 td.el-table__cell，否则优先级低于官方条纹样式 */
+/* 斑马纹行 - 使用预计算实色（rgba(255,255,255,0.065) 叠加 #141824） */
 :deep(.el-table__body tr.el-table__row--striped > td.el-table__cell) {
-  background-color: var(--el-fill-color-lighter) !important;
+  background-color: #232732 !important;
+}
+
+/* 斑马纹行固定列 - 与斑马纹同色，明确覆盖防止透视 */
+:deep(.el-table__body tr.el-table__row--striped > td.el-table__cell.el-table-fixed-column--right),
+:deep(.el-table__body tr.el-table__row--striped > td.el-table__cell.el-table-fixed-column--left) {
+  background-color: #232732 !important;
+}
+
+/* 普通行固定列 */
+:deep(td.el-table__cell.el-table-fixed-column--right),
+:deep(td.el-table__cell.el-table-fixed-column--left) {
+  background-color: #141824 !important;
+}
+
+/* hover 行固定列 */
+:deep(.el-table__row:hover > td.el-table__cell.el-table-fixed-column--right),
+:deep(.el-table__row:hover > td.el-table__cell.el-table-fixed-column--left) {
+  background-color: #1d2744 !important;
+}
+
+/* 表头固定列 */
+:deep(th.el-table__cell.el-table-fixed-column--right),
+:deep(th.el-table__cell.el-table-fixed-column--left) {
+  background-color: #1a1f2e !important;
 }
 
 :deep(.el-pagination) {
