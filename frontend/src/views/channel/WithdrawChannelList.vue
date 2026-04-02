@@ -12,8 +12,10 @@
       <el-form-item label="三方产品编号">
         <el-input v-model="query.supplierProductId" placeholder="模糊" clearable style="width: 140px" />
       </el-form-item>
-      <el-form-item label="供应商ID">
-        <el-input-number v-model="query.supplierId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 120px" />
+      <el-form-item label="供应商">
+        <el-select v-model="query.supplierId" placeholder="全部" clearable filterable style="width: 160px">
+          <el-option v-for="s in supplierOptions" :key="s.id" :label="s.supplierName" :value="s.id" />
+        </el-select>
       </el-form-item>
       <el-form-item label="状态">
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 100px">
@@ -57,7 +59,7 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="180" fixed="right">
+        <el-table-column label="操作" min-width="200" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="openProducts(row)">关联产品</el-button>
             <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>

@@ -34,20 +34,30 @@
       <el-form-item label="创建时间">
         <el-date-picker v-model="dateRange" type="daterange" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
       </el-form-item>
-      <el-form-item label="商户ID">
-        <el-input-number v-model="query.merchantId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      <el-form-item label="商户">
+        <el-select v-model="query.merchantId" placeholder="全部" clearable filterable style="width: 160px">
+          <el-option v-for="m in merchantOptions" :key="m.id" :label="m.merchantName" :value="m.id" />
+        </el-select>
       </el-form-item>
-      <el-form-item label="产品ID">
-        <el-input-number v-model="query.productId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      <el-form-item label="产品">
+        <el-select v-model="query.productId" placeholder="全部" clearable filterable style="width: 140px">
+          <el-option v-for="p in productOptions" :key="p.id" :label="p.productName" :value="p.id" />
+        </el-select>
       </el-form-item>
-      <el-form-item label="供应商ID">
-        <el-input-number v-model="query.supplierId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      <el-form-item label="供应商">
+        <el-select v-model="query.supplierId" placeholder="全部" clearable filterable style="width: 140px">
+          <el-option v-for="s in supplierOptions" :key="s.id" :label="s.supplierName" :value="s.id" />
+        </el-select>
       </el-form-item>
-      <el-form-item label="通道ID">
-        <el-input-number v-model="query.channelId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      <el-form-item label="通道">
+        <el-select v-model="query.channelId" placeholder="全部" clearable filterable style="width: 140px">
+          <el-option v-for="c in channelOptions" :key="c.id" :label="c.channelName" :value="c.id" />
+        </el-select>
       </el-form-item>
-      <el-form-item label="代理ID">
-        <el-input-number v-model="query.agentId" :min="1" clearable controls-position="right" placeholder="全部" style="width: 110px" />
+      <el-form-item label="代理">
+        <el-select v-model="query.agentId" placeholder="全部" clearable filterable style="width: 140px">
+          <el-option v-for="a in agentOptions" :key="a.id" :label="a.account" :value="a.id" />
+        </el-select>
       </el-form-item>
     </SearchBar>
 
@@ -111,14 +121,24 @@ import PageTable from '@/components/common/PageTable.vue'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawApi } from '@/api/withdraw'
 import { payApi } from '@/api/pay'
+import { withdrawMerchantApi } from '@/api/merchant'
+import { withdrawProductApi } from '@/api/product'
+import { withdrawSupplierApi } from '@/api/supplier'
+import { withdrawChannelApi } from '@/api/channel'
+import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { WithdrawOrder, WithdrawOrderQuery } from '@/types'
+import type { WithdrawOrder, WithdrawOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption } from '@/types'
 
 const { canWrite } = useTenantBusinessWrite()
 const list = ref<WithdrawOrder[]>([])
 const total = ref(0)
 const loading = ref(false)
 const dateRange = ref<[string, string] | null>(null)
+const merchantOptions = ref<MerchantOption[]>([])
+const productOptions = ref<ProductOption[]>([])
+const supplierOptions = ref<SupplierOption[]>([])
+const channelOptions = ref<ChannelOption[]>([])
+const agentOptions = ref<AgentOption[]>([])
 
 const query = reactive<WithdrawOrderQuery>({
   pageNumber: 1,
@@ -174,7 +194,22 @@ async function doRepair(row: WithdrawOrder) {
   ElMessage.success('补单指令已发送')
 }
 
-onMounted(loadData)
+async function loadOptions() {
+  const results = await Promise.allSettled([
+    withdrawMerchantApi.getOptions(),
+    withdrawProductApi.getOptions(),
+    withdrawSupplierApi.getOptions(),
+    withdrawChannelApi.getOptions(),
+    agentApi.getOptions(),
+  ])
+  if (results[0].status === 'fulfilled') merchantOptions.value = results[0].value || []
+  if (results[1].status === 'fulfilled') productOptions.value = results[1].value || []
+  if (results[2].status === 'fulfilled') supplierOptions.value = results[2].value || []
+  if (results[3].status === 'fulfilled') channelOptions.value = results[3].value || []
+  if (results[4].status === 'fulfilled') agentOptions.value = results[4].value || []
+}
+
+onMounted(() => { loadData(); loadOptions() })
 </script>
 
 <style scoped>

@@ -124,6 +124,75 @@ function onPageChange() {
   background-color: #1a1f2e !important;
 }
 
+/* ─────────────────────────────────────────────────────────
+   操作列（右固定列）：横排布局 + 徽章风格按钮
+   ───────────────────────────────────────────────────────── */
+
+/* 强制横排，防止按钮换行导致行高膨胀 */
+:deep(.el-table__cell.el-table-fixed-column--right .cell) {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+/* 操作按钮基础：紧凑高度 + 圆角 + 平滑过渡 */
+:deep(.el-table__cell.el-table-fixed-column--right .el-button.is-text) {
+  height: 24px !important;
+  padding: 0 9px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  border-radius: 4px !important;
+  margin: 0 !important;
+  border: 1px solid transparent !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+  line-height: 1 !important;
+}
+
+/* Primary（详情 / 关联产品） */
+:deep(.el-table__cell.el-table-fixed-column--right .el-button.is-text.el-button--primary) {
+  color: #60a5fa !important;
+  border-color: rgba(96, 165, 250, 0.28) !important;
+  background: rgba(96, 165, 250, 0.07) !important;
+}
+:deep(.el-table__cell.el-table-fixed-column--right .el-button.is-text.el-button--primary:hover) {
+  background: rgba(96, 165, 250, 0.18) !important;
+  border-color: rgba(96, 165, 250, 0.55) !important;
+}
+
+/* Warning（编辑 / 补单） */
+:deep(.el-table__cell.el-table-fixed-column--right .el-button.is-text.el-button--warning) {
+  color: #fbbf24 !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+  background: rgba(251, 191, 36, 0.07) !important;
+}
+:deep(.el-table__cell.el-table-fixed-column--right .el-button.is-text.el-button--warning:hover) {
+  background: rgba(251, 191, 36, 0.18) !important;
+  border-color: rgba(251, 191, 36, 0.55) !important;
+}
+
+/* Danger（删除） */
+:deep(.el-table__cell.el-table-fixed-column--right .el-button.is-text.el-button--danger) {
+  color: #f87171 !important;
+  border-color: rgba(248, 113, 113, 0.28) !important;
+  background: rgba(248, 113, 113, 0.07) !important;
+}
+:deep(.el-table__cell.el-table-fixed-column--right .el-button.is-text.el-button--danger:hover) {
+  background: rgba(248, 113, 113, 0.18) !important;
+  border-color: rgba(248, 113, 113, 0.55) !important;
+}
+
+/* Success（启用等） */
+:deep(.el-table__cell.el-table-fixed-column--right .el-button.is-text.el-button--success) {
+  color: #34d399 !important;
+  border-color: rgba(52, 211, 153, 0.28) !important;
+  background: rgba(52, 211, 153, 0.07) !important;
+}
+:deep(.el-table__cell.el-table-fixed-column--right .el-button.is-text.el-button--success:hover) {
+  background: rgba(52, 211, 153, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.55) !important;
+}
+
 :deep(.el-pagination) {
   --el-pagination-bg-color: rgba(255, 255, 255, 0.04);
   --el-pagination-button-color: #94a3b8;
