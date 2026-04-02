@@ -95,6 +95,11 @@ function onPageChange() {
   font-size: 13px;
 }
 
+/* 防止单元格内容换行导致行高不一致（日期列等窄列尤甚） */
+:deep(.el-table__cell .cell) {
+  white-space: nowrap;
+}
+
 /* 斑马纹行 - 使用预计算实色（rgba(255,255,255,0.065) 叠加 #141824） */
 :deep(.el-table__body tr.el-table__row--striped > td.el-table__cell) {
   background-color: #232732 !important;
