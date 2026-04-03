@@ -33,7 +33,7 @@ http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 })
 
 http.interceptors.response.use(
-  (response: AxiosResponse) => formatDates(response.data),
+  (response: AxiosResponse) => formatDates(response.data) as AxiosResponse,
   (error) => {
     const status = error.response?.status
     const message = error.response?.data?.message || error.message || '请求失败'
