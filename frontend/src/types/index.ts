@@ -687,6 +687,8 @@ export interface SystemUserForm {
   username: string
   password: string
   roleId: number
+  /** 超级管理员为指定租户创建用户时传入；留空表示平台账号 */
+  tenantId?: number | null
 }
 
 export interface SystemUserQuery {

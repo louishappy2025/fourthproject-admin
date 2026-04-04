@@ -45,8 +45,19 @@
     </div>
 
     <!-- 新增用户 -->
-    <el-dialog v-model="createVisible" title="新增用户" width="420px">
-      <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="80px">
+    <el-dialog v-model="createVisible" title="新增用户" width="480px">
+      <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="100px">
+        <el-form-item v-if="authStore.isSuperAdmin" label="目标租户ID">
+          <el-input-number
+            v-model="createForm.tenantId"
+            :min="1"
+            :controls="false"
+            clearable
+            placeholder="留空=平台账号"
+            style="width: 100%"
+          />
+          <div class="form-hint">填写租户 ID 时，角色须选该租户下的角色（非 super_admin）</div>
+        </el-form-item>
         <el-form-item label="用户名" prop="username">
           <el-input v-model="createForm.username" placeholder="请输入" />
         </el-form-item>
@@ -104,7 +115,7 @@ const resetFormRef = ref<FormInstance>()
 const query = reactive<SystemUserQuery>({ pageNumber: 1, pageSize: 20 })
 const roleOptions = ref<RoleOption[]>([])
 
-const createForm = reactive<SystemUserForm>({ username: '', password: '', roleId: 1 })
+const createForm = reactive<SystemUserForm>({ username: '', password: '', roleId: 1, tenantId: undefined })
 const resetForm = reactive({ newPassword: '' })
 
 const createRules: FormRules = {
@@ -137,7 +148,7 @@ function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, usernam
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
 function openCreateForm() {
-  Object.assign(createForm, { username: '', password: '', roleId: 1 })
+  Object.assign(createForm, { username: '', password: '', roleId: 1, tenantId: undefined })
   createVisible.value = true
 }
 
@@ -146,7 +157,15 @@ async function handleCreate() {
   if (!valid) return
   saving.value = true
   try {
-    await userApi.create(createForm)
+    const payload: SystemUserForm = {
+      username: createForm.username,
+      password: createForm.password,
+      roleId: createForm.roleId,
+    }
+    if (authStore.isSuperAdmin && createForm.tenantId != null && createForm.tenantId >= 1) {
+      payload.tenantId = createForm.tenantId
+    }
+    await userApi.create(payload)
     ElMessage.success('用户创建成功')
     createVisible.value = false
     loadData()
@@ -180,4 +199,5 @@ onMounted(() => { loadData(); loadRoleOptions() })
 
 <style scoped>
 .text-muted { color: #6b7280; font-size: 13px; }
+.form-hint { font-size: 12px; color: #6b7280; margin-top: 6px; line-height: 1.4; }
 </style>

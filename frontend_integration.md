@@ -15,7 +15,8 @@
 - JWT 载荷含 **`tid`（租户 ID）**；登录成功响应中的 **`tenantId`** 与之对应。**超级管理员**账号在库中 `admin_user.tenant_id` 为空，登录后 **`tenantId` 为 `null`**，JWT 中无 `tid`。
 - **租户内后台用户**（如 `admin`、`finance` 等，且绑定具体租户）：所有业务列表/详情由后端 **按 JWT 租户自动过滤**，请求中 **无需、也不应** 手动传 `tenantId` 来切换租户。
 - **超级管理员**：可读 **跨租户** 业务列表与汇总（列表/详情不按租户过滤）；对 **租户业务数据**（商户、产品、通道、供应商、代理、订单、费率、系统配置等）的 **新增/修改/删除** 返回 **403**，须用 **对应租户的管理员账号** 操作。可使用 **`/api/platform/tenants`** 管理租户实体。
-- **平台级角色与用户（总台自用）**：超级管理员可通过 **`/api/system/roles`**、**`/api/system/users`** 维护 **系统级角色**（`role.tenant_id = null`）与 **平台账号**（`admin_user.tenant_id = null`）。**POST 保存角色**：无 `id` 时创建系统级角色；带 `id` **仅允许** 更新系统级角色，改租户侧角色 **403**。内置 **`super_admin`** 角色不可删、不可改状态。**新建平台用户** 时 `roleId` 须为系统级角色，使用租户角色 **403**。租户管理员仅维护 **本租户** 角色与用户，**不得** 将 **`super_admin`** 赋给新用户（**403**）。建议前端总台对「租户侧角色」仅做只读展示，删除/启停入口仅面向系统级角色，避免误操作。
+- **平台级角色与用户（总台自用）**：系统仅内置一个平台级角色 **`super_admin`**（`role.tenant_id = null`），此角色不可删、不可改状态、权限隐式全有（无需配置）。**不存在**系统级的 `admin` 角色。超级管理员可通过 **`/api/system/roles`**、**`/api/system/users`** 维护系统级角色与平台账号（`admin_user.tenant_id = null`）。
+- **租户级角色**：创建租户时后端自动生成**该租户专属**的 `admin` 角色（`role.tenant_id = 租户ID`），并自动绑定 33 条业务权限；租户管理员可在本租户内自定义更多角色。租户管理员**不得**将 `super_admin` 赋给任何用户（**403**）。建议前端总台对「租户侧角色」仅做只读展示，删除/启停入口仅面向系统级角色，避免误操作。
 - **第三方回调**（`/api/thirdparty/pay/callback`、`/api/thirdparty/withdraw/callback`、`/api/thirdparty/abpay/callback`、`/api/thirdparty/huiying/callback`）**不带 JWT**，平台根据订单上的 `tenant_id` 写入账本、补单日志等；AB支付与汇盈的专属端点接收 `form-urlencoded`，处理后返回字符串 `success`。
 
 #### 控制台路由决策树
@@ -65,6 +66,7 @@ POST /api/auth/login
 | `/api/system/permissions` | GET | 列出全部权限定义（分模块展示，用于角色配置页勾选） |
 | `/api/system/roles/{id}/permissions` | GET | 查询指定角色已绑定的权限码列表 |
 | `/api/system/roles/{id}/permissions` | PUT | 全量设置角色权限（防提权校验） |
+| `/api/system/permissions/cache` | DELETE | 清空内存权限缓存（仅 `super_admin`；直接操作数据库变更权限数据后调用，正常走接口无需手动调用）；响应 `{"cleared": true}` |
 
 **GET `/api/system/permissions` 响应示例：**
 ```json
@@ -86,7 +88,7 @@ POST /api/auth/login
 ["pay.merchant.view", "pay.order.view", "analytics.view"]
 ```
 
-> **特殊：`super_admin` 角色** 固定拥有全部权限，该接口会直接返回系统中所有 38 个权限码（全选状态）。前端建议将 super_admin 的权限配置区域设为**只读/禁用**，不允许用户手动修改。
+> **特殊：`super_admin` 角色** 固定拥有全部权限，该接口会直接返回系统中全量权限码（共 36 条）（全选状态）。前端建议将 super_admin 的权限配置区域设为**只读/禁用**，不允许用户手动修改。
 
 **PUT `/api/system/roles/{id}/permissions` 请求体（全量替换）：**
 ```json
@@ -168,7 +170,7 @@ POST /api/auth/login
 
 5. **用户创建防提权**：
    - 超管创建**平台账号**（`tenantId=null`）时，`roleId` 必须为系统级角色（`role.tenant_id=null`），使用租户角色 → 403。
-   - 超管可通过传 `tenantId` 字段为指定租户创建初始管理员（`roleId` 须为系统级且非 `super_admin`）。
+   - 超管可通过传 `tenantId` 字段为指定租户创建用户，`roleId` **必须属于目标租户**（`role.tenant_id = targetTenantId`，非系统级角色），且不得为 `super_admin`。
    - 租户管理员创建用户时，不可分配 `super_admin` 角色 → 403。
 
 > **注意**：`/api/system/config` 的 GET 接口现需要认证（JWT），未登录访问返回 401。
@@ -183,7 +185,7 @@ POST /api/auth/login
 
 **请求体**:
 ```json
-{ "username": "admin", "password": "123456" }
+{ "username": "superadmin", "password": "super123" }
 ```
 
 **响应（租户管理员）**:
@@ -206,6 +208,10 @@ POST /api/auth/login
 
 `tenantId`：当前账号所属租户 ID；**超级管理员**为 `null`，前端应据此跳转至总台视图（见上方控制台路由决策树）。
 
+> **登录状态校验**：登录时服务端会同时校验账号自身 `status`、所属角色 `status` 及所属租户 `status`，任意一项为禁用均返回 `invalid username or password`（不区分具体原因，防止信息枚举）。
+>
+> **JWT 存活期内状态实时生效**：每次携带 JWT 请求受保护接口时，拦截器都会**实时查库**校验 `admin_user.status` 与租户 `tenant.status`，状态被禁用后**无需等 JWT 过期**即刻生效（返回 `401`，body `{"code":"UNAUTHORIZED","message":"user disabled or not found"}` 或 `"tenant disabled"`）。前端收到 `401` 时无论 Token 是否过期，均应清除本地 Token 并跳转登录页。
+
 ### 1.2 获取当前用户信息
 `GET /api/auth/me`  
 需要登录。
@@ -216,9 +222,9 @@ POST /api/auth/login
 ```
 `tenantId` 为 `null` 时表示超级管理员上下文。
 
-### 1.3 修改当前用户密码
+### 1.3 修改当前用户密码（自助）
 `PUT /api/auth/password`  
-需要登录。
+需要登录。**总台超级管理员与租户管理员均可调用**，修改的是当前 JWT 所属账号自身的密码。
 
 **请求体**:
 ```json
@@ -226,8 +232,9 @@ POST /api/auth/login
 ```
 
 **说明**：
-- 旧密码校验失败返回 `400 BAD_REQUEST`，`message` 为错误原因。
-- 修改成功返回 `200`，无响应体。
+- 必须提供旧密码，旧密码校验失败返回 `400 BAD_REQUEST`（`message: "old password incorrect"`）。
+- 修改成功返回 `200`，无响应体。操作会写入操作日志。
+- 若需要管理员不提供旧密码直接重置他人密码，见 **[10.8 重置用户密码](#108-重置用户密码管理员操作)**。
 
 ---
 
@@ -256,7 +263,13 @@ POST /api/auth/login
 }
 ```
 
-> `initAdminUsername` 和 `initAdminPassword` **新建时必填**，后端会同步创建该租户的首个管理员账号（密码 SHA-256 存储）。编辑时无需传这两个字段。
+> `initAdminUsername` 和 `initAdminPassword` **新建时必填**。服务端创建租户时会自动完成以下步骤（单事务）：
+> 1. 创建租户记录；
+> 2. 创建**该租户专属**的 `admin` 角色（`role.tenant_id = 新租户ID`，`role_code = "admin"`）；
+> 3. 将系统全部 **33 条业务权限**批量绑定到该角色（不含总台专属的 `system.config.manage`、`system.robot.manage`、`system.ip_lock.manage`）；
+> 4. 创建初始管理员账号并绑定上述角色（密码 SHA-256 存储）。
+>
+> 编辑时无需传这两个字段。
 
 **编辑租户**（带 `id`）请求体：
 
@@ -433,6 +446,7 @@ POST /api/auth/login
 > - 若 `extraParams` 中传入 `notifyUrl`，则本次订单优先使用该地址覆盖供应商默认回调地址；未传时使用供应商配置。
 > - `testOrder`：布尔值（`true`/`false`），标记是否为测试单。
 > - 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
+> - 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**（`pay merchant disabled`）。
 
 **响应**（`CashierCreateResponse`）:
 ```json
@@ -466,6 +480,7 @@ POST /api/auth/login
 > **说明**：银行卡信息（收款行、支行、收款人、卡号、卡类型）通过 `extraParams` JSON 字符串传入，平台在对接三方时自动解析并转发。`cardType` 默认 `"0"` 表示人民币银行卡，不参与签名。
 > 若 `extraParams` 中传入 `notifyUrl`，则本次订单优先使用该地址覆盖供应商默认回调地址；未传时使用供应商配置。
 > 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
+> 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**（`withdraw merchant disabled`）。
 
 **响应**（同 2.1 格式，`payUrl` 代付场景为 `null`）:
 ```json
@@ -624,7 +639,7 @@ POST /api/auth/login
 #### 4.A.0 代收商户选项列表（下拉专用）
 `GET /api/pay/merchants/options`
 
-**无需参数**，返回所有代收商户（含 agentName），不含 today 统计，用于**订单列表、统计页面**的商户筛选下拉。
+**无需参数**，返回所有 **status=1（启用中）** 的代收商户（含 agentName），不含 today 统计，用于**订单列表、统计页面**的商户筛选下拉。
 
 **响应示例**:
 ```json
@@ -761,7 +776,7 @@ POST /api/auth/login
 #### 4.B.0 代付商户选项列表（下拉专用）
 `GET /api/withdraw/merchants/options`
 
-**无需参数**，返回所有代付商户（含 agentName），不含 today 统计，用于**订单列表、统计页面**的商户筛选下拉。
+**无需参数**，返回所有 **status=1（启用中）** 的代付商户（含 agentName），不含 today 统计，用于**订单列表、统计页面**的商户筛选下拉。
 
 **响应示例**:
 ```json
@@ -1026,7 +1041,7 @@ POST /api/auth/login
 ### 5.8 新增 / 更新支付通道
 `POST /api/pay/channels`
 
-> 数据写入 `pay_channel` 独立表，`supplierId` 须为 `pay_supplier` 表中的记录。
+> 数据写入 `pay_channel` 独立表，`supplierId` 须为 `pay_supplier` 表中的记录，且所选供应商必须 **`status=1`（启用）**，否则返回 **400**（`pay supplier is disabled`）。供应商下拉请使用 `GET /api/pay/suppliers/options`（仅返回启用供应商）。
 
 ```json
 {
@@ -1255,7 +1270,7 @@ POST /api/auth/login
 ### 6.8 新增 / 更新代付通道
 `POST /api/withdraw/channels`
 
-> 数据写入 `withdraw_channel` 独立表，`supplierId` 须为 `withdraw_supplier` 表中的记录。
+> 数据写入 `withdraw_channel` 独立表，`supplierId` 须为 `withdraw_supplier` 表中的记录，且所选供应商必须 **`status=1`（启用）**，否则返回 **400**（`withdraw supplier is disabled`）。供应商下拉请使用 `GET /api/withdraw/suppliers/options`（仅返回启用供应商）。
 
 ```json
 {
@@ -1709,12 +1724,20 @@ POST /api/auth/login
 { "status": 0 }
 ```
 
-### 10.8 重置用户密码
+### 10.8 重置用户密码（管理员操作）
 `PUT /api/system/users/{id}/reset-password`
+
+需要 `system.user.manage` 权限。**由管理员直接设置新密码，无需提供旧密码**，适用于用户忘记密码的场景。
 
 ```json
 { "newPassword": "NewPass@5678" }
 ```
+
+> - **超级管理员**可对任意租户下的任意账号重置密码（跨租户运维）。
+> - **租户管理员**只能重置**本租户内**的用户密码，操作其他租户用户返回 **403**。
+> - 修改成功返回 `200`，无响应体。
+>
+> **另见 [1.3 修改当前用户密码](#13-修改当前用户密码)**：用户自行修改密码（需提供旧密码），总台和租户账号均可调用。
 
 ### 10.9 代理选项列表（下拉专用）
 `GET /api/system/agents/options`

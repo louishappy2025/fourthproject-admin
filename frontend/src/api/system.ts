@@ -5,6 +5,10 @@ export const permissionApi = {
   /** 获取全部权限定义（用于角色权限配置页的勾选列表） */
   getList: () =>
     http.get<Permission[], Permission[]>('/api/system/permissions'),
+
+  /** 清空权限内存缓存（仅 super_admin；库内直接改权限后可用） */
+  clearCache: () =>
+    http.delete<{ cleared: boolean }, { cleared: boolean }>('/api/system/permissions/cache'),
 }
 
 export const roleApi = {

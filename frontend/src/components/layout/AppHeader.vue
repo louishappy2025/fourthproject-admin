@@ -35,6 +35,10 @@
                 {{ authStore.isSuperAdmin ? '超级管理员' : authStore.user?.roleCode }}
               </span>
             </el-dropdown-item>
+            <el-dropdown-item command="changePassword">
+              <el-icon><Key /></el-icon>
+              修改密码
+            </el-dropdown-item>
             <el-dropdown-item divided command="logout">
               <el-icon><SwitchButton /></el-icon>
               退出登录
@@ -43,16 +47,36 @@
         </template>
       </el-dropdown>
     </div>
+
+    <!-- 自助修改密码：PUT /api/auth/password -->
+    <el-dialog v-model="pwdVisible" title="修改密码" width="420px" destroy-on-close @closed="resetPwdForm">
+      <el-form ref="pwdFormRef" :model="pwdForm" :rules="pwdRules" label-width="100px">
+        <el-form-item label="当前密码" prop="oldPassword">
+          <el-input v-model="pwdForm.oldPassword" type="password" show-password autocomplete="current-password" />
+        </el-form-item>
+        <el-form-item label="新密码" prop="newPassword">
+          <el-input v-model="pwdForm.newPassword" type="password" show-password autocomplete="new-password" />
+        </el-form-item>
+        <el-form-item label="确认新密码" prop="confirmPassword">
+          <el-input v-model="pwdForm.confirmPassword" type="password" show-password autocomplete="new-password" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="pwdVisible = false">取消</el-button>
+        <el-button type="primary" :loading="pwdSaving" @click="submitChangePassword">保存</el-button>
+      </template>
+    </el-dialog>
   </header>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
-import { Fold, Expand, ArrowDown, SwitchButton } from '@element-plus/icons-vue'
+import { authApi } from '@/api/auth'
+import { Fold, Expand, ArrowDown, SwitchButton, Key } from '@element-plus/icons-vue'
 
 const appStore = useAppStore()
 const authStore = useAuthStore()
@@ -66,7 +90,62 @@ const userInitial = computed(() => {
   return name.charAt(0).toUpperCase()
 })
 
+const pwdVisible = ref(false)
+const pwdSaving = ref(false)
+const pwdFormRef = ref<FormInstance>()
+const pwdForm = reactive({
+  oldPassword: '',
+  newPassword: '',
+  confirmPassword: '',
+})
+
+const pwdRules: FormRules = {
+  oldPassword: [{ required: true, message: '请输入当前密码', trigger: 'blur' }],
+  newPassword: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 6, message: '新密码至少 6 位', trigger: 'blur' },
+  ],
+  confirmPassword: [
+    { required: true, message: '请再次输入新密码', trigger: 'blur' },
+    {
+      validator: (_r, v, cb) => {
+        if (v !== pwdForm.newPassword) cb(new Error('两次输入的新密码不一致'))
+        else cb()
+      },
+      trigger: 'blur',
+    },
+  ],
+}
+
+function resetPwdForm() {
+  pwdForm.oldPassword = ''
+  pwdForm.newPassword = ''
+  pwdForm.confirmPassword = ''
+  pwdFormRef.value?.clearValidate?.()
+}
+
+async function submitChangePassword() {
+  const valid = await pwdFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  pwdSaving.value = true
+  try {
+    await authApi.changePassword({
+      oldPassword: pwdForm.oldPassword,
+      newPassword: pwdForm.newPassword,
+    })
+    ElMessage.success('密码已更新')
+    pwdVisible.value = false
+  } finally {
+    pwdSaving.value = false
+  }
+}
+
 async function handleCommand(command: string) {
+  if (command === 'changePassword') {
+    resetPwdForm()
+    pwdVisible.value = true
+    return
+  }
   if (command === 'logout') {
     await ElMessageBox.confirm('确认退出登录？', '提示', {
       confirmButtonText: '退出',

@@ -51,7 +51,8 @@ http.interceptors.response.use(
         })
         .catch(() => {})
       router.push('/login')
-      ElMessage.error('登录已过期，请重新登录')
+      const msg = typeof message === 'string' && message ? message : '登录已过期，请重新登录'
+      ElMessage.error(msg)
     } else if (status === 403) {
       ElMessage.error('无权限执行此操作')
     } else if (status === 404) {
