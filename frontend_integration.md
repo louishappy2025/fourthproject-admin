@@ -242,8 +242,32 @@ POST /api/auth/login
 示例：`GET /api/platform/tenants?pageNumber=1&pageSize=20&tenantCode=&tenantName=&status=`
 
 ### 1A.2 新增或编辑
-`POST /api/platform/tenants`  
-请求体（`TenantSaveReq`）：`tenantCode`、`tenantName`、`status`；编辑时带 `id`。
+`POST /api/platform/tenants`
+
+**新建租户**（不带 `id`）请求体：
+
+```json
+{
+  "tenantCode": "t001",
+  "tenantName": "示例租户",
+  "status": 1,
+  "initAdminUsername": "admin",
+  "initAdminPassword": "Admin@123"
+}
+```
+
+> `initAdminUsername` 和 `initAdminPassword` **新建时必填**，后端会同步创建该租户的首个管理员账号（密码 SHA-256 存储）。编辑时无需传这两个字段。
+
+**编辑租户**（带 `id`）请求体：
+
+```json
+{
+  "id": 1,
+  "tenantCode": "t001",
+  "tenantName": "示例租户（改名）",
+  "status": 1
+}
+```
 
 ### 1A.3 启用/禁用
 `PUT /api/platform/tenants/{id}/status`  

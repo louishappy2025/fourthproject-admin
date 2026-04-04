@@ -62,6 +62,10 @@ export interface TenantForm {
   tenantCode: string
   tenantName: string
   status: number
+  /** 新建租户必填：首个管理员账号；编辑时不传 */
+  initAdminUsername?: string
+  /** 新建租户必填：首个管理员初始密码；编辑时不传 */
+  initAdminPassword?: string
 }
 
 export interface TenantQuery {

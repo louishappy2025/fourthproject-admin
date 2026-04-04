@@ -57,8 +57,8 @@
     </div>
 
     <!-- 新增/编辑弹窗 -->
-    <el-dialog v-model="formVisible" :title="formTitle" width="440px" destroy-on-close>
-      <el-form ref="formRef" :model="form" :rules="formRules" label-width="90px">
+    <el-dialog v-model="formVisible" :title="formTitle" width="480px" destroy-on-close>
+      <el-form ref="formRef" :model="form" :rules="formRules" label-width="120px">
         <el-form-item label="租户代码" prop="tenantCode">
           <el-input
             v-model="form.tenantCode"
@@ -69,6 +69,20 @@
         <el-form-item label="租户名称" prop="tenantName">
           <el-input v-model="form.tenantName" placeholder="请输入租户名称" />
         </el-form-item>
+        <template v-if="!form.id">
+          <el-form-item label="初始管理员账号" prop="initAdminUsername">
+            <el-input v-model="form.initAdminUsername" placeholder="如 admin" autocomplete="off" />
+          </el-form-item>
+          <el-form-item label="初始管理员密码" prop="initAdminPassword">
+            <el-input
+              v-model="form.initAdminPassword"
+              type="password"
+              show-password
+              placeholder="新建租户必填"
+              autocomplete="new-password"
+            />
+          </el-form-item>
+        </template>
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
             <el-radio :value="1">启用</el-radio>
@@ -101,13 +115,26 @@ const formVisible = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<TenantQuery>({ pageNumber: 1, pageSize: 20 })
 
-const form = reactive<TenantForm>({ id: null, tenantCode: '', tenantName: '', status: 1 })
+const form = reactive<TenantForm>({
+  id: null,
+  tenantCode: '',
+  tenantName: '',
+  status: 1,
+  initAdminUsername: '',
+  initAdminPassword: '',
+})
 const formTitle = computed(() => (form.id ? '编辑租户' : '新增租户'))
 
-const formRules: FormRules = {
+const formRules = computed<FormRules>(() => ({
   tenantCode: [{ required: true, message: '请输入租户代码', trigger: 'blur' }],
   tenantName: [{ required: true, message: '请输入租户名称', trigger: 'blur' }],
-}
+  ...(!form.id
+    ? {
+        initAdminUsername: [{ required: true, message: '请输入初始管理员账号', trigger: 'blur' }],
+        initAdminPassword: [{ required: true, message: '请输入初始管理员密码', trigger: 'blur' }],
+      }
+    : {}),
+}))
 
 async function loadData() {
   loading.value = true
@@ -129,9 +156,23 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 
 function openForm(row?: Tenant) {
   if (row) {
-    Object.assign(form, { id: row.id, tenantCode: row.tenantCode, tenantName: row.tenantName, status: row.status })
+    Object.assign(form, {
+      id: row.id,
+      tenantCode: row.tenantCode,
+      tenantName: row.tenantName,
+      status: row.status,
+      initAdminUsername: '',
+      initAdminPassword: '',
+    })
   } else {
-    Object.assign(form, { id: null, tenantCode: '', tenantName: '', status: 1 })
+    Object.assign(form, {
+      id: null,
+      tenantCode: '',
+      tenantName: '',
+      status: 1,
+      initAdminUsername: '',
+      initAdminPassword: '',
+    })
   }
   formVisible.value = true
 }
@@ -141,7 +182,16 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
-    await platformApi.saveTenant(form)
+    const payload: TenantForm = form.id
+      ? { id: form.id, tenantCode: form.tenantCode, tenantName: form.tenantName, status: form.status }
+      : {
+          tenantCode: form.tenantCode,
+          tenantName: form.tenantName,
+          status: form.status,
+          initAdminUsername: form.initAdminUsername,
+          initAdminPassword: form.initAdminPassword,
+        }
+    await platformApi.saveTenant(payload)
     ElMessage.success(form.id ? '保存成功' : '创建成功')
     formVisible.value = false
     loadData()
