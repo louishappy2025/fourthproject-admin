@@ -81,15 +81,32 @@ POST /api/auth/login
 ]
 ```
 
-**GET `/api/system/roles/{id}/permissions` 响应示例：**
+**GET `/api/system/roles/{id}/permissions` 响应示例（普通角色）：**
 ```json
 ["pay.merchant.view", "pay.order.view", "analytics.view"]
 ```
+
+> **特殊：`super_admin` 角色** 固定拥有全部权限，该接口会直接返回系统中所有 38 个权限码（全选状态）。前端建议将 super_admin 的权限配置区域设为**只读/禁用**，不允许用户手动修改。
 
 **PUT `/api/system/roles/{id}/permissions` 请求体（全量替换）：**
 ```json
 ["pay.merchant.view", "pay.merchant.manage", "pay.order.view", "analytics.view"]
 ```
+
+**PUT 响应（普通角色保存成功）：**
+```json
+{ "skipped": false }
+```
+
+**PUT 响应（目标角色为 `super_admin`，操作被忽略）：**
+```json
+{
+  "skipped": true,
+  "reason": "super_admin 角色固定拥有全部权限，无需单独配置，保存操作已忽略"
+}
+```
+
+> `skipped: true` 时请求返回 **200**，前端可据此显示 Toast 提示而非报错弹窗。
 
 ---
 
@@ -143,7 +160,7 @@ POST /api/auth/login
 2. **租户隔离**：所有业务查询自动按 JWT 中的 `tid` 过滤，不可通过参数越权读取其他租户数据。
 
 3. **权限分配防提权**：调用 `PUT /api/system/roles/{id}/permissions` 时：
-   - 不允许修改 `super_admin` 角色的权限（该角色固定绕过所有检查）。
+   - `super_admin` 角色的权限配置**不做实际保存**，返回 `{"skipped": true, "reason": "..."}` (HTTP 200)，前端应显示提示而非报错。
    - 非超管操作者只能修改**本租户**的角色（跨租户修改 → 403）。
    - 非超管操作者不得授予**自身角色不具备**的权限码（防提权 → 403）。
 

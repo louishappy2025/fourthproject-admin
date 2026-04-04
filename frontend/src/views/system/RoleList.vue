@@ -62,7 +62,7 @@
       </template>
     </el-dialog>
 
-    <!-- 配置权限弹窗 -->
+    <!-- 配置权限弹窗（super_admin 固定全权限，仅只读展示，见 frontend_integration.md） -->
     <el-dialog
       v-model="permDialogVisible"
       :title="`配置权限 — ${currentRole?.roleName}`"
@@ -70,10 +70,19 @@
       :close-on-click-modal="false"
       top="5vh"
     >
+      <el-alert
+        v-if="permissionsReadOnly"
+        type="info"
+        :closable="false"
+        show-icon
+        class="perm-readonly-alert"
+        title="超级管理员（super_admin）固定拥有全部权限，无需单独配置；下方为只读展示，不可修改。"
+      />
       <div v-loading="permLoading" class="perm-body">
         <div v-for="(group, module) in groupedPermissions" :key="module" class="perm-module">
           <div class="perm-module-header">
             <el-checkbox
+              :disabled="permissionsReadOnly"
               :model-value="isModuleChecked(module)"
               :indeterminate="isModuleIndeterminate(module)"
               @change="toggleModule(module, $event as boolean)"
@@ -85,6 +94,7 @@
             <el-checkbox
               v-for="p in group"
               :key="p.permissionCode"
+              :disabled="permissionsReadOnly"
               :model-value="selectedCodes.has(p.permissionCode)"
               @change="toggleCode(p.permissionCode, $event as boolean)"
             >
@@ -99,8 +109,8 @@
         <div class="perm-footer">
           <span class="perm-count">已选 {{ selectedCodes.size }} 项</span>
           <div>
-            <el-button @click="permDialogVisible = false">取消</el-button>
-            <el-button type="primary" :loading="permSaving" @click="savePermissions">保存</el-button>
+            <el-button @click="permDialogVisible = false">{{ permissionsReadOnly ? '关闭' : '取消' }}</el-button>
+            <el-button v-if="!permissionsReadOnly" type="primary" :loading="permSaving" @click="savePermissions">保存</el-button>
           </div>
         </div>
       </template>
@@ -186,6 +196,9 @@ const currentRole = ref<Role | null>(null)
 const allPermissions = ref<Permission[]>([])
 const selectedCodes = ref(new Set<string>())
 
+/** super_admin 角色权限接口返回全选码，前端禁止编辑 */
+const permissionsReadOnly = computed(() => currentRole.value?.roleCode === 'super_admin')
+
 const MODULE_LABELS: Record<string, string> = {
   system: '系统管理',
   pay: '代收业务',
@@ -225,6 +238,7 @@ function isModuleIndeterminate(module: string) {
 }
 
 function toggleModule(module: string, checked: boolean) {
+  if (permissionsReadOnly.value) return
   const group = groupedPermissions.value[module] ?? []
   const next = new Set(selectedCodes.value)
   group.forEach(p => checked ? next.add(p.permissionCode) : next.delete(p.permissionCode))
@@ -232,6 +246,7 @@ function toggleModule(module: string, checked: boolean) {
 }
 
 function toggleCode(code: string, checked: boolean) {
+  if (permissionsReadOnly.value) return
   const next = new Set(selectedCodes.value)
   checked ? next.add(code) : next.delete(code)
   selectedCodes.value = next
@@ -254,11 +269,15 @@ async function openPermissions(role: Role) {
 }
 
 async function savePermissions() {
-  if (!currentRole.value) return
+  if (!currentRole.value || permissionsReadOnly.value) return
   permSaving.value = true
   try {
-    await roleApi.setPermissions(currentRole.value.id, [...selectedCodes.value])
-    ElMessage.success('权限已保存')
+    const res = await roleApi.setPermissions(currentRole.value.id, [...selectedCodes.value])
+    if (res?.skipped) {
+      ElMessage.warning(res.reason || '保存已忽略')
+    } else {
+      ElMessage.success('权限已保存')
+    }
     permDialogVisible.value = false
   } finally {
     permSaving.value = false
@@ -270,6 +289,8 @@ onMounted(loadData)
 
 <style scoped>
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
+
+.perm-readonly-alert { margin-bottom: 12px; }
 
 /* ─── 权限配置弹窗 ─── */
 .perm-body {

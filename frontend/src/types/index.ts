@@ -37,6 +37,12 @@ export interface Permission {
   sortOrder?: number
 }
 
+/** PUT /api/system/roles/{id}/permissions 响应（super_admin 保存时 skipped=true，HTTP 仍为 200） */
+export interface RolePermissionsSaveResp {
+  skipped?: boolean
+  reason?: string
+}
+
 export interface ChangePasswordReq {
   oldPassword: string
   newPassword: string
@@ -67,7 +73,7 @@ export interface TenantQuery {
 }
 
 // ===== 支付订单 =====
-export type OrderStatus = 'created' | 'waiting_callback' | 'success' | 'failed'
+export type OrderStatus = 'created' | 'waiting_callback' | 'success' | 'failed' | 'expired'
 
 export interface PayOrder {
   id?: number

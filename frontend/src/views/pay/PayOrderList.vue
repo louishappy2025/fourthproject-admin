@@ -18,6 +18,7 @@
           <el-option label="待回调" value="waiting_callback" />
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failed" />
+          <el-option label="已过期" value="expired" />
         </el-select>
       </el-form-item>
       <el-form-item label="是否测试">
