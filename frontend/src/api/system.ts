@@ -1,5 +1,11 @@
 import http from './http'
-import type { PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery, Agent, AgentForm, AgentQuery, RoleOption, AgentOption } from '@/types'
+import type { PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery, Agent, AgentForm, AgentQuery, RoleOption, AgentOption, Permission } from '@/types'
+
+export const permissionApi = {
+  /** 获取全部权限定义（用于角色权限配置页的勾选列表） */
+  getList: () =>
+    http.get<Permission[], Permission[]>('/api/system/permissions'),
+}
 
 export const roleApi = {
   getOptions: () =>
@@ -16,6 +22,14 @@ export const roleApi = {
 
   delete: (id: number) =>
     http.delete(`/api/system/roles/${id}`),
+
+  /** 查询指定角色已绑定的权限码列表 */
+  getPermissions: (id: number) =>
+    http.get<string[], string[]>(`/api/system/roles/${id}/permissions`),
+
+  /** 全量设置角色权限（替换） */
+  setPermissions: (id: number, codes: string[]) =>
+    http.put(`/api/system/roles/${id}/permissions`, codes),
 }
 
 export const userApi = {

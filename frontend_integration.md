@@ -35,21 +35,124 @@ POST /api/auth/login
        禁止模块：/api/platform/tenants（403）
 ```
 
-#### 接口权限矩阵
+#### 接口权限矩阵（粗粒度）
 
-| 接口分类 | HTTP 方法 | 路径前缀示例 | 超级管理员 | 租户管理员 |
+| 接口分类 | HTTP 方法 | 路径前缀示例 | 超级管理员 | 租户管理员（需对应权限码） |
 |---|---|---|---|---|
 | 租户管理 | GET / POST / PUT / DELETE | `/api/platform/tenants/**` | ✅ 完整 CRUD（需 `super_admin`） | ❌ 403 |
-| 业务数据（读） | GET | `/api/pay/merchants`, `/api/withdraw/merchants`, `/api/pay/orders` 等 | ✅ 查看全部租户数据 | ✅ 仅本租户 |
-| 业务数据（写） | POST / PUT / DELETE | `/api/pay/merchants`, `/api/withdraw/merchants` 等 | ❌ 403 | ✅ 仅本租户 |
-| 收银台下单 | POST | `/api/pay/cashier`, `/api/withdraw/cashier` | ✅（订单归属从商户继承） | ✅ 本租户 |
-| 账单 / 分析 | GET | `/api/bills/**`, `/api/analytics/**` | ✅ 跨租户汇总 | ✅ 仅本租户 |
-| 账本 | GET | `/api/ledger/**` | ✅ 跨租户 | ✅ 仅本租户 |
-| 系统配置（读/写） | GET / POST / DELETE | `/api/system/config/**` | GET ✅ 跨租户；写 ❌ 403 | ✅ 仅本租户 |
-| 角色 / 管理员用户 | GET | `/api/system/roles`, `/api/system/users` | ✅ 列表含全部租户 + 系统级 | ✅ 仅本租户 |
-| 角色（写） | POST 等 | `/api/system/roles` | ✅ 仅 **新增** 系统级；**更新** 仅 `tenant_id=null` 的角色；❌ 改租户角色 403 | ✅ 本租户角色 |
-| 管理员用户（写） | POST 等 | `/api/system/users` | ✅ 仅 **平台账号** + **系统级** `roleId`；❌ 使用租户角色 403 | ✅ 本租户用户；❌ 分配 `super_admin` 403 |
-| 认证 | POST / GET / PUT | `/api/auth/**` | ✅ | ✅ |
+| 业务数据（读） | GET | `/api/pay/merchants` 等 | ✅ 跨租户查看 | ✅ 仅本租户 + 需 `*.*.view` |
+| 业务数据（写） | POST / PUT / DELETE | `/api/pay/merchants` 等 | ❌ 403 | ✅ 仅本租户 + 需 `*.*.manage` |
+| 收银台下单 | POST | `/api/pay/cashier`, `/api/withdraw/cashier` | ✅ | ✅ 需 `pay.order.manage` / `withdraw.order.manage` |
+| 账单 / 分析 | GET / POST | `/api/bills/**`, `/api/analytics/**` | ✅ 跨租户 | ✅ 需 `bill.view` / `bill.manage` / `analytics.view` |
+| 账本 | GET | `/api/ledger/**` | ✅ 跨租户 | ✅ 需 `ledger.view` |
+| 系统配置 | GET / POST / DELETE | `/api/system/config/**` | ✅ 跨租户 | ✅ 需 `system.config.manage` |
+| 角色/用户/代理 | 各方法 | `/api/system/roles`, `/api/system/users`, `/api/system/agents` | ✅（系统级角色/平台账号） | ✅ 需对应权限码 |
+| 认证 | POST / GET / PUT | `/api/auth/**` | ✅ 无需额外权限 | ✅ 无需额外权限 |
+| 下拉选项（options） | GET | `**/options` | ✅ | ✅ 任意已登录用户 |
+
+> **注意**：`super_admin` 角色自动绕过所有 `@RequirePermission` 检查。
+
+---
+
+#### 细粒度权限体系（RBAC）
+
+系统采用 **角色-权限（role_permission）** 绑定的细粒度 RBAC 模型。
+
+**权限管理接口：**
+
+| 接口 | 方法 | 说明 |
+|---|---|---|
+| `/api/system/permissions` | GET | 列出全部权限定义（分模块展示，用于角色配置页勾选） |
+| `/api/system/roles/{id}/permissions` | GET | 查询指定角色已绑定的权限码列表 |
+| `/api/system/roles/{id}/permissions` | PUT | 全量设置角色权限（防提权校验） |
+
+**GET `/api/system/permissions` 响应示例：**
+```json
+[
+  {
+    "id": 1,
+    "permissionCode": "pay.merchant.view",
+    "permissionName": "查看代收商户",
+    "module": "pay",
+    "description": "浏览代收商户列表及费率",
+    "sortOrder": 130
+  },
+  ...
+]
+```
+
+**GET `/api/system/roles/{id}/permissions` 响应示例：**
+```json
+["pay.merchant.view", "pay.order.view", "analytics.view"]
+```
+
+**PUT `/api/system/roles/{id}/permissions` 请求体（全量替换）：**
+```json
+["pay.merchant.view", "pay.merchant.manage", "pay.order.view", "analytics.view"]
+```
+
+---
+
+#### 完整权限码一览
+
+| 权限码 | 名称 | 模块 | 覆盖接口 |
+|---|---|---|---|
+| `system.user.view` | 查看管理员列表 | system | GET /api/system/users |
+| `system.user.manage` | 管理管理员账号 | system | POST/PUT /api/system/users/** |
+| `system.role.view` | 查看角色列表 | system | GET /api/system/roles |
+| `system.role.manage` | 管理角色与权限 | system | POST/PUT/DELETE /api/system/roles/**、GET+PUT /api/system/roles/{id}/permissions、GET /api/system/permissions |
+| `system.agent.view` | 查看代理列表 | system | GET /api/system/agents |
+| `system.agent.manage` | 管理代理 | system | POST/PUT/DELETE /api/system/agents/** |
+| `system.config.manage` | 管理系统配置 | system | GET/POST/DELETE /api/system/config/** |
+| `system.robot.manage` | 管理机器人配置 | system | GET/POST/DELETE /api/system/robots/**、/api/robot-admins/** |
+| `system.ip_lock.manage` | 管理IP封锁 | system | GET/POST/DELETE /api/security/ip-lock/** |
+| `system.monitor.view` | 查看监控日志 | system | GET /api/monitor/** |
+| `pay.supplier.view` | 查看代收供应商 | pay | GET /api/pay/suppliers、/api/pay/suppliers/{id} |
+| `pay.supplier.manage` | 管理代收供应商 | pay | POST/PUT/DELETE /api/pay/suppliers/** |
+| `pay.channel.view` | 查看代收通道 | pay | GET /api/pay/channels、/{id}、/{id}/products |
+| `pay.channel.manage` | 管理代收通道 | pay | POST/PUT/DELETE /api/pay/channels/** |
+| `pay.product.view` | 查看代收产品 | pay | GET /api/pay/products、/{id} |
+| `pay.product.manage` | 管理代收产品 | pay | POST/PUT/DELETE /api/pay/products/** |
+| `pay.merchant.view` | 查看代收商户 | pay | GET /api/pay/merchants、/{id}、/{id}/rates |
+| `pay.merchant.manage` | 管理代收商户 | pay | POST/PUT/DELETE /api/pay/merchants/**（含调余额、设费率） |
+| `pay.order.view` | 查看代收订单 | pay | GET /api/pay/orders、/api/pay/repair-logs |
+| `pay.order.manage` | 管理代收订单 | pay | POST /api/pay/cashier、POST /api/order/repair |
+| `withdraw.supplier.view` | 查看代付供应商 | withdraw | GET /api/withdraw/suppliers、/{id} |
+| `withdraw.supplier.manage` | 管理代付供应商 | withdraw | POST/PUT/DELETE /api/withdraw/suppliers/** |
+| `withdraw.channel.view` | 查看代付通道 | withdraw | GET /api/withdraw/channels、/{id}、/{id}/products |
+| `withdraw.channel.manage` | 管理代付通道 | withdraw | POST/PUT/DELETE /api/withdraw/channels/** |
+| `withdraw.product.view` | 查看代付产品 | withdraw | GET /api/withdraw/products、/{id} |
+| `withdraw.product.manage` | 管理代付产品 | withdraw | POST/PUT/DELETE /api/withdraw/products/** |
+| `withdraw.merchant.view` | 查看代付商户 | withdraw | GET /api/withdraw/merchants、/{id}、/{id}/rates |
+| `withdraw.merchant.manage` | 管理代付商户 | withdraw | POST/PUT/DELETE /api/withdraw/merchants/**（含调余额、设费率） |
+| `withdraw.order.view` | 查看代付订单 | withdraw | GET /api/withdraw/orders、/api/withdraw/repair-logs |
+| `withdraw.order.manage` | 管理代付订单 | withdraw | POST /api/withdraw/cashier、POST /api/order/repair |
+| `analytics.view` | 查看数据统计 | analytics | GET /api/analytics/** |
+| `ledger.view` | 查看账本流水 | finance | GET /api/ledger/** |
+| `bill.view` | 查看账单 | finance | GET /api/bills/** |
+| `bill.manage` | 生成账单 | finance | POST /api/bills/**/generate |
+| `log.view` | 查看API日志 | log | GET /api/logs/** |
+| `realtime.view` | 查看实时监控 | realtime | GET /api/realtime/** |
+
+---
+
+#### 越权防护规则
+
+1. **`super_admin` 绕过权限检查**：`super_admin` 角色的所有请求跳过 `@RequirePermission` 检查，但仍受租户写保护（业务数据 POST/PUT/DELETE 403）。
+
+2. **租户隔离**：所有业务查询自动按 JWT 中的 `tid` 过滤，不可通过参数越权读取其他租户数据。
+
+3. **权限分配防提权**：调用 `PUT /api/system/roles/{id}/permissions` 时：
+   - 不允许修改 `super_admin` 角色的权限（该角色固定绕过所有检查）。
+   - 非超管操作者只能修改**本租户**的角色（跨租户修改 → 403）。
+   - 非超管操作者不得授予**自身角色不具备**的权限码（防提权 → 403）。
+
+4. **角色 code 防篡改**：任何用户均不能创建或修改为 `super_admin` role_code 的角色（租户侧 → 403）。
+
+5. **用户创建防提权**：
+   - 超管创建**平台账号**（`tenantId=null`）时，`roleId` 必须为系统级角色（`role.tenant_id=null`），使用租户角色 → 403。
+   - 超管可通过传 `tenantId` 字段为指定租户创建初始管理员（`roleId` 须为系统级且非 `super_admin`）。
+   - 租户管理员创建用户时，不可分配 `super_admin` 角色 → 403。
 
 > **注意**：`/api/system/config` 的 GET 接口现需要认证（JWT），未登录访问返回 401。
 > 订单详情 `GET /api/pay/orders/{platformOrderNo}` 和 `GET /api/withdraw/orders/{platformOrderNo}` 对租户管理员做了越权保护，知道其他租户单号也无法访问（返回 404）。

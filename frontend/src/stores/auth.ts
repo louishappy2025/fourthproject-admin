@@ -21,6 +21,18 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoggedIn = computed(() => !!token.value)
   const isSuperAdmin = computed(() => isLoggedIn.value && tenantId.value === null)
 
+  /** 当前用户的权限码集合（Set 提升查找性能）；super_admin 不受此限制 */
+  const permissionSet = computed(() => new Set(user.value?.permissions ?? []))
+
+  /**
+   * 判断当前用户是否拥有指定权限码。
+   * super_admin 始终返回 true（服务端绕过权限检查）。
+   */
+  function hasPermission(code: string): boolean {
+    if (isSuperAdmin.value) return true
+    return permissionSet.value.has(code)
+  }
+
   function setToken(newToken: string) {
     token.value = newToken
     localStorage.setItem(STORAGE_TOKEN, newToken)
@@ -71,6 +83,8 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     isLoggedIn,
     isSuperAdmin,
+    permissionSet,
+    hasPermission,
     setToken,
     setTenantId,
     clearAuth,

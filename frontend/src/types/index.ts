@@ -23,6 +23,18 @@ export interface AdminUser {
   username: string
   roleCode: string
   tenantId: number | null
+  /** 当前用户持有的权限码列表（由 GET /api/auth/me 返回，super_admin 时为空表示全量权限） */
+  permissions?: string[]
+}
+
+/** 系统权限定义（来自 GET /api/system/permissions） */
+export interface Permission {
+  id: number
+  permissionCode: string
+  permissionName: string
+  module: string
+  description?: string
+  sortOrder?: number
 }
 
 export interface ChangePasswordReq {
