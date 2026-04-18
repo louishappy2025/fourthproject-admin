@@ -3,14 +3,16 @@ import type {
   PageResp,
   WithdrawOrder,
   WithdrawOrderQuery,
-  CashierCreateRequest,
+  WithdrawCashierCreateRequest,
   CashierCreateResponse,
   RepairLog,
   RepairLogQuery,
+  WithdrawDfAdmin,
+  WithdrawDfAdminSaveReq,
 } from '@/types'
 
 export const withdrawApi = {
-  cashier: (data: CashierCreateRequest) =>
+  cashier: (data: WithdrawCashierCreateRequest) =>
     http.post<CashierCreateResponse, CashierCreateResponse>('/api/withdraw/cashier', data),
 
   getOrders: (params: WithdrawOrderQuery) =>
@@ -21,4 +23,15 @@ export const withdrawApi = {
 
   getRepairLogs: (params: RepairLogQuery) =>
     http.get<PageResp<RepairLog>, PageResp<RepairLog>>('/api/withdraw/repair-logs', { params }),
+}
+
+export const withdrawDfAdminApi = {
+  getList: (merchantId: number) =>
+    http.get<WithdrawDfAdmin[], WithdrawDfAdmin[]>('/api/withdraw/df-admins', { params: { merchantId } }),
+
+  add: (data: WithdrawDfAdminSaveReq) =>
+    http.post('/api/withdraw/df-admins', data),
+
+  remove: (data: WithdrawDfAdminSaveReq) =>
+    http.delete('/api/withdraw/df-admins', { data }),
 }

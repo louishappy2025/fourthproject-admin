@@ -17,7 +17,7 @@
 - **超级管理员**：可读 **跨租户** 业务列表与汇总（列表/详情不按租户过滤）；对 **租户业务数据**（商户、产品、通道、供应商、代理、订单、费率、系统配置等）的 **新增/修改/删除** 返回 **403**，须用 **对应租户的管理员账号** 操作。可使用 **`/api/platform/tenants`** 管理租户实体。
 - **平台级角色与用户（总台自用）**：系统仅内置一个平台级角色 **`super_admin`**（`role.tenant_id = null`），此角色不可删、不可改状态、权限隐式全有（无需配置）。**不存在**系统级的 `admin` 角色。超级管理员可通过 **`/api/system/roles`**、**`/api/system/users`** 维护系统级角色与平台账号（`admin_user.tenant_id = null`）。
 - **租户级角色**：创建租户时后端自动生成**该租户专属**的 `admin` 角色（`role.tenant_id = 租户ID`），并自动绑定 33 条业务权限；租户管理员可在本租户内自定义更多角色。租户管理员**不得**将 `super_admin` 赋给任何用户（**403**）。建议前端总台对「租户侧角色」仅做只读展示，删除/启停入口仅面向系统级角色，避免误操作。
-- **第三方回调**（`/api/thirdparty/pay/callback`、`/api/thirdparty/withdraw/callback`、`/api/thirdparty/abpay/callback`、`/api/thirdparty/huiying/callback`）**不带 JWT**，平台根据订单上的 `tenant_id` 写入账本、补单日志等；AB支付与汇盈的专属端点接收 `form-urlencoded`，处理后返回字符串 `success`。
+- **第三方回调**（`/api/thirdparty/pay/callback`、`/api/thirdparty/withdraw/callback`、`/api/thirdparty/pay/{callbackType}/callback`、`/api/thirdparty/withdraw/{callbackType}/callback`）**不带 JWT**，平台根据订单上的 `tenant_id` 写入账本、补单日志等；参数化路径端点根据 `callbackType` 自动匹配对应适配器，支持 POST（form-urlencoded）和 GET（query string）两种方式，处理后返回字符串 `success`。
 
 #### 控制台路由决策树
 
@@ -66,7 +66,7 @@ POST /api/auth/login
 | `/api/system/permissions` | GET | 列出全部权限定义（分模块展示，用于角色配置页勾选） |
 | `/api/system/roles/{id}/permissions` | GET | 查询指定角色已绑定的权限码列表 |
 | `/api/system/roles/{id}/permissions` | PUT | 全量设置角色权限（防提权校验） |
-| `/api/system/permissions/cache` | DELETE | 清空内存权限缓存（仅 `super_admin`；直接操作数据库变更权限数据后调用，正常走接口无需手动调用）；响应 `{"cleared": true}` |
+|| `/api/system/permissions/cache` | DELETE | 清空内存权限缓存（仅 `super_admin`；直接操作数据库变更权限数据后调用，正常走接口无需手动调用）；响应 `{"cleared": true}` |
 
 **GET `/api/system/permissions` 响应示例：**
 ```json
@@ -88,7 +88,7 @@ POST /api/auth/login
 ["pay.merchant.view", "pay.order.view", "analytics.view"]
 ```
 
-> **特殊：`super_admin` 角色** 固定拥有全部权限，该接口会直接返回系统中全量权限码（共 36 条）（全选状态）。前端建议将 super_admin 的权限配置区域设为**只读/禁用**，不允许用户手动修改。
+> **特殊：`super_admin` 角色** 固定拥有全部权限，该接口会直接返回系统中全量权限码（共 38 条）（全选状态）。前端建议将 super_admin 的权限配置区域设为**只读/禁用**，不允许用户手动修改。
 
 **PUT `/api/system/roles/{id}/permissions` 请求体（全量替换）：**
 ```json
@@ -146,6 +146,8 @@ POST /api/auth/login
 | `withdraw.merchant.manage` | 管理代付商户 | withdraw | POST/PUT/DELETE /api/withdraw/merchants/**（含调余额、设费率） |
 | `withdraw.order.view` | 查看代付订单 | withdraw | GET /api/withdraw/orders、/api/withdraw/repair-logs |
 | `withdraw.order.manage` | 管理代付订单 | withdraw | POST /api/withdraw/cashier、POST /api/order/repair |
+| `withdraw.df_admin.view` | 查看代付管理员 | withdraw | GET /api/withdraw/df-admins |
+| `withdraw.df_admin.manage` | 管理代付管理员 | withdraw | POST/DELETE /api/withdraw/df-admins |
 | `analytics.view` | 查看数据统计 | analytics | GET /api/analytics/** |
 | `ledger.view` | 查看账本流水 | finance | GET /api/ledger/** |
 | `bill.view` | 查看账单 | finance | GET /api/bills/** |
@@ -216,11 +218,27 @@ POST /api/auth/login
 `GET /api/auth/me`  
 需要登录。
 
-**响应**（与 `AdminAuthContext` 一致）:
+**响应**:
 ```json
-{ "adminUserId": 1, "username": "admin", "roleCode": "admin", "tenantId": 1 }
+{
+  "adminUserId": 1,
+  "username": "admin",
+  "roleCode": "admin",
+  "tenantId": 1,
+  "permissions": [
+    "pay.merchant.view",
+    "pay.merchant.manage",
+    "withdraw.df_admin.view",
+    "withdraw.df_admin.manage",
+    "..."
+  ]
+}
 ```
-`tenantId` 为 `null` 时表示超级管理员上下文。
+
+| 字段 | 说明 |
+|------|------|
+| `tenantId` | 租户 ID；`null` 表示超级管理员 |
+| `permissions` | 当前用户拥有的全部权限码数组。`super_admin` 返回系统全量权限码；普通角色返回 `role_permission` 表中已绑定的权限码。前端据此控制菜单/按钮的显示与隐藏 |
 
 ### 1.3 修改当前用户密码（自助）
 `PUT /api/auth/password`  
@@ -363,6 +381,7 @@ POST /api/auth/login
 | `success` | 成功 |
 | `failed` | 失败（已写补单日志） |
 | `expired` | 超时未回调，自动置为过期 |
+| `cancelled` | 商户或平台主动撤销（代付订单专用，自动撤单或手动撤单） |
 
 ---
 
@@ -391,14 +410,17 @@ POST /api/auth/login
 
 **需求 3.2.6 支付收银台表单 ↔ 接口字段**
 
-| 需求字段 | 接口字段 | 说明 |
-|----------|----------|------|
-| 商户* | `merchantId` | 代收商户主键，来自 `GET /api/pay/merchants` |
-| 产品* | `productId` | 支付产品主键（**非** `product_identifier`） |
-| 金额* | `amount` | 正数，单位 **元** |
-| 额外参数 | `extraParams` | JSON 字符串，键与三方适配器一致（见 2.1 说明） |
-| （表单常用）商户订单号 | `merchantOrderNo` | 商户侧唯一单号；需求正文未单列，**接口必填**，建议前端生成（如前缀+时间戳）或提供输入框 |
-| 测试单 | `testOrder` | 需求：**选测试商户为测试下单 / 通过测试产品下单为测试单**。接口以 `testOrder` 落库；前端应在「测试商户或测试产品」场景下传 `true`，或提供「测试单」开关与其绑定，并在 UI 做黄框/红字提示（对齐附录 8.2「测试产品提示」） |
+| 需求字段 | 接口字段 | 必填 | 说明 |
+|----------|----------|------|------|
+| 商户 | `merchantId` | ✅ | 代收商户主键，来自 `GET /api/pay/merchants` |
+| 产品 | `productId` | ✅ | 支付产品主键（**非** `product_identifier`） |
+| 金额 | `amount` | ✅ | 正数，单位 **元** |
+| 商户订单号 | `merchantOrderNo` | ✅ | 建议前端生成（如前缀+时间戳）或提供输入框 |
+| 测试单 | `testOrder` | | 需求：**选测试商户为测试下单 / 通过测试产品下单为测试单**，在 UI 做黄框/红字提示 |
+| 客户端 IP | `clientIp` | | 用户客户端 IP，为空时三方适配器使用默认值（顶层字段） |
+| 回跳地址 | `returnUrl` | | 支付完成后跳转地址，可选（顶层字段） |
+| 通知地址 | `notifyUrl` | | 覆盖本次订单的三方回调地址，可选（顶层字段） |
+| 额外参数 | `extraParams` | | **商户透传字段**：填写任意字符串，平台原样回传给商户，不做业务解析 |
 
 **操作**：**提交** → 调用下文 `POST /api/pay/cashier` 或 `POST /api/withdraw/cashier`；**重置** → 仅前端清空表单。
 
@@ -406,20 +428,21 @@ POST /api/auth/login
 
 代付管理中的「收银台」与「名录提款」在**接口层**均可视为同一类能力：走 **`POST /api/withdraw/cashier`**，仅前端菜单或表单布局可不同。
 
-| 需求字段 | 接口字段 | 说明 |
-|----------|----------|------|
-| 产品 | `productId` | 代付产品主键，来自 `GET /api/withdraw/products` |
-| 类型 | （无独立字段） | 若业务需要，可写入 `extraParams` 自定义键（如 `withdrawType`）或并入扩展 JSON；当前 DTO 无单独 `type` 枚举字段 |
-| 金额 | `amount` | 正数，单位 **元** |
-| 银行名称 | `extraParams.bankName` | 与汇盈等适配器字段一致 |
-| 户名 | `extraParams.accountName` | |
-| 账号 | `extraParams.cardNumber` | 银行卡号 |
-| 额外参数 | `extraParams` 其余键 | 按需扩展 |
-| 商户 | `merchantId` | 代付商户主键；名录提款若隐含当前上下文商户，仍须映射为明确 `merchantId` |
-| 商户订单号 | `merchantOrderNo` | 同支付收银台，建议生成或输入 |
-| 测试单 | `testOrder` | 与支付侧规则一致（测试产品 → 测试订单） |
+| 需求字段 | 接口字段 | 必填 | 说明 |
+|----------|----------|------|------|
+| 商户 | `merchantId` | ✅ | 代付商户主键，来自 `GET /api/withdraw/merchants` |
+| 产品 | `productId` | ✅ | 代付产品主键，来自 `GET /api/withdraw/products` |
+| 金额 | `amount` | ✅ | 正数，单位 **元** |
+| 银行名称 | `bankName` | ✅ | 收款银行名称（顶层字段） |
+| 户名 | `accountName` | ✅ | 收款人姓名（顶层字段） |
+| 账号 | `accountNo` | ✅ | 银行卡号/账号（顶层字段） |
+| 支行 | `subbranch` | | 支行名称（顶层字段，可选） |
+| 卡类型 | `cardType` | | 默认 `"0"`（人民币借记卡），顶层字段；不填后端自动补 `"0"` |
+| 商户订单号 | `merchantOrderNo` | ✅ | 建议前端生成（如前缀+时间戳）或提供输入框 |
+| 测试单 | `testOrder` | | 与支付侧规则一致（测试产品 → 测试订单） |
+| 额外参数 | `extraParams` | | **商户透传字段**：填写任意 JSON 字符串，平台原样回传给商户，不用于银行卡信息解析 |
 
-代付 `extraParams` 常含 `subbranch`（支行）、`cardType`（默认 `"0"`）等，详见 2.2。
+> **重要**：银行卡信息（`bankName`/`accountName`/`accountNo`/`subbranch`/`cardType`）均为**顶层独立字段**，`extraParams` 仅作商户数据透传，两者严格分离。
 
 ---
 
@@ -435,16 +458,20 @@ POST /api/auth/login
   "productId": 2,
   "amount": 100.00,
   "merchantOrderNo": "M20260101001",
-  "extraParams": "{\"clientIp\":\"1.2.3.4\",\"returnUrl\":\"https://merchant.com/return\"}",
+  "clientIp": "1.2.3.4",
+  "returnUrl": "https://merchant.com/return",
+  "notifyUrl": "https://merchant.com/notify",
+  "extraParams": "{\"bizId\":\"internal-id-001\"}",
   "testOrder": false
 }
 ```
 
 > **说明**：
 > - `productId`：产品数据库 ID（整数），不是 `product_identifier` 字符串。
-> - `extraParams`：JSON 字符串，传递三方下单所需的附加参数（如 `clientIp`、`returnUrl`）。三方的产品编号（如 AbPay 的 `productId`）由平台从通道配置的 `supplierProductId` 自动读取，无需商户传入。
-> - 若 `extraParams` 中传入 `notifyUrl`，则本次订单优先使用该地址覆盖供应商默认回调地址；未传时使用供应商配置。
-> - `testOrder`：布尔值（`true`/`false`），标记是否为测试单。
+> - `clientIp`：用户客户端 IP（顶层字段），为空时三方适配器使用默认值。
+> - `returnUrl`：支付完成后跳转地址（顶层字段，可选）。
+> - `notifyUrl`：覆盖本次订单的三方回调地址（顶层字段，可选）；不填时使用供应商配置。
+> - `extraParams`：**商户透传字段**，填写任意字符串，平台原样回传给商户，不做业务解析。
 > - 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
 > - 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**（`pay merchant disabled`）。
 
@@ -472,15 +499,21 @@ POST /api/auth/login
   "productId": 3,
   "amount": 500.00,
   "merchantOrderNo": "W20260101001",
-  "extraParams": "{\"bankName\":\"中国工商银行\",\"subbranch\":\"北京朝阳支行\",\"accountName\":\"张三\",\"cardNumber\":\"6222020000001\",\"cardType\":\"0\"}",
+  "bankName": "中国工商银行",
+  "accountName": "张三",
+  "accountNo": "6222020000001",
+  "subbranch": "北京朝阳支行",
+  "cardType": "0",
+  "extraParams": "{\"orderId\":\"merchant-internal-id-001\"}",
   "testOrder": false
 }
 ```
 
-> **说明**：银行卡信息（收款行、支行、收款人、卡号、卡类型）通过 `extraParams` JSON 字符串传入，平台在对接三方时自动解析并转发。`cardType` 默认 `"0"` 表示人民币银行卡，不参与签名。
-> 若 `extraParams` 中传入 `notifyUrl`，则本次订单优先使用该地址覆盖供应商默认回调地址；未传时使用供应商配置。
-> 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
-> 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**（`withdraw merchant disabled`）。
+> **说明**：
+> - `bankName`/`accountName`/`accountNo`/`subbranch`/`cardType`：收款银行卡信息，均为**顶层字段**，由平台构建三方请求时使用，与 `extraParams` 无关。`cardType` 不填时后端默认 `"0"`（人民币借记卡）。
+> - `extraParams`：**商户透传数据**，填写任意 JSON 字符串，平台原样回传给商户（用于商户自有业务关联），不做银行卡解析。
+> - 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
+> - 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**（`withdraw merchant disabled`）。
 
 **响应**（同 2.1 格式，`payUrl` 代付场景为 `null`）:
 ```json
@@ -518,7 +551,14 @@ POST /api/auth/login
 
 **示例**：`POST /api/thirdparty/withdraw/huiying_df/callback`（汇盈代付）
 
-> **扩展说明**：新增三方供应商只需实现 `ThirdPartyCallbackMapper` 接口并注册对应 `callbackType`，无需新增 Controller 接口，供应商 `callbackUrl` 配置中填写对应路径即可。
+### 2.6A 三方代付回调（GET query string，通用参数化路径）
+`GET /api/thirdparty/withdraw/{callbackType}/callback`
+
+**适用三方**：部分三方以 GET + query string 方式推送回调（如信合汇通），使用此端点接收。
+
+**示例**：`GET /api/thirdparty/withdraw/xinhe_df/callback?apikey=xxx&orderid=yyy&status=3&sign=ZZZ`
+
+> **扩展说明**：新增三方供应商只需实现 `ThirdPartyCallbackMapper` 接口并注册对应 `callbackType`，无需新增 Controller 接口，供应商 `callbackUrl` 配置中填写对应路径即可。框架同时支持 POST（form-urlencoded）和 GET（query string）两种回调方式，由各三方文档决定使用哪种。
 
 ### 2.7 订单补单
 `POST /api/order/repair`
@@ -615,7 +655,7 @@ POST /api/auth/login
 }
 ```
 
-> **status 枚举值**：`created` / `waiting_callback` / `success` / `failed`
+> **status 枚举值**：`created` / `waiting_callback` / `success` / `failed` / `cancelled`
 
 ### 3.5 代付订单详情
 `GET /api/withdraw/orders/{platformOrderNo}`
@@ -805,6 +845,7 @@ POST /api/auth/login
   "orderEnabled": 1,
   "extendMode": "normal",
   "monitorAmount": -1,
+  "cancelTimeoutMinutes": 0,
   "notifyUrl": "https://merchant.com/withdraw-notify",
   "createdAt": "2026-03-20T10:00:00",
   "todaySuccessCount": 5,
@@ -843,6 +884,7 @@ POST /api/auth/login
   "notifyUrl": "https://merchant.com/withdraw-notify",
   "extendMode": "normal",
   "monitorAmount": -1,
+  "cancelTimeoutMinutes": 0,
   "status": 1,
   "orderEnabled": 1
 }
@@ -850,7 +892,9 @@ POST /api/auth/login
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupId`、`notifyPersons`、`remindAmount`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`notifyUrl`、`extendMode`、`monitorAmount`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupId`、`notifyPersons`、`remindAmount`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`notifyUrl`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`
+
+> **`cancelTimeoutMinutes`**：自动撤单超时（分钟），`0` 表示不启用。设置后，代付订单在指定时间内未处理完成时平台自动撤单并通知商户群。
 
 #### 4.B.4 代付商户启停
 `PUT /api/withdraw/merchants/{id}/status`
@@ -929,6 +973,16 @@ POST /api/auth/login
 ]
 ```
 
+### 5.1A 代收供应商 callbackType 可用值列表
+`GET /api/pay/suppliers/callback-types`
+
+**无需参数**，动态返回后端已注册的所有代收 `callbackType` 枚举值。前端新增/编辑供应商时用此接口动态渲染 `callbackType` 下拉，无需在前端硬编码。
+
+**响应示例**:
+```json
+["abpay", "default"]
+```
+
 ### 5.2 代收供应商列表（分页）
 `GET /api/pay/suppliers`
 
@@ -979,15 +1033,18 @@ POST /api/auth/login
 - 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
 - 可选字段：`appId`、`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`callbackMonitor`、`airplaneGroupId`、`singlePrefix`
 
-> **`callbackType` 枚举值说明**：
+> **`callbackType` 枚举值说明**（代收）：
 >
-> | 值 | 对应三方 | 回调端点示例 | 说明 |
-> |----|---------|------------|------|
-> | `abpay` | AB 支付（代收） | `/api/thirdparty/pay/abpay/callback` | form-urlencoded，state=2/5 为成功 |
-> | `huiying_df` | 汇盈（代付） | `/api/thirdparty/withdraw/huiying_df/callback` | form-urlencoded，status=success 为成功 |
-> | `default` | 测试/未配置 | `/api/thirdparty/pay/callback` | 兜底实现，不调用真实三方 API，JSON 格式 |
+> | 值 | 对应三方 | 回调端点示例 | 回调方式 | 说明 |
+> |----|---------|------------|---------|------|
+> | `abpay` | AB 支付（代收） | `/api/thirdparty/pay/abpay/callback` | POST form-urlencoded | state=2/5 为成功 |
+> | `default` | 测试/未配置 | `/api/thirdparty/pay/callback` | POST JSON | 兜底实现，不调用真实三方 API |
 >
-> **`callbackUrl`** 须填写本平台**公网可访问**的三方回调接收地址；回调端点支持参数化路径，如 `callbackType=abpay` 对应 `/api/thirdparty/pay/abpay/callback`。若未填写，平台将根据 `callbackType` 自动生成回调地址。
+> **动态获取可用值**：调用 `GET /api/pay/suppliers/callback-types` 获取后端当前已注册的全部 `callbackType`，无需前端硬编码。
+>
+> **`callbackUrl`** 须填写本平台**公网可访问**的三方回调接收地址；回调端点支持参数化路径，如 `callbackType=abpay` 对应 `/api/thirdparty/pay/abpay/callback`。
+>
+> **`callbackIpWhitelist`**：回调 IP 白名单，多个 IP 以英文逗号分隔（如 `1.2.3.4,5.6.7.8`），填写后平台校验回调来源 IP，非白名单 IP 直接拒绝；留空则不校验。
 
 ### 5.4 支付供应商启停
 `PUT /api/pay/suppliers/{id}/status`
@@ -1186,6 +1243,16 @@ POST /api/auth/login
 ]
 ```
 
+### 6.1A 代付供应商 callbackType 可用值列表
+`GET /api/withdraw/suppliers/callback-types`
+
+**无需参数**，动态返回后端已注册的所有代付 `callbackType` 枚举值。前端新增/编辑供应商时用此接口动态渲染 `callbackType` 下拉，无需在前端硬编码。
+
+**响应示例**:
+```json
+["huiying_df", "xinhe_df"]
+```
+
 ### 6.2 代付供应商列表（分页）
 `GET /api/withdraw/suppliers`
 
@@ -1231,7 +1298,17 @@ POST /api/auth/login
 - 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
 - 可选字段：`appId`、`callbackIpWhitelist`、`multiServiceUrl`、`returnOrderUrl`、`callbackTimeoutMinutes`、`airplaneGroupId`、`singlePrefix`
 
-> **`callbackType`** 代付固定填 `huiying_df`（汇盈代付）或 `default`（测试用）；回调端点为 `/api/thirdparty/withdraw/{callbackType}/callback`。
+> **`callbackType` 枚举值说明**（代付）：
+>
+> | 值 | 对应三方 | 回调端点示例 | 回调方式 | 说明 |
+> |----|---------|------------|---------|------|
+> | `huiying_df` | 汇盈代付 | `/api/thirdparty/withdraw/huiying_df/callback` | POST form-urlencoded | status=success 为成功 |
+> | `xinhe_df` | 信合汇通代付 | `/api/thirdparty/withdraw/xinhe_df/callback` | **GET** query string | status=3/4 为成功，6/7 为失败 |
+> | `default` | 测试/未配置 | `/api/thirdparty/withdraw/callback` | POST JSON | 兜底实现，不调用真实三方 API |
+>
+> **动态获取可用值**：调用 `GET /api/withdraw/suppliers/callback-types` 获取后端当前已注册的全部 `callbackType`，无需前端硬编码。
+>
+> **`callbackIpWhitelist`**：回调 IP 白名单，多个 IP 以英文逗号分隔（如 `1.2.3.4,5.6.7.8`），留空则不校验。
 
 ### 6.4 代付供应商启停
 `PUT /api/withdraw/suppliers/{id}/status`
@@ -1377,6 +1454,47 @@ POST /api/auth/login
 
 ### 6.19 删除代付产品
 `DELETE /api/withdraw/products/{id}`
+
+---
+
+### 6.20 代付管理员列表
+`GET /api/withdraw/df-admins?merchantId={merchantId}`
+
+需要 `withdraw.df_admin.view` 权限。
+
+**响应示例**（数组）:
+```json
+[
+  {
+    "id": 1,
+    "tenantId": 1,
+    "merchantId": 1,
+    "telegramUsername": "admin_user",
+    "createdAt": "2026-04-10T10:00:00",
+    "updatedAt": "2026-04-10T10:00:00"
+  }
+]
+```
+
+### 6.21 添加代付管理员
+`POST /api/withdraw/df-admins`
+
+需要 `withdraw.df_admin.manage` 权限。
+
+```json
+{ "merchantId": 1, "telegramUsername": "admin_user" }
+```
+
+> `telegramUsername` 为 Telegram 用户名，不含 `@` 符号。已存在则幂等返回成功。
+
+### 6.22 删除代付管理员
+`DELETE /api/withdraw/df-admins`
+
+需要 `withdraw.df_admin.manage` 权限。
+
+```json
+{ "merchantId": 1, "telegramUsername": "admin_user" }
+```
 
 ---
 

@@ -93,6 +93,12 @@ const router = createRouter({
           component: () => import('@/views/merchant/WithdrawMerchantDetail.vue'),
           meta: { title: '代付商户详情', hidden: true },
         },
+        {
+          path: 'withdraw/df-admins',
+          name: 'WithdrawDfAdmins',
+          component: () => import('@/views/withdraw/WithdrawDfAdminList.vue'),
+          meta: { title: '代付管理员', icon: 'User', group: '代付管理' },
+        },
         // 代收管理
         {
           path: 'pay/suppliers',

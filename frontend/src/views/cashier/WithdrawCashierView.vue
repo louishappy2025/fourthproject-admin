@@ -6,7 +6,7 @@
 
     <div class="table-card cashier-card">
       <el-alert type="info" show-icon :closable="false" class="hint-alert">
-        金额单位为<strong>元</strong>；银行卡信息通过 <code>extraParams</code> JSON 提交，与对接文档一致。
+        金额单位为<strong>元</strong>；银行卡信息（<code>bankName</code>/<code>accountName</code>/<code>accountNo</code> 等）为<strong>顶层独立字段</strong>；<code>extraParams</code> 仅作商户透传，不用于银行卡信息解析。
       </el-alert>
       <el-alert v-if="isTestContext" type="warning" show-icon :closable="false" class="hint-alert">
         当前为<strong>测试单</strong>场景（测试商户或测试产品，或已手动勾选）：提交时 <code>testOrder: true</code>。
@@ -46,31 +46,30 @@
           <el-switch v-model="form.testOrder" />
         </el-form-item>
 
-        <el-divider content-position="left">收款信息（写入 extraParams）</el-divider>
-        <el-form-item label="银行名称" prop="bankName">
-          <el-input v-model="form.bankName" placeholder="如：中国工商银行" clearable />
-        </el-form-item>
-        <el-form-item label="支行">
-          <el-input v-model="form.subbranch" placeholder="subbranch" clearable />
+        <el-divider content-position="left">收款信息（顶层字段）</el-divider>
+        <el-form-item label="银行名称">
+          <el-input v-model="form.bankName" placeholder="如：中国工商银行；微信/支付宝等可留空" clearable />
         </el-form-item>
         <el-form-item label="户名" prop="accountName">
           <el-input v-model="form.accountName" placeholder="收款人姓名" clearable />
         </el-form-item>
-        <el-form-item label="卡号" prop="cardNumber">
-          <el-input v-model="form.cardNumber" placeholder="银行卡号" clearable />
+        <el-form-item label="卡号/账号" prop="accountNo">
+          <el-input v-model="form.accountNo" placeholder="银行卡号" clearable />
+        </el-form-item>
+        <el-form-item label="支行">
+          <el-input v-model="form.subbranch" placeholder="支行名称，可选" clearable />
         </el-form-item>
         <el-form-item label="卡类型">
-          <el-input v-model="form.cardType" placeholder="默认 0（人民币银行卡）" clearable />
+          <el-input v-model="form.cardType" placeholder='默认 "0"（人民币借记卡）' clearable />
         </el-form-item>
-        <el-form-item label="notifyUrl">
-          <el-input v-model="form.notifyUrl" placeholder="可选，写入 extraParams" clearable />
-        </el-form-item>
+
+        <el-divider content-position="left">extraParams（商户透传，可选）</el-divider>
         <el-form-item label="自定义 JSON">
           <el-input
-            v-model="rawExtraParams"
+            v-model="form.extraParams"
             type="textarea"
-            :rows="4"
-            placeholder="若填写则与上方字段合并（同名字段以自定义为准）；须为合法 JSON 对象"
+            :rows="3"
+            placeholder='商户自有数据，平台原样回传，须为合法 JSON 字符串，如 {"orderId":"xxx"}'
           />
         </el-form-item>
 
@@ -113,14 +112,12 @@ const form = reactive({
   merchantOrderNo: '',
   testOrder: false,
   bankName: '',
-  subbranch: '',
   accountName: '',
-  cardNumber: '',
+  accountNo: '',
+  subbranch: '',
   cardType: '0',
-  notifyUrl: '',
+  extraParams: '',
 })
-
-const rawExtraParams = ref('')
 
 const result = ref<CashierCreateResponse | null>(null)
 
@@ -131,9 +128,8 @@ const rules: FormRules = {
   productId: [{ required: true, message: '请选择代付产品', trigger: 'change' }],
   amount: [{ required: true, message: '请输入金额', trigger: 'blur' }],
   merchantOrderNo: [{ required: true, message: '请输入商户订单号', trigger: 'blur' }],
-  bankName: [{ required: true, message: '请输入银行名称', trigger: 'blur' }],
   accountName: [{ required: true, message: '请输入户名', trigger: 'blur' }],
-  cardNumber: [{ required: true, message: '请输入卡号', trigger: 'blur' }],
+  accountNo: [{ required: true, message: '请输入卡号/账号', trigger: 'blur' }],
 }
 
 function genOrderNo() {
@@ -144,31 +140,20 @@ function genOrderNo() {
   form.merchantOrderNo = `W${y}${mo}${da}${Date.now().toString().slice(-8)}`
 }
 
-function buildExtraParams(): string | undefined {
-  const base: Record<string, string> = {}
-  if (form.bankName.trim()) base.bankName = form.bankName.trim()
-  if (form.subbranch.trim()) base.subbranch = form.subbranch.trim()
-  if (form.accountName.trim()) base.accountName = form.accountName.trim()
-  if (form.cardNumber.trim()) base.cardNumber = form.cardNumber.trim()
-  base.cardType = (form.cardType.trim() || '0')
-  if (form.notifyUrl.trim()) base.notifyUrl = form.notifyUrl.trim()
-
-  const raw = rawExtraParams.value.trim()
-  if (raw) {
-    try {
-      const extra = JSON.parse(raw)
-      if (extra === null || typeof extra !== 'object' || Array.isArray(extra)) {
-        ElMessage.error('自定义 JSON 须为对象')
-        return undefined
-      }
-      const merged = { ...base, ...extra }
-      return JSON.stringify(merged)
-    } catch {
-      ElMessage.error('自定义 extraParams 不是合法 JSON')
+function validateExtraParams(): string | undefined {
+  const raw = form.extraParams.trim()
+  if (!raw) return undefined
+  try {
+    const o = JSON.parse(raw)
+    if (o === null || typeof o !== 'object' || Array.isArray(o)) {
+      ElMessage.error('extraParams 须为 JSON 对象')
       return undefined
     }
+    return JSON.stringify(o)
+  } catch {
+    ElMessage.error('extraParams 不是合法 JSON')
+    return undefined
   }
-  return Object.keys(base).length ? JSON.stringify(base) : undefined
 }
 
 async function loadOptions() {
@@ -190,20 +175,27 @@ async function loadOptions() {
 async function submit() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
-  const extraParams = buildExtraParams()
-  if (rawExtraParams.value.trim() && extraParams === undefined) return
+
+  const extraParams = form.extraParams.trim() ? validateExtraParams() : undefined
+  if (form.extraParams.trim() && extraParams === undefined) return
 
   submitting.value = true
   result.value = null
   try {
-    const payload = {
+    const payload: Parameters<typeof withdrawApi.cashier>[0] = {
       merchantId: form.merchantId!,
       productId: form.productId!,
       amount: form.amount,
       merchantOrderNo: form.merchantOrderNo.trim(),
       testOrder: form.testOrder,
-      ...(extraParams ? { extraParams } : {}),
+      accountName: form.accountName.trim(),
+      accountNo: form.accountNo.trim(),
     }
+    if (form.bankName.trim()) payload.bankName = form.bankName.trim()
+    if (form.subbranch.trim()) payload.subbranch = form.subbranch.trim()
+    if (form.cardType.trim()) payload.cardType = form.cardType.trim()
+    if (extraParams) payload.extraParams = extraParams
+
     const res = await withdrawApi.cashier(payload)
     result.value = res
     ElMessage.success('下单成功')
@@ -217,12 +209,11 @@ function reset() {
   form.amount = 100
   form.testOrder = false
   form.bankName = ''
-  form.subbranch = ''
   form.accountName = ''
-  form.cardNumber = ''
+  form.accountNo = ''
+  form.subbranch = ''
   form.cardType = '0'
-  form.notifyUrl = ''
-  rawExtraParams.value = ''
+  form.extraParams = ''
   result.value = null
   genOrderNo()
 }

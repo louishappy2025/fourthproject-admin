@@ -3,7 +3,7 @@ import type {
   PageResp,
   PayOrder,
   PayOrderQuery,
-  CashierCreateRequest,
+  PayCashierCreateRequest,
   CashierCreateResponse,
   RepairLog,
   RepairLogQuery,
@@ -11,7 +11,7 @@ import type {
 } from '@/types'
 
 export const payApi = {
-  cashier: (data: CashierCreateRequest) =>
+  cashier: (data: PayCashierCreateRequest) =>
     http.post<CashierCreateResponse, CashierCreateResponse>('/api/pay/cashier', data),
 
   getOrders: (params: PayOrderQuery) =>

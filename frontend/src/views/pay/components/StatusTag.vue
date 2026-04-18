@@ -13,6 +13,7 @@ const statusMap: Record<string, { label: string; type: 'success' | 'warning' | '
   success: { label: '成功', type: 'success' },
   failed: { label: '失败', type: 'danger' },
   expired: { label: '已过期', type: 'info' },
+  cancelled: { label: '已撤销', type: 'warning' },
 }
 
 const tagType = computed(() => statusMap[props.status]?.type || 'info')

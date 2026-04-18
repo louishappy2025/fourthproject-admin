@@ -5,6 +5,9 @@ export const paySupplierApi = {
   getOptions: () =>
     http.get<SupplierOption[], SupplierOption[]>('/api/pay/suppliers/options'),
 
+  getCallbackTypes: () =>
+    http.get<string[], string[]>('/api/pay/suppliers/callback-types'),
+
   getList: (params: SupplierQuery) =>
     http.get<PageResp<Supplier>, PageResp<Supplier>>('/api/pay/suppliers', { params }),
 
@@ -24,6 +27,9 @@ export const paySupplierApi = {
 export const withdrawSupplierApi = {
   getOptions: () =>
     http.get<SupplierOption[], SupplierOption[]>('/api/withdraw/suppliers/options'),
+
+  getCallbackTypes: () =>
+    http.get<string[], string[]>('/api/withdraw/suppliers/callback-types'),
 
   getList: (params: WithdrawSupplierQuery) =>
     http.get<PageResp<WithdrawSupplier>, PageResp<WithdrawSupplier>>('/api/withdraw/suppliers', { params }),

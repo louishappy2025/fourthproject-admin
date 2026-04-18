@@ -19,6 +19,7 @@
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failed" />
           <el-option label="已过期" value="expired" />
+          <el-option label="已撤销" value="cancelled" />
         </el-select>
       </el-form-item>
       <el-form-item label="是否测试">

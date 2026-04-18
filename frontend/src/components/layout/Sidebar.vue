@@ -58,6 +58,7 @@
           </template>
           <el-menu-item index="/withdraw/orders">代付订单</el-menu-item>
           <el-menu-item index="/withdraw/merchants">代付商户</el-menu-item>
+          <el-menu-item v-if="showWithdrawDfAdminMenu" index="/withdraw/df-admins">代付管理员</el-menu-item>
           <el-menu-item index="/withdraw/suppliers">代付供应商</el-menu-item>
           <el-menu-item index="/withdraw/channels">代付通道</el-menu-item>
           <el-menu-item index="/withdraw/products">代付产品</el-menu-item>
@@ -143,6 +144,7 @@
           </template>
           <el-menu-item index="/withdraw/orders">代付订单</el-menu-item>
           <el-menu-item index="/withdraw/merchants">代付商户</el-menu-item>
+          <el-menu-item v-if="showWithdrawDfAdminMenu" index="/withdraw/df-admins">代付管理员</el-menu-item>
           <el-menu-item index="/withdraw/suppliers">代付供应商</el-menu-item>
           <el-menu-item index="/withdraw/channels">代付通道</el-menu-item>
           <el-menu-item index="/withdraw/products">代付产品</el-menu-item>
@@ -226,6 +228,14 @@ const appStore = useAppStore()
 const authStore = useAuthStore()
 const route = useRoute()
 const activeMenu = computed(() => route.path)
+
+/** 代付管理员：需 API 权限；超管始终可见 */
+const showWithdrawDfAdminMenu = computed(
+  () =>
+    authStore.isSuperAdmin ||
+    authStore.hasPermission('withdraw.df_admin.view') ||
+    authStore.hasPermission('withdraw.df_admin.manage'),
+)
 </script>
 
 <style scoped>

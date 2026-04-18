@@ -77,7 +77,7 @@ export interface TenantQuery {
 }
 
 // ===== 支付订单 =====
-export type OrderStatus = 'created' | 'waiting_callback' | 'success' | 'failed' | 'expired'
+export type OrderStatus = 'created' | 'waiting_callback' | 'success' | 'failed' | 'expired' | 'cancelled'
 
 export interface PayOrder {
   id?: number
@@ -132,12 +132,50 @@ export interface PayOrderQuery {
 export type WithdrawOrderQuery = PayOrderQuery
 
 /** 管理端收银台下单（POST /api/pay/cashier、/api/withdraw/cashier） */
+/** 支付收银台下单请求 POST /api/pay/cashier */
+export interface PayCashierCreateRequest {
+  merchantId: number
+  productId: number
+  amount: number
+  merchantOrderNo: string
+  testOrder: boolean
+  /** 客户端 IP（顶层字段，可选） */
+  clientIp?: string
+  /** 同步跳转地址（顶层字段，可选） */
+  returnUrl?: string
+  /** 覆盖本次回调地址（顶层字段，可选） */
+  notifyUrl?: string
+  /** 商户透传字段，平台原样回传，不参与业务解析（可选 JSON 字符串） */
+  extraParams?: string
+}
+
+/** 代付收银台下单请求 POST /api/withdraw/cashier */
+export interface WithdrawCashierCreateRequest {
+  merchantId: number
+  productId: number
+  amount: number
+  merchantOrderNo: string
+  testOrder: boolean
+  /** 收款银行名称（顶层字段，可选；微信/支付宝等渠道可不传） */
+  bankName?: string
+  /** 收款人姓名（顶层字段，必填） */
+  accountName: string
+  /** 银行卡号/账号（顶层字段，必填） */
+  accountNo: string
+  /** 支行名称（顶层字段，可选） */
+  subbranch?: string
+  /** 卡类型，默认 "0"（顶层字段，可选） */
+  cardType?: string
+  /** 商户透传字段，平台原样回传，不参与业务解析（可选 JSON 字符串） */
+  extraParams?: string
+}
+
+/** @deprecated 使用 PayCashierCreateRequest / WithdrawCashierCreateRequest */
 export interface CashierCreateRequest {
   merchantId: number
   productId: number
   amount: number
   merchantOrderNo: string
-  /** JSON 字符串，见对接文档 */
   extraParams?: string
   testOrder: boolean
 }
@@ -236,6 +274,21 @@ export interface OrderRepairReq {
   orderType: 'pay' | 'withdraw'
 }
 
+/** 代付管理员（Telegram），见 /api/withdraw/df-admins */
+export interface WithdrawDfAdmin {
+  id: number
+  tenantId: number
+  merchantId: number
+  telegramUsername: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface WithdrawDfAdminSaveReq {
+  merchantId: number
+  telegramUsername: string
+}
+
 // ===== 商户 =====
 export interface Merchant {
   id: number
@@ -261,6 +314,8 @@ export interface Merchant {
   last1hSuccessRate?: number
   extendMode?: string
   monitorAmount?: number
+  /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
+  cancelTimeoutMinutes?: number
 }
 
 // ===== 下拉 Options 精简类型 =====
@@ -331,6 +386,11 @@ export interface MerchantForm {
   status: number
   orderEnabled: number
   realtimeEnabled: number
+  notifyUrl?: string
+  extendMode?: string
+  monitorAmount?: number | null
+  /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
+  cancelTimeoutMinutes?: number | null
 }
 
 export interface MerchantQuery {

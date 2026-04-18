@@ -65,6 +65,13 @@
         <el-table-column label="操作" min-width="180" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="router.push(`/withdraw/merchants/${row.id}`)">详情</el-button>
+            <el-button
+              v-if="hasDfAdminAccess"
+              text
+              type="info"
+              size="small"
+              @click="router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })"
+            >管理员</el-button>
             <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
@@ -100,6 +107,9 @@
         <el-form-item label="飞机群ID">
           <el-input-number v-model="form.airplaneGroupId" :min="0" style="width: 100%" />
         </el-form-item>
+        <el-form-item label="撤单超时(分)">
+          <el-input-number v-model="form.cancelTimeoutMinutes" :min="0" :precision="0" style="width: 100%" placeholder="0 表示不启用自动撤单" />
+        </el-form-item>
         <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="状态">
@@ -127,7 +137,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
@@ -138,7 +148,8 @@ import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption } from '@/types'
 
-const { canWrite } = useTenantBusinessWrite()
+const { canWrite, hasPermission } = useTenantBusinessWrite()
+const hasDfAdminAccess = computed(() => hasPermission('withdraw.df_admin.view') || hasPermission('withdraw.df_admin.manage'))
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
@@ -154,6 +165,7 @@ const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 const form = reactive<MerchantForm>({
   account: '', merchantName: '', agentId: null, orderIpWhitelist: '',
   airplaneGroupId: null, remindAmount: null, status: 1, orderEnabled: 1, realtimeEnabled: 1,
+  cancelTimeoutMinutes: 0,
 })
 
 const rules: FormRules = {
@@ -185,9 +197,9 @@ function onPageChange(page: number, size: number) { query.pageNumber = page; que
 function openForm(row: Merchant | null) {
   isEdit.value = !!row
   if (row) {
-    Object.assign(form, { id: row.id, account: row.account, merchantName: row.merchantName, agentId: row.agentId || null, orderIpWhitelist: row.orderIpWhitelist || '', airplaneGroupId: row.airplaneGroupId || null, remindAmount: row.remindAmount || null, status: row.status, orderEnabled: row.orderEnabled, realtimeEnabled: row.realtimeEnabled })
+    Object.assign(form, { id: row.id, account: row.account, merchantName: row.merchantName, agentId: row.agentId || null, orderIpWhitelist: row.orderIpWhitelist || '', airplaneGroupId: row.airplaneGroupId || null, remindAmount: row.remindAmount || null, status: row.status, orderEnabled: row.orderEnabled, realtimeEnabled: row.realtimeEnabled, cancelTimeoutMinutes: row.cancelTimeoutMinutes ?? 0 })
   } else {
-    Object.assign(form, { id: null, account: '', merchantName: '', agentId: null, orderIpWhitelist: '', airplaneGroupId: null, remindAmount: null, status: 1, orderEnabled: 1, realtimeEnabled: 1 })
+    Object.assign(form, { id: null, account: '', merchantName: '', agentId: null, orderIpWhitelist: '', airplaneGroupId: null, remindAmount: null, status: 1, orderEnabled: 1, realtimeEnabled: 1, cancelTimeoutMinutes: 0 })
   }
   dialogVisible.value = true
 }

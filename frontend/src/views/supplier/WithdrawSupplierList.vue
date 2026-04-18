@@ -77,9 +77,8 @@
           <el-input v-model="form.callbackUrl" placeholder="https://" />
         </el-form-item>
         <el-form-item label="回调类型">
-          <el-select v-model="form.callbackType" style="width: 100%">
-            <el-option label="huiying_df（汇盈代付）" value="huiying_df" />
-            <el-option label="default（测试/兜底）" value="default" />
+          <el-select v-model="form.callbackType" style="width: 100%" :loading="loadingCallbackTypes" placeholder="请选择">
+            <el-option v-for="t in callbackTypes" :key="t" :label="t" :value="t" />
           </el-select>
         </el-form-item>
         <el-form-item label="回调超时(分)">
@@ -117,10 +116,13 @@ const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<WithdrawSupplierQuery>({ pageNumber: 1, pageSize: 20 })
 
+const callbackTypes = ref<string[]>(['huiying_df', 'xinhe_df', 'default'])
+const loadingCallbackTypes = ref(false)
+
 const form = reactive<WithdrawSupplierForm>({
   supplierName: '', serviceName: '', merchantIdentifier: '', appId: '',
   secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', multiServiceUrl: '', returnOrderUrl: '',
-  callbackUrl: '', callbackType: 'huiying_df', callbackTimeoutMinutes: 60, status: 1,
+  callbackUrl: '', callbackType: '', callbackTimeoutMinutes: 60, status: 1,
 })
 
 const rules: FormRules = { supplierName: [{ required: true, message: '请输入供应商名称' }] }
@@ -141,7 +143,7 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 function openForm(row: WithdrawSupplier | null) {
   isEdit.value = !!row
   if (row) Object.assign(form, { ...row, id: row.id })
-  else Object.assign(form, { id: null, supplierName: '', serviceName: '', merchantIdentifier: '', appId: '', secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', multiServiceUrl: '', returnOrderUrl: '', callbackUrl: '', callbackType: 'huiying_df', callbackTimeoutMinutes: 60, status: 1 })
+  else Object.assign(form, { id: null, supplierName: '', serviceName: '', merchantIdentifier: '', appId: '', secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', multiServiceUrl: '', returnOrderUrl: '', callbackUrl: '', callbackType: callbackTypes.value[0] ?? '', callbackTimeoutMinutes: 60, status: 1 })
   dialogVisible.value = true
 }
 
@@ -169,7 +171,16 @@ async function handleDelete(row: WithdrawSupplier) {
   loadData()
 }
 
-onMounted(loadData)
+async function loadCallbackTypes() {
+  loadingCallbackTypes.value = true
+  try {
+    const res = await withdrawSupplierApi.getCallbackTypes()
+    callbackTypes.value = res
+    if (!form.callbackType && res.length) form.callbackType = res[0]
+  } catch { /* 忽略，保留默认值 */ } finally { loadingCallbackTypes.value = false }
+}
+
+onMounted(() => { loadData(); loadCallbackTypes() })
 </script>
 
 <style scoped>

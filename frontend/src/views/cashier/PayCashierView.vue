@@ -6,7 +6,7 @@
 
     <div class="table-card cashier-card">
       <el-alert type="info" show-icon :closable="false" class="hint-alert">
-        金额单位为<strong>元</strong>；<code>productId</code> 为库中支付产品主键。传给三方的<strong>产品编号</strong>由通道配置的 <code>supplierProductId</code> 自动带出，一般无需在 <code>extraParams</code> 中传 <code>productId</code>。可选填 <code>clientIp</code>、<code>returnUrl</code>、<code>notifyUrl</code> 等。
+        金额单位为<strong>元</strong>；<code>productId</code> 为库中支付产品主键。<code>clientIp</code>/<code>returnUrl</code>/<code>notifyUrl</code> 为顶层独立字段；<code>extraParams</code> 仅作商户透传，不用于三方解析。
       </el-alert>
       <el-alert v-if="isTestContext" type="warning" show-icon :closable="false" class="hint-alert">
         当前为<strong>测试单</strong>场景（测试商户或测试产品，或已手动勾选）：提交时 <code>testOrder: true</code>。正式单请勿使用测试产品。
@@ -46,22 +46,24 @@
           <el-switch v-model="form.testOrder" />
         </el-form-item>
 
-        <el-divider content-position="left">extraParams（可选）</el-divider>
+        <el-divider content-position="left">可选字段（顶层）</el-divider>
         <el-form-item label="clientIp">
-          <el-input v-model="clientIp" placeholder="如 1.2.3.4" clearable />
+          <el-input v-model="form.clientIp" placeholder="用户客户端 IP，如 1.2.3.4" clearable />
         </el-form-item>
         <el-form-item label="returnUrl">
-          <el-input v-model="returnUrl" placeholder="同步跳转地址" clearable />
+          <el-input v-model="form.returnUrl" placeholder="支付完成同步跳转地址" clearable />
         </el-form-item>
         <el-form-item label="notifyUrl">
-          <el-input v-model="notifyUrl" placeholder="可选，覆盖供应商默认回调" clearable />
+          <el-input v-model="form.notifyUrl" placeholder="覆盖本次订单回调地址，空则用供应商配置" clearable />
         </el-form-item>
+
+        <el-divider content-position="left">extraParams（商户透传，可选）</el-divider>
         <el-form-item label="自定义 JSON">
           <el-input
-            v-model="rawExtraParams"
+            v-model="form.extraParams"
             type="textarea"
-            :rows="4"
-            placeholder="若填写则优先使用该 JSON 字符串作为 extraParams（须合法 JSON 对象）"
+            :rows="3"
+            placeholder='商户自有数据，平台原样回传，须为合法 JSON 字符串，如 {"bizId":"xxx"}'
           />
         </el-form-item>
 
@@ -111,12 +113,11 @@ const form = reactive({
   amount: 100 as number,
   merchantOrderNo: '',
   testOrder: false,
+  clientIp: '',
+  returnUrl: '',
+  notifyUrl: '',
+  extraParams: '',
 })
-
-const clientIp = ref('')
-const returnUrl = ref('')
-const notifyUrl = ref('')
-const rawExtraParams = ref('')
 
 const result = ref<CashierCreateResponse | null>(null)
 
@@ -137,26 +138,20 @@ function genOrderNo() {
   form.merchantOrderNo = `M${y}${mo}${da}${Date.now().toString().slice(-8)}`
 }
 
-function buildExtraParams(): string | undefined {
-  const raw = rawExtraParams.value.trim()
-  if (raw) {
-    try {
-      const o = JSON.parse(raw)
-      if (o === null || typeof o !== 'object' || Array.isArray(o)) {
-        ElMessage.error('自定义 JSON 须为对象')
-        return undefined
-      }
-      return JSON.stringify(o)
-    } catch {
-      ElMessage.error('自定义 extraParams 不是合法 JSON')
+function validateExtraParams(): string | undefined {
+  const raw = form.extraParams.trim()
+  if (!raw) return undefined
+  try {
+    const o = JSON.parse(raw)
+    if (o === null || typeof o !== 'object' || Array.isArray(o)) {
+      ElMessage.error('extraParams 须为 JSON 对象')
       return undefined
     }
+    return JSON.stringify(o)
+  } catch {
+    ElMessage.error('extraParams 不是合法 JSON')
+    return undefined
   }
-  const o: Record<string, string> = {}
-  if (clientIp.value.trim()) o.clientIp = clientIp.value.trim()
-  if (returnUrl.value.trim()) o.returnUrl = returnUrl.value.trim()
-  if (notifyUrl.value.trim()) o.notifyUrl = notifyUrl.value.trim()
-  return Object.keys(o).length ? JSON.stringify(o) : undefined
 }
 
 async function loadOptions() {
@@ -178,20 +173,25 @@ async function loadOptions() {
 async function submit() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
-  const extraParams = buildExtraParams()
-  if (rawExtraParams.value.trim() && extraParams === undefined) return
+
+  const extraParams = form.extraParams.trim() ? validateExtraParams() : undefined
+  if (form.extraParams.trim() && extraParams === undefined) return
 
   submitting.value = true
   result.value = null
   try {
-    const payload = {
+    const payload: Parameters<typeof payApi.cashier>[0] = {
       merchantId: form.merchantId!,
       productId: form.productId!,
       amount: form.amount,
       merchantOrderNo: form.merchantOrderNo.trim(),
       testOrder: form.testOrder,
-      ...(extraParams ? { extraParams } : {}),
     }
+    if (form.clientIp.trim()) payload.clientIp = form.clientIp.trim()
+    if (form.returnUrl.trim()) payload.returnUrl = form.returnUrl.trim()
+    if (form.notifyUrl.trim()) payload.notifyUrl = form.notifyUrl.trim()
+    if (extraParams) payload.extraParams = extraParams
+
     const res = await payApi.cashier(payload)
     result.value = res
     ElMessage.success('下单成功')
@@ -204,10 +204,10 @@ function reset() {
   formRef.value?.resetFields()
   form.amount = 100
   form.testOrder = false
-  clientIp.value = ''
-  returnUrl.value = ''
-  notifyUrl.value = ''
-  rawExtraParams.value = ''
+  form.clientIp = ''
+  form.returnUrl = ''
+  form.notifyUrl = ''
+  form.extraParams = ''
   result.value = null
   genOrderNo()
 }
