@@ -78,12 +78,6 @@
         <el-form-item label="余额查询地址">
           <el-input v-model="form.balanceQueryUrl" placeholder="https://（可选）" />
         </el-form-item>
-        <el-form-item label="多服页面地址">
-          <el-input v-model="form.multiServiceUrl" placeholder="https://" />
-        </el-form-item>
-        <el-form-item label="回单地址">
-          <el-input v-model="form.returnOrderUrl" placeholder="https://" />
-        </el-form-item>
         <el-form-item label="回调地址">
           <el-input v-model="form.callbackUrl" placeholder="https://" />
         </el-form-item>
@@ -155,7 +149,6 @@ const secretKeyRules: FormRules = {
 const form = reactive<WithdrawSupplierForm>({
   supplierName: '', serviceName: '', merchantIdentifier: '',
   secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '',
-  multiServiceUrl: '', returnOrderUrl: '',
   callbackUrl: '', callbackType: '', callbackTimeoutMinutes: 60, status: 1,
 })
 
@@ -177,7 +170,7 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 function openForm(row: WithdrawSupplier | null) {
   isEdit.value = !!row
   if (row) Object.assign(form, { ...row, id: row.id })
-  else Object.assign(form, { id: null, supplierName: '', serviceName: '', merchantIdentifier: '', secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', multiServiceUrl: '', returnOrderUrl: '', callbackUrl: '', callbackType: callbackTypes.value[0] ?? '', callbackTimeoutMinutes: 60, status: 1 })
+  else Object.assign(form, { id: null, supplierName: '', serviceName: '', merchantIdentifier: '', secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', callbackUrl: '', callbackType: callbackTypes.value[0] ?? '', callbackTimeoutMinutes: 60, status: 1 })
   dialogVisible.value = true
 }
 

@@ -476,8 +476,6 @@ export interface WithdrawSupplier {
   queryStatusUrl?: string
   balanceQueryUrl?: string
   balance?: number | null
-  multiServiceUrl?: string
-  returnOrderUrl?: string
   callbackUrl?: string
   callbackType?: string
   callbackTimeoutMinutes?: number
@@ -494,8 +492,6 @@ export interface WithdrawSupplierForm {
   orderSubmitUrl?: string
   queryStatusUrl?: string
   balanceQueryUrl?: string
-  multiServiceUrl?: string
-  returnOrderUrl?: string
   callbackUrl?: string
   callbackType?: string
   callbackTimeoutMinutes?: number

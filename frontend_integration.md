@@ -1278,20 +1278,13 @@ POST /api/auth/login
 
 > 列表中 `secretKey` 脱敏为 `"***"`，详情接口返回完整值。
 
-**响应字段** (与支付供应商不同的字段):
-
-| 字段 | 说明 |
-|------|------|
-| `multiServiceUrl` | 多服页面地址（代付专有） |
-| `returnOrderUrl` | 回单地址（代付专有） |
-
 ### 6.2 代付供应商详情
 `GET /api/withdraw/suppliers/{id}`
 
 ### 6.3 新增 / 更新代付供应商
 `POST /api/withdraw/suppliers`
 
-> 数据写入 `withdraw_supplier` 独立表，与代收供应商完全隔离。代付供应商有专有字段 `multiServiceUrl`（多服地址）、`returnOrderUrl`（回单地址）、`balanceQueryUrl`（余额查询地址）。
+> 数据写入 `withdraw_supplier` 独立表，与代收供应商完全隔离。代付供应商有专有字段 `balanceQueryUrl`（余额查询地址）。
 
 ```json
 {
@@ -1303,8 +1296,6 @@ POST /api/auth/login
   "orderSubmitUrl": "https://sh.huiyingpay8899.top/api/order/create",
   "queryStatusUrl": "https://sh.huiyingpay8899.top/api/order/query",
   "balanceQueryUrl": "",
-  "multiServiceUrl": "https://sh.huiyingpay8899.top/multi",
-  "returnOrderUrl": "https://sh.huiyingpay8899.top/return",
   "callbackUrl": "https://yourdomain.com/api/thirdparty/huiying/callback",
   "callbackType": "huiying_df",
   "callbackTimeoutMinutes": 60,
@@ -1318,7 +1309,7 @@ POST /api/auth/login
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
-- 可选字段：`callbackIpWhitelist`、`balanceQueryUrl`、`multiServiceUrl`、`returnOrderUrl`、`callbackTimeoutMinutes`、`airplaneGroupId`、`singlePrefix`
+- 可选字段：`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`airplaneGroupId`、`singlePrefix`
 
 > **`callbackType` 枚举值说明**（代付）：
 >
