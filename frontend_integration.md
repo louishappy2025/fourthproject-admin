@@ -1001,7 +1001,6 @@ POST /api/auth/login
   "supplierName": "AB支付-代收",
   "serviceName": "代收",
   "merchantIdentifier": "M17066050245",
-  "appId": "",
   "secretKey": "your_secret_key",
   "orderSubmitUrl": "http://mch-api.ab-pay.net/api/pay/unifiedOrder",
   "queryStatusUrl": "http://mch-api.ab-pay.net/api/pay/query",
@@ -1020,7 +1019,7 @@ POST /api/auth/login
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
-- 可选字段：`appId`、`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`callbackMonitor`、`airplaneGroupId`、`singlePrefix`
+- 可选字段：`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`callbackMonitor`、`airplaneGroupId`、`singlePrefix`
 
 > **`callbackType` 枚举值说明**（代收）：
 >
@@ -1300,7 +1299,6 @@ POST /api/auth/login
   "supplierName": "汇盈代付",
   "serviceName": "代付",
   "merchantIdentifier": "your_mch_id",
-  "appId": "",
   "secretKey": "your_secret_key",
   "orderSubmitUrl": "https://sh.huiyingpay8899.top/api/order/create",
   "queryStatusUrl": "https://sh.huiyingpay8899.top/api/order/query",
@@ -1320,7 +1318,7 @@ POST /api/auth/login
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
-- 可选字段：`appId`、`callbackIpWhitelist`、`balanceQueryUrl`、`multiServiceUrl`、`returnOrderUrl`、`callbackTimeoutMinutes`、`airplaneGroupId`、`singlePrefix`
+- 可选字段：`callbackIpWhitelist`、`balanceQueryUrl`、`multiServiceUrl`、`returnOrderUrl`、`callbackTimeoutMinutes`、`airplaneGroupId`、`singlePrefix`
 
 > **`callbackType` 枚举值说明**（代付）：
 >

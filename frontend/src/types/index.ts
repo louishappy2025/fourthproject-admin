@@ -429,7 +429,6 @@ export interface Supplier {
   supplierName: string
   serviceName?: string
   merchantIdentifier?: string
-  appId?: string
   secretKey?: string
   orderSubmitUrl?: string
   queryStatusUrl?: string
@@ -448,7 +447,6 @@ export interface SupplierForm {
   supplierName: string
   serviceName?: string
   merchantIdentifier?: string
-  appId?: string
   secretKey?: string
   orderSubmitUrl?: string
   queryStatusUrl?: string
@@ -473,7 +471,6 @@ export interface WithdrawSupplier {
   supplierName: string
   serviceName?: string
   merchantIdentifier?: string
-  appId?: string
   secretKey?: string
   orderSubmitUrl?: string
   queryStatusUrl?: string
@@ -493,7 +490,6 @@ export interface WithdrawSupplierForm {
   supplierName: string
   serviceName?: string
   merchantIdentifier?: string
-  appId?: string
   secretKey?: string
   orderSubmitUrl?: string
   queryStatusUrl?: string
