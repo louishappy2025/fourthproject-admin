@@ -24,6 +24,10 @@
               <span class="label">订单状态</span>
               <span class="value"><StatusTag :status="order.status" /></span>
             </div>
+            <div v-if="order.failReason" class="detail-row">
+              <span class="label">失败原因</span>
+              <span class="value" style="color:#f87171">{{ order.failReason }}</span>
+            </div>
             <div class="detail-row">
               <span class="label">订单类型</span>
               <el-tag :type="order.isTest ? 'warning' : 'success'" size="small">
@@ -37,6 +41,10 @@
             <div class="detail-row">
               <span class="label">创建时间</span>
               <span class="value">{{ order.createdAt }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">回调时间</span>
+              <span class="value">{{ order.callbackAt || '-' }}</span>
             </div>
             <div class="detail-row">
               <span class="label">更新时间</span>
@@ -71,7 +79,37 @@
           </div>
         </div>
 
-        <div class="detail-card full-width">
+        <div class="detail-card">
+          <div class="detail-card-title">费用信息</div>
+          <div class="detail-rows">
+            <div class="detail-row">
+              <span class="label">商户费率</span>
+              <span class="value">{{ order.merchantRate != null ? (order.merchantRate * 100).toFixed(3) + '%' : '-' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">手续费</span>
+              <span class="value fee">{{ order.fee != null ? '¥' + order.fee.toFixed(2) : '-' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">通道成本</span>
+              <span class="value cost">{{ order.cost != null ? '¥' + order.cost.toFixed(2) : '-' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">代理费率</span>
+              <span class="value">{{ order.agentRate != null ? (order.agentRate * 100).toFixed(3) + '%' : '-' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">代理佣金</span>
+              <span class="value cost">{{ order.agentCommission != null ? '¥' + order.agentCommission.toFixed(2) : '-' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">平台净收益</span>
+              <span class="value income">{{ order.income != null ? '¥' + order.income.toFixed(2) : '-' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-card">
           <div class="detail-card-title">回调 & 跳转</div>
           <div class="detail-rows">
             <div class="detail-row">
@@ -85,6 +123,20 @@
             <div v-if="order.payUrl" class="detail-row">
               <span class="label">支付链接</span>
               <a :href="order.payUrl" target="_blank" class="value link">{{ order.payUrl }}</a>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="order.requestPayload || order.callbackPayload" class="detail-card full-width">
+          <div class="detail-card-title">原始报文</div>
+          <div class="detail-rows">
+            <div v-if="order.requestPayload" class="detail-row col">
+              <span class="label">下单请求</span>
+              <pre class="payload-pre">{{ formatJson(order.requestPayload) }}</pre>
+            </div>
+            <div v-if="order.callbackPayload" class="detail-row col">
+              <span class="label">三方回调</span>
+              <pre class="payload-pre">{{ formatJson(order.callbackPayload) }}</pre>
             </div>
           </div>
         </div>
@@ -114,6 +166,11 @@ async function loadData() {
   } finally {
     loading.value = false
   }
+}
+
+function formatJson(raw: string | null | undefined): string {
+  if (!raw) return ''
+  try { return JSON.stringify(JSON.parse(raw), null, 2) } catch { return raw }
 }
 
 onMounted(loadData)
@@ -195,5 +252,22 @@ onMounted(loadData)
   font-size: 12px;
   color: #60a5fa;
   word-break: break-all;
+}
+.value.fee { color: #f59e0b; }
+.value.cost { color: #f87171; }
+.value.income { color: #10b981; font-weight: 600; }
+.detail-row.col { flex-direction: column; align-items: flex-start; gap: 8px; }
+.payload-pre {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  color: #94a3b8;
+  background: rgba(0,0,0,0.3);
+  border-radius: 6px;
+  padding: 12px;
+  width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  margin: 0;
 }
 </style>

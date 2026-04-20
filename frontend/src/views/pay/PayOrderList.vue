@@ -89,12 +89,6 @@
             <span class="amount-text">¥{{ row.amount?.toFixed(2) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="实际金额" prop="realAmount" min-width="100" align="right">
-          <template #default="{ row }">
-            <span v-if="row.realAmount != null" class="amount-text">¥{{ row.realAmount?.toFixed(2) }}</span>
-            <span v-else class="text-muted">-</span>
-          </template>
-        </el-table-column>
         <el-table-column label="手续费" prop="fee" min-width="100" align="right">
           <template #default="{ row }">
             <span v-if="row.fee != null" class="fee-text">¥{{ row.fee.toFixed(2) }}</span>

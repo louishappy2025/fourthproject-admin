@@ -594,6 +594,7 @@ POST /api/auth/login
   "merchantOrderNo": "M20260101001",
   "merchantId": 1,
   "merchantName": "测试商户",
+  "agentId": 10,
   "productId": 2,
   "productName": "快捷支付",
   "supplierId": 3,
@@ -601,20 +602,38 @@ POST /api/auth/login
   "channelId": 4,
   "channelName": "快捷通道A",
   "amount": 100.00,
-  "realAmount": 100.00,
+  "merchantRate": 0.006,
+  "fee": 0.60,
+  "cost": 0.40,
+  "agentRate": 0.002,
+  "agentCommission": 0.20,
+  "income": 0.00,
   "status": "success",
   "isTest": 0,
+  "failReason": null,
+  "callbackAt": "2026-03-20T15:31:00",
   "createdAt": "2026-03-20T15:30:00",
   "updatedAt": "2026-03-20T15:31:00"
 }
 ```
+
+**费用字段说明**：
+
+| 字段 | 含义 |
+|------|------|
+| `merchantRate` | 商户费率快照（下单时锁定） |
+| `fee` | 商户被收取的手续费 = `amount × merchantRate` |
+| `cost` | 平台付给供应商的成本 = `amount × channelRate + singleFee` |
+| `agentRate` | 代理费率快照 |
+| `agentCommission` | 代理佣金 = `amount × agentRate`，成功时打入代理余额 |
+| `income` | 平台净收益 = `fee − cost − agentCommission` |
 
 > **status 枚举值**：`created`（已创建）/ `waiting_callback`（等待三方回调）/ `success`（支付成功）/ `failed`（支付失败）
 
 ### 3.2 支付订单详情
 `GET /api/pay/orders/{platformOrderNo}`
 
-响应结构同列表单条记录。
+响应结构同列表单条记录，另含完整 `requestPayload` / `callbackPayload` 原始报文。
 
 ### 3.3 代付订单列表
 `GET /api/withdraw/orders`
@@ -630,6 +649,7 @@ POST /api/auth/login
   "merchantOrderNo": "W20260101001",
   "merchantId": 1,
   "merchantName": "测试商户",
+  "agentId": 10,
   "productId": 2,
   "productName": "银行转账",
   "supplierId": 3,
@@ -637,16 +657,33 @@ POST /api/auth/login
   "channelId": 4,
   "channelName": "代付通道A",
   "amount": 500.00,
+  "merchantRate": 0.005,
+  "fee": 2.50,
+  "cost": 1.50,
+  "agentRate": 0.002,
+  "agentCommission": 1.00,
+  "income": 0.00,
+  "bankName": "工商银行",
+  "accountName": "张三",
+  "accountNo": "6222****1234",
+  "supplierOrderNo": "SUP20260101000001",
   "status": "success",
+  "isTest": 0,
+  "failReason": null,
+  "callbackAt": "2026-03-20T15:31:00",
   "createdAt": "2026-03-20T15:30:00",
   "updatedAt": "2026-03-20T15:31:00"
 }
 ```
 
+费用字段含义同代收订单，参见上方说明。
+
 > **status 枚举值**：`created` / `waiting_callback` / `success` / `failed` / `cancelled`
 
 ### 3.4 代付订单详情
 `GET /api/withdraw/orders/{platformOrderNo}`
+
+响应结构同列表单条记录，另含完整 `requestPayload` / `callbackPayload` 原始报文。
 
 ---
 

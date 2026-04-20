@@ -85,29 +85,32 @@ export interface PayOrder {
   merchantOrderNo: string
   merchantId: number
   merchantName?: string
+  agentId?: number
+  agentName?: string
   productId: number
   productName?: string
   supplierId: number
   supplierName?: string
   channelId: number
   channelName?: string
-  agentId?: number
-  agentName?: string
   amount: number
-  realAmount?: number
+  merchantRate?: number
   fee?: number
   cost?: number
+  agentRate?: number
   agentCommission?: number
   income?: number
-  merchantRate?: number
-  agentRate?: number
   status: OrderStatus
   isTest: number
+  failReason?: string | null
+  callbackAt?: string | null
   payUrl?: string
-  createdAt: string
-  updatedAt?: string
   notifyUrl?: string
   clientIp?: string
+  requestPayload?: string | null
+  callbackPayload?: string | null
+  createdAt: string
+  updatedAt?: string
 }
 
 export interface PayOrderQuery {
@@ -213,6 +216,8 @@ export interface WithdrawOrder {
   merchantOrderNo: string
   merchantId: number
   merchantName?: string
+  agentId?: number
+  agentName?: string
   productId?: number
   productName?: string
   supplierId?: number
@@ -220,17 +225,22 @@ export interface WithdrawOrder {
   channelId?: number
   channelName?: string
   amount: number
+  merchantRate?: number
   fee?: number
   cost?: number
+  agentRate?: number
   agentCommission?: number
   income?: number
-  merchantRate?: number
-  agentRate?: number
-  bankCardNo?: string
   bankName?: string
   accountName?: string
+  accountNo?: string
+  supplierOrderNo?: string
   status: OrderStatus
   isTest: number
+  failReason?: string | null
+  callbackAt?: string | null
+  requestPayload?: string | null
+  callbackPayload?: string | null
   createdAt: string
   updatedAt?: string
 }

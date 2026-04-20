@@ -70,9 +70,9 @@
         <el-table-column label="商户" prop="merchantName" min-width="120" show-overflow-tooltip />
         <el-table-column label="收款账户" prop="accountName" min-width="100" />
         <el-table-column label="银行" prop="bankName" min-width="120" show-overflow-tooltip />
-        <el-table-column label="卡号" prop="bankCardNo" min-width="160" show-overflow-tooltip>
+        <el-table-column label="卡号/账号" prop="accountNo" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">
-            <span class="mono-text">{{ row.bankCardNo }}</span>
+            <span class="mono-text">{{ row.accountNo }}</span>
           </template>
         </el-table-column>
         <el-table-column label="金额" prop="amount" min-width="100" align="right">
