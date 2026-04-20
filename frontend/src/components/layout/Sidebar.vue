@@ -6,7 +6,7 @@
         <el-icon size="24"><Money /></el-icon>
       </div>
       <transition name="fade">
-        <span v-show="!appStore.sidebarCollapsed" class="logo-text">FourSide Admin</span>
+        <span v-show="!appStore.sidebarCollapsed" class="logo-text">Huixinpay</span>
       </transition>
     </div>
 
@@ -47,7 +47,6 @@
           <el-menu-item index="/pay/channels">支付通道</el-menu-item>
           <el-menu-item index="/pay/products">支付产品</el-menu-item>
           <el-menu-item index="/pay/cashier">收银台(支付)</el-menu-item>
-          <el-menu-item index="/pay/repair-logs">补单日志(支付)</el-menu-item>
         </el-sub-menu>
 
         <!-- 代付管理（只读）-->
@@ -63,7 +62,6 @@
           <el-menu-item index="/withdraw/channels">代付通道</el-menu-item>
           <el-menu-item index="/withdraw/products">代付产品</el-menu-item>
           <el-menu-item index="/withdraw/cashier">收银台(代付)</el-menu-item>
-          <el-menu-item index="/withdraw/repair-logs">补单日志(代付)</el-menu-item>
         </el-sub-menu>
 
         <!-- 账单管理（只读）-->
@@ -133,7 +131,6 @@
           <el-menu-item index="/pay/channels">支付通道</el-menu-item>
           <el-menu-item index="/pay/products">支付产品</el-menu-item>
           <el-menu-item index="/pay/cashier">收银台(支付)</el-menu-item>
-          <el-menu-item index="/pay/repair-logs">补单日志(支付)</el-menu-item>
         </el-sub-menu>
 
         <!-- 代付管理 -->
@@ -149,7 +146,6 @@
           <el-menu-item index="/withdraw/channels">代付通道</el-menu-item>
           <el-menu-item index="/withdraw/products">代付产品</el-menu-item>
           <el-menu-item index="/withdraw/cashier">收银台(代付)</el-menu-item>
-          <el-menu-item index="/withdraw/repair-logs">补单日志(代付)</el-menu-item>
         </el-sub-menu>
 
         <!-- 账单管理 -->

@@ -17,7 +17,7 @@
 - **超级管理员**：可读 **跨租户** 业务列表与汇总（列表/详情不按租户过滤）；对 **租户业务数据**（商户、产品、通道、供应商、代理、订单、费率、系统配置等）的 **新增/修改/删除** 返回 **403**，须用 **对应租户的管理员账号** 操作。可使用 **`/api/platform/tenants`** 管理租户实体。
 - **平台级角色与用户（总台自用）**：系统仅内置一个平台级角色 **`super_admin`**（`role.tenant_id = null`），此角色不可删、不可改状态、权限隐式全有（无需配置）。**不存在**系统级的 `admin` 角色。超级管理员可通过 **`/api/system/roles`**、**`/api/system/users`** 维护系统级角色与平台账号（`admin_user.tenant_id = null`）。
 - **租户级角色**：创建租户时后端自动生成**该租户专属**的 `admin` 角色（`role.tenant_id = 租户ID`），并自动绑定 33 条业务权限；租户管理员可在本租户内自定义更多角色。租户管理员**不得**将 `super_admin` 赋给任何用户（**403**）。建议前端总台对「租户侧角色」仅做只读展示，删除/启停入口仅面向系统级角色，避免误操作。
-- **第三方回调**（`/api/thirdparty/pay/callback`、`/api/thirdparty/withdraw/callback`、`/api/thirdparty/pay/{callbackType}/callback`、`/api/thirdparty/withdraw/{callbackType}/callback`）**不带 JWT**，平台根据订单上的 `tenant_id` 写入账本、补单日志等；参数化路径端点根据 `callbackType` 自动匹配对应适配器，支持 POST（form-urlencoded）和 GET（query string）两种方式，处理后返回字符串 `success`。
+- **第三方回调**（`/api/thirdparty/pay/callback`、`/api/thirdparty/withdraw/callback`、`/api/thirdparty/pay/{callbackType}/callback`、`/api/thirdparty/withdraw/{callbackType}/callback`）**不带 JWT**，平台根据订单上的 `tenant_id` 写入账本；参数化路径端点根据 `callbackType` 自动匹配对应适配器，支持 POST（form-urlencoded）和 GET（query string）两种方式，处理后返回字符串 `success`。
 
 #### 控制台路由决策树
 
@@ -127,25 +127,25 @@ POST /api/auth/login
 | `system.ip_lock.manage` | 管理IP封锁 | system | GET/POST/DELETE /api/security/ip-lock/** |
 | `system.monitor.view` | 查看监控日志 | system | GET /api/monitor/** |
 | `pay.supplier.view` | 查看代收供应商 | pay | GET /api/pay/suppliers、/api/pay/suppliers/{id} |
-| `pay.supplier.manage` | 管理代收供应商 | pay | POST/PUT/DELETE /api/pay/suppliers/** |
+| `pay.supplier.manage` | 管理代收供应商 | pay | POST/PUT/DELETE /api/pay/suppliers/**、POST /api/pay/suppliers/{id}/sync-balance |
 | `pay.channel.view` | 查看代收通道 | pay | GET /api/pay/channels、/{id}、/{id}/products |
 | `pay.channel.manage` | 管理代收通道 | pay | POST/PUT/DELETE /api/pay/channels/** |
 | `pay.product.view` | 查看代收产品 | pay | GET /api/pay/products、/{id} |
 | `pay.product.manage` | 管理代收产品 | pay | POST/PUT/DELETE /api/pay/products/** |
 | `pay.merchant.view` | 查看代收商户 | pay | GET /api/pay/merchants、/{id}、/{id}/rates |
 | `pay.merchant.manage` | 管理代收商户 | pay | POST/PUT/DELETE /api/pay/merchants/**（含调余额、设费率） |
-| `pay.order.view` | 查看代收订单 | pay | GET /api/pay/orders、/api/pay/repair-logs |
-| `pay.order.manage` | 管理代收订单 | pay | POST /api/pay/cashier、POST /api/order/repair |
+| `pay.order.view` | 查看代收订单 | pay | GET /api/pay/orders |
+| `pay.order.manage` | 管理代收订单 | pay | POST /api/pay/cashier |
 | `withdraw.supplier.view` | 查看代付供应商 | withdraw | GET /api/withdraw/suppliers、/{id} |
-| `withdraw.supplier.manage` | 管理代付供应商 | withdraw | POST/PUT/DELETE /api/withdraw/suppliers/** |
+| `withdraw.supplier.manage` | 管理代付供应商 | withdraw | POST/PUT/DELETE /api/withdraw/suppliers/**、POST /api/withdraw/suppliers/{id}/sync-balance |
 | `withdraw.channel.view` | 查看代付通道 | withdraw | GET /api/withdraw/channels、/{id}、/{id}/products |
 | `withdraw.channel.manage` | 管理代付通道 | withdraw | POST/PUT/DELETE /api/withdraw/channels/** |
 | `withdraw.product.view` | 查看代付产品 | withdraw | GET /api/withdraw/products、/{id} |
 | `withdraw.product.manage` | 管理代付产品 | withdraw | POST/PUT/DELETE /api/withdraw/products/** |
 | `withdraw.merchant.view` | 查看代付商户 | withdraw | GET /api/withdraw/merchants、/{id}、/{id}/rates |
 | `withdraw.merchant.manage` | 管理代付商户 | withdraw | POST/PUT/DELETE /api/withdraw/merchants/**（含调余额、设费率） |
-| `withdraw.order.view` | 查看代付订单 | withdraw | GET /api/withdraw/orders、/api/withdraw/repair-logs |
-| `withdraw.order.manage` | 管理代付订单 | withdraw | POST /api/withdraw/cashier、POST /api/order/repair |
+| `withdraw.order.view` | 查看代付订单 | withdraw | GET /api/withdraw/orders |
+| `withdraw.order.manage` | 管理代付订单 | withdraw | POST /api/withdraw/cashier |
 | `withdraw.df_admin.view` | 查看代付管理员 | withdraw | GET /api/withdraw/df-admins |
 | `withdraw.df_admin.manage` | 管理代付管理员 | withdraw | POST/DELETE /api/withdraw/df-admins |
 | `analytics.view` | 查看数据统计 | analytics | GET /api/analytics/** |
@@ -379,7 +379,7 @@ POST /api/auth/login
 | `created` | 已创建（未提交三方） |
 | `waiting_callback` | 等待三方回调 |
 | `success` | 成功 |
-| `failed` | 失败（已写补单日志） |
+| `failed` | 失败 |
 | `expired` | 超时未回调，自动置为过期 |
 | `cancelled` | 商户或平台主动撤销（代付订单专用，自动撤单或手动撤单） |
 
@@ -560,14 +560,6 @@ POST /api/auth/login
 
 > **扩展说明**：新增三方供应商只需实现 `ThirdPartyCallbackMapper` 接口并注册对应 `callbackType`，无需新增 Controller 接口，供应商 `callbackUrl` 配置中填写对应路径即可。框架同时支持 POST（form-urlencoded）和 GET（query string）两种回调方式，由各三方文档决定使用哪种。
 
-### 2.7 订单补单
-`POST /api/order/repair`
-
-**请求体**:
-```json
-{ "platformOrderNo": "PAY20260101000001", "orderType": "pay" }
-```
-
 ---
 
 ## 3. 订单管理（支付订单 / 代付订单）
@@ -624,13 +616,9 @@ POST /api/auth/login
 
 响应结构同列表单条记录。
 
-### 3.3 支付补单记录
-`GET /api/pay/repair-logs`
-
-**查询参数**: platformOrderNo、merchantOrderNo、status、startAt、endAt、pageNumber、pageSize
-
-### 3.4 代付订单列表
+### 3.3 代付订单列表
 `GET /api/withdraw/orders`
+
 
 查询参数同支付订单列表（`status` 枚举值相同）。
 
@@ -657,11 +645,8 @@ POST /api/auth/login
 
 > **status 枚举值**：`created` / `waiting_callback` / `success` / `failed` / `cancelled`
 
-### 3.5 代付订单详情
+### 3.4 代付订单详情
 `GET /api/withdraw/orders/{platformOrderNo}`
-
-### 3.6 代付补单记录
-`GET /api/withdraw/repair-logs`
 
 ---
 
@@ -1046,14 +1031,28 @@ POST /api/auth/login
 >
 > **`callbackIpWhitelist`**：回调 IP 白名单，多个 IP 以英文逗号分隔（如 `1.2.3.4,5.6.7.8`），填写后平台校验回调来源 IP，非白名单 IP 直接拒绝；留空则不校验。
 
-### 5.4 支付供应商启停
+### 5.4 同步代收供应商余额
+`POST /api/pay/suppliers/{id}/sync-balance`
+
+向三方查询该代收供应商的账户余额，并将结果写入 `pay_supplier.balance`，返回最新余额（元，2位小数）。
+
+> - 需要权限：`pay.supplier.manage`
+> - 供应商未配置 `balanceQueryUrl` 时返回 400；查询失败（网络/三方响应异常）时返回 500。
+> - 当前已实现余额查询的适配器：`abpay`（POST JSON，余额单位分）、`xinhe_df`（GET，余额单位元）。
+
+**响应示例**:
+```json
+12345.67
+```
+
+### 5.5 支付供应商启停
 `PUT /api/pay/suppliers/{id}/status`
 
 ```json
 { "status": 1 }
 ```
 
-### 5.5 删除支付供应商
+### 5.6 删除支付供应商
 `DELETE /api/pay/suppliers/{id}`
 
 ---
@@ -1273,7 +1272,7 @@ POST /api/auth/login
 ### 6.3 新增 / 更新代付供应商
 `POST /api/withdraw/suppliers`
 
-> 数据写入 `withdraw_supplier` 独立表，与代收供应商完全隔离。代付供应商有专有字段 `multiServiceUrl`（多服地址）、`returnOrderUrl`（回单地址）。
+> 数据写入 `withdraw_supplier` 独立表，与代收供应商完全隔离。代付供应商有专有字段 `multiServiceUrl`（多服地址）、`returnOrderUrl`（回单地址）、`balanceQueryUrl`（余额查询地址）。
 
 ```json
 {
@@ -1285,6 +1284,7 @@ POST /api/auth/login
   "secretKey": "your_secret_key",
   "orderSubmitUrl": "https://sh.huiyingpay8899.top/api/order/create",
   "queryStatusUrl": "https://sh.huiyingpay8899.top/api/order/query",
+  "balanceQueryUrl": "",
   "multiServiceUrl": "https://sh.huiyingpay8899.top/multi",
   "returnOrderUrl": "https://sh.huiyingpay8899.top/return",
   "callbackUrl": "https://yourdomain.com/api/thirdparty/huiying/callback",
@@ -1296,7 +1296,7 @@ POST /api/auth/login
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
-- 可选字段：`appId`、`callbackIpWhitelist`、`multiServiceUrl`、`returnOrderUrl`、`callbackTimeoutMinutes`、`airplaneGroupId`、`singlePrefix`
+- 可选字段：`appId`、`callbackIpWhitelist`、`balanceQueryUrl`、`multiServiceUrl`、`returnOrderUrl`、`callbackTimeoutMinutes`、`airplaneGroupId`、`singlePrefix`
 
 > **`callbackType` 枚举值说明**（代付）：
 >
@@ -1310,14 +1310,28 @@ POST /api/auth/login
 >
 > **`callbackIpWhitelist`**：回调 IP 白名单，多个 IP 以英文逗号分隔（如 `1.2.3.4,5.6.7.8`），留空则不校验。
 
-### 6.4 代付供应商启停
+### 6.4 同步代付供应商余额
+`POST /api/withdraw/suppliers/{id}/sync-balance`
+
+向三方查询该代付供应商的账户余额，并将结果写入 `withdraw_supplier.balance`，返回最新余额（元，2位小数）。
+
+> - 需要权限：`withdraw.supplier.manage`
+> - 供应商未配置 `balanceQueryUrl` 时返回 400；查询失败（网络/三方响应异常）时返回 500。
+> - 当前已实现余额查询的适配器：`xinhe_df`（GET，余额单位元）。
+
+**响应示例**:
+```json
+8888.00
+```
+
+### 6.5 代付供应商启停
 `PUT /api/withdraw/suppliers/{id}/status`
 
 ```json
 { "status": 1 }
 ```
 
-### 6.5 删除代付供应商
+### 6.6 删除代付供应商
 `DELETE /api/withdraw/suppliers/{id}`
 
 ---

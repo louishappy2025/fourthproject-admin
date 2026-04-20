@@ -12,7 +12,7 @@
           <el-icon size="32" color="#fff"><Money /></el-icon>
         </div>
         <div class="brand-info">
-          <h1>FourSide Admin</h1>
+          <h1>huixinpay admin</h1>
           <p>支付平台管理系统</p>
         </div>
       </div>

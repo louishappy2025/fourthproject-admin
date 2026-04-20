@@ -25,6 +25,12 @@
         <el-table-column label="商户标识" prop="merchantIdentifier" min-width="130" show-overflow-tooltip>
           <template #default="{ row }"><span class="mono-text">{{ row.merchantIdentifier }}</span></template>
         </el-table-column>
+        <el-table-column label="余额" prop="balance" min-width="100" align="right">
+          <template #default="{ row }">
+            <span v-if="row.balance != null" class="amount-green">¥{{ row.balance.toFixed(2) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
+        </el-table-column>
         <el-table-column label="回调类型" prop="callbackType" min-width="120" show-overflow-tooltip />
         <el-table-column label="回调超时(分)" prop="callbackTimeoutMinutes" min-width="110" align="center" />
         <el-table-column label="状态" min-width="80" align="center">
@@ -34,8 +40,9 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="120" fixed="right">
+        <el-table-column label="操作" min-width="180" fixed="right">
           <template #default="{ row }">
+            <el-button v-if="canWrite" text type="primary" size="small" :loading="row._syncing" @click="handleSyncBalance(row)">同步余额</el-button>
             <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
             <span v-if="!canWrite" class="text-muted">—</span>
@@ -66,6 +73,9 @@
         </el-form-item>
         <el-form-item label="查询地址">
           <el-input v-model="form.queryStatusUrl" placeholder="https://" />
+        </el-form-item>
+        <el-form-item label="余额查询地址">
+          <el-input v-model="form.balanceQueryUrl" placeholder="https://（可选）" />
         </el-form-item>
         <el-form-item label="多服页面地址">
           <el-input v-model="form.multiServiceUrl" placeholder="https://" />
@@ -121,7 +131,8 @@ const loadingCallbackTypes = ref(false)
 
 const form = reactive<WithdrawSupplierForm>({
   supplierName: '', serviceName: '', merchantIdentifier: '', appId: '',
-  secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', multiServiceUrl: '', returnOrderUrl: '',
+  secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '',
+  multiServiceUrl: '', returnOrderUrl: '',
   callbackUrl: '', callbackType: '', callbackTimeoutMinutes: 60, status: 1,
 })
 
@@ -143,7 +154,7 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 function openForm(row: WithdrawSupplier | null) {
   isEdit.value = !!row
   if (row) Object.assign(form, { ...row, id: row.id })
-  else Object.assign(form, { id: null, supplierName: '', serviceName: '', merchantIdentifier: '', appId: '', secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', multiServiceUrl: '', returnOrderUrl: '', callbackUrl: '', callbackType: callbackTypes.value[0] ?? '', callbackTimeoutMinutes: 60, status: 1 })
+  else Object.assign(form, { id: null, supplierName: '', serviceName: '', merchantIdentifier: '', appId: '', secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', multiServiceUrl: '', returnOrderUrl: '', callbackUrl: '', callbackType: callbackTypes.value[0] ?? '', callbackTimeoutMinutes: 60, status: 1 })
   dialogVisible.value = true
 }
 
@@ -162,6 +173,15 @@ async function handleSave() {
 async function toggleStatus(row: WithdrawSupplier) {
   await withdrawSupplierApi.updateStatus(row.id, { status: row.status })
   ElMessage.success('状态已更新')
+}
+
+async function handleSyncBalance(row: WithdrawSupplier & { _syncing?: boolean }) {
+  row._syncing = true
+  try {
+    const balance = await withdrawSupplierApi.syncBalance(row.id)
+    row.balance = balance
+    ElMessage.success(`余额已同步：¥${Number(balance).toFixed(2)}`)
+  } finally { row._syncing = false }
 }
 
 async function handleDelete(row: WithdrawSupplier) {

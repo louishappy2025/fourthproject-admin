@@ -5,9 +5,6 @@ import type {
   PayOrderQuery,
   PayCashierCreateRequest,
   CashierCreateResponse,
-  RepairLog,
-  RepairLogQuery,
-  OrderRepairReq,
 } from '@/types'
 
 export const payApi = {
@@ -19,10 +16,4 @@ export const payApi = {
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<PayOrder, PayOrder>(`/api/pay/orders/${platformOrderNo}`),
-
-  getRepairLogs: (params: RepairLogQuery) =>
-    http.get<PageResp<RepairLog>, PageResp<RepairLog>>('/api/pay/repair-logs', { params }),
-
-  repairOrder: (data: OrderRepairReq) =>
-    http.post('/api/order/repair', data),
 }

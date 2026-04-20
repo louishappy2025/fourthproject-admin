@@ -5,7 +5,6 @@
         <el-button text :icon="ArrowLeft" @click="$router.back()">返回</el-button>
         <h2>支付订单详情</h2>
       </div>
-      <el-button v-if="canWrite" type="warning" :icon="Refresh" @click="doRepair">补单</el-button>
     </div>
 
     <div v-loading="loading" class="detail-content">
@@ -97,14 +96,12 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { ArrowLeft } from '@element-plus/icons-vue'
 import StatusTag from './components/StatusTag.vue'
 import { payApi } from '@/api/pay'
-import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { PayOrder } from '@/types'
 
-const { canWrite } = useTenantBusinessWrite()
 const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
@@ -117,14 +114,6 @@ async function loadData() {
   } finally {
     loading.value = false
   }
-}
-
-async function doRepair() {
-  if (!order.value) return
-  await ElMessageBox.confirm('确认对此订单执行补单操作？', '补单确认', { type: 'warning' })
-  await payApi.repairOrder({ platformOrderNo: order.value.platformOrderNo, orderType: 'pay' })
-  ElMessage.success('补单指令已发送')
-  loadData()
 }
 
 onMounted(loadData)

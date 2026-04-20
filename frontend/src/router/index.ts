@@ -38,12 +38,6 @@ const router = createRouter({
           meta: { title: '支付订单详情', hidden: true },
         },
         {
-          path: 'pay/repair-logs',
-          name: 'PayRepairLogs',
-          component: () => import('@/views/pay/PayRepairLogs.vue'),
-          meta: { title: '支付补单', icon: 'RefreshRight', group: '支付管理' },
-        },
-        {
           path: 'pay/cashier',
           name: 'PayCashier',
           component: () => import('@/views/cashier/PayCashierView.vue'),
@@ -54,12 +48,6 @@ const router = createRouter({
           name: 'WithdrawOrders',
           component: () => import('@/views/withdraw/WithdrawOrderList.vue'),
           meta: { title: '代付订单', icon: 'Money', group: '支付管理' },
-        },
-        {
-          path: 'withdraw/repair-logs',
-          name: 'WithdrawRepairLogs',
-          component: () => import('@/views/withdraw/WithdrawRepairLogs.vue'),
-          meta: { title: '代付补单', icon: 'RefreshLeft', group: '支付管理' },
         },
         {
           path: 'withdraw/cashier',

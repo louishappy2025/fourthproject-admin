@@ -477,6 +477,8 @@ export interface WithdrawSupplier {
   secretKey?: string
   orderSubmitUrl?: string
   queryStatusUrl?: string
+  balanceQueryUrl?: string
+  balance?: number | null
   multiServiceUrl?: string
   returnOrderUrl?: string
   callbackUrl?: string
@@ -495,6 +497,7 @@ export interface WithdrawSupplierForm {
   secretKey?: string
   orderSubmitUrl?: string
   queryStatusUrl?: string
+  balanceQueryUrl?: string
   multiServiceUrl?: string
   returnOrderUrl?: string
   callbackUrl?: string

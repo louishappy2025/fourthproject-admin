@@ -5,8 +5,6 @@ import type {
   WithdrawOrderQuery,
   WithdrawCashierCreateRequest,
   CashierCreateResponse,
-  RepairLog,
-  RepairLogQuery,
   WithdrawDfAdmin,
   WithdrawDfAdminSaveReq,
 } from '@/types'
@@ -20,9 +18,6 @@ export const withdrawApi = {
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<WithdrawOrder, WithdrawOrder>(`/api/withdraw/orders/${platformOrderNo}`),
-
-  getRepairLogs: (params: RepairLogQuery) =>
-    http.get<PageResp<RepairLog>, PageResp<RepairLog>>('/api/withdraw/repair-logs', { params }),
 }
 
 export const withdrawDfAdminApi = {

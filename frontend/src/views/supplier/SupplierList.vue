@@ -39,8 +39,9 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="120" fixed="right">
+        <el-table-column label="操作" min-width="180" fixed="right">
           <template #default="{ row }">
+            <el-button v-if="canWrite" text type="primary" size="small" :loading="row._syncing" @click="handleSyncBalance(row)">同步余额</el-button>
             <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
             <span v-if="!canWrite" class="text-muted">—</span>
@@ -164,6 +165,15 @@ async function handleSave() {
 async function toggleStatus(row: Supplier) {
   await paySupplierApi.updateStatus(row.id, { status: row.status })
   ElMessage.success('状态已更新')
+}
+
+async function handleSyncBalance(row: Supplier & { _syncing?: boolean }) {
+  row._syncing = true
+  try {
+    const balance = await paySupplierApi.syncBalance(row.id)
+    row.balance = balance
+    ElMessage.success(`余额已同步：¥${Number(balance).toFixed(2)}`)
+  } finally { row._syncing = false }
 }
 
 async function handleDelete(row: Supplier) {

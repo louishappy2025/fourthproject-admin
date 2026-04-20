@@ -8,6 +8,9 @@ export const paySupplierApi = {
   getCallbackTypes: () =>
     http.get<string[], string[]>('/api/pay/suppliers/callback-types'),
 
+  syncBalance: (id: number) =>
+    http.post<number, number>(`/api/pay/suppliers/${id}/sync-balance`),
+
   getList: (params: SupplierQuery) =>
     http.get<PageResp<Supplier>, PageResp<Supplier>>('/api/pay/suppliers', { params }),
 
@@ -30,6 +33,9 @@ export const withdrawSupplierApi = {
 
   getCallbackTypes: () =>
     http.get<string[], string[]>('/api/withdraw/suppliers/callback-types'),
+
+  syncBalance: (id: number) =>
+    http.post<number, number>(`/api/withdraw/suppliers/${id}/sync-balance`),
 
   getList: (params: WithdrawSupplierQuery) =>
     http.get<PageResp<WithdrawSupplier>, PageResp<WithdrawSupplier>>('/api/withdraw/suppliers', { params }),

@@ -105,8 +105,7 @@
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="80" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="canWrite" text type="warning" size="small" @click="doRepair(row)">补单</el-button>
-            <span v-if="!canWrite" class="text-muted">—</span>
+            <span class="text-muted">{{ row ? '—' : '' }}</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -116,22 +115,20 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawApi } from '@/api/withdraw'
-import { payApi } from '@/api/pay'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { withdrawProductApi } from '@/api/product'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { withdrawChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
-import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { WithdrawOrder, WithdrawOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption } from '@/types'
 
-const { canWrite } = useTenantBusinessWrite()
+
 const list = ref<WithdrawOrder[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -189,12 +186,6 @@ function onReset() {
   loadData()
 }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
-
-async function doRepair(row: WithdrawOrder) {
-  await ElMessageBox.confirm(`确认对代付订单 ${row.platformOrderNo} 执行补单？`, '补单确认', { type: 'warning' })
-  await payApi.repairOrder({ platformOrderNo: row.platformOrderNo, orderType: 'withdraw' })
-  ElMessage.success('补单指令已发送')
-}
 
 async function loadOptions() {
   const results = await Promise.allSettled([

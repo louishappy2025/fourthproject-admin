@@ -120,10 +120,9 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="120" fixed="right">
+        <el-table-column label="操作" min-width="80" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
-            <el-button v-if="canWrite" text type="warning" size="small" @click="doRepair(row)">补单</el-button>
           </template>
         </el-table-column>
       </PageTable>
@@ -134,7 +133,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
@@ -222,12 +221,6 @@ function onPageChange(page: number, size: number) {
 
 function viewDetail(platformOrderNo: string) {
   router.push(`/pay/orders/${platformOrderNo}`)
-}
-
-async function doRepair(row: PayOrder) {
-  await ElMessageBox.confirm(`确认对订单 ${row.platformOrderNo} 执行补单？`, '补单确认', { type: 'warning' })
-  await payApi.repairOrder({ platformOrderNo: row.platformOrderNo, orderType: 'pay' })
-  ElMessage.success('补单指令已发送')
 }
 
 async function loadOptions() {
