@@ -8,6 +8,9 @@ export const paySupplierApi = {
   getCallbackTypes: () =>
     http.get<string[], string[]>('/api/pay/suppliers/callback-types'),
 
+  updateSecretKey: (id: number, data: { secretKey: string; googleCode?: string }) =>
+    http.put(`/api/pay/suppliers/${id}/secret-key`, data),
+
   syncBalance: (id: number) =>
     http.post<number, number>(`/api/pay/suppliers/${id}/sync-balance`),
 
@@ -33,6 +36,9 @@ export const withdrawSupplierApi = {
 
   getCallbackTypes: () =>
     http.get<string[], string[]>('/api/withdraw/suppliers/callback-types'),
+
+  updateSecretKey: (id: number, data: { secretKey: string; googleCode?: string }) =>
+    http.put(`/api/withdraw/suppliers/${id}/secret-key`, data),
 
   syncBalance: (id: number) =>
     http.post<number, number>(`/api/withdraw/suppliers/${id}/sync-balance`),

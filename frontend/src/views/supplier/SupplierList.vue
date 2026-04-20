@@ -39,10 +39,11 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="180" fixed="right">
+        <el-table-column label="操作" min-width="230" fixed="right">
           <template #default="{ row }">
             <el-button v-if="canWrite" text type="primary" size="small" :loading="row._syncing" @click="handleSyncBalance(row)">同步余额</el-button>
             <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canWrite" text type="info" size="small" @click="openSecretKeyDialog(row)">改密钥</el-button>
             <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
             <span v-if="!canWrite" class="text-muted">—</span>
           </template>
@@ -64,8 +65,11 @@
         <el-form-item label="AppID">
           <el-input v-model="form.appId" placeholder="请输入" />
         </el-form-item>
-        <el-form-item label="密钥">
+        <el-form-item v-if="!isEdit" label="密钥">
           <el-input v-model="form.secretKey" placeholder="请输入" show-password />
+        </el-form-item>
+        <el-form-item v-else label="密钥">
+          <span class="text-muted" style="font-size:12px">编辑时密钥不可修改，请使用「改密钥」功能</span>
         </el-form-item>
         <el-form-item label="提单地址">
           <el-input v-model="form.orderSubmitUrl" placeholder="https://" />
@@ -96,6 +100,19 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
+
+    <!-- 修改密钥弹窗 -->
+    <el-dialog v-model="secretKeyDialogVisible" title="修改供应商密钥" width="440px" :close-on-click-modal="false">
+      <el-form ref="secretKeyFormRef" :model="secretKeyForm" :rules="secretKeyRules" label-width="80px">
+        <el-form-item label="新密钥" prop="secretKey">
+          <el-input v-model="secretKeyForm.secretKey" placeholder="请输入新密钥" show-password clearable />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="secretKeyDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="savingSecretKey" @click="handleUpdateSecretKey">确认修改</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -118,6 +135,15 @@ const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<SupplierQuery>({ pageNumber: 1, pageSize: 20 })
+
+const secretKeyDialogVisible = ref(false)
+const savingSecretKey = ref(false)
+const secretKeyFormRef = ref<FormInstance>()
+const secretKeyTargetId = ref<number>(0)
+const secretKeyForm = reactive({ secretKey: '' })
+const secretKeyRules: FormRules = {
+  secretKey: [{ required: true, message: '请输入新密钥', trigger: 'blur' }],
+}
 
 const callbackTypes = ref<string[]>(['abpay', 'default'])
 const loadingCallbackTypes = ref(false)
@@ -165,6 +191,23 @@ async function handleSave() {
 async function toggleStatus(row: Supplier) {
   await paySupplierApi.updateStatus(row.id, { status: row.status })
   ElMessage.success('状态已更新')
+}
+
+function openSecretKeyDialog(row: Supplier) {
+  secretKeyTargetId.value = row.id
+  secretKeyForm.secretKey = ''
+  secretKeyDialogVisible.value = true
+}
+
+async function handleUpdateSecretKey() {
+  const valid = await secretKeyFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  savingSecretKey.value = true
+  try {
+    await paySupplierApi.updateSecretKey(secretKeyTargetId.value, { secretKey: secretKeyForm.secretKey })
+    ElMessage.success('密钥已更新')
+    secretKeyDialogVisible.value = false
+  } finally { savingSecretKey.value = false }
 }
 
 async function handleSyncBalance(row: Supplier & { _syncing?: boolean }) {

@@ -127,7 +127,7 @@ POST /api/auth/login
 | `system.ip_lock.manage` | 管理IP封锁 | system | GET/POST/DELETE /api/security/ip-lock/** |
 | `system.monitor.view` | 查看监控日志 | system | GET /api/monitor/** |
 | `pay.supplier.view` | 查看代收供应商 | pay | GET /api/pay/suppliers、/api/pay/suppliers/{id} |
-| `pay.supplier.manage` | 管理代收供应商 | pay | POST/PUT/DELETE /api/pay/suppliers/**、POST /api/pay/suppliers/{id}/sync-balance |
+| `pay.supplier.manage` | 管理代收供应商 | pay | POST/PUT/DELETE /api/pay/suppliers/**、PUT /api/pay/suppliers/{id}/secret-key、POST /api/pay/suppliers/{id}/sync-balance |
 | `pay.channel.view` | 查看代收通道 | pay | GET /api/pay/channels、/{id}、/{id}/products |
 | `pay.channel.manage` | 管理代收通道 | pay | POST/PUT/DELETE /api/pay/channels/** |
 | `pay.product.view` | 查看代收产品 | pay | GET /api/pay/products、/{id} |
@@ -137,7 +137,7 @@ POST /api/auth/login
 | `pay.order.view` | 查看代收订单 | pay | GET /api/pay/orders |
 | `pay.order.manage` | 管理代收订单 | pay | POST /api/pay/cashier |
 | `withdraw.supplier.view` | 查看代付供应商 | withdraw | GET /api/withdraw/suppliers、/{id} |
-| `withdraw.supplier.manage` | 管理代付供应商 | withdraw | POST/PUT/DELETE /api/withdraw/suppliers/**、POST /api/withdraw/suppliers/{id}/sync-balance |
+| `withdraw.supplier.manage` | 管理代付供应商 | withdraw | POST/PUT/DELETE /api/withdraw/suppliers/**、PUT /api/withdraw/suppliers/{id}/secret-key、POST /api/withdraw/suppliers/{id}/sync-balance |
 | `withdraw.channel.view` | 查看代付通道 | withdraw | GET /api/withdraw/channels、/{id}、/{id}/products |
 | `withdraw.channel.manage` | 管理代付通道 | withdraw | POST/PUT/DELETE /api/withdraw/channels/** |
 | `withdraw.product.view` | 查看代付产品 | withdraw | GET /api/withdraw/products、/{id} |
@@ -1014,6 +1014,10 @@ POST /api/auth/login
 }
 ```
 
+> **`secretKey` 说明**：
+> - **新建（`id` 为 null）**：必须传入 `secretKey`，将写入数据库。
+> - **编辑（`id` 非 null）**：此字段被后端忽略，不会覆盖数据库中的密钥；如需修改密钥，请单独调用 `PUT /{id}/secret-key`。
+
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
 - 可选字段：`appId`、`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`callbackMonitor`、`airplaneGroupId`、`singlePrefix`
@@ -1031,7 +1035,23 @@ POST /api/auth/login
 >
 > **`callbackIpWhitelist`**：回调 IP 白名单，多个 IP 以英文逗号分隔（如 `1.2.3.4,5.6.7.8`），填写后平台校验回调来源 IP，非白名单 IP 直接拒绝；留空则不校验。
 
-### 5.4 同步代收供应商余额
+### 5.4 更新代收供应商密钥
+`PUT /api/pay/suppliers/{id}/secret-key`
+
+> - 需要权限：`pay.supplier.manage`
+> - `secretKey` 为新密钥明文，不能为空
+> - `googleCode` 为预留字段（Google Authenticator 二次验证码），**当前后端不校验**，传任意字符串或不传均可；后续开启后在此字段填写 6 位动态码
+
+```json
+{
+  "secretKey": "your_new_secret_key",
+  "googleCode": ""
+}
+```
+
+响应：204 No Content（无响应体）
+
+### 5.5 同步代收供应商余额
 `POST /api/pay/suppliers/{id}/sync-balance`
 
 向三方查询该代收供应商的账户余额，并将结果写入 `pay_supplier.balance`，返回最新余额（元，2位小数）。
@@ -1045,14 +1065,14 @@ POST /api/auth/login
 12345.67
 ```
 
-### 5.5 支付供应商启停
+### 5.6 支付供应商启停
 `PUT /api/pay/suppliers/{id}/status`
 
 ```json
 { "status": 1 }
 ```
 
-### 5.6 删除支付供应商
+### 5.7 删除支付供应商
 `DELETE /api/pay/suppliers/{id}`
 
 ---
@@ -1294,6 +1314,10 @@ POST /api/auth/login
 }
 ```
 
+> **`secretKey` 说明**：
+> - **新建（`id` 为 null）**：必须传入 `secretKey`，将写入数据库。
+> - **编辑（`id` 非 null）**：此字段被后端忽略，不会覆盖数据库中的密钥；如需修改密钥，请单独调用 `PUT /{id}/secret-key`。
+
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
 - 可选字段：`appId`、`callbackIpWhitelist`、`balanceQueryUrl`、`multiServiceUrl`、`returnOrderUrl`、`callbackTimeoutMinutes`、`airplaneGroupId`、`singlePrefix`
@@ -1310,7 +1334,23 @@ POST /api/auth/login
 >
 > **`callbackIpWhitelist`**：回调 IP 白名单，多个 IP 以英文逗号分隔（如 `1.2.3.4,5.6.7.8`），留空则不校验。
 
-### 6.4 同步代付供应商余额
+### 6.4 更新代付供应商密钥
+`PUT /api/withdraw/suppliers/{id}/secret-key`
+
+> - 需要权限：`withdraw.supplier.manage`
+> - `secretKey` 为新密钥明文，不能为空
+> - `googleCode` 为预留字段，**当前后端不校验**
+
+```json
+{
+  "secretKey": "your_new_secret_key",
+  "googleCode": ""
+}
+```
+
+响应：204 No Content（无响应体）
+
+### 6.5 同步代付供应商余额
 `POST /api/withdraw/suppliers/{id}/sync-balance`
 
 向三方查询该代付供应商的账户余额，并将结果写入 `withdraw_supplier.balance`，返回最新余额（元，2位小数）。
@@ -1324,14 +1364,14 @@ POST /api/auth/login
 8888.00
 ```
 
-### 6.5 代付供应商启停
+### 6.6 代付供应商启停
 `PUT /api/withdraw/suppliers/{id}/status`
 
 ```json
 { "status": 1 }
 ```
 
-### 6.6 删除代付供应商
+### 6.7 删除代付供应商
 `DELETE /api/withdraw/suppliers/{id}`
 
 ---
