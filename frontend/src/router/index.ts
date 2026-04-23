@@ -236,6 +236,45 @@ const router = createRouter({
         },
       ],
     },
+    // 商户控制台（独立 layout）
+    {
+      path: '/merchant',
+      component: () => import('@/components/layout/MerchantLayout.vue'),
+      meta: { requiresAuth: true, merchantOnly: true },
+      children: [
+        { path: '', redirect: '/merchant/home' },
+        {
+          path: 'home',
+          name: 'MerchantHome',
+          component: () => import('@/views/merchant-portal/MerchantHome.vue'),
+          meta: { title: '首页概览' },
+        },
+        {
+          path: 'pay-orders',
+          name: 'MerchantPayOrders',
+          component: () => import('@/views/merchant-portal/MerchantPayOrders.vue'),
+          meta: { title: '代收订单' },
+        },
+        {
+          path: 'withdraw-orders',
+          name: 'MerchantWithdrawOrders',
+          component: () => import('@/views/merchant-portal/MerchantWithdrawOrders.vue'),
+          meta: { title: '代付订单' },
+        },
+        {
+          path: 'ledger',
+          name: 'MerchantLedger',
+          component: () => import('@/views/merchant-portal/MerchantLedger.vue'),
+          meta: { title: '资金流水' },
+        },
+        {
+          path: 'settings',
+          name: 'MerchantSettings',
+          component: () => import('@/views/merchant-portal/MerchantSettings.vue'),
+          meta: { title: '账户设置' },
+        },
+      ],
+    },
     {
       path: '/:pathMatch(.*)*',
       redirect: '/dashboard',
@@ -243,9 +282,11 @@ const router = createRouter({
   ],
 })
 
-function getHomePathForRole(): string {
+async function getHomePathForRole(): Promise<string> {
+  const { useAuthStore } = await import('@/stores/auth')
+  const authStore = useAuthStore()
+  if (authStore.isMerchantUser) return '/merchant/home'
   const raw = localStorage.getItem('tenantId')
-  // 已登录且 tenantId 明确为 "null" 字符串 → 超级管理员
   return raw === 'null' ? '/platform/tenants' : '/dashboard'
 }
 
@@ -253,7 +294,7 @@ router.beforeEach(async (to) => {
   const token = localStorage.getItem('token')
 
   if (to.name === 'Login' && token) {
-    return { path: getHomePathForRole() }
+    return { path: await getHomePathForRole() }
   }
 
   if (to.meta.requiresAuth !== false && !token) {
@@ -269,6 +310,14 @@ router.beforeEach(async (to) => {
     }
     if (!localStorage.getItem('token')) {
       return { name: 'Login', query: { redirect: to.fullPath } }
+    }
+    // 商户用户只能访问 /merchant/** 路由
+    if (authStore.isMerchantUser && !to.path.startsWith('/merchant')) {
+      return { path: '/merchant/home' }
+    }
+    // 非商户用户不能访问 /merchant/** 路由
+    if (!authStore.isMerchantUser && to.meta.merchantOnly) {
+      return { path: authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard' }
     }
   }
 })

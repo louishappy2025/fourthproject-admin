@@ -21,10 +21,14 @@
 
 #### 控制台路由决策树
 
-登录成功后，前端根据 `tenantId` 决定进入哪个控制台：
+登录成功后，前端根据 `GET /api/auth/me` 返回的 `roleCode` / `tenantId` / `merchantAccount` 决定进入哪个控制台：
 
 ```
-POST /api/auth/login
+POST /api/auth/login  →  GET /api/auth/me
+  ├─ roleCode == "merchant_user"  →  进入【商户控制台】
+  │    可见模块：仅 /api/merchant/**（自身信息、代收/代付订单、资金流水、账户设置）
+  │    禁止模块：所有 /api/pay/**、/api/withdraw/**、/api/system/**（403）
+  │    详见 §15
   ├─ tenantId == null  →  进入【超级管理员总台】
   │    可见模块：
   │      · 租户管理（/api/platform/tenants，需 super_admin）
@@ -33,7 +37,7 @@ POST /api/auth/login
   │    禁止/受限：上述业务模块的 POST/PUT/DELETE（403）；系统配置写入（403）
   └─ tenantId != null  →  进入【租户管理控制台】
        可见模块：本租户全套业务（供应商 / 商户 / 订单 / 账单 / 机器人等，含读写）
-       禁止模块：/api/platform/tenants（403）
+       禁止模块：/api/platform/tenants（403）、所有 /api/merchant/**（403）
 ```
 
 #### 接口权限矩阵（粗粒度）
@@ -225,6 +229,7 @@ POST /api/auth/login
   "username": "admin",
   "roleCode": "admin",
   "tenantId": 1,
+  "merchantAccount": null,
   "permissions": [
     "pay.merchant.view",
     "pay.merchant.manage",
@@ -238,6 +243,7 @@ POST /api/auth/login
 | 字段 | 说明 |
 |------|------|
 | `tenantId` | 租户 ID；`null` 表示超级管理员 |
+| `merchantAccount` | 商户用户（`roleCode = merchant_user`）绑定的商户账号；其他角色为 `null`。前端据此路由到商户控制台，详见 [§15 商户端](#15-商户端merchant-portal) |
 | `permissions` | 当前用户拥有的全部权限码数组。`super_admin` 返回系统全量权限码；普通角色返回 `role_permission` 表中已绑定的权限码。前端据此控制菜单/按钮的显示与隐藏 |
 
 ### 1.3 修改当前用户密码（自助）
@@ -418,7 +424,6 @@ POST /api/auth/login
 | 商户订单号 | `merchantOrderNo` | ✅ | 建议前端生成（如前缀+时间戳）或提供输入框 |
 | 测试单 | `testOrder` | | 需求：**选测试商户为测试下单 / 通过测试产品下单为测试单**，在 UI 做黄框/红字提示 |
 | 客户端 IP | `clientIp` | | 用户客户端 IP，为空时三方适配器使用默认值（顶层字段） |
-| 回跳地址 | `returnUrl` | | 支付完成后跳转地址，可选（顶层字段） |
 | 通知地址 | `notifyUrl` | | 覆盖本次订单的三方回调地址，可选（顶层字段） |
 | 额外参数 | `extraParams` | | **商户透传字段**：填写任意字符串，平台原样回传给商户，不做业务解析 |
 
@@ -459,7 +464,6 @@ POST /api/auth/login
   "amount": 100.00,
   "merchantOrderNo": "M20260101001",
   "clientIp": "1.2.3.4",
-  "returnUrl": "https://merchant.com/return",
   "notifyUrl": "https://merchant.com/notify",
   "extraParams": "{\"bizId\":\"internal-id-001\"}",
   "testOrder": false
@@ -469,7 +473,6 @@ POST /api/auth/login
 > **说明**：
 > - `productId`：产品数据库 ID（整数），不是 `product_identifier` 字符串。
 > - `clientIp`：用户客户端 IP（顶层字段），为空时三方适配器使用默认值。
-> - `returnUrl`：支付完成后跳转地址（顶层字段，可选）。
 > - `notifyUrl`：覆盖本次订单的三方回调地址（顶层字段，可选）；不填时使用供应商配置。
 > - `extraParams`：**商户透传字段**，填写任意字符串，平台原样回传给商户，不做业务解析。
 > - 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
@@ -1898,22 +1901,72 @@ POST /api/auth/login
   "roleId": 1,
   "roleName": "管理员",
   "roleCode": "admin",
+  "merchantAccount": null,
   "status": 1,
   "lastLoginAt": "2026-03-20T15:00:00",
   "createdAt": "2026-03-01T10:00:00"
 }
 ```
 
-`tenantId`：**租户管理员** 为具体租户 ID；**平台账号（超级管理员等）** 为 `null`。
+| 字段 | 说明 |
+|---|---|
+| `tenantId` | **租户管理员** 为具体租户 ID；**平台账号（超级管理员等）** 为 `null` |
+| `merchantAccount` | **商户用户** 绑定的商户账号（`pay_merchant.account` / `withdraw_merchant.account`）；其他角色为 `null` |
 
 ### 10.6 新增用户
 `POST /api/system/users`
+
+此接口仅用于创建 **总台/租户级管理员**（如 admin、财务等）。**商户登录账号请使用 [§10.10 新增商户登录账号](#1010-新增商户登录账号)**，不要从这里创建。
 
 ```json
 { "username": "operator1", "password": "Pass@1234", "roleId": 2 }
 ```
 
-**说明**：租户管理员创建的用户归属 **当前租户**，`roleId` 须为本租户角色且 **不能** 为 `super_admin`。超级管理员创建 **平台用户**，`roleId` 须为 **系统级角色**（与内置 `super_admin` 等同为 `tenant_id` 空）。
+**说明**：
+- 租户管理员创建的用户归属 **当前租户**，`roleId` 须为本租户角色且 **不能** 为 `super_admin`。超级管理员创建 **平台用户**，`roleId` 须为 **系统级角色**（与内置 `super_admin` 等同为 `tenant_id` 空）；如需为指定租户创建用户，额外传 `tenantId`。
+- 传入的 `roleId` 若对应 **系统级封印角色** `merchant_user` → 后端返回 `403 FORBIDDEN`: `merchant_user role must be assigned via POST /api/system/merchant-users`。
+- 列表 `GET /api/system/roles` 与下拉 `GET /api/system/roles/options` 已经帮你过滤掉 `merchant_user`，正常流程下前端看不到它。
+
+### 10.6.1 新增商户登录账号
+`POST /api/system/merchant-users`
+
+**权限**：`system.user.manage`（与新建普通管理员一致）。
+
+**请求体**：
+```json
+{
+  "username": "merchant_u1",
+  "password": "Pass@1234",
+  "merchantAccount": "acct-001",
+  "tenantId": null
+}
+```
+
+**字段说明**：
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `username` | ✅ | 登录用户名，租户维度唯一 |
+| `password` | ✅ | 明文密码，后端以 SHA-256 存储 |
+| `merchantAccount` | ✅ | 绑定商户账号，必须在目标租户下存在 **启用态** 的 `pay_merchant.account` 或 `withdraw_merchant.account`（至少一个），否则 `400 BAD_REQUEST` |
+| `tenantId` | 超管必填 / 租户管理员忽略 | 超级管理员必须指定目标租户；租户管理员此字段被忽略，强制为自身租户 |
+
+**响应**：与 [§10.5 用户列表](#105-用户列表) 中的单个元素同构；`roleCode = "merchant_user"`、`roleId` 为系统级固定 ID、`merchantAccount` 非空。
+
+**为什么单独拉一个接口**：
+
+- `merchant_user` 是 **系统级封印角色**（`tenant_id = NULL` 全局单例，类似 `super_admin`），权限固定为 9 条 `merchant.*`，不接受修改。
+- 租户侧的角色列表 / 下拉中不返回该角色，避免租户管理员误选、误改、误删；创建商户登录账号走此独立端点，后端自动绑定到固定角色。
+- 若前端同时拥有 `system.user.manage` 权限，建议在"用户管理"模块下单独列一个"商户登录账号"入口调用此接口。
+
+**相关错误**：
+
+| 场景 | HTTP | message |
+|---|---|---|
+| `merchantAccount` 为空 | 400 | `merchantAccount required` |
+| `merchantAccount` 在目标租户没有启用商户 | 400 | `merchantAccount not bound to any enabled pay/withdraw merchant in tenant` |
+| 超管调用未传 `tenantId` | 400 | `targetTenantId required when super admin creates merchant user` |
+| 全局 `merchant_user` 角色缺失（未执行 migration） | 500 | `global merchant_user role not seeded; run db/migration-merchant-user.sql` |
 
 ### 10.7 用户启停
 `PUT /api/system/users/{id}/status`
@@ -2140,6 +2193,255 @@ POST /api/auth/login
   "createdAt": "2026-03-20T15:00:00"
 }
 ```
+
+---
+
+## 15. 商户端（Merchant Portal）
+
+> **使用对象**：商户方的运营/财务人员（**非** 平台总台、**非** 租户管理员）。
+>
+> **角色**：`role_code = merchant_user`（新增）。此角色**只能**访问 `/api/merchant/**` 下的接口，**无法** 访问 `/api/pay/**`、`/api/withdraw/**`、`/api/system/**` 等后台接口（访问返回 **403**）。
+>
+> **账号与商户的绑定**：
+> - `merchant_user` 是 **系统级封印角色**（`tenant_id = NULL` 单例，权限固定为 9 条 `merchant.*`），租户侧的角色列表 / 下拉 **不返回** 该角色。
+> - 创建商户登录账号的唯一入口是 [§10.6.1 新增商户登录账号](#1061-新增商户登录账号) `POST /api/system/merchant-users`（不要尝试通过 `/api/system/users` 创建；那条路径会拒绝 `merchant_user` roleId）。
+> - 创建时后端校验 **目标租户下** 存在 `account = merchantAccount` 且 `status = 1` 的 `pay_merchant` 或 `withdraw_merchant`（至少一个）。
+> - 同一租户下，若 `pay_merchant.account` 与 `withdraw_merchant.account` 同名，则视为同一商业实体，该商户用户将 **同时** 看到其代收 / 代付数据。
+> - 登录时后端会再次实时校验：绑定的 `pay_merchant` / `withdraw_merchant` 至少仍有一个为启用状态；否则返回登录失败（返回统一文案 `invalid username or password`，防枚举）。JWT 存活期内，若所绑商户被平台/租户禁用，**无需等 JWT 过期即刻生效**，下一次请求返回 `401 UNAUTHORIZED`。
+
+### 15.0 控制台路由决策树（补充）
+
+商户用户登录后，`GET /api/auth/me` 响应会带 `roleCode = "merchant_user"` 以及非空的 `merchantAccount` 字段，前端据此跳转至 **商户控制台**：
+
+```
+POST /api/auth/login
+  ├─ roleCode == "super_admin"   →  超级管理员总台
+  ├─ roleCode == "merchant_user" →  商户控制台（仅 /api/merchant/**）
+  └─ 其他                        →  租户管理控制台
+```
+
+> **商户控制台** 仅包含：首页概览（余额/今日订单）、代收订单、代付订单、资金流水、账户设置（修改回调 URL / IP 白名单 / 重置开放 API 密钥 / 修改密码）。不应展示供应商、通道、产品、代理、系统配置等平台级入口。
+
+### 15.1 权限码
+
+商户角色专属权限，均以 `merchant.` 开头；不应授予给 `admin` / `super_admin` 等后台角色。
+
+| 权限码 | 名称 | 覆盖接口 |
+|---|---|---|
+| `merchant.self.view` | 查看商户自身信息 | GET /api/merchant/self |
+| `merchant.self.manage` | 修改商户自助字段 | PUT /api/merchant/self/notify-url、PUT /api/merchant/self/ip-whitelist |
+| `merchant.self.secret_key` | 重置开放 API 密钥 | POST /api/merchant/self/secret-key |
+| `merchant.order.view` | 查看代收订单 | GET /api/merchant/orders/pay、/api/merchant/orders/pay/{platformOrderNo} |
+| `merchant.order.notify_retry` | 重推代收回调 | POST /api/merchant/orders/pay/{platformOrderNo}/notify-retry |
+| `merchant.withdraw.view` | 查看代付订单 | GET /api/merchant/orders/withdraw、/api/merchant/orders/withdraw/{platformOrderNo} |
+| `merchant.withdraw.notify_retry` | 重推代付回调 | POST /api/merchant/orders/withdraw/{platformOrderNo}/notify-retry |
+| `merchant.ledger.view` | 查看资金流水 | GET /api/merchant/ledger |
+| `merchant.bill.view` | 查看账单 | 预留，暂未实现 |
+
+### 15.2 查看商户自身信息与余额
+
+`GET /api/merchant/self`  
+**权限**：`merchant.self.view`。
+
+**响应示例**：
+```json
+{
+  "username": "merchant_u1",
+  "merchantAccount": "acct-001",
+  "tenantId": 1,
+  "payMerchantId": 1,
+  "payMerchantName": "示例代收商户",
+  "payBalance": 10000.00,
+  "payRemindAmount": 500.00,
+  "payOrderEnabled": 1,
+  "payNotifyUrl": "https://cb.example.com/pay",
+  "payOrderIpWhitelist": "1.2.3.4,5.6.7.8",
+  "withdrawMerchantId": 2,
+  "withdrawMerchantName": "示例代付商户",
+  "withdrawBalance": 5000.00,
+  "withdrawRemindAmount": 200.00,
+  "withdrawOrderEnabled": 1,
+  "withdrawNotifyUrl": "https://cb.example.com/withdraw",
+  "withdrawOrderIpWhitelist": null
+}
+```
+
+> 若商户仅绑定了代收或代付单侧，另一侧的全部字段为 `null`。前端应据此隐藏相应模块。
+
+### 15.3 更新回调地址
+
+`PUT /api/merchant/self/notify-url`  
+**权限**：`merchant.self.manage`。
+
+**请求体**：
+```json
+{ "side": "pay", "notifyUrl": "https://cb.example.com/pay" }
+```
+
+| 字段 | 说明 |
+|---|---|
+| `side` | `pay` 或 `withdraw`；必须与已绑定的一侧匹配，未绑定一侧返回 403 |
+| `notifyUrl` | http/https 开头；传空串表示清空回调（但后续订单推送会失败） |
+
+**异常**：`notifyUrl` 非法 → `400 BAD_REQUEST`（`message: "notifyUrl must be a valid http(s) URL"`）。
+
+### 15.4 更新 IP 白名单
+
+`PUT /api/merchant/self/ip-whitelist`  
+**权限**：`merchant.self.manage`。
+
+**请求体**：
+```json
+{ "side": "pay", "ipWhitelist": "1.2.3.4,5.6.7.8" }
+```
+
+以英文逗号分隔 IPv4 列表；传空串或 `null` 表示不做限制。
+
+### 15.5 重置开放 API 密钥
+
+`POST /api/merchant/self/secret-key`  
+**权限**：`merchant.self.secret_key`。
+
+**请求体**：
+```json
+{ "side": "pay", "googleCode": "" }
+```
+
+- `googleCode` 预留给后续的 Google Authenticator 二次认证，当前未启用，可传空。
+- 响应返回 **一次性** 明文新密钥，前端应立刻引导商户复制/下载，页面刷新后无法再次获取完整明文。
+
+**响应**：
+```json
+{ "secretKey": "c0ffee...<48 hex chars>" }
+```
+
+### 15.6 代收订单列表
+
+`GET /api/merchant/orders/pay`  
+**权限**：`merchant.order.view`。
+
+| 查询参数 | 类型 | 说明 |
+|---|---|---|
+| `pageNumber` | long | 默认 1 |
+| `pageSize` | long | 默认 20 |
+| `platformOrderNo` | string | 精确匹配 |
+| `merchantOrderNo` | string | 精确匹配 |
+| `status` | string | `pending` / `success` / `failed` / `expired` |
+| `amountMin` / `amountMax` | decimal | 金额区间（闭区间） |
+| `startAt` / `endAt` | ISO datetime | `created_at` 范围（左闭右开） |
+
+**响应** `records` 单条：
+```json
+{
+  "id": 1001,
+  "platformOrderNo": "P20260401001",
+  "merchantOrderNo": "MCH-001",
+  "productId": 1,
+  "amount": 100.00,
+  "merchantRate": 0.0100,
+  "fee": 1.00,
+  "status": "success",
+  "isTest": 0,
+  "failReason": null,
+  "callbackAt": "2026-04-01T15:00:00",
+  "createdAt": "2026-04-01T14:59:00",
+  "updatedAt": "2026-04-01T15:00:00"
+}
+```
+
+> **与 `/api/pay/orders` 的差异**：商户侧响应 **隐藏** `cost`、`agentRate`、`agentCommission`、`income`、`supplierId`、`channelId`、`agentId`、`tenantId` 等平台毛利字段，避免泄露内部成本与分润。
+
+### 15.7 代收订单详情
+
+`GET /api/merchant/orders/pay/{platformOrderNo}`  
+**权限**：`merchant.order.view`。
+
+非本商户订单返回 `404 NOT_FOUND`（`message: "pay order not found"`），不暴露是否存在。
+
+### 15.8 手动重推代收回调
+
+`POST /api/merchant/orders/pay/{platformOrderNo}/notify-retry`  
+**权限**：`merchant.order.notify_retry`。
+
+复用 `MerchantNotifyService` 异步推送当前订单状态到商户配置的 `notifyUrl`，响应 `200` 无响应体。
+
+### 15.9 代付订单列表
+
+`GET /api/merchant/orders/withdraw`  
+**权限**：`merchant.withdraw.view`。
+
+查询参数与 15.6 相同。
+
+**响应** `records` 单条：
+```json
+{
+  "id": 2001,
+  "platformOrderNo": "W20260401001",
+  "merchantOrderNo": "WDR-001",
+  "productId": 2,
+  "amount": 500.00,
+  "merchantRate": 0.0050,
+  "fee": 2.50,
+  "bankName": "招商银行",
+  "accountName": "张三",
+  "accountNo": "6222****0123",
+  "status": "success",
+  "isTest": 0,
+  "failReason": null,
+  "callbackAt": "2026-04-01T15:01:00",
+  "createdAt": "2026-04-01T14:59:30",
+  "updatedAt": "2026-04-01T15:01:00"
+}
+```
+
+> `accountNo` 做 **部分脱敏**：保留前 4 位 + 后 4 位，中间 `****`。若原账号长度 ≤ 8 位则原样返回。
+
+### 15.10 代付订单详情 / 手动重推
+
+`GET /api/merchant/orders/withdraw/{platformOrderNo}` — 权限 `merchant.withdraw.view`，非本商户订单 `404 NOT_FOUND`。  
+`POST /api/merchant/orders/withdraw/{platformOrderNo}/notify-retry` — 权限 `merchant.withdraw.notify_retry`。
+
+### 15.11 资金流水
+
+`GET /api/merchant/ledger`  
+**权限**：`merchant.ledger.view`。
+
+仅返回 `owner_type ∈ {pay_merchant, withdraw_merchant}` 且 `owner_id` = 当前商户 ID 的流水。
+
+| 查询参数 | 类型 | 说明 |
+|---|---|---|
+| `pageNumber` / `pageSize` | long | 分页 |
+| `side` | string | `pay` / `withdraw` / 留空表示两侧 |
+| `bizType` | string | `pay_income` / `pay_refund` / `withdraw_out` / `withdraw_refund` / `prepay` / `adjustment` |
+| `bizRef` | string | 模糊匹配业务单号 |
+| `startAt` / `endAt` | ISO datetime | `operated_at` 范围 |
+
+**响应** `records` 单条：
+```json
+{
+  "id": 5001,
+  "ownerType": "pay_merchant",
+  "flowType": "credit",
+  "amountBefore": 10000.00,
+  "amountChange": 99.00,
+  "amountAfter": 10099.00,
+  "bizType": "pay_income",
+  "bizRef": "P20260401001",
+  "operatedAt": "2026-04-01T15:00:00"
+}
+```
+
+> 商户侧 **不透出** 操作人（operator）信息，避免暴露租户内部账号。
+
+### 15.12 常见错误
+
+| 场景 | HTTP | `code` | `message` |
+|---|---|---|---|
+| 商户用户访问 `/api/pay/**`、`/api/withdraw/**`、`/api/system/**` | 403 | FORBIDDEN | permission denied |
+| 后台用户（非 `merchant_user`）访问 `/api/merchant/**` | 403 | FORBIDDEN | permission denied |
+| 访问未绑定一侧的 `side`（如仅绑定 pay，却操作 withdraw） | 403 | FORBIDDEN | merchant not bound |
+| 商户订单不属于当前登录商户 | 404 | NOT_FOUND | pay/withdraw order not found |
+| 绑定商户被禁用后携旧 JWT 访问 | 401 | UNAUTHORIZED | merchant disabled |
 
 ---
 

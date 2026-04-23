@@ -6,7 +6,7 @@
 
     <div class="table-card cashier-card">
       <el-alert type="info" show-icon :closable="false" class="hint-alert">
-        金额单位为<strong>元</strong>；<code>productId</code> 为库中支付产品主键。<code>clientIp</code>/<code>returnUrl</code>/<code>notifyUrl</code> 为顶层独立字段；<code>extraParams</code> 仅作商户透传，不用于三方解析。
+        金额单位为<strong>元</strong>；<code>productId</code> 为库中支付产品主键。<code>clientIp</code>/<code>notifyUrl</code> 为顶层独立字段；<code>extraParams</code> 仅作商户透传，不用于三方解析。
       </el-alert>
       <el-alert v-if="isTestContext" type="warning" show-icon :closable="false" class="hint-alert">
         当前为<strong>测试单</strong>场景（测试商户或测试产品，或已手动勾选）：提交时 <code>testOrder: true</code>。正式单请勿使用测试产品。
@@ -49,9 +49,6 @@
         <el-divider content-position="left">可选字段（顶层）</el-divider>
         <el-form-item label="clientIp">
           <el-input v-model="form.clientIp" placeholder="用户客户端 IP，如 1.2.3.4" clearable />
-        </el-form-item>
-        <el-form-item label="returnUrl">
-          <el-input v-model="form.returnUrl" placeholder="支付完成同步跳转地址" clearable />
         </el-form-item>
         <el-form-item label="notifyUrl">
           <el-input v-model="form.notifyUrl" placeholder="覆盖本次订单回调地址，空则用供应商配置" clearable />
@@ -114,7 +111,6 @@ const form = reactive({
   merchantOrderNo: '',
   testOrder: false,
   clientIp: '',
-  returnUrl: '',
   notifyUrl: '',
   extraParams: '',
 })
@@ -188,7 +184,6 @@ async function submit() {
       testOrder: form.testOrder,
     }
     if (form.clientIp.trim()) payload.clientIp = form.clientIp.trim()
-    if (form.returnUrl.trim()) payload.returnUrl = form.returnUrl.trim()
     if (form.notifyUrl.trim()) payload.notifyUrl = form.notifyUrl.trim()
     if (extraParams) payload.extraParams = extraParams
 
@@ -205,7 +200,6 @@ function reset() {
   form.amount = 100
   form.testOrder = false
   form.clientIp = ''
-  form.returnUrl = ''
   form.notifyUrl = ''
   form.extraParams = ''
   result.value = null

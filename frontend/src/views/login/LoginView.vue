@@ -96,7 +96,11 @@ async function handleLogin() {
     await authStore.login(form.username, form.password)
     appStore.resetHomeTab()
     ElMessage.success('登录成功')
-    const defaultHome = authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard'
+    const defaultHome = authStore.isMerchantUser
+      ? '/merchant/home'
+      : authStore.isSuperAdmin
+        ? '/platform/tenants'
+        : '/dashboard'
     const redirect = (route.query.redirect as string) || defaultHome
     router.push(redirect)
   } catch {

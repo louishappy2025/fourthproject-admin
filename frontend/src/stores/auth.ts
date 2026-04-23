@@ -19,7 +19,8 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref<AdminUser | null>(null)
 
   const isLoggedIn = computed(() => !!token.value)
-  const isSuperAdmin = computed(() => isLoggedIn.value && tenantId.value === null)
+  const isSuperAdmin = computed(() => isLoggedIn.value && tenantId.value === null && user.value?.roleCode !== 'merchant_user')
+  const isMerchantUser = computed(() => isLoggedIn.value && user.value?.roleCode === 'merchant_user')
 
   /** 当前用户的权限码集合（Set 提升查找性能）；super_admin 不受此限制 */
   const permissionSet = computed(() => new Set(user.value?.permissions ?? []))
@@ -83,6 +84,7 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     isLoggedIn,
     isSuperAdmin,
+    isMerchantUser,
     permissionSet,
     hasPermission,
     setToken,

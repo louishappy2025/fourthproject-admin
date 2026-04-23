@@ -23,6 +23,8 @@ export interface AdminUser {
   username: string
   roleCode: string
   tenantId: number | null
+  /** 商户用户绑定的商户账号；非 merchant_user 为 null */
+  merchantAccount?: string | null
   /** 当前用户持有的权限码列表（由 GET /api/auth/me 返回，super_admin 时为空表示全量权限） */
   permissions?: string[]
 }
@@ -144,8 +146,6 @@ export interface PayCashierCreateRequest {
   testOrder: boolean
   /** 客户端 IP（顶层字段，可选） */
   clientIp?: string
-  /** 同步跳转地址（顶层字段，可选） */
-  returnUrl?: string
   /** 覆盖本次回调地址（顶层字段，可选） */
   notifyUrl?: string
   /** 商户透传字段，平台原样回传，不参与业务解析（可选 JSON 字符串） */
@@ -743,6 +743,7 @@ export interface SystemUser {
   roleId: number
   roleName?: string
   roleCode?: string
+  merchantAccount?: string | null
   status: number
   lastLoginAt?: string
   createdAt?: string
@@ -754,6 +755,103 @@ export interface SystemUserForm {
   roleId: number
   /** 超级管理员为指定租户创建用户时传入；留空表示平台账号 */
   tenantId?: number | null
+}
+
+export interface MerchantUserForm {
+  username: string
+  password: string
+  merchantAccount: string
+  tenantId?: number | null
+}
+
+// ===== 商户端（Merchant Portal）=====
+export interface MerchantSelf {
+  username: string
+  merchantAccount: string
+  tenantId: number
+  payMerchantId?: number | null
+  payMerchantName?: string | null
+  payBalance?: number | null
+  payRemindAmount?: number | null
+  payOrderEnabled?: number | null
+  payNotifyUrl?: string | null
+  payOrderIpWhitelist?: string | null
+  withdrawMerchantId?: number | null
+  withdrawMerchantName?: string | null
+  withdrawBalance?: number | null
+  withdrawRemindAmount?: number | null
+  withdrawOrderEnabled?: number | null
+  withdrawNotifyUrl?: string | null
+  withdrawOrderIpWhitelist?: string | null
+}
+
+export interface MerchantPayOrder {
+  id: number
+  platformOrderNo: string
+  merchantOrderNo: string
+  productId: number
+  amount: number
+  merchantRate?: number
+  fee?: number
+  status: OrderStatus
+  isTest: number
+  failReason?: string | null
+  callbackAt?: string | null
+  createdAt: string
+  updatedAt?: string
+}
+
+export interface MerchantWithdrawOrder {
+  id: number
+  platformOrderNo: string
+  merchantOrderNo: string
+  productId: number
+  amount: number
+  merchantRate?: number
+  fee?: number
+  bankName?: string
+  accountName?: string
+  accountNo?: string
+  status: OrderStatus
+  isTest: number
+  failReason?: string | null
+  callbackAt?: string | null
+  createdAt: string
+  updatedAt?: string
+}
+
+export interface MerchantLedgerEntry {
+  id: number
+  ownerType: string
+  flowType: string
+  amountBefore: number
+  amountChange: number
+  amountAfter: number
+  bizType: string
+  bizRef?: string
+  operatedAt: string
+}
+
+export interface MerchantLedgerQuery {
+  pageNumber?: number
+  pageSize?: number
+  side?: string
+  bizType?: string
+  bizRef?: string
+  startAt?: string
+  endAt?: string
+}
+
+export interface MerchantOrderQuery {
+  pageNumber?: number
+  pageSize?: number
+  platformOrderNo?: string
+  merchantOrderNo?: string
+  status?: string
+  amountMin?: number
+  amountMax?: number
+  startAt?: string
+  endAt?: string
 }
 
 export interface SystemUserQuery {

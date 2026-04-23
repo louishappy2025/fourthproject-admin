@@ -1,5 +1,5 @@
 import http from './http'
-import type { PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery, Agent, AgentForm, AgentQuery, RoleOption, AgentOption, Permission, RolePermissionsSaveResp } from '@/types'
+import type { PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery, MerchantUserForm, Agent, AgentForm, AgentQuery, RoleOption, AgentOption, Permission, RolePermissionsSaveResp } from '@/types'
 
 export const permissionApi = {
   /** 获取全部权限定义（用于角色权限配置页的勾选列表） */
@@ -51,6 +51,11 @@ export const userApi = {
 
   resetPassword: (id: number, data: { newPassword: string }) =>
     http.put(`/api/system/users/${id}/reset-password`, data),
+}
+
+export const merchantUserApi = {
+  create: (data: MerchantUserForm) =>
+    http.post<SystemUser, SystemUser>('/api/system/merchant-users', data),
 }
 
 export const agentApi = {
