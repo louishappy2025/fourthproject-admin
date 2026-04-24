@@ -374,7 +374,7 @@ POST /api/auth/login  →  GET /api/auth/me
 | 三方回调成功 | `platform` | `credit` | `+income` | `pay` / `withdraw` |
 | 三方回调失败 | `platform` | `debit` | `−income` | `pay` / `withdraw` |
 | 代理佣金发放（成功回调） | `agent` | `credit` | `+agent_commission` | `agent_commission` |
-| 手工调账（商户余额） | `pay_merchant` / `withdraw_merchant` | `in` / `out` | 调账金额 | `manual_adjust` |
+| 手工调账（商户余额） | `pay_merchant` / `withdraw_merchant` | `credit` / `debit` | 调账金额 | `manual_adjust` |
 
 > **注意**：订单超时过期（`expired`）不写账本。
 
@@ -1626,18 +1626,32 @@ POST /api/auth/login  →  GET /api/auth/me
 ```json
 {
   "id": 1,
-  "ownerType": "merchant",
-  "ownerId": 1,
-  "flowType": "income",
-  "amountBefore": 500.00,
+  "ownerType": "platform",
+  "ownerId": null,
+  "flowType": "credit",
+  "amountBefore": 0,
   "amountChange": 100.00,
-  "amountAfter": 600.00,
-  "bizType": "pay_success",
+  "amountAfter": 100.00,
+  "bizType": "pay",
   "bizRef": "PAY20260101000001",
-  "operatorUsername": "system",
+  "operatorUsername": null,
   "operatedAt": "2026-03-20T15:31:00"
 }
 ```
+
+> **`flowType` 枚举值**：`credit`（入账）/ `debit`（出账）。所有账本记录统一使用此值，前端根据 `flowType` 判断正负号展示。
+>
+> **`bizType` 枚举值说明**：
+>
+> | bizType | owner_type | 说明 |
+> |---|---|---|
+> | `pay` | `platform` | 代收回调（成功 credit，失败 debit） |
+> | `withdraw` | `platform` | 代付回调（成功 credit，失败 debit） |
+> | `agent_commission` | `agent` | 代理佣金发放 |
+> | `pay_credit` | `pay_merchant` | 代收成功，商户余额入账 |
+> | `withdraw_deduct` | `withdraw_merchant` | 代付下单，商户余额扣款 |
+> | `withdraw_refund` | `withdraw_merchant` | 代付失败/超时，退款给商户 |
+> | `manual_adjust` | `pay_merchant` / `withdraw_merchant` | 人工调账（加款 credit，扣款 debit） |
 
 ### 7.4 调账记录
 `GET /api/ledger/adjustments`
@@ -2412,7 +2426,7 @@ POST /api/auth/login
 |---|---|---|
 | `pageNumber` / `pageSize` | long | 分页 |
 | `side` | string | `pay` / `withdraw` / 留空表示两侧 |
-| `bizType` | string | `pay_income` / `pay_refund` / `withdraw_out` / `withdraw_refund` / `prepay` / `adjustment` |
+| `bizType` | string | `pay_credit` / `withdraw_deduct` / `withdraw_refund` / `manual_adjust` / `prepay` |
 | `bizRef` | string | 模糊匹配业务单号 |
 | `startAt` / `endAt` | ISO datetime | `operated_at` 范围 |
 

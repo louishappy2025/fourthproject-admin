@@ -14,12 +14,11 @@
         </el-form-item>
         <el-form-item label="业务类型">
           <el-select v-model="query.bizType" placeholder="全部" clearable style="width: 160px">
-            <el-option label="代收入账" value="pay_income" />
-            <el-option label="代收退款" value="pay_refund" />
-            <el-option label="代付出账" value="withdraw_out" />
+            <el-option label="代收入账" value="pay_credit" />
+            <el-option label="代付扣款" value="withdraw_deduct" />
             <el-option label="代付退款" value="withdraw_refund" />
+            <el-option label="人工调账" value="manual_adjust" />
             <el-option label="充值" value="prepay" />
-            <el-option label="调账" value="adjustment" />
           </el-select>
         </el-form-item>
         <el-form-item label="业务单号">
@@ -115,12 +114,11 @@ const query = reactive<MerchantLedgerQuery>({
 })
 
 const bizTypeMap: Record<string, string> = {
-  pay_income: '代收入账',
-  pay_refund: '代收退款',
-  withdraw_out: '代付出账',
+  pay_credit: '代收入账',
+  withdraw_deduct: '代付扣款',
   withdraw_refund: '代付退款',
+  manual_adjust: '人工调账',
   prepay: '充值',
-  adjustment: '调账',
 }
 
 function bizTypeLabel(t: string) { return bizTypeMap[t] ?? t }
