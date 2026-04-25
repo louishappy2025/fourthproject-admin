@@ -54,15 +54,15 @@
         </el-table-column>
         <el-table-column label="流向" prop="flowType" min-width="80" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.flowType === 'credit' ? 'success' : 'danger'" size="small">
-              {{ row.flowType === 'credit' ? '入账' : '出账' }}
+            <el-tag :type="isCredit(row.flowType) ? 'success' : 'danger'" size="small">
+              {{ isCredit(row.flowType) ? '入账' : '出账' }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="变动金额" min-width="120" align="right">
           <template #default="{ row }">
-            <span :class="row.flowType === 'credit' ? 'amount-green' : 'amount-red'">
-              {{ row.flowType === 'credit' ? '+' : '-' }}{{ Math.abs(row.amountChange).toFixed(2) }}
+            <span :class="isCredit(row.flowType) ? 'amount-green' : 'amount-red'">
+              {{ isCredit(row.flowType) ? '+' : '-' }}{{ Math.abs(row.amountChange).toFixed(2) }}
             </span>
           </template>
         </el-table-column>
@@ -122,6 +122,11 @@ const bizTypeMap: Record<string, string> = {
 }
 
 function bizTypeLabel(t: string) { return bizTypeMap[t] ?? t }
+
+function isCredit(flowType: string) {
+  // 兼容历史数据：manual_adjust 可能出现 in/out（等同 credit/debit）
+  return flowType === 'credit' || flowType === 'in'
+}
 
 async function loadData() {
   loading.value = true

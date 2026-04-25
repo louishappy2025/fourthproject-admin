@@ -378,6 +378,13 @@ POST /api/auth/login  →  GET /api/auth/me
 
 > **注意**：订单超时过期（`expired`）不写账本。
 
+> **⚠️ 前端兼容说明**：历史数据中 `manual_adjust` 的 `flowType` 可能为旧值 `"in"`（等同于 `"credit"`）或 `"out"`（等同于 `"debit"`）。前端展示时需兼容两套值：
+> ```
+> isCredit = flowType === 'credit' || flowType === 'in'
+> isDebit  = flowType === 'debit'  || flowType === 'out'
+> ```
+> 后端已执行 `db/migration-fix-ledger-flow-type.sql` 修复历史数据后，旧值将不再出现。
+
 ### 0.5 订单状态说明
 
 | 状态 | 含义 |
@@ -1024,7 +1031,7 @@ POST /api/auth/login  →  GET /api/auth/me
 | `serviceName` | 服务名 |
 | `balanceQueryUrl` | 余额查询地址（代收专有） |
 | `callbackMonitor` | 回调监控配置 JSON（代收专有） |
-| `balance` | 余额 |
+| `balance` | 平台侧记账余额（元，2位小数）。每笔代收订单**回调成功**时自动 `+= order.amount`，代表平台通过该供应商累计代收的资金。可通过 `sync-balance` 接口用三方实时余额覆盖校正。 |
 | `status` | 状态（1=启用，0=停用） |
 
 ### 5.2 支付供应商详情
@@ -1093,7 +1100,10 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 5.5 同步代收供应商余额
 `POST /api/pay/suppliers/{id}/sync-balance`
 
-向三方查询该代收供应商的账户余额，并将结果写入 `pay_supplier.balance`，返回最新余额（元，2位小数）。
+向三方查询该代收供应商的账户余额，并将结果**覆盖写入** `pay_supplier.balance`，返回最新余额（元，2位小数）。
+
+> **余额来源说明**：`balance` 平时由每笔代收成功回调自动累加（`+= order.amount`）；
+> 本接口用于与三方实时余额**对账校正**，会以三方返回值直接覆盖本地记录，建议定期（如每日）调用。
 
 > - 需要权限：`pay.supplier.manage`
 > - 供应商未配置 `balanceQueryUrl` 时返回 400；查询失败（网络/三方响应异常）时返回 500。
@@ -1318,6 +1328,13 @@ POST /api/auth/login  →  GET /api/auth/me
 
 > 列表中 `secretKey` 脱敏为 `"***"`，详情接口返回完整值。
 
+关键响应字段说明：
+
+| 字段 | 说明 |
+|---|---|
+| `balance` | 平台侧记账余额（元，2位小数）。每笔代付订单**回调成功**时自动 `-= order.amount`，代表供应商为平台垫付后剩余的可用资金。可通过 `sync-balance` 接口用三方实时余额覆盖校正。 |
+| `status` | 状态（1=启用，0=停用） |
+
 ### 6.2 代付供应商详情
 `GET /api/withdraw/suppliers/{id}`
 
@@ -1382,7 +1399,10 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 6.5 同步代付供应商余额
 `POST /api/withdraw/suppliers/{id}/sync-balance`
 
-向三方查询该代付供应商的账户余额，并将结果写入 `withdraw_supplier.balance`，返回最新余额（元，2位小数）。
+向三方查询该代付供应商的账户余额，并将结果**覆盖写入** `withdraw_supplier.balance`，返回最新余额（元，2位小数）。
+
+> **余额来源说明**：`balance` 平时由每笔代付成功回调自动扣减（`-= order.amount`）；
+> 本接口用于与三方实时余额**对账校正**，会以三方返回值直接覆盖本地记录，建议定期（如每日）调用。
 
 > - 需要权限：`withdraw.supplier.manage`
 > - 供应商未配置 `balanceQueryUrl` 时返回 400；查询失败（网络/三方响应异常）时返回 500。
@@ -1652,6 +1672,12 @@ POST /api/auth/login  →  GET /api/auth/me
 > | `withdraw_deduct` | `withdraw_merchant` | 代付下单，商户余额扣款 |
 > | `withdraw_refund` | `withdraw_merchant` | 代付失败/超时，退款给商户 |
 > | `manual_adjust` | `pay_merchant` / `withdraw_merchant` | 人工调账（加款 credit，扣款 debit） |
+> | `pay_collection` | `pay_supplier` | 代收成功，供应商余额增加（`+= order.amount`） |
+> | `withdraw_payout` | `withdraw_supplier` | 代付成功，供应商余额减少（`-= order.amount`） |
+>
+> **`amountBefore` / `amountAfter` 说明**：记录操作前后余额快照。
+> 以下 `owner_type` 均有准确的前后值：`pay_merchant`、`withdraw_merchant`、`agent`、`pay_supplier`、`withdraw_supplier`。
+> `platform` 类型的账本仅记录 `amountChange`，`amountBefore`/`amountAfter` 为 0（平台不维护单一余额账户）。
 
 ### 7.4 调账记录
 `GET /api/ledger/adjustments`
