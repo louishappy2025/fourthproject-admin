@@ -62,18 +62,20 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="180" fixed="right">
+        <el-table-column label="操作" width="260" fixed="right">
           <template #default="{ row }">
-            <el-button text type="primary" size="small" @click="router.push(`/withdraw/merchants/${row.id}`)">详情</el-button>
-            <el-button
-              v-if="hasDfAdminAccess"
-              text
-              type="info"
-              size="small"
-              @click="router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })"
-            >管理员</el-button>
-            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <div class="op-actions">
+              <el-button text type="primary" size="small" @click="router.push(`/withdraw/merchants/${row.id}`)">详情</el-button>
+              <el-button
+                v-if="hasDfAdminAccess"
+                text
+                type="info"
+                size="small"
+                @click="router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })"
+              >管理员</el-button>
+              <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+              <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </PageTable>
@@ -235,4 +237,11 @@ onMounted(() => { loadData(); loadAgentOptions() })
 .rate-warn { color: #f59e0b; font-weight: 600; }
 .rate-bad { color: #ef4444; font-weight: 600; }
 .text-muted { color: #6b7280; }
+.op-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
 </style>
