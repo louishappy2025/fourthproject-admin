@@ -71,15 +71,14 @@ function onPageChange() {
 }
 
 :deep(.el-table) {
-  /* 不透明底色，确保 fixed 列 sticky 遮挡正常 */
-  background: #141824;
-  --el-table-bg-color: #141824;
-  --el-table-tr-bg-color: #141824;
-  --el-table-row-hover-bg-color: #1d2744;
-  --el-table-header-bg-color: #1a1f2e;
-  --el-table-border-color: rgba(255, 255, 255, 0.06);
-  --el-table-header-text-color: #94a3b8;
-  --el-table-text-color: #cbd5e1;
+  background: #ffffff;
+  --el-table-bg-color: #ffffff;
+  --el-table-tr-bg-color: #ffffff;
+  --el-table-row-hover-bg-color: #eff6ff;
+  --el-table-header-bg-color: #f8fafc;
+  --el-table-border-color: #e2e8f0;
+  --el-table-header-text-color: #64748b;
+  --el-table-text-color: #374151;
   border-radius: 8px;
   overflow: hidden;
 }
@@ -127,33 +126,33 @@ function onPageChange() {
   justify-content: center;
 }
 
-/* 斑马纹行 - 使用预计算实色（rgba(255,255,255,0.065) 叠加 #141824） */
+/* 斑马纹行 */
 :deep(.el-table__body tr.el-table__row--striped > td.el-table__cell) {
-  background-color: #232732 !important;
+  background-color: #f8fafc !important;
 }
 
-/* 斑马纹行固定列 - 与斑马纹同色，明确覆盖防止透视 */
+/* 斑马纹行固定列 */
 :deep(.el-table__body tr.el-table__row--striped > td.el-table__cell.el-table-fixed-column--right),
 :deep(.el-table__body tr.el-table__row--striped > td.el-table__cell.el-table-fixed-column--left) {
-  background-color: #232732 !important;
+  background-color: #f8fafc !important;
 }
 
 /* 普通行固定列 */
 :deep(td.el-table__cell.el-table-fixed-column--right),
 :deep(td.el-table__cell.el-table-fixed-column--left) {
-  background-color: #141824 !important;
+  background-color: #ffffff !important;
 }
 
 /* hover 行固定列 */
 :deep(.el-table__row:hover > td.el-table__cell.el-table-fixed-column--right),
 :deep(.el-table__row:hover > td.el-table__cell.el-table-fixed-column--left) {
-  background-color: #1d2744 !important;
+  background-color: #eff6ff !important;
 }
 
 /* 表头固定列 */
 :deep(th.el-table__cell.el-table-fixed-column--right),
 :deep(th.el-table__cell.el-table-fixed-column--left) {
-  background-color: #1a1f2e !important;
+  background-color: #f8fafc !important;
 }
 
 /* ─────────────────────────────────────────────────────────
@@ -226,13 +225,13 @@ function onPageChange() {
 }
 
 :deep(.el-pagination) {
-  --el-pagination-bg-color: rgba(255, 255, 255, 0.04);
-  --el-pagination-button-color: #94a3b8;
-  --el-pagination-hover-color: #60a5fa;
+  --el-pagination-bg-color: #f8fafc;
+  --el-pagination-button-color: #64748b;
+  --el-pagination-hover-color: #3b82f6;
 }
 
 :deep(.el-pagination .el-pagination__total) {
-  color: #6b7280;
+  color: #64748b;
   font-size: 13px;
 }
 </style>

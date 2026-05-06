@@ -5,21 +5,29 @@
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
-      <el-form-item label="所有者类型">
-        <el-select v-model="query.ownerType" placeholder="全部" clearable style="width: 130px">
-          <el-option label="商户" value="merchant" />
-          <el-option label="供应商" value="supplier" />
-          <el-option label="代理" value="agent" />
+      <el-form-item label="账户类型">
+        <el-select v-model="query.ownerType" placeholder="全部" clearable style="width: 140px">
+          <el-option v-for="e in enumsStore.getOptions('ledger_owner_type')" :key="e.code" :label="e.name" :value="e.code" />
         </el-select>
       </el-form-item>
-      <el-form-item label="所有者名称">
-        <el-input v-model="query.ownerName" placeholder="模糊搜索" clearable style="width: 160px" />
+      <el-form-item label="所有者ID">
+        <el-input v-model.number="query.ownerId" placeholder="精确匹配" clearable style="width: 120px" />
+      </el-form-item>
+      <el-form-item label="流向">
+        <el-select v-model="query.flowType" placeholder="全部" clearable style="width: 110px">
+          <el-option v-for="e in enumsStore.getOptions('ledger_flow_type')" :key="e.code" :label="e.name" :value="e.code" />
+        </el-select>
       </el-form-item>
       <el-form-item label="业务类型">
-        <el-input v-model="query.bizType" placeholder="请输入" clearable style="width: 140px" />
+        <el-select v-model="query.bizType" placeholder="全部" clearable style="width: 150px">
+          <el-option v-for="e in enumsStore.getOptions('ledger_biz_type')" :key="e.code" :label="e.name" :value="e.code" />
+        </el-select>
       </el-form-item>
       <el-form-item label="业务参考">
         <el-input v-model="query.bizRef" placeholder="模糊搜索" clearable style="width: 160px" />
+      </el-form-item>
+      <el-form-item label="操作人">
+        <el-input v-model="query.operatorUsername" placeholder="用户名模糊搜索" clearable style="width: 150px" />
       </el-form-item>
       <el-form-item label="时间范围">
         <el-date-picker v-model="dateRange" type="daterange" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
@@ -29,33 +37,43 @@
     <div class="table-card">
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="80" />
-        <el-table-column label="类型" prop="ownerType" min-width="80" align="center">
-          <template #default="{ row }"><el-tag size="small" type="info">{{ row.ownerType }}</el-tag></template>
+        <el-table-column label="账户类型" min-width="110" align="center">
+          <template #default="{ row }">
+            <el-tag size="small" type="info">{{ row.ownerTypeName || row.ownerType }}</el-tag>
+          </template>
         </el-table-column>
         <el-table-column label="所有者" prop="ownerName" min-width="120" show-overflow-tooltip />
-        <el-table-column label="业务类型" prop="bizType" min-width="100" />
+        <el-table-column label="业务类型" min-width="100">
+          <template #default="{ row }">{{ row.bizTypeName || row.bizType }}</template>
+        </el-table-column>
         <el-table-column label="业务参考" prop="bizRef" min-width="160" show-overflow-tooltip>
           <template #default="{ row }"><span class="mono-text">{{ row.bizRef }}</span></template>
         </el-table-column>
-        <el-table-column label="流向" prop="flowType" min-width="80" align="center">
+        <el-table-column label="流向" min-width="80" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.flowType === 'income' ? 'success' : 'danger'" size="small">
-              {{ row.flowType === 'income' ? '入账' : '出账' }}
+            <el-tag :type="isCredit(row.flowType) ? 'success' : 'danger'" size="small">
+              {{ row.flowTypeName || (isCredit(row.flowType) ? '入账' : '出账') }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="变动金额" prop="amountChange" min-width="110" align="right">
+        <el-table-column label="变动金额" min-width="120" align="right">
           <template #default="{ row }">
-            <span :class="row.flowType === 'income' ? 'amount-green' : 'amount-red'">
-              {{ row.flowType === 'income' ? '+' : '-' }}¥{{ Math.abs(row.amountChange)?.toFixed(2) }}
+            <span :class="isCredit(row.flowType) ? 'amount-green' : 'amount-red'">
+              {{ isCredit(row.flowType) ? '+' : '-' }}¥{{ Math.abs(row.amountChange)?.toFixed(2) }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="变前余额" prop="amountBefore" min-width="110" align="right">
-          <template #default="{ row }">¥{{ row.amountBefore?.toFixed(2) }}</template>
+        <el-table-column label="变前余额" min-width="110" align="right">
+          <template #default="{ row }">
+            <span v-if="row.amountBefore != null">¥{{ row.amountBefore?.toFixed(2) }}</span>
+            <span v-else class="text-muted">-</span>
+          </template>
         </el-table-column>
-        <el-table-column label="变后余额" prop="amountAfter" min-width="110" align="right">
-          <template #default="{ row }">¥{{ row.amountAfter?.toFixed(2) }}</template>
+        <el-table-column label="变后余额" min-width="110" align="right">
+          <template #default="{ row }">
+            <span v-if="row.amountAfter != null">¥{{ row.amountAfter?.toFixed(2) }}</span>
+            <span v-else class="text-muted">-</span>
+          </template>
         </el-table-column>
         <el-table-column label="操作人" prop="operatorUsername" min-width="120" />
         <el-table-column label="操作时间" prop="operatedAt" min-width="160" />
@@ -69,15 +87,25 @@ import { ref, reactive, watch, onMounted } from 'vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { billApi } from '@/api/bill'
+import { useEnumsStore } from '@/stores/enums'
 import type { LedgerTransaction, LedgerQuery } from '@/types'
+import { toEndOfDay } from '@/utils/date'
 
+const enumsStore = useEnumsStore()
 const list = ref<LedgerTransaction[]>([])
 const total = ref(0)
 const loading = ref(false)
 const dateRange = ref<[string, string] | null>(null)
 const query = reactive<LedgerQuery>({ pageNumber: 1, pageSize: 20 })
 
-watch(dateRange, (v) => { query.startAt = v?.[0] || undefined; query.endAt = v?.[1] || undefined })
+watch(dateRange, (v) => {
+  query.startAt = v?.[0] || undefined
+  query.endAt = toEndOfDay(v?.[1])
+})
+
+function isCredit(flowType: string) {
+  return flowType === 'credit' || flowType === 'in'
+}
 
 async function loadData() {
   loading.value = true
@@ -89,7 +117,11 @@ async function loadData() {
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, ownerType: '', ownerName: '', bizType: '', bizRef: '', startAt: undefined, endAt: undefined }); dateRange.value = null; loadData() }
+function onReset() {
+  Object.assign(query, { pageNumber: 1, pageSize: 20, ownerType: undefined, ownerId: undefined, flowType: undefined, bizType: undefined, bizRef: '', operatorUsername: '', startAt: undefined, endAt: undefined })
+  dateRange.value = null
+  loadData()
+}
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
 onMounted(loadData)

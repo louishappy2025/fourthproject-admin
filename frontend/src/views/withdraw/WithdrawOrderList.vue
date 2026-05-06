@@ -127,6 +127,7 @@ import { withdrawSupplierApi } from '@/api/supplier'
 import { withdrawChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
 import type { WithdrawOrder, WithdrawOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption } from '@/types'
+import { toEndOfDay } from '@/utils/date'
 
 
 const list = ref<WithdrawOrder[]>([])
@@ -150,7 +151,10 @@ const query = reactive<WithdrawOrderQuery>({
   amountMax: undefined,
 })
 
-watch(dateRange, (v) => { query.startAt = v?.[0] || undefined; query.endAt = v?.[1] || undefined })
+watch(dateRange, (v) => {
+  query.startAt = v?.[0] || undefined
+  query.endAt = toEndOfDay(v?.[1])
+})
 
 async function loadData() {
   loading.value = true

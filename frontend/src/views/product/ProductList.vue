@@ -27,9 +27,10 @@
         <el-table-column label="产品标识" prop="productIdentifier" min-width="160">
           <template #default="{ row }"><span class="mono-text">{{ row.productIdentifier }}</span></template>
         </el-table-column>
-        <el-table-column label="轮询策略" prop="pollingStrategy" min-width="100" align="center">
+        <el-table-column label="限额（元）" min-width="140" align="center">
           <template #default="{ row }">
-            <el-tag size="small" type="info">{{ row.pollingStrategy }}</el-tag>
+            <span v-if="row.minAmount || row.maxAmount">{{ row.minAmount ?? '—' }} ~ {{ row.maxAmount ?? '—' }}</span>
+            <span v-else class="text-muted">不限</span>
           </template>
         </el-table-column>
         <el-table-column label="状态" min-width="80" align="center">
@@ -57,12 +58,11 @@
         <el-form-item label="产品标识" prop="productIdentifier">
           <el-input v-model="form.productIdentifier" placeholder="如: quick_pay" />
         </el-form-item>
-        <el-form-item label="轮询策略">
-          <el-select v-model="form.pollingStrategy" style="width: 100%">
-            <el-option label="权重轮询" value="weight" />
-            <el-option label="随机" value="random" />
-            <el-option label="顺序" value="sequence" />
-          </el-select>
+        <el-form-item label="最低限额">
+          <el-input v-model="form.minAmount" placeholder="如: 100.00（留空不限）" />
+        </el-form-item>
+        <el-form-item label="最高限额">
+          <el-input v-model="form.maxAmount" placeholder="如: 50000.00（留空不限）" />
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" />
@@ -95,7 +95,7 @@ const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<ProductQuery>({ pageNumber: 1, pageSize: 20 })
-const form = reactive<ProductForm>({ productName: '', productIdentifier: '', pollingStrategy: 'weight', status: 1 })
+const form = reactive<ProductForm>({ productName: '', productIdentifier: '', minAmount: null, maxAmount: null, status: 1 })
 const rules: FormRules = {
   productName: [{ required: true, message: '请输入产品名称' }],
   productIdentifier: [{ required: true, message: '请输入产品标识' }],
@@ -116,8 +116,8 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 
 function openForm(row: Product | null) {
   isEdit.value = !!row
-  if (row) Object.assign(form, { id: row.id, productName: row.productName, productIdentifier: row.productIdentifier, pollingStrategy: row.pollingStrategy, status: row.status })
-  else Object.assign(form, { id: null, productName: '', productIdentifier: '', pollingStrategy: 'weight', status: 1 })
+  if (row) Object.assign(form, { id: row.id, productName: row.productName, productIdentifier: row.productIdentifier, minAmount: row.minAmount ?? null, maxAmount: row.maxAmount ?? null, status: row.status })
+  else Object.assign(form, { id: null, productName: '', productIdentifier: '', minAmount: null, maxAmount: null, status: 1 })
   dialogVisible.value = true
 }
 

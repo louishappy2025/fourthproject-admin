@@ -311,6 +311,10 @@ router.beforeEach(async (to) => {
     if (!localStorage.getItem('token')) {
       return { name: 'Login', query: { redirect: to.fullPath } }
     }
+    // 登录后预加载全量枚举（已加载则跳过）
+    import('@/stores/enums').then(({ useEnumsStore }) => {
+      useEnumsStore().load().catch(() => {})
+    })
     // 商户用户只能访问 /merchant/** 路由
     if (authStore.isMerchantUser && !to.path.startsWith('/merchant')) {
       return { path: '/merchant/home' }

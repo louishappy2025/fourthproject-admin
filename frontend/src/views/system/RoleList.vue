@@ -62,13 +62,13 @@
       </template>
     </el-dialog>
 
-    <!-- 配置权限弹窗（super_admin 固定全权限，仅只读展示，见 frontend_integration.md） -->
+    <!-- 配置权限弹窗（三级树：module → groupCode → permissionCode；super_admin 只读） -->
     <el-dialog
       v-model="permDialogVisible"
       :title="`配置权限 — ${currentRole?.roleName}`"
-      width="680px"
+      width="720px"
       :close-on-click-modal="false"
-      top="5vh"
+      top="4vh"
     >
       <el-alert
         v-if="permissionsReadOnly"
@@ -76,10 +76,11 @@
         :closable="false"
         show-icon
         class="perm-readonly-alert"
-        title="超级管理员（super_admin）固定拥有全部权限，无需单独配置；下方为只读展示，不可修改。"
+        title="此角色为系统封印角色，权限已固定不可修改；下方为只读展示。"
       />
       <div v-loading="permLoading" class="perm-body">
-        <div v-for="(group, module) in groupedPermissions" :key="module" class="perm-module">
+        <!-- 第一层：module -->
+        <div v-for="(groups, module) in groupedByModule" :key="module" class="perm-module">
           <div class="perm-module-header">
             <el-checkbox
               :disabled="permissionsReadOnly"
@@ -90,20 +91,36 @@
               <span class="module-label">{{ moduleLabel(module) }}</span>
             </el-checkbox>
           </div>
-          <div class="perm-items">
-            <el-checkbox
-              v-for="p in group"
-              :key="p.permissionCode"
-              :disabled="permissionsReadOnly"
-              :model-value="selectedCodes.has(p.permissionCode)"
-              @change="toggleCode(p.permissionCode, $event as boolean)"
-            >
-              <span class="perm-name">{{ p.permissionName }}</span>
-              <span class="perm-code">{{ p.permissionCode }}</span>
-            </el-checkbox>
+          <!-- 第二层：groupCode -->
+          <div class="perm-groups">
+            <div v-for="(perms, groupCode) in groups" :key="groupCode" class="perm-group">
+              <div class="perm-group-header">
+                <el-checkbox
+                  :disabled="permissionsReadOnly"
+                  :model-value="isGroupChecked(perms)"
+                  :indeterminate="isGroupIndeterminate(perms)"
+                  @change="toggleGroup(perms, $event as boolean)"
+                >
+                  <span class="group-label">{{ groupLabel(groupCode) }}</span>
+                </el-checkbox>
+              </div>
+              <!-- 第三层：permissionCode -->
+              <div class="perm-items">
+                <el-checkbox
+                  v-for="p in perms"
+                  :key="p.permissionCode"
+                  :disabled="permissionsReadOnly"
+                  :model-value="selectedCodes.has(p.permissionCode)"
+                  @change="toggleCode(p.permissionCode, $event as boolean)"
+                >
+                  <span class="perm-name">{{ p.permissionName }}</span>
+                  <span class="perm-code">{{ p.permissionCode }}</span>
+                </el-checkbox>
+              </div>
+            </div>
           </div>
         </div>
-        <el-empty v-if="Object.keys(groupedPermissions).length === 0" description="暂无权限数据" />
+        <el-empty v-if="Object.keys(groupedByModule).length === 0" description="暂无权限数据" />
       </div>
       <template #footer>
         <div class="perm-footer">
@@ -124,7 +141,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
-import { roleApi, permissionApi } from '@/api/system'
+import { roleApi } from '@/api/system'
 import type { Role, RoleForm, RoleQuery, Permission } from '@/types'
 
 // ─── 列表 ───
@@ -193,11 +210,17 @@ const permDialogVisible = ref(false)
 const permLoading = ref(false)
 const permSaving = ref(false)
 const currentRole = ref<Role | null>(null)
+const roleLocked = ref(false)
 const allPermissions = ref<Permission[]>([])
 const selectedCodes = ref(new Set<string>())
 
-/** super_admin 角色权限接口返回全选码，前端禁止编辑 */
-const permissionsReadOnly = computed(() => currentRole.value?.roleCode === 'super_admin')
+/** locked = true 表示 super_admin / merchant_user 封印角色，前端禁止编辑 */
+const permissionsReadOnly = computed(() => roleLocked.value)
+
+/** 服务端返回的 moduleName 映射（每次打开权限弹窗时更新） */
+const serverModuleNames: Record<string, string> = {}
+/** 服务端返回的 groupName 映射（每次打开权限弹窗时更新） */
+const serverGroupNames: Record<string, string> = {}
 
 const MODULE_LABELS: Record<string, string> = {
   system: '系统管理',
@@ -207,48 +230,125 @@ const MODULE_LABELS: Record<string, string> = {
   finance: '账单账本',
   log: '日志',
   realtime: '实时监控',
+  merchant: '商户门户',
+}
+
+const GROUP_LABELS: Record<string, string> = {
+  'system.user': '管理员账号',
+  'system.role': '角色管理',
+  'system.agent': '代理管理',
+  'system.config': '系统配置',
+  'system.robot': '机器人配置',
+  'system.ip_lock': 'IP 封锁',
+  'system.monitor': '监控日志',
+  'pay.supplier': '代收供应商',
+  'pay.channel': '代收通道',
+  'pay.product': '代收产品',
+  'pay.merchant': '代收商户',
+  'pay.order': '代收订单',
+  'withdraw.supplier': '代付供应商',
+  'withdraw.channel': '代付通道',
+  'withdraw.product': '代付产品',
+  'withdraw.merchant': '代付商户',
+  'withdraw.order': '代付订单',
+  'withdraw.df_admin': '代付管理员',
+  'analytics': '数据统计',
+  'ledger': '账本流水',
+  'bill': '账单管理',
+  'log': 'API 日志',
+  'realtime': '实时监控',
 }
 
 function moduleLabel(module: string) {
-  return MODULE_LABELS[module] ?? module
+  return serverModuleNames[module] ?? MODULE_LABELS[module] ?? module
 }
 
-/** 按 module 分组 */
-const groupedPermissions = computed(() => {
-  const map: Record<string, Permission[]> = {}
+function groupLabel(groupCode: string) {
+  return serverGroupNames[groupCode] ?? GROUP_LABELS[groupCode] ?? groupCode
+}
+
+/**
+ * 三级树：module → groupCode → Permission[]
+ * 权限在同一 groupCode 内按 sortOrder 排序
+ */
+const groupedByModule = computed(() => {
+  const result: Record<string, Record<string, Permission[]>> = {}
   for (const p of allPermissions.value) {
-    if (!map[p.module]) map[p.module] = []
-    map[p.module].push(p)
+    const gc = p.groupCode ?? p.module
+    if (!result[p.module]) result[p.module] = {}
+    if (!result[p.module][gc]) result[p.module][gc] = []
+    result[p.module][gc].push(p)
   }
-  // 按 sortOrder 排序
-  for (const key in map) {
-    map[key].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+  for (const module in result) {
+    for (const groupCode in result[module]) {
+      result[module][groupCode].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    }
   }
-  return map
+  return result
 })
 
+/** 获取某 module 下全部权限列表 */
+function modulePerms(module: string): Permission[] {
+  return Object.values(groupedByModule.value[module] ?? {}).flat()
+}
+
 function isModuleChecked(module: string) {
-  return groupedPermissions.value[module]?.every(p => selectedCodes.value.has(p.permissionCode)) ?? false
+  const perms = modulePerms(module)
+  return perms.length > 0 && perms.every(p => selectedCodes.value.has(p.permissionCode))
 }
 
 function isModuleIndeterminate(module: string) {
-  const group = groupedPermissions.value[module] ?? []
-  const checkedCount = group.filter(p => selectedCodes.value.has(p.permissionCode)).length
-  return checkedCount > 0 && checkedCount < group.length
+  const perms = modulePerms(module)
+  const count = perms.filter(p => selectedCodes.value.has(p.permissionCode)).length
+  return count > 0 && count < perms.length
+}
+
+function isGroupChecked(perms: Permission[]) {
+  return perms.length > 0 && perms.every(p => selectedCodes.value.has(p.permissionCode))
+}
+
+function isGroupIndeterminate(perms: Permission[]) {
+  const count = perms.filter(p => selectedCodes.value.has(p.permissionCode)).length
+  return count > 0 && count < perms.length
 }
 
 function toggleModule(module: string, checked: boolean) {
   if (permissionsReadOnly.value) return
-  const group = groupedPermissions.value[module] ?? []
+  const perms = modulePerms(module)
   const next = new Set(selectedCodes.value)
-  group.forEach(p => checked ? next.add(p.permissionCode) : next.delete(p.permissionCode))
+  perms.forEach(p => checked ? next.add(p.permissionCode) : next.delete(p.permissionCode))
   selectedCodes.value = next
 }
+
+function toggleGroup(perms: Permission[], checked: boolean) {
+  if (permissionsReadOnly.value) return
+  const next = new Set(selectedCodes.value)
+  perms.forEach(p => checked ? next.add(p.permissionCode) : next.delete(p.permissionCode))
+  selectedCodes.value = next
+}
+
+/** 商户写子权限（toggle_status/adjust_balance/set_rate）依赖 view 权限；勾选时自动联动 */
+const MERCHANT_SUB_ACTIONS = new Set(['toggle_status', 'adjust_balance', 'set_rate'])
+const MERCHANT_MODULES = new Set(['pay', 'withdraw'])
 
 function toggleCode(code: string, checked: boolean) {
   if (permissionsReadOnly.value) return
   const next = new Set(selectedCodes.value)
-  checked ? next.add(code) : next.delete(code)
+  if (checked) {
+    next.add(code)
+    // 自动联动：勾选商户子权限时同步勾选对应 view
+    const parts = code.split('.')
+    if (parts.length === 3 && MERCHANT_MODULES.has(parts[0]) && MERCHANT_SUB_ACTIONS.has(parts[2])) {
+      const viewCode = `${parts[0]}.${parts[1]}.view`
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（列表页依赖此权限）`)
+      }
+    }
+  } else {
+    next.delete(code)
+  }
   selectedCodes.value = next
 }
 
@@ -257,12 +357,32 @@ async function openPermissions(role: Role) {
   permDialogVisible.value = true
   permLoading.value = true
   try {
-    const [perms, assigned] = await Promise.all([
-      allPermissions.value.length ? Promise.resolve(allPermissions.value) : permissionApi.getList(),
-      roleApi.getPermissions(role.id),
-    ])
+    const data = await roleApi.getPermissions(role.id)
+    roleLocked.value = data.locked
+
+    // 从树结构展平权限列表，同时记录服务端返回的 moduleName / groupName
+    const perms: Permission[] = []
+    const codes = new Set<string>()
+    for (const moduleNode of data.tree) {
+      serverModuleNames[moduleNode.module] = moduleNode.moduleName
+      for (const group of moduleNode.groups) {
+        serverGroupNames[group.groupCode] = group.groupName
+        for (const perm of group.permissions) {
+          perms.push({
+            id: 0,
+            permissionCode: perm.permissionCode,
+            permissionName: perm.permissionName,
+            module: moduleNode.module,
+            groupCode: group.groupCode,
+            description: perm.description,
+            sortOrder: perm.sortOrder,
+          })
+          if (perm.granted) codes.add(perm.permissionCode)
+        }
+      }
+    }
     allPermissions.value = perms
-    selectedCodes.value = new Set(assigned)
+    selectedCodes.value = codes
   } finally {
     permLoading.value = false
   }
@@ -276,7 +396,8 @@ async function savePermissions() {
     if (res?.skipped) {
       ElMessage.warning(res.reason || '保存已忽略')
     } else {
-      ElMessage.success('权限已保存')
+      ElMessage.success('权限已保存，后端立即生效')
+      ElMessage.info({ message: '如被影响的用户当前在线，其 UI 将在下次 API 返回 403 时自动同步，或手动刷新页面后立即生效', duration: 6000 })
     }
     permDialogVisible.value = false
   } finally {
@@ -294,55 +415,79 @@ onMounted(loadData)
 
 /* ─── 权限配置弹窗 ─── */
 .perm-body {
-  max-height: 60vh;
+  max-height: 65vh;
   overflow-y: auto;
   padding-right: 4px;
 }
 
 .perm-module {
-  margin-bottom: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  margin-bottom: 14px;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
   overflow: hidden;
 }
 
 .perm-module-header {
-  background: rgba(255, 255, 255, 0.04);
-  padding: 10px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: #f8fafc;
+  padding: 9px 16px;
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .module-label {
   font-size: 13px;
   font-weight: 600;
-  color: #e2e8f0;
+  color: #1e293b;
 }
 
+/* ─── 第二层：groupCode ─── */
+.perm-groups {
+  padding: 4px 0;
+}
+
+.perm-group {
+  border-bottom: 1px solid #f1f5f9;
+}
+.perm-group:last-child {
+  border-bottom: none;
+}
+
+.perm-group-header {
+  background: #fafbfc;
+  padding: 7px 24px;
+}
+
+.group-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+/* ─── 第三层：permissionCode ─── */
 .perm-items {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 2px;
-  padding: 10px 16px;
+  gap: 0;
+  padding: 4px 36px 8px;
 }
 
 .perm-items .el-checkbox {
   display: flex;
   align-items: flex-start;
-  padding: 6px 0;
+  padding: 5px 0;
   height: auto;
   margin-right: 0;
 }
 
 .perm-name {
   display: block;
-  font-size: 13px;
+  font-size: 12px;
   color: #cbd5e1;
 }
 
 .perm-code {
   display: block;
   font-size: 11px;
-  color: #6b7280;
+  color: #4b5563;
   font-family: 'Courier New', monospace;
   margin-top: 1px;
 }

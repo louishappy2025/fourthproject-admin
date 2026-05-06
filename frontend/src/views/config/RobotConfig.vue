@@ -154,8 +154,8 @@ onMounted(loadData)
 .robot-list { display: flex; flex-direction: column; gap: 16px; }
 
 .robot-card {
-  background: rgba(20, 24, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 20px 24px;
   transition: border-color 0.2s;
@@ -165,7 +165,7 @@ onMounted(loadData)
 
 .robot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 
-.robot-name { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: #f1f5f9; }
+.robot-name { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; color: #1e293b; }
 
 .robot-actions { display: flex; align-items: center; gap: 8px; }
 
@@ -173,11 +173,11 @@ onMounted(loadData)
 
 .info-item { display: flex; gap: 8px; align-items: center; }
 
-.info-label { font-size: 12px; color: #6b7280; }
+.info-label { font-size: 12px; color: #64748b; }
 
-.info-value { font-size: 13px; color: #e2e8f0; }
+.info-value { font-size: 13px; color: #1e293b; }
 
-.info-value.mono { font-family: 'Courier New', monospace; color: #94a3b8; }
+.info-value.mono { font-family: 'Courier New', monospace; color: #64748b; }
 
 .robot-switches { display: flex; flex-wrap: wrap; gap: 8px; }
 </style>

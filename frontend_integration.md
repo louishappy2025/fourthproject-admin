@@ -4,6 +4,7 @@
 > **认证方式**: JWT Bearer Token  
 > **请求 Header**: `Authorization: Bearer <token>`  
 > **时区**: 所有日期时间字段均为 **东八区（Asia/Shanghai）**，ISO-8601 格式（如 `"2026-03-20T15:30:00"`）  
+> **时间范围查询约定**：所有列表接口均使用**闭区间** `startAt <= 时间字段 <= endAt`。`endAt` 建议传到毫秒级末尾（如 `T23:59:59.999`），以覆盖该秒内所有毫秒精度记录。例：查"今日"范围应传 `startAt=2026-04-28T00:00:00&endAt=2026-04-28T23:59:59.999`。  
 > **分页响应通用结构**:
 > ```json
 > { "pageNumber": 1, "pageSize": 20, "totalRow": 100, "records": [...] }
@@ -46,14 +47,17 @@ POST /api/auth/login  →  GET /api/auth/me
 |---|---|---|---|---|
 | 租户管理 | GET / POST / PUT / DELETE | `/api/platform/tenants/**` | ✅ 完整 CRUD（需 `super_admin`） | ❌ 403 |
 | 业务数据（读） | GET | `/api/pay/merchants` 等 | ✅ 跨租户查看 | ✅ 仅本租户 + 需 `*.*.view` |
-| 业务数据（写） | POST / PUT / DELETE | `/api/pay/merchants` 等 | ❌ 403 | ✅ 仅本租户 + 需 `*.*.manage` |
+| 业务数据（写） | POST / PUT / DELETE | `/api/pay/merchants` 等 | ❌ 403 | ✅ 仅本租户 + 需对应细粒度写权限（`*.create` / `*.update` / `*.delete` / `*.toggle_status` 等） |
 | 收银台下单 | POST | `/api/pay/cashier`, `/api/withdraw/cashier` | ✅ | ✅ 需 `pay.order.manage` / `withdraw.order.manage` |
+| 角色权限管理 | GET / PUT | `/api/system/roles/{id}/permissions`, `/api/system/permissions` | ✅ | ✅ 需 `system.role.set_permissions` |
 | 账单 / 分析 | GET / POST | `/api/bills/**`, `/api/analytics/**` | ✅ 跨租户 | ✅ 需 `bill.view` / `bill.manage` / `analytics.view` |
 | 账本 | GET | `/api/ledger/**` | ✅ 跨租户 | ✅ 需 `ledger.view` |
-| 系统配置 | GET / POST / DELETE | `/api/system/config/**` | ✅ 跨租户 | ✅ 需 `system.config.manage` |
-| 角色/用户/代理 | 各方法 | `/api/system/roles`, `/api/system/users`, `/api/system/agents` | ✅（系统级角色/平台账号） | ✅ 需对应权限码 |
+| 平台级配置 | GET / POST / PUT / DELETE | `/api/system/config/platform/**` | ✅ 仅超管 | ❌ 仅 super_admin（`system.config.platform_manage`） |
+| 租户级配置 | GET / POST / PUT / DELETE | `/api/system/config/tenant/**` | ❌ 仅本租户 | ✅ 需 `system.config.tenant_manage` |
+| 角色/用户/代理 | 各方法 | `/api/system/roles`, `/api/system/users`, `/api/system/agents` | ✅（系统级角色/平台账号） | ✅ 需对应细粒度权限码（见 §RBAC） |
 | 认证 | POST / GET / PUT | `/api/auth/**` | ✅ 无需额外权限 | ✅ 无需额外权限 |
 | 下拉选项（options） | GET | `**/options` | ✅ | ✅ 任意已登录用户 |
+| 枚举下拉选项 | GET | `/api/enums` | ✅ | ✅ 任意已登录用户 |
 
 > **注意**：`super_admin` 角色自动绕过所有 `@RequirePermission` 检查。
 
@@ -80,23 +84,151 @@ POST /api/auth/login  →  GET /api/auth/me
     "permissionCode": "pay.merchant.view",
     "permissionName": "查看代收商户",
     "module": "pay",
+    "groupCode": "pay.merchant",
     "description": "浏览代收商户列表及费率",
     "sortOrder": 130
+  },
+  {
+    "id": 2,
+    "permissionCode": "pay.merchant.create",
+    "permissionName": "新增代收商户",
+    "module": "pay",
+    "groupCode": "pay.merchant",
+    "description": "新建代收商户",
+    "sortOrder": 131
+  },
+  {
+    "id": 3,
+    "permissionCode": "pay.merchant.update",
+    "permissionName": "编辑代收商户",
+    "module": "pay",
+    "groupCode": "pay.merchant",
+    "description": "修改代收商户基础信息",
+    "sortOrder": 132
+  },
+  {
+    "id": 3,
+    "permissionCode": "pay.merchant.toggle_status",
+    "permissionName": "启停代收商户",
+    "module": "pay",
+    "groupCode": "pay.merchant",
+    "description": "启用/停用商户及下单/到账开关",
+    "sortOrder": 132
   },
   ...
 ]
 ```
 
-**GET `/api/system/roles/{id}/permissions` 响应示例（普通角色）：**
+> **三级权限树渲染规则（角色配置页）：**
+> - **第一层（module）**：`pay` / `withdraw` / `system` / `finance` / `analytics` / `log` / `realtime` / `merchant`
+> - **第二层（groupCode）**：同 `module` 下按 `groupCode` 分组，如 `pay.merchant`（代收商户）、`pay.order`（代收订单）
+> - **第三层（permissionCode）**：组内具体权限勾选项，按 `sortOrder` 排序展示
+>
+> `groupCode` 相同的权限属于同一资源组，应渲染在同一个可折叠子节点下。商户模块的 5 条权限（`view`/`manage`/`toggle_status`/`adjust_balance`/`set_rate`）均属于同一 `groupCode`（`pay.merchant` 或 `withdraw.merchant`），前端不应平铺展示。
+
+**GET `/api/system/roles/{id}/permissions` 响应（树结构，含 granted 标记）：**
+
 ```json
-["pay.merchant.view", "pay.order.view", "analytics.view"]
+{
+  "roleId": 1,
+  "roleName": "管理员",
+  "locked": false,
+  "tree": [
+    {
+      "module": "pay",
+      "moduleName": "代收",
+      "groups": [
+        {
+          "groupCode": "pay.merchant",
+          "groupName": "代收商户",
+          "permissions": [
+            {
+              "permissionCode": "pay.merchant.view",
+              "permissionName": "查看代收商户",
+              "description": "浏览代收商户列表及费率",
+              "sortOrder": 130,
+              "granted": true
+            },
+            {
+              "permissionCode": "pay.merchant.create",
+              "permissionName": "新增代收商户",
+              "description": "新建代收商户",
+              "sortOrder": 131,
+              "granted": true
+            },
+            {
+              "permissionCode": "pay.merchant.update",
+              "permissionName": "编辑代收商户",
+              "description": "修改代收商户基础信息",
+              "sortOrder": 132,
+              "granted": true
+            },
+            {
+              "permissionCode": "pay.merchant.delete",
+              "permissionName": "删除代收商户",
+              "description": "删除代收商户",
+              "sortOrder": 133,
+              "granted": false
+            },
+            {
+              "permissionCode": "pay.merchant.toggle_status",
+              "permissionName": "启停代收商户",
+              "description": "启用/停用商户及下单/到账开关",
+              "sortOrder": 132,
+              "granted": false
+            },
+            {
+              "permissionCode": "pay.merchant.adjust_balance",
+              "permissionName": "代收商户余额调账",
+              "description": "直接增减代收商户余额",
+              "sortOrder": 133,
+              "granted": false
+            },
+            {
+              "permissionCode": "pay.merchant.set_rate",
+              "permissionName": "配置代收商户费率",
+              "description": "新增/修改/删除代收商户产品费率",
+              "sortOrder": 134,
+              "granted": false
+            }
+          ]
+        },
+        {
+          "groupCode": "pay.order",
+          "groupName": "代收订单",
+          "permissions": [
+            {
+              "permissionCode": "pay.order.view",
+              "permissionName": "查看代收订单",
+              "description": "浏览代收订单与补单记录",
+              "sortOrder": 140,
+              "granted": true
+            },
+            "..."
+          ]
+        }
+      ]
+    },
+    "..."
+  ]
+}
 ```
 
-> **特殊：`super_admin` 角色** 固定拥有全部权限，该接口会直接返回系统中全量权限码（共 38 条）（全选状态）。前端建议将 super_admin 的权限配置区域设为**只读/禁用**，不允许用户手动修改。
+> **字段说明：**
+> | 字段 | 说明 |
+> |---|---|
+> | `locked` | `true` = `super_admin` 或 `merchant_user` 封印角色，前端整个勾选区域设为只读，保存按钮置灰 |
+> | `tree[].module` | 模块标识（如 `pay`） |
+> | `tree[].moduleName` | 模块展示名（如 `代收`） |
+> | `tree[].groups[].groupCode` | 资源组标识（如 `pay.merchant`） |
+> | `tree[].groups[].groupName` | 资源组展示名（如 `代收商户`） |
+> | `tree[].groups[].permissions[].granted` | **`true`=已授予（勾选），`false`=未授予（未勾选）** |
+>
+> **该接口已包含全量权限列表 + 勾选状态，无需再调 `GET /api/system/permissions` 做合并。**
 
-**PUT `/api/system/roles/{id}/permissions` 请求体（全量替换）：**
+**PUT `/api/system/roles/{id}/permissions` 请求体（全量替换，发送所有勾选的权限码）：**
 ```json
-["pay.merchant.view", "pay.merchant.manage", "pay.order.view", "analytics.view"]
+["pay.merchant.view", "pay.merchant.create", "pay.merchant.update", "pay.merchant.toggle_status", "pay.order.view", "analytics.view"]
 ```
 
 **PUT 响应（普通角色保存成功）：**
@@ -104,7 +236,7 @@ POST /api/auth/login  →  GET /api/auth/me
 { "skipped": false }
 ```
 
-**PUT 响应（目标角色为 `super_admin`，操作被忽略）：**
+**PUT 响应（目标角色为 `super_admin` 或 `merchant_user`，操作被忽略）：**
 ```json
 {
   "skipped": true,
@@ -116,48 +248,164 @@ POST /api/auth/login  →  GET /api/auth/me
 
 ---
 
+#### 角色配置页完整对接指引
+
+**页面加载（单接口搞定）：**
+
+```
+GET /api/system/roles/{id}/permissions
+  └─ 返回树结构，直接渲染，无需任何前端合并
+```
+
+**三级树渲染逻辑：**
+```js
+const { locked, tree } = await fetchRolePermissions(roleId)
+
+// 遍历树，渲染三级结构
+tree.forEach(moduleNode => {
+  // 第一层：moduleNode.module / moduleNode.moduleName
+  moduleNode.groups.forEach(group => {
+    // 第二层：group.groupCode / group.groupName
+    group.permissions.forEach(perm => {
+      // 第三层：perm.permissionCode / perm.permissionName
+      // perm.granted === true → 勾选框选中
+      renderCheckbox(perm.permissionCode, perm.permissionName, perm.granted, disabled: locked)
+    })
+  })
+})
+```
+
+**保存流程：**
+
+1. 收集所有 `perm.granted === true`（用户勾选后变为 true）的 `permissionCode`，组成数组
+2. `PUT /api/system/roles/{id}/permissions` 发送全量数组（后端做先删后插，幂等）
+3. 响应 `{"skipped": false}` → 保存成功；`{"skipped": true, "reason": "..."}` → Toast 提示
+
+**商户权限联动建议（前端 UX）：**
+
+当用户勾选任意商户写权限时，自动联动勾选对应的 `*.merchant.view`（否则进入列表页会 403）：
+```js
+const PAY_MERCHANT_WRITE_PERMS = [
+  'pay.merchant.create', 'pay.merchant.update', 'pay.merchant.delete',
+  'pay.merchant.toggle_status', 'pay.merchant.adjust_balance', 'pay.merchant.set_rate'
+]
+if (PAY_MERCHANT_WRITE_PERMS.includes(code) && checked) {
+  autoCheck('pay.merchant.view')
+  showToast('已自动勾选「查看代收商户」，否则该权限无法访问列表页')
+}
+// 代付商户同理
+const WITHDRAW_MERCHANT_WRITE_PERMS = [
+  'withdraw.merchant.create', 'withdraw.merchant.update', 'withdraw.merchant.delete',
+  'withdraw.merchant.toggle_status', 'withdraw.merchant.adjust_balance', 'withdraw.merchant.set_rate'
+]
+```
+
+---
+
 #### 完整权限码一览
 
-| 权限码 | 名称 | 模块 | 覆盖接口 |
+> 租户可授权权限共 **78 条**（`TENANT_ADMIN_GRANTABLE`），另有 3 条总台专属（`super_admin` 专用）和 9 条商户门户专属（`merchant_user` 角色专用）。
+
+**系统管理（system）**
+
+| 权限码 | 名称 | groupCode | 覆盖接口 |
 |---|---|---|---|
-| `system.user.view` | 查看管理员列表 | system | GET /api/system/users |
-| `system.user.manage` | 管理管理员账号 | system | POST/PUT /api/system/users/** |
-| `system.role.view` | 查看角色列表 | system | GET /api/system/roles |
-| `system.role.manage` | 管理角色与权限 | system | POST/PUT/DELETE /api/system/roles/**、GET+PUT /api/system/roles/{id}/permissions、GET /api/system/permissions |
-| `system.agent.view` | 查看代理列表 | system | GET /api/system/agents |
-| `system.agent.manage` | 管理代理 | system | POST/PUT/DELETE /api/system/agents/** |
-| `system.config.manage` | 管理系统配置 | system | GET/POST/DELETE /api/system/config/** |
-| `system.robot.manage` | 管理机器人配置 | system | GET/POST/DELETE /api/system/robots/**、/api/robot-admins/** |
-| `system.ip_lock.manage` | 管理IP封锁 | system | GET/POST/DELETE /api/security/ip-lock/** |
-| `system.monitor.view` | 查看监控日志 | system | GET /api/monitor/** |
-| `pay.supplier.view` | 查看代收供应商 | pay | GET /api/pay/suppliers、/api/pay/suppliers/{id} |
-| `pay.supplier.manage` | 管理代收供应商 | pay | POST/PUT/DELETE /api/pay/suppliers/**、PUT /api/pay/suppliers/{id}/secret-key、POST /api/pay/suppliers/{id}/sync-balance |
-| `pay.channel.view` | 查看代收通道 | pay | GET /api/pay/channels、/{id}、/{id}/products |
-| `pay.channel.manage` | 管理代收通道 | pay | POST/PUT/DELETE /api/pay/channels/** |
-| `pay.product.view` | 查看代收产品 | pay | GET /api/pay/products、/{id} |
-| `pay.product.manage` | 管理代收产品 | pay | POST/PUT/DELETE /api/pay/products/** |
-| `pay.merchant.view` | 查看代收商户 | pay | GET /api/pay/merchants、/{id}、/{id}/rates |
-| `pay.merchant.manage` | 管理代收商户 | pay | POST/PUT/DELETE /api/pay/merchants/**（含调余额、设费率） |
-| `pay.order.view` | 查看代收订单 | pay | GET /api/pay/orders |
-| `pay.order.manage` | 管理代收订单 | pay | POST /api/pay/cashier |
-| `withdraw.supplier.view` | 查看代付供应商 | withdraw | GET /api/withdraw/suppliers、/{id} |
-| `withdraw.supplier.manage` | 管理代付供应商 | withdraw | POST/PUT/DELETE /api/withdraw/suppliers/**、PUT /api/withdraw/suppliers/{id}/secret-key、POST /api/withdraw/suppliers/{id}/sync-balance |
-| `withdraw.channel.view` | 查看代付通道 | withdraw | GET /api/withdraw/channels、/{id}、/{id}/products |
-| `withdraw.channel.manage` | 管理代付通道 | withdraw | POST/PUT/DELETE /api/withdraw/channels/** |
-| `withdraw.product.view` | 查看代付产品 | withdraw | GET /api/withdraw/products、/{id} |
-| `withdraw.product.manage` | 管理代付产品 | withdraw | POST/PUT/DELETE /api/withdraw/products/** |
-| `withdraw.merchant.view` | 查看代付商户 | withdraw | GET /api/withdraw/merchants、/{id}、/{id}/rates |
-| `withdraw.merchant.manage` | 管理代付商户 | withdraw | POST/PUT/DELETE /api/withdraw/merchants/**（含调余额、设费率） |
-| `withdraw.order.view` | 查看代付订单 | withdraw | GET /api/withdraw/orders |
-| `withdraw.order.manage` | 管理代付订单 | withdraw | POST /api/withdraw/cashier |
-| `withdraw.df_admin.view` | 查看代付管理员 | withdraw | GET /api/withdraw/df-admins |
-| `withdraw.df_admin.manage` | 管理代付管理员 | withdraw | POST/DELETE /api/withdraw/df-admins |
-| `analytics.view` | 查看数据统计 | analytics | GET /api/analytics/** |
-| `ledger.view` | 查看账本流水 | finance | GET /api/ledger/** |
-| `bill.view` | 查看账单 | finance | GET /api/bills/** |
-| `bill.manage` | 生成账单 | finance | POST /api/bills/**/generate |
-| `log.view` | 查看API日志 | log | GET /api/logs/** |
-| `realtime.view` | 查看实时监控 | realtime | GET /api/realtime/** |
+| `system.user.view` | 查看管理员列表 | system.user | GET /api/system/users |
+| `system.user.create` | 新增管理员 | system.user | POST /api/system/users |
+| `system.user.toggle_status` | 启停管理员 | system.user | PUT /api/system/users/{id}/status |
+| `system.user.reset_password` | 重置管理员密码 | system.user | PUT /api/system/users/{id}/reset-password |
+| `system.role.view` | 查看角色列表 | system.role | GET /api/system/roles |
+| `system.role.create` | 新增角色 | system.role | POST /api/system/roles |
+| `system.role.update` | 编辑角色/启停角色 | system.role | PUT /api/system/roles/{id}、PUT /{id}/status |
+| `system.role.delete` | 删除角色 | system.role | DELETE /api/system/roles/{id} |
+| `system.role.set_permissions` | 配置角色权限 | system.role | GET+PUT /api/system/roles/{id}/permissions、GET /api/system/permissions |
+| `system.agent.view` | 查看代理列表 | system.agent | GET /api/system/agents |
+| `system.agent.create` | 新增代理 | system.agent | POST /api/system/agents |
+| `system.agent.toggle_status` | 启停代理 | system.agent | PUT /api/system/agents/{id}/status |
+| `system.agent.delete` | 删除代理 | system.agent | DELETE /api/system/agents/{id} |
+| `system.monitor.view` | 查看监控日志 | system.monitor | GET /api/monitor/** |
+| `system.config.platform_manage` | 管理平台级配置 ⚠️**总台专属** | system.config | /api/system/config/platform/** |
+| `system.config.tenant_manage`   | 管理租户级配置 | system.config | /api/system/config/tenant/** |
+| `system.robot.manage` | 管理机器人配置 ⚠️**总台专属** | system.robot | GET/POST/DELETE /api/system/robots/**、/api/robot-admins/** |
+| `system.ip_lock.manage` | 管理IP封锁 ⚠️**总台专属** | system.ip_lock | GET/POST/DELETE /api/security/ip-lock/** |
+
+**代收（pay）**
+
+| 权限码 | 名称 | groupCode | 覆盖接口 |
+|---|---|---|---|
+| `pay.supplier.view` | 查看代收供应商 | pay.supplier | GET /api/pay/suppliers、/{id} |
+| `pay.supplier.create` | 新增代收供应商 | pay.supplier | POST /api/pay/suppliers |
+| `pay.supplier.update` | 编辑代收供应商 | pay.supplier | PUT /api/pay/suppliers/{id} |
+| `pay.supplier.toggle_status` | 启停代收供应商 | pay.supplier | PUT /api/pay/suppliers/{id}/status |
+| `pay.supplier.delete` | 删除代收供应商 | pay.supplier | DELETE /api/pay/suppliers/{id} |
+| `pay.supplier.set_secret_key` | 修改代收供应商密钥 | pay.supplier | PUT /api/pay/suppliers/{id}/secret-key |
+| `pay.supplier.sync_balance` | 同步代收供应商余额 | pay.supplier | POST /api/pay/suppliers/{id}/sync-balance |
+| `pay.channel.view` | 查看代收通道 | pay.channel | GET /api/pay/channels、/{id}、/{id}/products |
+| `pay.channel.create` | 新增代收通道 | pay.channel | POST /api/pay/channels |
+| `pay.channel.update` | 编辑代收通道/切换优先 | pay.channel | PUT /api/pay/channels/{id}、PUT /{id}/priority |
+| `pay.channel.toggle_status` | 启停代收通道 | pay.channel | PUT /api/pay/channels/{id}/status |
+| `pay.channel.delete` | 删除代收通道 | pay.channel | DELETE /api/pay/channels/{id} |
+| `pay.channel.manage_products` | 管理通道-产品绑定 | pay.channel | POST/DELETE /api/pay/channels/{id}/products/** |
+| `pay.product.view` | 查看代收产品 | pay.product | GET /api/pay/products、/{id} |
+| `pay.product.create` | 新增代收产品 | pay.product | POST /api/pay/products |
+| `pay.product.update` | 编辑代收产品 | pay.product | PUT /api/pay/products/{id} |
+| `pay.product.toggle_status` | 启停代收产品 | pay.product | PUT /api/pay/products/{id}/status |
+| `pay.product.delete` | 删除代收产品 | pay.product | DELETE /api/pay/products/{id} |
+| `pay.merchant.view` | 查看代收商户 | pay.merchant | GET /api/pay/merchants、/{id}、/{id}/rates |
+| `pay.merchant.create` | 新增代收商户 | pay.merchant | POST /api/pay/merchants |
+| `pay.merchant.update` | 编辑代收商户 | pay.merchant | PUT /api/pay/merchants/{id} |
+| `pay.merchant.delete` | 删除代收商户 | pay.merchant | DELETE /api/pay/merchants/{id} |
+| `pay.merchant.toggle_status` | 启停代收商户 | pay.merchant | PUT /api/pay/merchants/{id}/status |
+| `pay.merchant.adjust_balance` | 代收商户余额调账 | pay.merchant | POST /api/pay/merchants/{id}/adjust-balance |
+| `pay.merchant.set_rate` | 配置代收商户费率 | pay.merchant | POST /api/pay/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
+| `pay.order.view` | 查看代收订单 | pay.order | GET /api/pay/orders |
+| `pay.order.manage` | 代收下单/回调/补单 | pay.order | POST /api/pay/cashier |
+
+**代付（withdraw）**
+
+| 权限码 | 名称 | groupCode | 覆盖接口 |
+|---|---|---|---|
+| `withdraw.supplier.view` | 查看代付供应商 | withdraw.supplier | GET /api/withdraw/suppliers、/{id} |
+| `withdraw.supplier.create` | 新增代付供应商 | withdraw.supplier | POST /api/withdraw/suppliers |
+| `withdraw.supplier.update` | 编辑代付供应商 | withdraw.supplier | PUT /api/withdraw/suppliers/{id} |
+| `withdraw.supplier.toggle_status` | 启停代付供应商 | withdraw.supplier | PUT /api/withdraw/suppliers/{id}/status |
+| `withdraw.supplier.delete` | 删除代付供应商 | withdraw.supplier | DELETE /api/withdraw/suppliers/{id} |
+| `withdraw.supplier.set_secret_key` | 修改代付供应商密钥 | withdraw.supplier | PUT /api/withdraw/suppliers/{id}/secret-key |
+| `withdraw.supplier.sync_balance` | 同步代付供应商余额 | withdraw.supplier | POST /api/withdraw/suppliers/{id}/sync-balance |
+| `withdraw.channel.view` | 查看代付通道 | withdraw.channel | GET /api/withdraw/channels、/{id}、/{id}/products |
+| `withdraw.channel.create` | 新增代付通道 | withdraw.channel | POST /api/withdraw/channels |
+| `withdraw.channel.update` | 编辑代付通道/切换优先 | withdraw.channel | PUT /api/withdraw/channels/{id}、PUT /{id}/priority |
+| `withdraw.channel.toggle_status` | 启停代付通道 | withdraw.channel | PUT /api/withdraw/channels/{id}/status |
+| `withdraw.channel.delete` | 删除代付通道 | withdraw.channel | DELETE /api/withdraw/channels/{id} |
+| `withdraw.channel.manage_products` | 管理通道-产品绑定 | withdraw.channel | POST/DELETE /api/withdraw/channels/{id}/products/** |
+| `withdraw.product.view` | 查看代付产品 | withdraw.product | GET /api/withdraw/products、/{id} |
+| `withdraw.product.create` | 新增代付产品 | withdraw.product | POST /api/withdraw/products |
+| `withdraw.product.update` | 编辑代付产品 | withdraw.product | PUT /api/withdraw/products/{id} |
+| `withdraw.product.toggle_status` | 启停代付产品 | withdraw.product | PUT /api/withdraw/products/{id}/status |
+| `withdraw.product.delete` | 删除代付产品 | withdraw.product | DELETE /api/withdraw/products/{id} |
+| `withdraw.merchant.view` | 查看代付商户 | withdraw.merchant | GET /api/withdraw/merchants、/{id}、/{id}/rates |
+| `withdraw.merchant.create` | 新增代付商户 | withdraw.merchant | POST /api/withdraw/merchants |
+| `withdraw.merchant.update` | 编辑代付商户 | withdraw.merchant | PUT /api/withdraw/merchants/{id} |
+| `withdraw.merchant.delete` | 删除代付商户 | withdraw.merchant | DELETE /api/withdraw/merchants/{id} |
+| `withdraw.merchant.toggle_status` | 启停代付商户 | withdraw.merchant | PUT /api/withdraw/merchants/{id}/status |
+| `withdraw.merchant.adjust_balance` | 代付商户余额调账 | withdraw.merchant | POST /api/withdraw/merchants/{id}/adjust-balance |
+| `withdraw.merchant.set_rate` | 配置代付商户费率 | withdraw.merchant | POST /api/withdraw/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
+| `withdraw.order.view` | 查看代付订单 | withdraw.order | GET /api/withdraw/orders |
+| `withdraw.order.manage` | 代付下单/回调/补单 | withdraw.order | POST /api/withdraw/cashier |
+| `withdraw.df_admin.view` | 查看代付管理员 | withdraw.df_admin | GET /api/withdraw/df-admins |
+| `withdraw.df_admin.create` | 添加代付管理员 | withdraw.df_admin | POST /api/withdraw/df-admins |
+| `withdraw.df_admin.delete` | 删除代付管理员 | withdraw.df_admin | DELETE /api/withdraw/df-admins |
+
+**财务与统计**
+
+| 权限码 | 名称 | module | groupCode | 覆盖接口 |
+|---|---|---|---|---|
+| `analytics.view` | 查看数据统计 | analytics | analytics | GET /api/analytics/** |
+| `ledger.view` | 查看账本流水 | finance | ledger | GET /api/ledger/** |
+| `bill.view` | 查看账单 | finance | bill | GET /api/bills/** |
+| `bill.manage` | 生成账单 | finance | bill | POST /api/bills/**/generate |
+| `log.view` | 查看API日志 | log | log | GET /api/logs/** |
+| `realtime.view` | 查看实时监控 | realtime | realtime | GET /api/realtime/** |
 
 ---
 
@@ -170,7 +418,7 @@ POST /api/auth/login  →  GET /api/auth/me
 3. **权限分配防提权**：调用 `PUT /api/system/roles/{id}/permissions` 时：
    - `super_admin` 角色的权限配置**不做实际保存**，返回 `{"skipped": true, "reason": "..."}` (HTTP 200)，前端应显示提示而非报错。
    - 非超管操作者只能修改**本租户**的角色（跨租户修改 → 403）。
-   - 非超管操作者不得授予**自身角色不具备**的权限码（防提权 → 403）。
+   - 非超管操作者的授权天花板固定为 **`TENANT_ADMIN_GRANTABLE`（78 条租户业务权限）**，超出该范围的权限码会被拒绝（→ 403）。注意：这与操作者自身当前权限无关，天花板是固定的，因此操作者即使取消了自己的某项权限，仍可重新授予，不会自锁。
 
 4. **角色 code 防篡改**：任何用户均不能创建或修改为 `super_admin` role_code 的角色（租户侧 → 403）。
 
@@ -179,7 +427,7 @@ POST /api/auth/login  →  GET /api/auth/me
    - 超管可通过传 `tenantId` 字段为指定租户创建用户，`roleId` **必须属于目标租户**（`role.tenant_id = targetTenantId`，非系统级角色），且不得为 `super_admin`。
    - 租户管理员创建用户时，不可分配 `super_admin` 角色 → 403。
 
-> **注意**：`/api/system/config` 的 GET 接口现需要认证（JWT），未登录访问返回 401。
+> **注意**：`/api/system/config/platform/**` 与 `/api/system/config/tenant/**` 全部需要认证（JWT），未登录访问返回 401。
 > 订单详情 `GET /api/pay/orders/{platformOrderNo}` 和 `GET /api/withdraw/orders/{platformOrderNo}` 对租户管理员做了越权保护，知道其他租户单号也无法访问（返回 404）。
 
 ---
@@ -232,9 +480,22 @@ POST /api/auth/login  →  GET /api/auth/me
   "merchantAccount": null,
   "permissions": [
     "pay.merchant.view",
-    "pay.merchant.manage",
+    "pay.merchant.create",
+    "pay.merchant.update",
+    "pay.merchant.delete",
+    "pay.merchant.toggle_status",
+    "pay.merchant.adjust_balance",
+    "pay.merchant.set_rate",
+    "withdraw.merchant.view",
+    "withdraw.merchant.create",
+    "withdraw.merchant.update",
+    "withdraw.merchant.delete",
+    "withdraw.merchant.toggle_status",
+    "withdraw.merchant.adjust_balance",
+    "withdraw.merchant.set_rate",
     "withdraw.df_admin.view",
-    "withdraw.df_admin.manage",
+    "withdraw.df_admin.create",
+    "withdraw.df_admin.delete",
     "..."
   ]
 }
@@ -244,7 +505,195 @@ POST /api/auth/login  →  GET /api/auth/me
 |------|------|
 | `tenantId` | 租户 ID；`null` 表示超级管理员 |
 | `merchantAccount` | 商户用户（`roleCode = merchant_user`）绑定的商户账号；其他角色为 `null`。前端据此路由到商户控制台，详见 [§15 商户端](#15-商户端merchant-portal) |
-| `permissions` | 当前用户拥有的全部权限码数组。`super_admin` 返回系统全量权限码；普通角色返回 `role_permission` 表中已绑定的权限码。前端据此控制菜单/按钮的显示与隐藏 |
+| `permissions` | 当前用户拥有的全部权限码**平铺数组**（非树结构）。`super_admin` 返回全量权限码；普通角色返回 `role_permission` 表中已绑定的权限码。**前端必须以此数组为唯一依据控制所有 UI 元素的可见性** |
+
+> **为什么 `permissions` 是平铺数组而不是树？**
+> 该字段用于运行时按钮级权限检查，前端应将其转为 `Set` 做 O(1) 查询：
+> ```js
+> const permSet = new Set(meData.permissions)
+> const can = (code) => permSet.has(code)  // 判断是否有某权限
+>
+> // 示例：控制按钮渲染
+> showAddBtn     = can('pay.merchant.create')
+> showEditBtn    = can('pay.merchant.update')
+> showDeleteBtn  = can('pay.merchant.delete')
+> showToggleBtn  = can('pay.merchant.toggle_status')
+> showBalanceBtn = can('pay.merchant.adjust_balance')
+> showRateBtn    = can('pay.merchant.set_rate')
+> ```
+> 角色配置页需要的树结构（含 groupCode/moduleName/granted）由专用接口
+> `GET /api/system/roles/{id}/permissions` 提供，两者用途不同，不要混淆。
+
+> **⚠️ 权限变更实时生效说明（前端必读）：**
+>
+> | 层面 | 生效时机 |
+> |---|---|
+> | **后端鉴权** | 管理员保存角色权限（`PUT /api/system/roles/{id}/permissions`）后**立即生效**。后端 Redis 缓存已同步失效，受影响用户的下一次 API 请求就会用新权限做鉴权（403/200）。 |
+> | **前端 UI** | 前端把 `permissions` 存在内存/Vuex/Pinia 里，**不会自动感知变化**。权限被取消后，前端依旧会显示旧按钮，直到重新调用 `GET /api/auth/me` 刷新本地状态。 |
+>
+> **前端必须遵循以下刷新策略，否则会出现"按钮显示了但点击报 403"的问题：**
+>
+> 1. **每次页面加载（刷新/首次进入）** 必须调用 `GET /api/auth/me` 重新获取权限，不能只在登录时调用一次后永久缓存。
+> 2. **路由导航守卫** 在跳转到需要权限的页面前，检查本地 `permissions` 是否已加载；若 Token 有效但 `permissions` 为空则重新拉取。
+> 3. **收到 403 响应** 时，前端应主动调用 `GET /api/auth/me` 刷新权限，并重新渲染当前页面（而非仅弹错误提示）。
+> 4. **管理员修改他人角色权限后**，前端 Toast 提示：「权限已保存，对该用户立即生效；如该用户当前在线，需刷新页面后 UI 才会同步更新。」
+
+---
+
+#### 前端权限控制规则
+
+**核心原则：每个按钮/操作的显示要经过两步判断，两步都通过才渲染，缺一不可。**
+
+```
+按钮是否显示 = ① 用户有该操作的权限码  AND  ② 当前业务对象处于可操作的状态
+```
+
+> 不能依赖"点击 → 后端报 403/400"来拦截——用户看到按钮却点不了，体验很差。
+
+##### 第一步：权限检查
+
+权限码格式为 `{module}.{resource}.{action}`，action 的含义：
+
+| action | 含义 |
+|---|---|
+| `view` | 只读权限：菜单可见、列表/详情页可访问，但所有写操作按钮均不渲染 |
+| `create` | 新增该资源（`POST` 端点） |
+| `update` | 编辑该资源（`PUT /{id}` 端点；通道/角色的"切换优先/启停状态"也归于此） |
+| `delete` | 删除该资源（`DELETE /{id}` 端点） |
+| `toggle_status` | 独立启停权限：部分资源（供应商/通道/产品/商户/用户/代理）的启停操作单独拆出 |
+| `adjust_balance` | 独立写权限：仅商户余额调账 |
+| `set_rate` | 独立写权限：仅商户-产品费率配置（新增/修改/删除费率） |
+| `set_secret_key` | 独立写权限：仅修改供应商 API 密钥（代收/代付供应商均有） |
+| `sync_balance` | 独立写权限：仅同步供应商余额快照（代收/代付供应商均有） |
+| `manage_products` | 独立写权限：仅通道-产品绑定管理（代收/代付通道均有） |
+| `reset_password` | 独立写权限：仅管理员密码重置 |
+| `set_permissions` | 独立写权限：仅角色权限配置（查看权限树 + 全量设置）；与 `create`/`update`/`delete` 分离，防止权限越级 |
+
+> **设计原则**：每个功能点对应一个权限码，不同岗位角色可以精确授权。例如：运营岗授 `create + update + delete`，财务岗授 `adjust_balance`，安全岗授 `set_secret_key`，互不影响。
+
+**⚠️ 商户子权限前提条件：** `create`、`update`、`delete`、`toggle_status`、`adjust_balance`、`set_rate` 均依赖列表页加载，而列表接口 `GET /api/pay/merchants` 需要 `pay.merchant.view` 权限。因此：
+- **菜单/页面可见性**：用户拥有 `pay.merchant.view` **或** 任意一个商户写权限（`create`/`update`/`delete`/`toggle_status`/`adjust_balance`/`set_rate`），均应显示「代收商户」菜单。
+- **实际按钮渲染**：在有菜单权限的前提下，按具体权限码控制对应按钮。
+- **角色配置建议**：配置角色时，授予任何商户写权限的同时应同步勾选 `view`，否则用户进入页面会触发 403。
+
+用户对某资源无 `view` 也无任何写权限：隐藏菜单项，直接通过 URL 访问时跳转无权限页。
+
+##### 第二步：业务状态检查
+
+有权限只是前提，按钮还需满足业务状态条件才渲染。以下列出各资源的按钮级规则：
+
+---
+
+**代收/代付商户**（`pay.merchant.*` / `withdraw.merchant.*`）
+
+| 按钮 | 权限要求 | 业务状态条件 |
+|---|---|---|
+| 新增商户 | `*.merchant.create` | 无 |
+| 编辑商户 | `*.merchant.update` | 无 |
+| 删除商户 | `*.merchant.delete` | 无 |
+| 启用 / 停用 | `*.merchant.toggle_status` | 无 |
+| 调整余额 | `*.merchant.adjust_balance` | 无 |
+| 设置 / 删除费率 | `*.merchant.set_rate` | 无 |
+
+---
+
+**代收/代付供应商**（`pay.supplier.*` / `withdraw.supplier.*`）
+
+| 按钮 | 权限要求 | 业务状态条件 |
+|---|---|---|
+| 新增供应商 | `*.supplier.create` | 无 |
+| 编辑供应商 | `*.supplier.update` | 无 |
+| 删除供应商 | `*.supplier.delete` | 无 |
+| 启用 / 停用 | `*.supplier.toggle_status` | 无 |
+| 同步余额 | `*.supplier.sync_balance` | 无 |
+| 轮换 API 密钥 | `*.supplier.set_secret_key` | 无 |
+
+---
+
+**代收/代付通道**（`pay.channel.*` / `withdraw.channel.*`）
+
+| 按钮 | 权限要求 | 业务状态条件 |
+|---|---|---|
+| 新增通道 | `*.channel.create` | 无 |
+| 编辑通道 | `*.channel.update` | 无 |
+| 删除通道 | `*.channel.delete` | 无 |
+| 启用 / 停用 | `*.channel.toggle_status` | 无 |
+| 切换优先状态 | `*.channel.update` | 无 |
+| 关联 / 解除通道-产品 | `*.channel.manage_products` | 无 |
+
+---
+
+**代收/代付产品**（`pay.product.*` / `withdraw.product.*`）
+
+| 按钮 | 权限要求 | 业务状态条件 |
+|---|---|---|
+| 新增产品 | `*.product.create` | 无 |
+| 编辑产品 | `*.product.update` | 无 |
+| 删除产品 | `*.product.delete` | 无 |
+| 启用 / 停用 | `*.product.toggle_status` | 无 |
+
+---
+
+**代收订单**（`pay.order.*`）
+
+| 按钮 | 权限要求 | 业务状态条件 |
+|---|---|---|
+| 收银台下单 | `pay.order.manage` | 无 |
+| 手动回调重试 | `pay.order.manage` | `status == 'success'` 且 `notifyStatus != 'success'` |
+| 订单修复（补单） | `pay.order.manage` | `status` 为非终态（`waiting_callback`） |
+
+---
+
+**代付订单**（`withdraw.order.*`）
+
+| 按钮 | 权限要求 | 业务状态条件 |
+|---|---|---|
+| 收银台下单 | `withdraw.order.manage` | 无 |
+| 手动回调重试 | `withdraw.order.manage` | `status == 'success'` 且 `notifyStatus != 'success'` |
+| 订单修复（补单） | `withdraw.order.manage` | `status` 为非终态 |
+
+---
+
+**账单**（`bill.*`）
+
+| 按钮 | 权限要求 | 业务状态条件 |
+|---|---|---|
+| 查看账单 | `bill.view` | 无 |
+| 生成账单 | `bill.manage` | 无 |
+
+---
+
+**系统管理**（`system.*`）
+
+| 按钮 | 权限要求 | 业务状态条件 |
+|---|---|---|
+| 新增管理员 | `system.user.create` | 无 |
+| 启用 / 停用管理员 | `system.user.toggle_status` | 目标用户非当前登录账号 |
+| 重置管理员密码 | `system.user.reset_password` | 无 |
+| 新增角色 | `system.role.create` | 无 |
+| 编辑角色名称/启停角色 | `system.role.update` | 无 |
+| 删除角色 | `system.role.delete` | 无 |
+| 配置角色权限 | `system.role.set_permissions` | 目标角色非 `super_admin`（该角色权限固定，保存返回 `skipped:true`） |
+| 新增代理 | `system.agent.create` | 无 |
+| 启用 / 停用代理 | `system.agent.toggle_status` | 无 |
+| 删除代理 | `system.agent.delete` | 无 |
+
+---
+
+##### 示例：代付商户列表行操作
+
+```
+业务场景：当前行商户 status=0（已停用）
+
+渲染条件：
+  「编辑」按钮：有 withdraw.merchant.update → 渲染（无状态限制）
+  「启用」按钮：有 withdraw.merchant.toggle_status AND status==0 → 渲染
+  「停用」按钮：有 withdraw.merchant.toggle_status AND status==1 → 不渲染（当前已停用）
+  「调整余额」按钮：有 withdraw.merchant.adjust_balance → 渲染
+  「删除」按钮：有 withdraw.merchant.delete → 渲染
+```
+
+---
 
 ### 1.3 修改当前用户密码（自助）
 `PUT /api/auth/password`  
@@ -290,7 +739,7 @@ POST /api/auth/login  →  GET /api/auth/me
 > `initAdminUsername` 和 `initAdminPassword` **新建时必填**。服务端创建租户时会自动完成以下步骤（单事务）：
 > 1. 创建租户记录；
 > 2. 创建**该租户专属**的 `admin` 角色（`role.tenant_id = 新租户ID`，`role_code = "admin"`）；
-> 3. 将系统全部 **33 条业务权限**批量绑定到该角色（不含总台专属的 `system.config.manage`、`system.robot.manage`、`system.ip_lock.manage`）；
+> 3. 将系统全部 **78 条租户业务权限**批量绑定到该角色（不含总台专属的 `system.config.platform_manage`、`system.robot.manage`、`system.ip_lock.manage`）；
 > 4. 创建初始管理员账号并绑定上述角色（密码 SHA-256 存储）。
 >
 > 编辑时无需传这两个字段。
@@ -431,7 +880,7 @@ POST /api/auth/login  →  GET /api/auth/me
 | 商户订单号 | `merchantOrderNo` | ✅ | 建议前端生成（如前缀+时间戳）或提供输入框 |
 | 测试单 | `testOrder` | | 需求：**选测试商户为测试下单 / 通过测试产品下单为测试单**，在 UI 做黄框/红字提示 |
 | 客户端 IP | `clientIp` | | 用户客户端 IP，为空时三方适配器使用默认值（顶层字段） |
-| 通知地址 | `notifyUrl` | | 覆盖本次订单的三方回调地址，可选（顶层字段） |
+| 通知地址 | `notifyUrl` | ✅ | 商户接收订单状态回调地址（顶层字段，必填） |
 | 额外参数 | `extraParams` | | **商户透传字段**：填写任意字符串，平台原样回传给商户，不做业务解析 |
 
 **操作**：**提交** → 调用下文 `POST /api/pay/cashier` 或 `POST /api/withdraw/cashier`；**重置** → 仅前端清空表单。
@@ -480,10 +929,11 @@ POST /api/auth/login  →  GET /api/auth/me
 > **说明**：
 > - `productId`：产品数据库 ID（整数），不是 `product_identifier` 字符串。
 > - `clientIp`：用户客户端 IP（顶层字段），为空时三方适配器使用默认值。
-> - `notifyUrl`：覆盖本次订单的三方回调地址（顶层字段，可选）；不填时使用供应商配置。
+> - `notifyUrl`：商户接收订单状态回调地址（顶层字段，必填）。
 > - `extraParams`：**商户透传字段**，填写任意字符串，平台原样回传给商户，不做业务解析。
 > - 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
 > - 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**（`pay merchant disabled`）。
+> - 产品限额：若产品配置了 `minAmount` / `maxAmount`，订单金额超出范围时返回 **400**（`订单金额低于/超过产品限额`）。
 
 **响应**（`CashierCreateResponse`）:
 ```json
@@ -524,6 +974,7 @@ POST /api/auth/login  →  GET /api/auth/me
 > - `extraParams`：**商户透传数据**，填写任意 JSON 字符串，平台原样回传给商户（用于商户自有业务关联），不做银行卡解析。
 > - 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
 > - 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**（`withdraw merchant disabled`）。
+> - 产品限额：若产品配置了 `minAmount` / `maxAmount`，订单金额超出范围时返回 **400**（`订单金额低于/超过产品限额`）。
 
 **响应**（同 2.1 格式，`payUrl` 代付场景为 `null`）:
 ```json
@@ -763,10 +1214,12 @@ POST /api/auth/login  →  GET /api/auth/me
 
 响应结构同列表单条记录。
 
-#### 4.A.3 新增 / 更新代收商户
-`POST /api/pay/merchants`
+#### 4.A.3 新增代收商户
+`POST /api/pay/merchants`（权限 `pay.merchant.create`）
 
-**请求体** (新增时不传 id，更新时传 id):
+**更新代收商户**请使用 `PUT /api/pay/merchants/{id}`（权限 `pay.merchant.update`）。
+
+**请求体** (新增时不传 id；PUT 时 id 在路径中，不要在 body 中传):
 ```json
 {
   "id": null,
@@ -784,7 +1237,7 @@ POST /api/auth/login  →  GET /api/auth/me
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupId`、`notifyPersons`、`remindAmount`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`notifyUrl`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupId`、`notifyPersons`、`remindAmount`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`
 
 #### 4.A.4 代收商户启停
 `PUT /api/pay/merchants/{id}/status`
@@ -902,10 +1355,12 @@ POST /api/auth/login  →  GET /api/auth/me
 
 响应结构同列表单条记录。
 
-#### 4.B.3 新增 / 更新代付商户
-`POST /api/withdraw/merchants`
+#### 4.B.3 新增代付商户
+`POST /api/withdraw/merchants`（权限 `withdraw.merchant.create`）
 
-**请求体** (新增时不传 id，更新时传 id):
+**更新代付商户**请使用 `PUT /api/withdraw/merchants/{id}`（权限 `withdraw.merchant.update`）。
+
+**请求体** (新增时不传 id；PUT 时 id 在路径中，不要在 body 中传):
 ```json
 {
   "id": null,
@@ -924,7 +1379,7 @@ POST /api/auth/login  →  GET /api/auth/me
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupId`、`notifyPersons`、`remindAmount`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`notifyUrl`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupId`、`notifyPersons`、`remindAmount`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`
 
 > **`cancelTimeoutMinutes`**：自动撤单超时（分钟），`0` 表示不启用。设置后，代付订单在指定时间内未处理完成时平台自动撤单并通知商户群。
 
@@ -1037,10 +1492,15 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 5.2 支付供应商详情
 `GET /api/pay/suppliers/{id}`
 
-### 5.3 新增 / 更新支付供应商
-`POST /api/pay/suppliers`
+### 5.3 新增支付供应商
+`POST /api/pay/suppliers`（权限 `pay.supplier.create`）
 
-> 数据写入 `pay_supplier` 独立表，与代付供应商完全隔离。
+> 数据写入 `pay_supplier` 独立表，与代付供应商完全隔离。不要在请求体中传 `id`。
+
+### 5.3A 更新支付供应商
+`PUT /api/pay/suppliers/{id}`（权限 `pay.supplier.update`）
+
+> `secretKey` 字段在 PUT 时被忽略；如需修改密钥，请单独调用 `PUT /{id}/secret-key`。
 
 ```json
 {
@@ -1084,7 +1544,7 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 5.4 更新代收供应商密钥
 `PUT /api/pay/suppliers/{id}/secret-key`
 
-> - 需要权限：`pay.supplier.manage`
+> - 需要权限：`pay.supplier.set_secret_key`
 > - `secretKey` 为新密钥明文，不能为空
 > - `googleCode` 为预留字段（Google Authenticator 二次验证码），**当前后端不校验**，传任意字符串或不传均可；后续开启后在此字段填写 6 位动态码
 
@@ -1105,7 +1565,7 @@ POST /api/auth/login  →  GET /api/auth/me
 > **余额来源说明**：`balance` 平时由每笔代收成功回调自动累加（`+= order.amount`）；
 > 本接口用于与三方实时余额**对账校正**，会以三方返回值直接覆盖本地记录，建议定期（如每日）调用。
 
-> - 需要权限：`pay.supplier.manage`
+> - 需要权限：`pay.supplier.sync_balance`
 > - 供应商未配置 `balanceQueryUrl` 时返回 400；查询失败（网络/三方响应异常）时返回 500。
 > - 当前已实现余额查询的适配器：`abpay`（POST JSON，余额单位分）、`xinhe_df`（GET，余额单位元）。
 
@@ -1163,10 +1623,13 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 5.7 支付通道详情
 `GET /api/pay/channels/{id}`
 
-### 5.8 新增 / 更新支付通道
-`POST /api/pay/channels`
+### 5.8 新增支付通道
+`POST /api/pay/channels`（权限 `pay.channel.create`）
 
-> 数据写入 `pay_channel` 独立表，`supplierId` 须为 `pay_supplier` 表中的记录，且所选供应商必须 **`status=1`（启用）**，否则返回 **400**（`pay supplier is disabled`）。供应商下拉请使用 `GET /api/pay/suppliers/options`（仅返回启用供应商）。
+> 数据写入 `pay_channel` 独立表，`supplierId` 须为 `pay_supplier` 表中的记录，且所选供应商必须 **`status=1`（启用）**，否则返回 **400**（`pay supplier is disabled`）。供应商下拉请使用 `GET /api/pay/suppliers/options`（仅返回启用供应商）。不要在请求体中传 `id`。
+
+### 5.8A 更新支付通道
+`PUT /api/pay/channels/{id}`（权限 `pay.channel.update`）
 
 ```json
 {
@@ -1261,27 +1724,40 @@ POST /api/auth/login  →  GET /api/auth/me
 
 **查询参数**: pageNumber、pageSize、productName（模糊）、productIdentifier（模糊）、status
 
+**响应字段补充说明**（列表中每条记录包含实时统计，非存储字段）：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `todaySuccessCount` | long | 今日成功单数 |
+| `todaySuccessAmount` | decimal | 今日成功金额（元） |
+| `successRate1h` | string | 近1小时成功率，如 `"75%"` |
+
 ### 5.17 支付产品详情
 `GET /api/pay/products/{id}`
 
-### 5.17 新增 / 更新支付产品
-`POST /api/pay/products`
+### 5.17 新增支付产品
+`POST /api/pay/products`（权限 `pay.product.create`）
 
-> 数据写入 `pay_product` 独立表，与代付产品完全隔离。
+> 数据写入 `pay_product` 独立表，与代付产品完全隔离。不要在请求体中传 `id`。
+
+### 5.17A 更新支付产品
+`PUT /api/pay/products/{id}`（权限 `pay.product.update`）
 
 ```json
 {
   "id": null,
   "productName": "快捷支付",
   "productIdentifier": "quick_pay",
-  "pollingStrategy": "weight",
+  "minAmount": "100.00",
+  "maxAmount": "50000.00",
   "status": 1
 }
 ```
 
 字段分组（按当前接口 DTO）：
-- 必填字段（常见新增场景）：`productName`、`productIdentifier`、`pollingStrategy`、`status`
-- 可选字段：`iconCodes`、`limitRules`、`openTimeRules`
+- 必填字段（常见新增场景）：`productName`、`productIdentifier`、`status`
+- 可选字段：`minAmount`（最低限额，元）、`maxAmount`（最高限额，元）、`iconCodes`、`limitRules`、`openTimeRules`
+- 说明：`minAmount` / `maxAmount` 为 null 表示不限制；下单时若金额超出范围，接口返回 400
 
 ### 5.18 支付产品启停
 `PUT /api/pay/products/{id}/status`
@@ -1338,10 +1814,15 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 6.2 代付供应商详情
 `GET /api/withdraw/suppliers/{id}`
 
-### 6.3 新增 / 更新代付供应商
-`POST /api/withdraw/suppliers`
+### 6.3 新增代付供应商
+`POST /api/withdraw/suppliers`（权限 `withdraw.supplier.create`）
 
-> 数据写入 `withdraw_supplier` 独立表，与代收供应商完全隔离。代付供应商有专有字段 `balanceQueryUrl`（余额查询地址）。
+> 数据写入 `withdraw_supplier` 独立表，与代收供应商完全隔离。代付供应商有专有字段 `balanceQueryUrl`（余额查询地址）。不要在请求体中传 `id`。
+
+### 6.3A 更新代付供应商
+`PUT /api/withdraw/suppliers/{id}`（权限 `withdraw.supplier.update`）
+
+> `secretKey` 字段在 PUT 时被忽略；如需修改密钥，请单独调用 `PUT /{id}/secret-key`。
 
 ```json
 {
@@ -1383,7 +1864,7 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 6.4 更新代付供应商密钥
 `PUT /api/withdraw/suppliers/{id}/secret-key`
 
-> - 需要权限：`withdraw.supplier.manage`
+> - 需要权限：`withdraw.supplier.set_secret_key`
 > - `secretKey` 为新密钥明文，不能为空
 > - `googleCode` 为预留字段，**当前后端不校验**
 
@@ -1404,7 +1885,7 @@ POST /api/auth/login  →  GET /api/auth/me
 > **余额来源说明**：`balance` 平时由每笔代付成功回调自动扣减（`-= order.amount`）；
 > 本接口用于与三方实时余额**对账校正**，会以三方返回值直接覆盖本地记录，建议定期（如每日）调用。
 
-> - 需要权限：`withdraw.supplier.manage`
+> - 需要权限：`withdraw.supplier.sync_balance`
 > - 供应商未配置 `balanceQueryUrl` 时返回 400；查询失败（网络/三方响应异常）时返回 500。
 > - 当前已实现余额查询的适配器：`xinhe_df`（GET，余额单位元）。
 
@@ -1447,10 +1928,13 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 6.7 代付通道详情
 `GET /api/withdraw/channels/{id}`
 
-### 6.8 新增 / 更新代付通道
-`POST /api/withdraw/channels`
+### 6.8 新增代付通道
+`POST /api/withdraw/channels`（权限 `withdraw.channel.create`）
 
-> 数据写入 `withdraw_channel` 独立表，`supplierId` 须为 `withdraw_supplier` 表中的记录，且所选供应商必须 **`status=1`（启用）**，否则返回 **400**（`withdraw supplier is disabled`）。供应商下拉请使用 `GET /api/withdraw/suppliers/options`（仅返回启用供应商）。
+> 数据写入 `withdraw_channel` 独立表，`supplierId` 须为 `withdraw_supplier` 表中的记录，且所选供应商必须 **`status=1`（启用）**，否则返回 **400**（`withdraw supplier is disabled`）。供应商下拉请使用 `GET /api/withdraw/suppliers/options`（仅返回启用供应商）。不要在请求体中传 `id`。
+
+### 6.8A 更新代付通道
+`PUT /api/withdraw/channels/{id}`（权限 `withdraw.channel.update`）
 
 ```json
 {
@@ -1526,27 +2010,42 @@ POST /api/auth/login  →  GET /api/auth/me
 
 **查询参数**: pageNumber、pageSize、productName（模糊）、productIdentifier（模糊）、status
 
+**响应字段补充说明**（列表中每条记录包含实时统计，非存储字段）：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `todaySuccessCount` | long | 今日成功单数 |
+| `todaySuccessAmount` | decimal | 今日成功金额（元） |
+| `successRate1h` | string | 近1小时成功率，如 `"75%"` |
+
+**查询参数**: pageNumber、pageSize、productName（模糊）、productIdentifier（模糊）、status
+
 ### 6.17 代付产品详情
 `GET /api/withdraw/products/{id}`
 
-### 6.17 新增 / 更新代付产品
-`POST /api/withdraw/products`
+### 6.17 新增代付产品
+`POST /api/withdraw/products`（权限 `withdraw.product.create`）
 
-> 数据写入 `withdraw_product` 独立表，与代收产品完全隔离。
+> 数据写入 `withdraw_product` 独立表，与代收产品完全隔离。不要在请求体中传 `id`。
+
+### 6.17A 更新代付产品
+`PUT /api/withdraw/products/{id}`（权限 `withdraw.product.update`）
 
 ```json
 {
   "id": null,
   "productName": "银行卡提现",
   "productIdentifier": "bank_withdraw",
-  "pollingStrategy": "weight",
+  "minAmount": "100.00",
+  "maxAmount": "50000.00",
   "status": 1
 }
 ```
 
 字段分组（按当前接口 DTO）：
-- 必填字段（常见新增场景）：`productName`、`productIdentifier`、`pollingStrategy`、`status`
-- 可选字段：`iconCodes`、`limitRules`、`openTimeRules`
+- 必填字段（常见新增场景）：`productName`、`productIdentifier`、`status`
+- 可选字段：`minAmount`（最低限额，元）、`maxAmount`（最高限额，元）、`iconCodes`、`limitRules`、`openTimeRules`
+- 说明：`minAmount` / `maxAmount` 为 null 表示不限制；下单时若金额超出范围，接口返回 400
 
 ### 6.18 代付产品启停
 `PUT /api/withdraw/products/{id}/status`
@@ -1582,7 +2081,7 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 6.21 添加代付管理员
 `POST /api/withdraw/df-admins`
 
-需要 `withdraw.df_admin.manage` 权限。
+需要 `withdraw.df_admin.create` 权限。
 
 ```json
 { "merchantId": 1, "telegramUsername": "admin_user" }
@@ -1593,7 +2092,7 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 6.22 删除代付管理员
 `DELETE /api/withdraw/df-admins`
 
-需要 `withdraw.df_admin.manage` 权限。
+需要 `withdraw.df_admin.delete` 权限。
 
 ```json
 { "merchantId": 1, "telegramUsername": "admin_user" }
@@ -1640,56 +2139,188 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 7.3 账本流水
 `GET /api/ledger/transactions`
 
-**查询参数**: pageNumber、pageSize、ownerType（merchant/supplier/agent）、ownerName（模糊）、bizType、bizRef（模糊）、startAt、endAt
+**查询参数**:
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `pageNumber` | int | 页码，默认 1 |
+| `pageSize` | int | 每页条数，默认 20 |
+| `ownerType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_owner_type` |
+| `ownerId` | bigint | 精确匹配所有者 ID（商户/供应商/代理 ID） |
+| `flowType` | string | 精确匹配，`credit`（入账）/ `debit`（出账），枚举值见 `GET /api/enums?types=ledger_flow_type` |
+| `bizType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_biz_type` |
+| `bizRef` | string | 业务单号模糊搜索 |
+| `operatorUsername` | string | 操作人用户名模糊搜索（如 `admin`、`system`） |
+| `startAt` | ISO DateTime | 操作时间起始（含） |
+| `endAt` | ISO DateTime | 操作时间截止（含，建议传 `.999` 以覆盖毫秒精度记录） |
+
+> ⚠️ **注意**：旧版文档中的 `ownerName` 参数已移除（原实现错误地映射到操作人字段）。  
+> 按所有者搜索请用 `ownerId`（精确）；按操作人搜索请用 `operatorUsername`（模糊）。
 
 **响应示例**（`records` 内每条记录）:
 ```json
 {
   "id": 1,
   "ownerType": "platform",
+  "ownerTypeName": "平台",
   "ownerId": null,
   "flowType": "credit",
+  "flowTypeName": "入账",
   "amountBefore": 0,
   "amountChange": 100.00,
   "amountAfter": 100.00,
   "bizType": "pay",
-  "bizRef": "PAY20260101000001",
+  "bizTypeName": "代收平台收益",
+  "bizRef": "P2026-...",
   "operatorUsername": null,
   "operatedAt": "2026-03-20T15:31:00"
 }
 ```
 
-> **`flowType` 枚举值**：`credit`（入账）/ `debit`（出账）。所有账本记录统一使用此值，前端根据 `flowType` 判断正负号展示。
+> **流向说明**：所有账本记录的 `flowType` 统一使用 `credit`（入账）/ `debit`（出账），前端根据此字段决定正负号展示。
 >
-> **`bizType` 枚举值说明**：
+> **`bizType` 与 `ownerType` 对应关系**：
 >
-> | bizType | owner_type | 说明 |
+> | bizType | ownerType | 说明 |
 > |---|---|---|
-> | `pay` | `platform` | 代收回调（成功 credit，失败 debit） |
-> | `withdraw` | `platform` | 代付回调（成功 credit，失败 debit） |
-> | `agent_commission` | `agent` | 代理佣金发放 |
-> | `pay_credit` | `pay_merchant` | 代收成功，商户余额入账 |
-> | `withdraw_deduct` | `withdraw_merchant` | 代付下单，商户余额扣款 |
-> | `withdraw_refund` | `withdraw_merchant` | 代付失败/超时，退款给商户 |
-> | `manual_adjust` | `pay_merchant` / `withdraw_merchant` | 人工调账（加款 credit，扣款 debit） |
+> | `pay` | `platform` | 代收回调（成功→credit，失败→debit） |
+> | `withdraw` | `platform` | 代付回调（成功→credit，失败→debit） |
+> | `agent_commission` | `agent` | 代理佣金入账 |
+> | `pay_credit` | `pay_merchant` | 代收成功，商户余额入账（本金－手续费） |
+> | `withdraw_deduct` | `withdraw_merchant` | 代付下单，商户余额扣款（本金＋手续费） |
+> | `withdraw_refund` | `withdraw_merchant` | 代付失败/超时，余额退回商户 |
+> | `manual_adjust` | `pay_merchant` / `withdraw_merchant` | 人工调账（加款→credit，扣款→debit） |
 > | `pay_collection` | `pay_supplier` | 代收成功，供应商余额增加（`+= order.amount`） |
 > | `withdraw_payout` | `withdraw_supplier` | 代付成功，供应商余额减少（`-= order.amount`） |
 >
-> **`amountBefore` / `amountAfter` 说明**：记录操作前后余额快照。
-> 以下 `owner_type` 均有准确的前后值：`pay_merchant`、`withdraw_merchant`、`agent`、`pay_supplier`、`withdraw_supplier`。
-> `platform` 类型的账本仅记录 `amountChange`，`amountBefore`/`amountAfter` 为 0（平台不维护单一余额账户）。
+> **展示建议**：前端直接使用响应中的 `ownerTypeName` / `bizTypeName` / `flowTypeName` 渲染，无需自行映射。
+> 下拉筛选框的可选项通过 `GET /api/enums?types=ledger_owner_type,ledger_flow_type,ledger_biz_type` 动态获取。
+>
+> **`amountBefore` / `amountAfter`**：余额快照，`pay_merchant`、`withdraw_merchant`、`agent`、`pay_supplier`、`withdraw_supplier` 均有准确前后值；
+> `platform` 类型仅记录 `amountChange`，前后值为 0（平台不维护单一余额账户）。
 
 ### 7.4 调账记录
 `GET /api/ledger/adjustments`
 
-**查询参数**: pageNumber、pageSize、ownerType、ownerName、bizRef、startAt、endAt
+**查询参数**:
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `pageNumber` / `pageSize` | int | 分页 |
+| `ownerType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_owner_type` |
+| `ownerId` | bigint | 精确匹配所有者 ID |
+| `bizRef` | string | 业务单号模糊搜索 |
+| `operatorUsername` | string | 操作人用户名模糊搜索 |
+| `startAt` / `endAt` | ISO DateTime | 时间范围 |
+
+> `bizType` 固定为 `manual_adjust`，不作为查询参数透出。
 
 ### 7.5 预付记录
 `GET /api/ledger/prepay`
 
-**查询参数**: pageNumber、pageSize、ownerType、ownerName、bizRef、startAt、endAt
+**查询参数**:
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `pageNumber` / `pageSize` | int | 分页 |
+| `ownerType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_owner_type` |
+| `ownerId` | bigint | 精确匹配所有者 ID |
+| `bizRef` | string | 业务单号模糊搜索 |
+| `startAt` / `endAt` | ISO DateTime | 时间范围 |
+
+> `bizType` 固定为 `prepay`，不作为查询参数透出。
 
 ---
+
+## 约定：枚举/状态码的前端使用规范
+
+### 一、响应字段：xxxName 展示名
+
+凡管理端 API 响应中含枚举 code / 状态码字段，后端均同时返回对应的 **`xxxName`（中文）** 字段，前端直接用于展示，无需自行维护映射表。
+
+常见示例：
+
+| 原始字段 | 展示字段 |
+|---|---|
+| `status`（整型启停状态） | `statusName` |
+| `orderEnabled` / `realtimeEnabled` / `priorityStatus` | 对应的 `*Name` |
+| `roleCode` | `roleCodeName` |
+| `callbackType` | `callbackTypeName` |
+| `status`（订单状态字符串） | `statusName` |
+| `ownerType` / `bizType` / `flowType`（账本） | `ownerTypeName` / `bizTypeName` / `flowTypeName` |
+
+### 二、筛选下拉：GET /api/enums
+
+所有列表页中「枚举类型」的筛选下拉，**不要在前端硬编码选项**，统一通过以下接口动态获取：
+
+```
+GET /api/enums
+```
+
+**参数**（均可选）：
+
+| 参数 | 说明 |
+|---|---|
+| `types` | 枚举类型名列表，逗号分隔或多次传参；不传则返回全部 |
+| `q` | 模糊关键字，对返回选项的 `code` 和 `name` 做不区分大小写的包含匹配；可与 `types` 组合使用 |
+
+**使用示例**：
+
+```
+# 一次性加载全部（页面初始化，缓存到全局状态）
+GET /api/enums
+
+# 按需加载指定类型
+GET /api/enums?types=order_status,enable_status,ledger_flow_type
+
+# 搜索型下拉：用户输入关键字时实时请求，过滤 op_log_biz_type 中匹配 "admin" 的项
+GET /api/enums?types=op_log_biz_type&q=admin
+
+# 跨类型搜索（不指定 types，对所有枚举过滤）
+GET /api/enums?q=代付
+```
+
+> **前端实现建议**：
+> - 选项数量 ≤ 20 的枚举（如 `order_status`、`enable_status`）：页面初始化时一次性加载，使用普通下拉。
+> - 选项数量 > 20 的枚举（如 `op_log_biz_type` 有 50+ 项）：使用 **可搜索的 Select 组件**（如 Element Plus 的 `<el-select filterable remote>`），用户输入时带 `q` 参数请求，实现服务端过滤。
+
+**响应格式**：
+
+```json
+{
+  "order_status": [
+    { "code": "waiting_callback", "name": "待回调" },
+    { "code": "success",          "name": "成功" },
+    { "code": "failed",           "name": "失败" },
+    { "code": "cancelled",        "name": "已撤单" }
+  ],
+  "ledger_flow_type": [
+    { "code": "credit", "name": "入账" },
+    { "code": "debit",  "name": "出账" }
+  ]
+}
+```
+
+**全部支持的枚举类型**：
+
+| 类型名 | 说明 | 使用场景 |
+|---|---|---|
+| `enable_status` | 启用/禁用 | 所有列表的状态筛选 |
+| `order_status` | 订单状态 | 代收/代付订单列表 |
+| `order_test_flag` | 正式单/测试单 | 订单列表 isTest 筛选 |
+| `biz_type` | 代收/代付方向 | 商户账本 side、商户日志 merchantType |
+| `ledger_owner_type` | 账本所有者类型 | 账本流水 ownerType 筛选 |
+| `ledger_flow_type` | 账本流向 | 账本流水 flowType 筛选 |
+| `ledger_biz_type` | 账本业务类型 | 账本流水 bizType 筛选 |
+| `callback_type` | 三方回调适配器 | 供应商新增/编辑、日志筛选 |
+| `supplier_api_type` | 供应商 API 类型 | 供应商日志 apiType 筛选 |
+| `merchant_api_type` | 商户 API 类型 | 商户日志 apiType 筛选 |
+| `op_log_biz_type` | 操作日志业务类型 | 操作日志 bizType 筛选 |
+| `role_code` | 角色类型 | 角色列表 roleCode 筛选 |
+
+> **认证**：需要登录（Bearer Token），无需特定权限码。  
+> **时机**：建议在用户进入管理后台后一次性调用 `GET /api/enums`，结果存入全局状态（如 Pinia/Vuex），各页面直接读取。  
+> **扩展性**：后端新增枚举常量后，前端刷新（或重新请求）即自动获取最新选项，无需改前端代码。
 
 ## 8. 数据分析
 
@@ -1908,14 +2539,23 @@ POST /api/auth/login  →  GET /api/auth/me
 }
 ```
 
-### 10.2 新增 / 更新角色
-`POST /api/system/roles`
+### 10.2 新增角色
+`POST /api/system/roles`（权限 `system.role.create`）
 
 ```json
-{ "id": null, "roleName": "运营", "roleCode": "operator", "status": 1 }
+{ "roleName": "运营", "roleCode": "operator", "status": 1 }
 ```
 
-**说明**：租户管理员提交后角色归属 **当前租户**；超级管理员提交且无 `id` 时创建 **系统级角色**（供平台账号绑定）。超级管理员 **不得** 通过带 `id` 的 POST 修改 **租户侧** 角色。
+**说明**：租户管理员提交后角色归属 **当前租户**；超级管理员提交时创建 **系统级角色**（供平台账号绑定）。不要传 `id`，后端已忽略。
+
+### 10.2A 更新角色
+`PUT /api/system/roles/{id}`（权限 `system.role.update`）
+
+```json
+{ "roleName": "运营（改名）", "roleCode": "operator", "status": 1 }
+```
+
+**说明**：超级管理员 **仅允许** 更新系统级角色（`role.tenant_id = null`）；修改租户侧角色 → **403**。
 
 ### 10.3 角色启停
 `PUT /api/system/roles/{id}/status`
@@ -1970,7 +2610,7 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 10.6.1 新增商户登录账号
 `POST /api/system/merchant-users`
 
-**权限**：`system.user.manage`（与新建普通管理员一致）。
+**权限**：`system.user.create`（与新建普通管理员一致）。
 
 **请求体**：
 ```json
@@ -2018,7 +2658,7 @@ POST /api/auth/login  →  GET /api/auth/me
 ### 10.8 重置用户密码（管理员操作）
 `PUT /api/system/users/{id}/reset-password`
 
-需要 `system.user.manage` 权限。**由管理员直接设置新密码，无需提供旧密码**，适用于用户忘记密码的场景。
+需要 `system.user.reset_password` 权限。**由管理员直接设置新密码，无需提供旧密码**，适用于用户忘记密码的场景。
 
 ```json
 { "newPassword": "NewPass@5678" }
@@ -2058,11 +2698,11 @@ POST /api/auth/login  →  GET /api/auth/me
 }
 ```
 
-### 10.10 新增 / 更新代理
-`POST /api/system/agents`
+### 10.10 新增代理
+`POST /api/system/agents`（权限 `system.agent.create`）
 
 ```json
-{ "id": null, "account": "agent001", "balance": 0, "status": 1 }
+{ "account": "agent001", "balance": 0, "status": 1 }
 ```
 
 ### 10.11 代理启停
@@ -2077,28 +2717,94 @@ POST /api/auth/login  →  GET /api/auth/me
 
 ---
 
-## 11. 系统配置
+## 11. 配置中心（System Config）
 
-> **认证说明**：所有系统配置接口（含读接口）均需要有效 JWT（`Authorization: Bearer <token>`）。未登录访问返回 **401**。
-> 系统配置属于**租户业务数据**，超级管理员账号无法写入（返回 **403**），读时可跨租户查看所有配置。
+配置项分为两个作用域：
 
-### 11.1 配置列表
-`GET /api/system/config`  
-需要认证。超管可见所有租户配置，租户管理员仅见本租户配置。
+- **平台级（`scope=platform`）**：影响整个系统的全局配置（如机器人总开关、登录失败锁定阈值），仅总台超管可读写，权限码 `system.config.platform_manage`。
+- **租户级（`scope=tenant`）**：每个租户独立维护（如本租户的回调超时时长、通知频率），由租户管理员维护，权限码 `system.config.tenant_manage`。
 
-### 11.2 配置详情
-`GET /api/system/config/{configKey}`  
-需要认证。租户管理员越权访问其他租户的 key 返回 **404**。
+> **认证说明**：所有配置中心接口（含读接口）均需要有效 JWT。未登录访问返回 **401**。
+>
+> **权限**：
+> - `/api/system/config/platform/**` 需要 `system.config.platform_manage`（仅 super_admin 可持有）。
+> - `/api/system/config/tenant/**` 需要 `system.config.tenant_manage`（租户 admin 默认拥有）。
 
-### 11.3 新增 / 更新配置
-`POST /api/system/config`
+### 配置项数据结构
 
 ```json
-{ "configKey": "site_title", "configValue": "FourSide" }
+{
+  "id": 1,
+  "scope": "platform",                   // platform / tenant
+  "tenantId": null,                       // platform 时为 null；tenant 时为本租户 id
+  "configGroup": "feature",               // 分组：feature / limit / notify / security / display / general
+  "configKey": "feature.telegram_bot_enabled",
+  "configName": "Telegram 机器人总开关",   // 中文展示名
+  "configValue": "true",                  // 字符串形式存储；前端按 valueType 解析
+  "valueType": "boolean",                 // boolean / int / decimal / string / json
+  "defaultValue": "true",                 // 用于"恢复默认"按钮
+  "description": "关闭后所有租户机器人停止运行",
+  "sensitive": 0,                          // 1 = 敏感，列表脱敏为 ***
+  "sortOrder": 110,                        // 组内排序
+  "updatedByUsername": "superadmin",
+  "updatedAt": "2026-05-06T10:00:00",
+  "createdAt": "2026-05-06T10:00:00"
+}
 ```
 
-### 11.4 删除配置
-`DELETE /api/system/config/{configKey}`
+> **类型校验**：upsert 时后端按 `valueType` 校验 `configValue`。`boolean` 仅接受 `"true"/"false"`，`int` 必须是整数，`decimal` 必须是合法 BigDecimal，`json` 必须是合法 JSON，校验失败返回 **400**。
+
+### 平台级配置（仅总台超管）
+
+| Method | Path | 说明 |
+|---|---|---|
+| GET    | `/api/system/config/platform?group={group}` | 列表，可按 `group` 过滤 |
+| GET    | `/api/system/config/platform/{configKey}` | 详情；不存在返回 **404** |
+| POST   | `/api/system/config/platform` | 新增/更新（按 `configKey` upsert） |
+| PUT    | `/api/system/config/platform/{configKey}/reset` | 恢复默认值（写回 `defaultValue`） |
+| DELETE | `/api/system/config/platform/{configKey}` | 删除 |
+
+### 租户级配置（租户管理员）
+
+| Method | Path | 说明 |
+|---|---|---|
+| GET    | `/api/system/config/tenant?group={group}` | 列表（仅本租户） |
+| GET    | `/api/system/config/tenant/{configKey}` | 详情 |
+| POST   | `/api/system/config/tenant` | 新增/更新 |
+| PUT    | `/api/system/config/tenant/{configKey}/reset` | 恢复默认值 |
+| DELETE | `/api/system/config/tenant/{configKey}` | 删除 |
+
+### 上传请求体
+
+```json
+{
+  "configKey": "feature.bot_quote_reply",
+  "configValue": "true",
+  "configGroup": "feature",
+  "configName": "机器人引用回复",
+  "valueType": "boolean",
+  "defaultValue": "true",
+  "description": "关闭后机器人不再使用 Telegram 引用模式",
+  "sensitive": 0,
+  "sortOrder": 100
+}
+```
+
+> 已存在记录时仅 `configValue` 必传，元数据字段（group/name/type/default/description/sensitive/sortOrder）不传则保持原值。首次创建建议把元数据填全，方便其他管理员理解配置含义。
+
+### 默认平台级配置（schema 自带 9 条）
+
+| 分组 | configKey | 类型 | 默认值 | 说明 |
+|---|---|---|---|---|
+| feature  | `feature.telegram_bot_enabled` | boolean | `true`  | Telegram 机器人总开关 |
+| feature  | `feature.auto_cancel_enabled`  | boolean | `true`  | 代付自动撤单总开关 |
+| feature  | `feature.google_2fa_required`  | boolean | `false` | 总台登录是否强制 Google 2FA |
+| security | `security.login_max_failures` | int | `5` | 登录失败 N 次后锁 IP |
+| security | `security.login_lock_minutes` | int | `30` | IP 锁定时长（分钟） |
+| security | `security.api_rate_limit_per_minute` | int | `60` | 单 IP 每分钟请求上限 |
+| notify   | `notify.callback_max_retries` | int | `5` | 商户回调最大重试次数 |
+| notify   | `notify.callback_retry_intervals` | json | `[60,180,600,1800,3600]` | 重试间隔秒数 |
+| notify   | `notify.supplier_callback_timeout_minutes` | int | `60` | 三方回调超时分钟 |
 
 ---
 
@@ -2260,7 +2966,7 @@ POST /api/auth/login
   └─ 其他                        →  租户管理控制台
 ```
 
-> **商户控制台** 仅包含：首页概览（余额/今日订单）、代收订单、代付订单、资金流水、账户设置（修改回调 URL / IP 白名单 / 重置开放 API 密钥 / 修改密码）。不应展示供应商、通道、产品、代理、系统配置等平台级入口。
+> **商户控制台** 仅包含：首页概览（余额/今日订单）、代收订单、代付订单、资金流水、账户设置（IP 白名单 / 重置开放 API 密钥 / 修改密码）。不应展示供应商、通道、产品、代理、系统配置等平台级入口。
 
 ### 15.1 权限码
 
@@ -2269,7 +2975,7 @@ POST /api/auth/login
 | 权限码 | 名称 | 覆盖接口 |
 |---|---|---|
 | `merchant.self.view` | 查看商户自身信息 | GET /api/merchant/self |
-| `merchant.self.manage` | 修改商户自助字段 | PUT /api/merchant/self/notify-url、PUT /api/merchant/self/ip-whitelist |
+| `merchant.self.manage` | 修改商户自助字段 | PUT /api/merchant/self/ip-whitelist |
 | `merchant.self.secret_key` | 重置开放 API 密钥 | POST /api/merchant/self/secret-key |
 | `merchant.order.view` | 查看代收订单 | GET /api/merchant/orders/pay、/api/merchant/orders/pay/{platformOrderNo} |
 | `merchant.order.notify_retry` | 重推代收回调 | POST /api/merchant/orders/pay/{platformOrderNo}/notify-retry |
@@ -2294,38 +3000,19 @@ POST /api/auth/login
   "payBalance": 10000.00,
   "payRemindAmount": 500.00,
   "payOrderEnabled": 1,
-  "payNotifyUrl": "https://cb.example.com/pay",
   "payOrderIpWhitelist": "1.2.3.4,5.6.7.8",
   "withdrawMerchantId": 2,
   "withdrawMerchantName": "示例代付商户",
   "withdrawBalance": 5000.00,
   "withdrawRemindAmount": 200.00,
   "withdrawOrderEnabled": 1,
-  "withdrawNotifyUrl": "https://cb.example.com/withdraw",
   "withdrawOrderIpWhitelist": null
 }
 ```
 
 > 若商户仅绑定了代收或代付单侧，另一侧的全部字段为 `null`。前端应据此隐藏相应模块。
 
-### 15.3 更新回调地址
-
-`PUT /api/merchant/self/notify-url`  
-**权限**：`merchant.self.manage`。
-
-**请求体**：
-```json
-{ "side": "pay", "notifyUrl": "https://cb.example.com/pay" }
-```
-
-| 字段 | 说明 |
-|---|---|
-| `side` | `pay` 或 `withdraw`；必须与已绑定的一侧匹配，未绑定一侧返回 403 |
-| `notifyUrl` | http/https 开头；传空串表示清空回调（但后续订单推送会失败） |
-
-**异常**：`notifyUrl` 非法 → `400 BAD_REQUEST`（`message: "notifyUrl must be a valid http(s) URL"`）。
-
-### 15.4 更新 IP 白名单
+### 15.3 更新 IP 白名单
 
 `PUT /api/merchant/self/ip-whitelist`  
 **权限**：`merchant.self.manage`。
@@ -2337,7 +3024,7 @@ POST /api/auth/login
 
 以英文逗号分隔 IPv4 列表；传空串或 `null` 表示不做限制。
 
-### 15.5 重置开放 API 密钥
+### 15.4 重置开放 API 密钥
 
 `POST /api/merchant/self/secret-key`  
 **权限**：`merchant.self.secret_key`。
@@ -2368,7 +3055,7 @@ POST /api/auth/login
 | `merchantOrderNo` | string | 精确匹配 |
 | `status` | string | `pending` / `success` / `failed` / `expired` |
 | `amountMin` / `amountMax` | decimal | 金额区间（闭区间） |
-| `startAt` / `endAt` | ISO datetime | `created_at` 范围（左闭右开） |
+| `startAt` / `endAt` | ISO datetime | `created_at` 闭区间范围（含两端） |
 
 **响应** `records` 单条：
 ```json

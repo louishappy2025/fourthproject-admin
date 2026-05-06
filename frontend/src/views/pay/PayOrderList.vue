@@ -140,6 +140,7 @@ import { payChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption } from '@/types'
+import { toEndOfDay } from '@/utils/date'
 
 const { canWrite } = useTenantBusinessWrite()
 const router = useRouter()
@@ -166,7 +167,7 @@ const query = reactive<PayOrderQuery>({
 
 watch(dateRange, (v) => {
   query.startAt = v?.[0] || undefined
-  query.endAt = v?.[1] || undefined
+  query.endAt = toEndOfDay(v?.[1])
 })
 
 async function loadData() {

@@ -58,6 +58,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { monitorApi } from '@/api/monitor'
 import type { OpLog, OpLogQuery } from '@/types'
+import { toEndOfDay } from '@/utils/date'
 
 const list = ref<OpLog[]>([])
 const total = ref(0)
@@ -65,7 +66,10 @@ const loading = ref(false)
 const dateRange = ref<[string, string] | null>(null)
 const query = reactive<OpLogQuery>({ pageNumber: 1, pageSize: 20 })
 
-watch(dateRange, (v) => { query.startAt = v?.[0] || undefined; query.endAt = v?.[1] || undefined })
+watch(dateRange, (v) => {
+  query.startAt = v?.[0] || undefined
+  query.endAt = toEndOfDay(v?.[1])
+})
 
 async function loadData() {
   loading.value = true

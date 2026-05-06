@@ -163,8 +163,8 @@ onMounted(loadLockList)
 
 <style scoped>
 .action-card {
-  background: rgba(20, 24, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 24px;
   height: 100%;
@@ -173,10 +173,10 @@ onMounted(loadLockList)
 .action-card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #94a3b8;
+  color: #64748b;
   margin-bottom: 20px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .lock-status {
@@ -191,9 +191,9 @@ onMounted(loadLockList)
 }
 
 .status-row { display: flex; align-items: center; gap: 12px; }
-.status-label { font-size: 12px; color: #6b7280; width: 70px; flex-shrink: 0; }
-.status-value { font-size: 13px; color: #e2e8f0; }
+.status-label { font-size: 12px; color: #64748b; width: 70px; flex-shrink: 0; }
+.status-value { font-size: 13px; color: #1e293b; }
 .status-value.mono { font-family: 'Courier New', monospace; }
 .status-value.red { color: #ef4444; font-weight: 600; }
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #64748b; }
 </style>

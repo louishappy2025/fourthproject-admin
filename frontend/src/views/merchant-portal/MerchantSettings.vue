@@ -14,12 +14,6 @@
         <div class="card-header">代收设置（{{ self.payMerchantName }}）</div>
         <div class="card-body">
           <el-form label-width="130px">
-            <el-form-item label="回调地址">
-              <div class="input-row">
-                <el-input v-model="payNotifyUrl" placeholder="https://..." style="max-width: 480px" />
-                <el-button type="primary" :loading="saving.payNotifyUrl" @click="saveNotifyUrl('pay')">保存</el-button>
-              </div>
-            </el-form-item>
             <el-form-item label="IP 白名单">
               <div class="input-row">
                 <el-input v-model="payIpWhitelist" placeholder="多个 IP 用英文逗号分隔，留空不限制" style="max-width: 480px" />
@@ -40,12 +34,6 @@
         <div class="card-header">代付设置（{{ self.withdrawMerchantName }}）</div>
         <div class="card-body">
           <el-form label-width="130px">
-            <el-form-item label="回调地址">
-              <div class="input-row">
-                <el-input v-model="withdrawNotifyUrl" placeholder="https://..." style="max-width: 480px" />
-                <el-button type="primary" :loading="saving.withdrawNotifyUrl" @click="saveNotifyUrl('withdraw')">保存</el-button>
-              </div>
-            </el-form-item>
             <el-form-item label="IP 白名单">
               <div class="input-row">
                 <el-input v-model="withdrawIpWhitelist" placeholder="多个 IP 用英文逗号分隔，留空不限制" style="max-width: 480px" />
@@ -105,15 +93,11 @@ import type { MerchantSelf } from '@/types'
 const loadingSelf = ref(false)
 const self = ref<MerchantSelf | null>(null)
 
-const payNotifyUrl = ref('')
 const payIpWhitelist = ref('')
-const withdrawNotifyUrl = ref('')
 const withdrawIpWhitelist = ref('')
 
 const saving = reactive({
-  payNotifyUrl: false,
   payIpWhitelist: false,
-  withdrawNotifyUrl: false,
   withdrawIpWhitelist: false,
   paySecretKey: false,
   withdrawSecretKey: false,
@@ -144,28 +128,12 @@ async function loadSelf() {
   loadingSelf.value = true
   try {
     self.value = await merchantPortalApi.getSelf()
-    payNotifyUrl.value = self.value.payNotifyUrl ?? ''
     payIpWhitelist.value = self.value.payOrderIpWhitelist ?? ''
-    withdrawNotifyUrl.value = self.value.withdrawNotifyUrl ?? ''
     withdrawIpWhitelist.value = self.value.withdrawOrderIpWhitelist ?? ''
   } catch {
     ElMessage.error('加载失败')
   } finally {
     loadingSelf.value = false
-  }
-}
-
-async function saveNotifyUrl(side: 'pay' | 'withdraw') {
-  const key = side === 'pay' ? 'payNotifyUrl' : 'withdrawNotifyUrl'
-  saving[key] = true
-  try {
-    const notifyUrl = side === 'pay' ? payNotifyUrl.value : withdrawNotifyUrl.value
-    await merchantPortalApi.updateNotifyUrl({ side, notifyUrl })
-    ElMessage.success('保存成功')
-  } catch {
-    ElMessage.error('保存失败')
-  } finally {
-    saving[key] = false
   }
 }
 
@@ -240,20 +208,21 @@ onMounted(loadSelf)
 }
 
 .settings-card {
-  background: #1e2433;
-  border: 1px solid rgba(255,255,255,0.07);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
   margin-bottom: 20px;
   overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 
 .card-header {
   padding: 14px 20px;
   font-size: 14px;
   font-weight: 600;
-  color: #9ca3af;
-  background: rgba(255,255,255,0.03);
-  border-bottom: 1px solid rgba(255,255,255,0.06);
+  color: #475569;
+  background: #f8fafc;
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .card-body {
@@ -268,18 +237,18 @@ onMounted(loadSelf)
 
 .form-hint {
   font-size: 12px;
-  color: #6b7280;
+  color: #94a3b8;
   margin-top: 4px;
 }
 
 .secret-key-box {
   font-family: monospace;
   font-size: 14px;
-  background: #0f1117;
-  border: 1px solid rgba(255,255,255,0.1);
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
   padding: 16px;
-  color: #34d399;
+  color: #059669;
   word-break: break-all;
   letter-spacing: 1px;
 }

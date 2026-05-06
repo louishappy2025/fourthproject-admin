@@ -165,10 +165,11 @@ async function handleCommand(command: string) {
   align-items: center;
   justify-content: space-between;
   padding: 0 20px;
-  background: #141824;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
   flex-shrink: 0;
   z-index: 99;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .header-left {
@@ -178,31 +179,31 @@ async function handleCommand(command: string) {
 }
 
 .collapse-btn {
-  color: #9ca3af;
+  color: #64748b;
   padding: 6px;
   border-radius: 6px;
 }
 
 .collapse-btn:hover {
-  color: #60a5fa;
-  background: rgba(96, 165, 250, 0.1);
+  color: #3b82f6;
+  background: rgba(59, 130, 246, 0.08);
 }
 
 :deep(.el-breadcrumb__inner) {
-  color: #6b7280 !important;
+  color: #94a3b8 !important;
   font-size: 13px;
 }
 
 :deep(.el-breadcrumb__inner a) {
-  color: #9ca3af !important;
+  color: #64748b !important;
 }
 
 :deep(.el-breadcrumb__inner a:hover) {
-  color: #60a5fa !important;
+  color: #3b82f6 !important;
 }
 
 :deep(.el-breadcrumb__separator) {
-  color: #4b5563 !important;
+  color: #d1d5db !important;
 }
 
 .header-right {
@@ -221,7 +222,7 @@ async function handleCommand(command: string) {
 }
 
 .user-info:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: #f5f7fa;
 }
 
 .user-avatar {
@@ -233,19 +234,19 @@ async function handleCommand(command: string) {
 
 .username {
   font-size: 14px;
-  color: #e2e8f0;
+  color: #1e293b;
   font-weight: 500;
 }
 
 .arrow-icon {
-  color: #6b7280;
+  color: #94a3b8;
   font-size: 12px;
 }
 
 .role-badge {
   font-size: 12px;
-  color: #60a5fa;
-  background: rgba(59, 130, 246, 0.15);
+  color: #2563eb;
+  background: rgba(59, 130, 246, 0.1);
   padding: 2px 8px;
   border-radius: 4px;
 }

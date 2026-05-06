@@ -188,8 +188,8 @@ onMounted(loadData)
 }
 
 .detail-card {
-  background: rgba(20, 24, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 24px;
 }
@@ -201,10 +201,10 @@ onMounted(loadData)
 .detail-card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #94a3b8;
+  color: #64748b;
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .detail-rows {
@@ -221,20 +221,20 @@ onMounted(loadData)
 
 .label {
   font-size: 13px;
-  color: #6b7280;
+  color: #64748b;
   width: 90px;
   flex-shrink: 0;
 }
 
 .value {
   font-size: 13px;
-  color: #e2e8f0;
+  color: #1e293b;
 }
 
 .value.mono {
   font-family: 'Courier New', monospace;
   font-size: 12px;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .value.small {
@@ -245,12 +245,12 @@ onMounted(loadData)
 .value.amount {
   font-size: 20px;
   font-weight: 700;
-  color: #60a5fa;
+  color: #2563eb;
 }
 
 .value.link {
   font-size: 12px;
-  color: #60a5fa;
+  color: #2563eb;
   word-break: break-all;
 }
 .value.fee { color: #f59e0b; }
@@ -260,7 +260,7 @@ onMounted(loadData)
 .payload-pre {
   font-family: 'Courier New', monospace;
   font-size: 11px;
-  color: #94a3b8;
+  color: #64748b;
   background: rgba(0,0,0,0.3);
   border-radius: 6px;
   padding: 12px;

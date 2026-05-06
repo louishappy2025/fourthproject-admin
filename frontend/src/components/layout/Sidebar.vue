@@ -16,8 +16,8 @@
       :collapse="appStore.sidebarCollapsed"
       :collapse-transition="false"
       background-color="transparent"
-      text-color="#9ca3af"
-      active-text-color="#60a5fa"
+      text-color="#475569"
+      active-text-color="#2563eb"
       class="sidebar-menu"
       router
     >
@@ -111,99 +111,99 @@
         </el-sub-menu>
       </template>
 
-      <!-- ===== 租户管理员菜单 ===== -->
+      <!-- ===== 租户管理员菜单（按权限码动态显示）===== -->
       <template v-else>
-        <!-- Dashboard -->
+        <!-- Dashboard：所有已登录用户均可见 -->
         <el-menu-item index="/dashboard">
           <el-icon><DataLine /></el-icon>
           <template #title>数据概览</template>
         </el-menu-item>
 
         <!-- 支付管理 -->
-        <el-sub-menu index="pay">
+        <el-sub-menu v-if="showPayMenu" index="pay">
           <template #title>
             <el-icon><CreditCard /></el-icon>
             <span>支付管理</span>
           </template>
-          <el-menu-item index="/pay/orders">支付订单</el-menu-item>
-          <el-menu-item index="/pay/merchants">支付商户</el-menu-item>
-          <el-menu-item index="/pay/suppliers">支付供应商</el-menu-item>
-          <el-menu-item index="/pay/channels">支付通道</el-menu-item>
-          <el-menu-item index="/pay/products">支付产品</el-menu-item>
-          <el-menu-item index="/pay/cashier">收银台(支付)</el-menu-item>
+          <el-menu-item v-if="showPayOrders"    index="/pay/orders">支付订单</el-menu-item>
+          <el-menu-item v-if="showPayMerchants" index="/pay/merchants">支付商户</el-menu-item>
+          <el-menu-item v-if="showPaySuppliers" index="/pay/suppliers">支付供应商</el-menu-item>
+          <el-menu-item v-if="showPayChannels"  index="/pay/channels">支付通道</el-menu-item>
+          <el-menu-item v-if="showPayProducts"  index="/pay/products">支付产品</el-menu-item>
+          <el-menu-item v-if="showPayCashier"   index="/pay/cashier">收银台(支付)</el-menu-item>
         </el-sub-menu>
 
         <!-- 代付管理 -->
-        <el-sub-menu index="withdraw">
+        <el-sub-menu v-if="showWithdrawMenu" index="withdraw">
           <template #title>
             <el-icon><Money /></el-icon>
             <span>代付管理</span>
           </template>
-          <el-menu-item index="/withdraw/orders">代付订单</el-menu-item>
-          <el-menu-item index="/withdraw/merchants">代付商户</el-menu-item>
-          <el-menu-item v-if="showWithdrawDfAdminMenu" index="/withdraw/df-admins">代付管理员</el-menu-item>
-          <el-menu-item index="/withdraw/suppliers">代付供应商</el-menu-item>
-          <el-menu-item index="/withdraw/channels">代付通道</el-menu-item>
-          <el-menu-item index="/withdraw/products">代付产品</el-menu-item>
-          <el-menu-item index="/withdraw/cashier">收银台(代付)</el-menu-item>
+          <el-menu-item v-if="showWithdrawOrders"    index="/withdraw/orders">代付订单</el-menu-item>
+          <el-menu-item v-if="showWithdrawMerchants" index="/withdraw/merchants">代付商户</el-menu-item>
+          <el-menu-item v-if="showWithdrawDfAdmin"   index="/withdraw/df-admins">代付管理员</el-menu-item>
+          <el-menu-item v-if="showWithdrawSuppliers" index="/withdraw/suppliers">代付供应商</el-menu-item>
+          <el-menu-item v-if="showWithdrawChannels"  index="/withdraw/channels">代付通道</el-menu-item>
+          <el-menu-item v-if="showWithdrawProducts"  index="/withdraw/products">代付产品</el-menu-item>
+          <el-menu-item v-if="showWithdrawCashier"   index="/withdraw/cashier">收银台(代付)</el-menu-item>
         </el-sub-menu>
 
         <!-- 账单管理 -->
-        <el-sub-menu index="bill">
+        <el-sub-menu v-if="showBillMenu" index="bill">
           <template #title>
             <el-icon><Document /></el-icon>
             <span>账单管理</span>
           </template>
-          <el-menu-item index="/bill/system">系统账单</el-menu-item>
-          <el-menu-item index="/bill/customer">商户账单</el-menu-item>
-          <el-menu-item index="/bill/ledger-tx">账本流水</el-menu-item>
-          <el-menu-item index="/bill/ledger-adjust">调账记录</el-menu-item>
-          <el-menu-item index="/bill/ledger-prepay">预付记录</el-menu-item>
+          <el-menu-item v-if="showBillView"   index="/bill/system">系统账单</el-menu-item>
+          <el-menu-item v-if="showBillView"   index="/bill/customer">商户账单</el-menu-item>
+          <el-menu-item v-if="showLedgerView" index="/bill/ledger-tx">账本流水</el-menu-item>
+          <el-menu-item v-if="showLedgerView" index="/bill/ledger-adjust">调账记录</el-menu-item>
+          <el-menu-item v-if="showLedgerView" index="/bill/ledger-prepay">预付记录</el-menu-item>
         </el-sub-menu>
 
         <!-- 数据分析 -->
-        <el-menu-item index="/analytics">
+        <el-menu-item v-if="showAnalytics" index="/analytics">
           <el-icon><TrendCharts /></el-icon>
           <template #title>数据分析</template>
         </el-menu-item>
 
         <!-- 实时监控 -->
-        <el-menu-item index="/realtime">
+        <el-menu-item v-if="showRealtime" index="/realtime">
           <el-icon><VideoPlay /></el-icon>
           <template #title>实时监控</template>
         </el-menu-item>
 
         <!-- 系统管理 -->
-        <el-sub-menu index="system">
+        <el-sub-menu v-if="showSystemMenu" index="system">
           <template #title>
             <el-icon><Setting /></el-icon>
             <span>系统管理</span>
           </template>
-          <el-menu-item index="/system/roles">角色管理</el-menu-item>
-          <el-menu-item index="/system/users">用户管理</el-menu-item>
-          <el-menu-item index="/system/agents">代理管理</el-menu-item>
+          <el-menu-item v-if="showSystemRoles"  index="/system/roles">角色管理</el-menu-item>
+          <el-menu-item v-if="showSystemUsers"  index="/system/users">用户管理</el-menu-item>
+          <el-menu-item v-if="showSystemAgents" index="/system/agents">代理管理</el-menu-item>
         </el-sub-menu>
 
-        <!-- 配置管理 -->
-        <el-sub-menu index="config">
+        <!-- 配置管理（⚠️ system.config.manage / system.robot.manage 为总台专属，普通租户管理员通常无此权限）-->
+        <el-sub-menu v-if="showSystemConfig || showSystemRobot" index="config">
           <template #title>
             <el-icon><Tools /></el-icon>
             <span>配置管理</span>
           </template>
-          <el-menu-item index="/config/sys">系统配置</el-menu-item>
-          <el-menu-item index="/config/robot">机器人配置</el-menu-item>
-          <el-menu-item index="/robot-admins">机器人管理员</el-menu-item>
+          <el-menu-item v-if="showSystemConfig" index="/config/sys">系统配置</el-menu-item>
+          <el-menu-item v-if="showSystemRobot"  index="/config/robot">机器人配置</el-menu-item>
+          <el-menu-item v-if="showSystemRobot"  index="/robot-admins">机器人管理员</el-menu-item>
         </el-sub-menu>
 
-        <!-- 安全 & 监控 -->
-        <el-sub-menu index="monitor">
+        <!-- 系统监控 -->
+        <el-sub-menu v-if="showMonitorMenu" index="monitor">
           <template #title>
             <el-icon><Monitor /></el-icon>
             <span>系统监控</span>
           </template>
-          <el-menu-item index="/security">IP 安全管理</el-menu-item>
-          <el-menu-item index="/monitor/login-logs">登录日志</el-menu-item>
-          <el-menu-item index="/monitor/op-logs">操作日志</el-menu-item>
+          <el-menu-item v-if="showIpLock"     index="/security">IP 安全管理</el-menu-item>
+          <el-menu-item v-if="showMonitorLog" index="/monitor/login-logs">登录日志</el-menu-item>
+          <el-menu-item v-if="showMonitorLog" index="/monitor/op-logs">操作日志</el-menu-item>
         </el-sub-menu>
       </template>
     </el-menu>
@@ -225,13 +225,73 @@ const authStore = useAuthStore()
 const route = useRoute()
 const activeMenu = computed(() => route.path)
 
-/** 代付管理员：需 API 权限；超管始终可见 */
+// ── 代付管理员（超管 / 有对应权限 才显示）──
 const showWithdrawDfAdminMenu = computed(
   () =>
     authStore.isSuperAdmin ||
     authStore.hasPermission('withdraw.df_admin.view') ||
     authStore.hasPermission('withdraw.df_admin.manage'),
 )
+
+// ─────────────────────────────────────────
+// 租户管理员侧边栏：各菜单项/子菜单可见性
+// 依赖 authStore.permissionSet（Pinia computed），
+// fetchUserInfo() 后自动响应式更新。
+// ─────────────────────────────────────────
+
+// 支付管理
+const showPayOrders    = computed(() => authStore.hasPermission('pay.order.view'))
+const showPayCashier   = computed(() => authStore.hasPermission('pay.order.manage'))
+const showPayMerchants = computed(() => authStore.hasPermission('pay.merchant.view'))
+const showPaySuppliers = computed(() => authStore.hasPermission('pay.supplier.view'))
+const showPayChannels  = computed(() => authStore.hasPermission('pay.channel.view'))
+const showPayProducts  = computed(() => authStore.hasPermission('pay.product.view'))
+const showPayMenu = computed(() =>
+  showPayOrders.value || showPayCashier.value || showPayMerchants.value ||
+  showPaySuppliers.value || showPayChannels.value || showPayProducts.value,
+)
+
+// 代付管理
+const showWithdrawOrders    = computed(() => authStore.hasPermission('withdraw.order.view'))
+const showWithdrawCashier   = computed(() => authStore.hasPermission('withdraw.order.manage'))
+const showWithdrawMerchants = computed(() => authStore.hasPermission('withdraw.merchant.view'))
+const showWithdrawSuppliers = computed(() => authStore.hasPermission('withdraw.supplier.view'))
+const showWithdrawChannels  = computed(() => authStore.hasPermission('withdraw.channel.view'))
+const showWithdrawProducts  = computed(() => authStore.hasPermission('withdraw.product.view'))
+const showWithdrawDfAdmin   = computed(() =>
+  authStore.hasPermission('withdraw.df_admin.view') ||
+  authStore.hasPermission('withdraw.df_admin.manage'),
+)
+const showWithdrawMenu = computed(() =>
+  showWithdrawOrders.value || showWithdrawCashier.value || showWithdrawMerchants.value ||
+  showWithdrawSuppliers.value || showWithdrawChannels.value || showWithdrawProducts.value ||
+  showWithdrawDfAdmin.value,
+)
+
+// 账单管理
+const showBillView   = computed(() => authStore.hasPermission('bill.view'))
+const showLedgerView = computed(() => authStore.hasPermission('ledger.view'))
+const showBillMenu   = computed(() => showBillView.value || showLedgerView.value)
+
+// 数据分析 / 实时监控
+const showAnalytics = computed(() => authStore.hasPermission('analytics.view'))
+const showRealtime  = computed(() => authStore.hasPermission('realtime.view'))
+
+// 系统管理
+const showSystemRoles  = computed(() => authStore.hasPermission('system.role.view'))
+const showSystemUsers  = computed(() => authStore.hasPermission('system.user.view'))
+const showSystemAgents = computed(() => authStore.hasPermission('system.agent.view'))
+const showSystemConfig = computed(() => authStore.hasPermission('system.config.manage'))
+const showSystemRobot  = computed(() => authStore.hasPermission('system.robot.manage'))
+const showSystemMenu   = computed(() =>
+  showSystemRoles.value || showSystemUsers.value || showSystemAgents.value ||
+  showSystemConfig.value || showSystemRobot.value,
+)
+
+// 系统监控
+const showIpLock     = computed(() => authStore.hasPermission('system.ip_lock.manage'))
+const showMonitorLog = computed(() => authStore.hasPermission('system.monitor.view'))
+const showMonitorMenu = computed(() => showIpLock.value || showMonitorLog.value)
 </script>
 
 <style scoped>
@@ -241,13 +301,14 @@ const showWithdrawDfAdminMenu = computed(
   top: 0;
   bottom: 0;
   width: 220px;
-  background: linear-gradient(180deg, #141824 0%, #0d1117 100%);
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
   transition: width 0.3s ease;
   z-index: 100;
   overflow: hidden;
+  box-shadow: 1px 0 4px rgba(0, 0, 0, 0.06);
 }
 
 .sidebar.collapsed {
@@ -260,7 +321,7 @@ const showWithdrawDfAdminMenu = computed(
   padding: 0 16px;
   height: 64px;
   gap: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid #f1f5f9;
   flex-shrink: 0;
 }
 
@@ -279,7 +340,7 @@ const showWithdrawDfAdminMenu = computed(
 .logo-text {
   font-size: 15px;
   font-weight: 600;
-  color: #f1f5f9;
+  color: #1e293b;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -301,7 +362,7 @@ const showWithdrawDfAdminMenu = computed(
 }
 
 .sidebar-menu::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: #e2e8f0;
   border-radius: 2px;
 }
 
@@ -313,16 +374,18 @@ const showWithdrawDfAdminMenu = computed(
   padding: 0 12px !important;
   width: calc(100% - 16px);
   box-sizing: border-box;
+  color: #475569;
 }
 
 :deep(.el-menu-item:hover) {
-  background: rgba(96, 165, 250, 0.1) !important;
-  color: #93c5fd !important;
+  background: #eff6ff !important;
+  color: #2563eb !important;
 }
 
 :deep(.el-menu-item.is-active) {
-  background: rgba(59, 130, 246, 0.2) !important;
-  color: #60a5fa !important;
+  background: #dbeafe !important;
+  color: #2563eb !important;
+  font-weight: 500;
 }
 
 :deep(.el-sub-menu__title) {
@@ -333,11 +396,12 @@ const showWithdrawDfAdminMenu = computed(
   padding: 0 12px !important;
   width: calc(100% - 16px);
   box-sizing: border-box;
+  color: #475569;
 }
 
 :deep(.el-sub-menu__title:hover) {
-  background: rgba(96, 165, 250, 0.08) !important;
-  color: #93c5fd !important;
+  background: #f0f7ff !important;
+  color: #2563eb !important;
 }
 
 :deep(.el-sub-menu .el-menu-item) {

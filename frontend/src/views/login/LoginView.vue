@@ -117,7 +117,7 @@ async function handleLogin() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0a0e1a;
+  background: linear-gradient(135deg, #f0f4ff 0%, #e8f4fd 50%, #f5f0ff 100%);
   position: relative;
   overflow: hidden;
 }
@@ -132,13 +132,13 @@ async function handleLogin() {
   position: absolute;
   border-radius: 50%;
   filter: blur(80px);
-  opacity: 0.15;
+  opacity: 0.2;
 }
 
 .orb-1 {
   width: 500px;
   height: 500px;
-  background: #3b82f6;
+  background: #93c5fd;
   top: -200px;
   right: -100px;
 }
@@ -146,7 +146,7 @@ async function handleLogin() {
 .orb-2 {
   width: 400px;
   height: 400px;
-  background: #6366f1;
+  background: #a5b4fc;
   bottom: -150px;
   left: -100px;
 }
@@ -154,7 +154,7 @@ async function handleLogin() {
 .orb-3 {
   width: 300px;
   height: 300px;
-  background: #06b6d4;
+  background: #67e8f9;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -184,31 +184,30 @@ async function handleLogin() {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 32px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 8px 32px rgba(59, 130, 246, 0.3);
 }
 
 .brand-info h1 {
   font-size: 22px;
   font-weight: 700;
-  color: #f1f5f9;
+  color: #1e293b;
   margin: 0;
   line-height: 1.2;
 }
 
 .brand-info p {
   font-size: 13px;
-  color: #6b7280;
+  color: #64748b;
   margin: 4px 0 0;
 }
 
 .login-card {
   width: 100%;
-  background: rgba(20, 24, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 36px;
-  backdrop-filter: blur(20px);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
 }
 
 .card-header {
@@ -218,38 +217,38 @@ async function handleLogin() {
 .card-header h2 {
   font-size: 20px;
   font-weight: 600;
-  color: #f1f5f9;
+  color: #1e293b;
   margin: 0 0 6px;
 }
 
 .card-header p {
   font-size: 13px;
-  color: #6b7280;
+  color: #64748b;
   margin: 0;
 }
 
 :deep(.el-input__wrapper) {
-  background: rgba(255, 255, 255, 0.04) !important;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 1px #d1d5db inset !important;
   border-radius: 8px !important;
   height: 44px;
 }
 
 :deep(.el-input__wrapper:hover) {
-  box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.5) inset !important;
+  box-shadow: 0 0 0 1px #93c5fd inset !important;
 }
 
 :deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px #3b82f6 inset !important;
+  box-shadow: 0 0 0 1.5px #3b82f6 inset !important;
 }
 
 :deep(.el-input__inner) {
-  color: #e2e8f0 !important;
+  color: #1e293b !important;
   font-size: 14px;
 }
 
 :deep(.el-input__prefix-icon) {
-  color: #4b5563 !important;
+  color: #94a3b8 !important;
 }
 
 :deep(.el-form-item) {
@@ -265,7 +264,7 @@ async function handleLogin() {
   background: linear-gradient(135deg, #3b82f6, #6366f1) !important;
   border: none !important;
   letter-spacing: 4px;
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35);
   transition: opacity 0.2s, transform 0.1s;
 }
 
@@ -280,7 +279,7 @@ async function handleLogin() {
 
 .login-footer {
   font-size: 12px;
-  color: #374151;
+  color: #94a3b8;
   margin: 0;
 }
 </style>

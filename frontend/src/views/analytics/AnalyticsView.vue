@@ -44,6 +44,7 @@ import { ref, reactive, computed, onMounted, defineComponent, h } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { analyticsApi } from '@/api/analytics'
 import type { AnalyticsItem } from '@/types'
+import { toEndOfDay } from '@/utils/date'
 
 const dateRange = ref<[string, string] | null>(null)
 const orderType = ref<'pay' | 'withdraw'>('pay')
@@ -100,7 +101,7 @@ const AnalyticsTable = defineComponent({
   }
 })
 
-const getParams = () => dateRange.value ? { startAt: dateRange.value[0], endAt: dateRange.value[1] } : undefined
+const getParams = () => dateRange.value ? { startAt: dateRange.value[0], endAt: toEndOfDay(dateRange.value[1]) } : undefined
 
 async function loadPay() {
   const g = loadingMap.pay
@@ -164,16 +165,16 @@ onMounted(loadAll)
 }
 
 :deep(.el-tabs__nav-wrap::after) {
-  background: rgba(255, 255, 255, 0.06);
+  background: #e2e8f0;
 }
 
 :deep(.el-tabs__item) {
-  color: #6b7280;
+  color: #64748b;
   font-size: 14px;
 }
 
 :deep(.el-tabs__item.is-active) {
-  color: #60a5fa;
+  color: #3b82f6;
 }
 
 :deep(.el-tabs__active-bar) {

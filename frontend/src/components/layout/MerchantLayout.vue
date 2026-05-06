@@ -96,7 +96,7 @@ async function handleCommand(command: string) {
 <style scoped>
 .merchant-layout {
   min-height: 100vh;
-  background: #0f1117;
+  background: #f5f7fa;
   display: flex;
   flex-direction: column;
 }
@@ -106,13 +106,14 @@ async function handleCommand(command: string) {
   display: flex;
   align-items: center;
   padding: 0 24px;
-  background: #141824;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
   gap: 32px;
   flex-shrink: 0;
   position: sticky;
   top: 0;
   z-index: 100;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 
 .header-brand {
@@ -125,7 +126,7 @@ async function handleCommand(command: string) {
 .brand-name {
   font-size: 16px;
   font-weight: 600;
-  color: #e2e8f0;
+  color: #1e293b;
 }
 
 .header-nav {
@@ -143,18 +144,18 @@ async function handleCommand(command: string) {
   border-radius: 7px;
   text-decoration: none;
   font-size: 14px;
-  color: #9ca3af;
+  color: #64748b;
   transition: all 0.2s;
 }
 
 .nav-item:hover {
-  color: #e2e8f0;
-  background: rgba(255, 255, 255, 0.06);
+  color: #1e293b;
+  background: #f5f7fa;
 }
 
 .nav-item.active {
-  color: #60a5fa;
-  background: rgba(96, 165, 250, 0.12);
+  color: #2563eb;
+  background: #eff6ff;
   font-weight: 500;
 }
 
@@ -173,7 +174,7 @@ async function handleCommand(command: string) {
 }
 
 .user-info:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: #f5f7fa;
 }
 
 .user-avatar {
@@ -185,12 +186,12 @@ async function handleCommand(command: string) {
 
 .username {
   font-size: 14px;
-  color: #e2e8f0;
+  color: #1e293b;
   font-weight: 500;
 }
 
 .arrow-icon {
-  color: #6b7280;
+  color: #94a3b8;
   font-size: 12px;
 }
 

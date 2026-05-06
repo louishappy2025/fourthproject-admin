@@ -48,7 +48,7 @@ function onTabBarContextMenu(e: MouseEvent) {
 .app-layout {
   display: flex;
   height: 100vh;
-  background: #0f1117;
+  background: #f5f7fa;
   overflow: hidden;
 }
 
@@ -69,6 +69,6 @@ function onTabBarContextMenu(e: MouseEvent) {
   flex: 1;
   overflow-y: auto;
   padding: 20px;
-  background: #0f1117;
+  background: #f5f7fa;
 }
 </style>

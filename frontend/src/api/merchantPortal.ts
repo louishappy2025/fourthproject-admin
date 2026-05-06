@@ -13,9 +13,6 @@ export const merchantPortalApi = {
   getSelf: () =>
     http.get<MerchantSelf, MerchantSelf>('/api/merchant/self'),
 
-  updateNotifyUrl: (data: { side: 'pay' | 'withdraw'; notifyUrl: string }) =>
-    http.put('/api/merchant/self/notify-url', data),
-
   updateIpWhitelist: (data: { side: 'pay' | 'withdraw'; ipWhitelist: string }) =>
     http.put('/api/merchant/self/ip-whitelist', data),
 

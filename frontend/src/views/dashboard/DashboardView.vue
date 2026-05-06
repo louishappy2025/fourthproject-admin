@@ -80,6 +80,7 @@ import {
 import VChart from 'vue-echarts'
 import { analyticsApi } from '@/api/analytics'
 import type { AnalyticsItem } from '@/types'
+import { toEndOfDay } from '@/utils/date'
 import { Money, TrendCharts, CreditCard, Wallet } from '@element-plus/icons-vue'
 
 use([CanvasRenderer, BarChart, PieChart, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent, DataZoomComponent])
@@ -131,22 +132,22 @@ const productChartOption = computed(() => ({
   tooltip: {
     trigger: 'axis',
     backgroundColor: 'rgba(15, 17, 23, 0.9)',
-    borderColor: 'rgba(255,255,255,0.1)',
-    textStyle: { color: '#e2e8f0' },
+    borderColor: '#e2e8f0',
+    textStyle: { color: '#1e293b' },
   },
   grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
   xAxis: {
     type: 'category',
     data: products.value.map(p => p.name),
-    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-    axisLabel: { color: '#6b7280' },
+    axisLine: { lineStyle: { color: '#e2e8f0' } },
+    axisLabel: { color: '#64748b' },
     axisTick: { show: false },
   },
   yAxis: {
     type: 'value',
     axisLine: { show: false },
-    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.04)' } },
-    axisLabel: { color: '#6b7280', formatter: (v: number) => formatAmount(v) },
+    splitLine: { lineStyle: { color: '#f1f5f9' } },
+    axisLabel: { color: '#64748b', formatter: (v: number) => formatAmount(v) },
   },
   series: [
     {
@@ -171,15 +172,15 @@ const supplierPieOption = computed(() => ({
   tooltip: {
     trigger: 'item',
     backgroundColor: 'rgba(15, 17, 23, 0.9)',
-    borderColor: 'rgba(255,255,255,0.1)',
-    textStyle: { color: '#e2e8f0' },
+    borderColor: '#e2e8f0',
+    textStyle: { color: '#1e293b' },
     formatter: '{b}: {d}%',
   },
   legend: {
     orient: 'vertical',
     right: 10,
     top: 'center',
-    textStyle: { color: '#6b7280', fontSize: 12 },
+    textStyle: { color: '#64748b', fontSize: 12 },
     itemWidth: 12,
     itemHeight: 12,
   },
@@ -204,21 +205,21 @@ const merchantChartOption = computed(() => ({
     trigger: 'axis',
     axisPointer: { type: 'shadow' },
     backgroundColor: 'rgba(15, 17, 23, 0.9)',
-    borderColor: 'rgba(255,255,255,0.1)',
-    textStyle: { color: '#e2e8f0' },
+    borderColor: '#e2e8f0',
+    textStyle: { color: '#1e293b' },
   },
   grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
   xAxis: {
     type: 'value',
     axisLine: { show: false },
-    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.04)' } },
-    axisLabel: { color: '#6b7280', formatter: (v: number) => formatAmount(v) },
+    splitLine: { lineStyle: { color: '#f1f5f9' } },
+    axisLabel: { color: '#64748b', formatter: (v: number) => formatAmount(v) },
   },
   yAxis: {
     type: 'category',
     data: merchants.value.slice(0, 10).map(m => m.name).reverse(),
-    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-    axisLabel: { color: '#6b7280' },
+    axisLine: { lineStyle: { color: '#e2e8f0' } },
+    axisLabel: { color: '#64748b' },
     axisTick: { show: false },
   },
   series: [{
@@ -237,16 +238,16 @@ const channelRateOption = computed(() => ({
   tooltip: {
     trigger: 'item',
     backgroundColor: 'rgba(15, 17, 23, 0.9)',
-    borderColor: 'rgba(255,255,255,0.1)',
-    textStyle: { color: '#e2e8f0' },
+    borderColor: '#e2e8f0',
+    textStyle: { color: '#1e293b' },
     formatter: (p: { name: string; value: number }) => `${p.name}<br/>成功率: ${p.value.toFixed(1)}%`,
   },
   radar: {
     indicator: channels.value.slice(0, 6).map(c => ({ name: c.name, max: 100 })),
-    axisLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } },
-    splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } },
-    splitArea: { areaStyle: { color: ['rgba(255,255,255,0.01)', 'rgba(255,255,255,0.02)'] } },
-    name: { textStyle: { color: '#6b7280', fontSize: 11 } },
+    axisLine: { lineStyle: { color: '#e2e8f0' } },
+    splitLine: { lineStyle: { color: '#f1f5f9' } },
+    splitArea: { areaStyle: { color: ['#f8fafc', '#f1f5f9'] } },
+    name: { textStyle: { color: '#64748b', fontSize: 11 } },
   },
   series: [{
     type: 'radar',
@@ -270,7 +271,7 @@ function formatAmount(v: number): string {
 
 async function loadAnalytics() {
   const params = dateRange.value
-    ? { startAt: dateRange.value[0], endAt: dateRange.value[1] }
+    ? { startAt: dateRange.value[0], endAt: toEndOfDay(dateRange.value[1]) }
     : undefined
 
   const [p, m, s, c] = await Promise.allSettled([
@@ -305,7 +306,7 @@ onMounted(loadAnalytics)
 .page-header h2 {
   font-size: 20px;
   font-weight: 600;
-  color: #f1f5f9;
+  color: #1e293b;
   margin: 0;
 }
 
@@ -316,8 +317,8 @@ onMounted(loadAnalytics)
 }
 
 .stat-card {
-  background: rgba(20, 24, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 20px;
   display: flex;
@@ -348,13 +349,13 @@ onMounted(loadAnalytics)
 .stat-value {
   font-size: 22px;
   font-weight: 700;
-  color: #f1f5f9;
+  color: #1e293b;
   line-height: 1.2;
 }
 
 .stat-title {
   font-size: 12px;
-  color: #6b7280;
+  color: #64748b;
   margin-top: 4px;
 }
 
@@ -376,8 +377,8 @@ onMounted(loadAnalytics)
 }
 
 .chart-card {
-  background: rgba(20, 24, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 20px;
 }
@@ -396,7 +397,7 @@ onMounted(loadAnalytics)
 .chart-title {
   font-size: 14px;
   font-weight: 600;
-  color: #cbd5e1;
+  color: #1e293b;
 }
 
 .chart {

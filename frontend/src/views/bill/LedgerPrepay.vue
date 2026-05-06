@@ -5,15 +5,13 @@
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
-      <el-form-item label="所有者类型">
-        <el-select v-model="query.ownerType" placeholder="全部" clearable style="width: 130px">
-          <el-option label="商户" value="merchant" />
-          <el-option label="供应商" value="supplier" />
-          <el-option label="代理" value="agent" />
+      <el-form-item label="账户类型">
+        <el-select v-model="query.ownerType" placeholder="全部" clearable style="width: 140px">
+          <el-option v-for="e in enumsStore.getOptions('ledger_owner_type')" :key="e.code" :label="e.name" :value="e.code" />
         </el-select>
       </el-form-item>
-      <el-form-item label="所有者名称">
-        <el-input v-model="query.ownerName" placeholder="模糊搜索" clearable style="width: 160px" />
+      <el-form-item label="所有者ID">
+        <el-input v-model.number="query.ownerId" placeholder="精确匹配" clearable style="width: 120px" />
       </el-form-item>
       <el-form-item label="业务参考">
         <el-input v-model="query.bizRef" placeholder="模糊搜索" clearable style="width: 160px" />
@@ -47,15 +45,21 @@ import { ref, reactive, watch, onMounted } from 'vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { billApi } from '@/api/bill'
+import { useEnumsStore } from '@/stores/enums'
 import type { LedgerPrepay, LedgerQuery } from '@/types'
+import { toEndOfDay } from '@/utils/date'
 
+const enumsStore = useEnumsStore()
 const list = ref<LedgerPrepay[]>([])
 const total = ref(0)
 const loading = ref(false)
 const dateRange = ref<[string, string] | null>(null)
 const query = reactive<LedgerQuery>({ pageNumber: 1, pageSize: 20 })
 
-watch(dateRange, (v) => { query.startAt = v?.[0] || undefined; query.endAt = v?.[1] || undefined })
+watch(dateRange, (v) => {
+  query.startAt = v?.[0] || undefined
+  query.endAt = toEndOfDay(v?.[1])
+})
 
 async function loadData() {
   loading.value = true
@@ -67,7 +71,11 @@ async function loadData() {
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, ownerType: '', ownerName: '', bizRef: '', startAt: undefined, endAt: undefined }); dateRange.value = null; loadData() }
+function onReset() {
+  Object.assign(query, { pageNumber: 1, pageSize: 20, ownerType: undefined, ownerId: undefined, bizRef: '', startAt: undefined, endAt: undefined })
+  dateRange.value = null
+  loadData()
+}
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
 onMounted(loadData)

@@ -78,8 +78,8 @@ onMounted(loadData)
 }
 
 .bill-card {
-  background: rgba(20, 24, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 28px 24px;
   text-align: center;
@@ -87,7 +87,7 @@ onMounted(loadData)
 
 .bill-label {
   font-size: 13px;
-  color: #6b7280;
+  color: #64748b;
   margin-bottom: 12px;
 }
 
@@ -99,7 +99,7 @@ onMounted(loadData)
 }
 
 .bill-value.green { color: #10b981; }
-.bill-value.blue { color: #60a5fa; }
+.bill-value.blue { color: #2563eb; }
 .bill-value.orange { color: #f59e0b; }
 
 .bill-sub {

@@ -189,14 +189,14 @@ watch(
 <style scoped>
 .perm-alert { margin-bottom: 16px; }
 .toolbar-card {
-  background: rgba(20, 24, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 16px 20px;
   margin-bottom: 16px;
 }
 .hint-muted {
-  color: #6b7280;
+  color: #64748b;
   font-size: 13px;
   padding: 8px 4px 16px;
 }

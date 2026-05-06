@@ -1,6 +1,5 @@
 import axios, { type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
-import router from '@/router'
 
 /** 递归将响应数据中 ISO 日期字符串（含 T 分隔符）格式化为 "YYYY-MM-DD HH:mm:ss" */
 function formatDates(val: unknown): unknown {
@@ -32,6 +31,9 @@ http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config
 })
 
+/** 防止同一批并发请求中多个 401 重复弹窗 + 重复跳转 */
+let isHandling401 = false
+
 http.interceptors.response.use(
   (response: AxiosResponse) => formatDates(response.data) as AxiosResponse,
   (error) => {
@@ -39,22 +41,35 @@ http.interceptors.response.use(
     const message = error.response?.data?.message || error.message || '请求失败'
 
     if (status === 401) {
+      if (isHandling401) return Promise.reject(error)
+      isHandling401 = true
+
+      // 清除本地凭证
       localStorage.removeItem('token')
       localStorage.removeItem('tenantId')
       import('@/stores/auth')
         .then(({ useAuthStore }) => {
-          try {
-            useAuthStore().clearAuth()
-          } catch {
-            /* Pinia 未挂载时仅依赖 localStorage */
-          }
+          try { useAuthStore().clearAuth() } catch { /* Pinia 未挂载时忽略 */ }
         })
         .catch(() => {})
-      router.push('/login')
+
       const msg = typeof message === 'string' && message ? message : '登录已过期，请重新登录'
       ElMessage.error(msg)
+
+      // 用 window.location 硬跳转，绕开 Vue Router 导航守卫竞态
+      setTimeout(() => {
+        isHandling401 = false
+        const redirect = encodeURIComponent(window.location.pathname + window.location.search)
+        window.location.replace(`/login?redirect=${redirect}`)
+      }, 1500)
     } else if (status === 403) {
       ElMessage.error('无权限执行此操作')
+      // 权限可能已被管理员修改，刷新 /api/auth/me 使 Pinia 内存同步最新权限，Vue 响应式自动隐藏失效的按钮/菜单
+      import('@/stores/auth')
+        .then(({ useAuthStore }) => {
+          try { useAuthStore().fetchUserInfo() } catch { /* ignore */ }
+        })
+        .catch(() => {})
     } else if (status === 404) {
       ElMessage.error('请求的资源不存在')
     } else if (status === 400) {

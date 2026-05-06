@@ -35,6 +35,8 @@ export interface Permission {
   permissionCode: string
   permissionName: string
   module: string
+  /** 资源分组，如 pay.merchant / pay.order；同 groupCode 的权限渲染在同一子节点下 */
+  groupCode: string
   description?: string
   sortOrder?: number
 }
@@ -43,6 +45,29 @@ export interface Permission {
 export interface RolePermissionsSaveResp {
   skipped?: boolean
   reason?: string
+}
+
+/** GET /api/system/roles/{id}/permissions 响应（树结构 + 勾选状态，无需再调 /api/system/permissions） */
+export interface RolePermissionsTree {
+  roleId: number
+  roleName: string
+  /** true = 封印角色（super_admin / merchant_user），前端整个勾选区域设为只读 */
+  locked: boolean
+  tree: {
+    module: string
+    moduleName: string
+    groups: {
+      groupCode: string
+      groupName: string
+      permissions: {
+        permissionCode: string
+        permissionName: string
+        description?: string
+        sortOrder?: number
+        granted: boolean
+      }[]
+    }[]
+  }[]
 }
 
 export interface ChangePasswordReq {
@@ -569,7 +594,10 @@ export interface Product {
   id: number
   productName: string
   productIdentifier: string
-  pollingStrategy: string
+  /** 最低限额（元），null 表示不限制 */
+  minAmount?: string | null
+  /** 最高限额（元），null 表示不限制 */
+  maxAmount?: string | null
   status: number
   /** 1 表示测试产品；收银台可与测试商户联动 testOrder */
   isTest?: number
@@ -580,7 +608,10 @@ export interface ProductForm {
   id?: number | null
   productName: string
   productIdentifier: string
-  pollingStrategy: string
+  /** 最低限额（元），null 表示不限制 */
+  minAmount?: string | null
+  /** 最高限额（元），null 表示不限制 */
+  maxAmount?: string | null
   status: number
 }
 
@@ -627,15 +658,21 @@ export interface CustomerBill {
 export interface LedgerTransaction {
   id: number
   ownerType: string
+  /** 后端返回的中文展示字段，优先使用 */
+  ownerTypeName?: string
   ownerId: number
   ownerName?: string
   bizType: string
+  bizTypeName?: string
   bizRef?: string
+  bizPayload?: string
   flowType: string
+  flowTypeName?: string
   amountBefore: number
   amountChange: number
   amountAfter: number
-  operatorUsername: string
+  operatorUsername?: string
+  operatorName?: string
   operatedAt: string
 }
 
@@ -643,9 +680,13 @@ export interface LedgerQuery {
   pageNumber?: number
   pageSize?: number
   ownerType?: string
-  ownerName?: string
+  /** ownerName 已移除，按所有者搜索改用 ownerId（精确） */
+  ownerId?: number
+  flowType?: string
   bizType?: string
   bizRef?: string
+  /** 按操作人用户名模糊搜索（如 admin、system） */
+  operatorUsername?: string
   startAt?: string
   endAt?: string
 }
@@ -655,11 +696,24 @@ export interface LedgerAdjustment {
   ownerType: string
   ownerId: number
   ownerName?: string
+  /** 业务类型：调账通常为 manual_adjust */
+  bizType?: string
+  bizTypeName?: string
+  bizPayload?: string
   bizRef?: string
-  amount: number
+  /** 流向：credit/debit（历史可能为 in/out） */
+  flowType?: string
+  flowTypeName?: string
+  amountBefore?: number
+  amountChange?: number
+  amountAfter?: number
+  /** 兼容旧结构：部分环境仍返回 amount 字段 */
+  amount?: number
   remark?: string
   operatorName?: string
-  createdAt: string
+  operatorUsername?: string
+  operatedAt?: string
+  createdAt?: string
 }
 
 export interface LedgerPrepay {
@@ -774,14 +828,12 @@ export interface MerchantSelf {
   payBalance?: number | null
   payRemindAmount?: number | null
   payOrderEnabled?: number | null
-  payNotifyUrl?: string | null
   payOrderIpWhitelist?: string | null
   withdrawMerchantId?: number | null
   withdrawMerchantName?: string | null
   withdrawBalance?: number | null
   withdrawRemindAmount?: number | null
   withdrawOrderEnabled?: number | null
-  withdrawNotifyUrl?: string | null
   withdrawOrderIpWhitelist?: string | null
 }
 
@@ -889,6 +941,14 @@ export interface AgentQuery {
 export interface SysConfig {
   configKey: string
   configValue: string
+  configGroup?: string
+  configName?: string
+  valueType?: 'string' | 'int' | 'boolean' | 'json'
+  defaultValue?: string | null
+  description?: string | null
+  /** 1=敏感配置（如 token/secret）；建议前端列表中默认脱敏展示 */
+  sensitive?: number
+  sortOrder?: number
   remark?: string
   updatedAt?: string
 }
@@ -896,6 +956,13 @@ export interface SysConfig {
 export interface SysConfigForm {
   configKey: string
   configValue: string
+  configGroup?: string
+  configName?: string
+  valueType?: 'string' | 'int' | 'boolean' | 'json'
+  defaultValue?: string | null
+  description?: string | null
+  sensitive?: number
+  sortOrder?: number
 }
 
 // ===== 机器人配置 =====

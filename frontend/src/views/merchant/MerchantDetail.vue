@@ -21,7 +21,7 @@
             <div class="detail-row">
               <span class="label">余额</span>
               <span class="value amount-green">{{ merchant.balance != null ? `¥${merchant.balance.toFixed(2)}` : '-' }}</span>
-              <el-button v-if="canWrite" type="primary" size="small" plain style="margin-left: 8px" @click="openAdjustDialog">调账</el-button>
+              <el-button v-if="canAdjustBalance" type="primary" size="small" plain style="margin-left: 8px" @click="openAdjustDialog">调账</el-button>
             </div>
             <div class="detail-row"><span class="label">提醒金额</span><span class="value">{{ merchant.remindAmount != null ? `¥${merchant.remindAmount.toFixed(2)}` : '-' }}</span></div>
             <div class="detail-row"><span class="label">飞机群ID</span><span class="value mono">{{ merchant.airplaneGroupId || '-' }}</span></div>
@@ -34,7 +34,7 @@
         <div class="detail-card">
           <div class="detail-card-title">
             费率设置
-            <el-button v-if="canWrite" type="primary" size="small" :icon="Plus" style="margin-left: auto" @click="openRateForm(null)">新增费率</el-button>
+            <el-button v-if="canSetRate" type="primary" size="small" :icon="Plus" style="margin-left: auto" @click="openRateForm(null)">新增费率</el-button>
           </div>
           <el-table :data="rates" size="small" style="width: 100%" :border="false">
             <el-table-column label="产品" prop="productName" min-width="100" />
@@ -51,8 +51,8 @@
             </el-table-column>
             <el-table-column label="操作" min-width="120" fixed="right">
               <template #default="{ row }">
-                <el-button text type="warning" size="small" @click="openRateForm(row)">编辑</el-button>
-                <el-button v-if="canWrite" text type="danger" size="small" @click="removeRate(row)">删除</el-button>
+                <el-button v-if="canSetRate" text type="warning" size="small" @click="openRateForm(row)">编辑</el-button>
+                <el-button v-if="canSetRate" text type="danger" size="small" @click="removeRate(row)">删除</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -103,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Plus } from '@element-plus/icons-vue'
@@ -112,7 +112,11 @@ import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq, ProductOption } from '@/types'
 
-const { canWrite } = useTenantBusinessWrite()
+const { canWrite, hasPermission } = useTenantBusinessWrite()
+/** 调账按钮：需要 pay.merchant.adjust_balance 权限（且非超管） */
+const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.merchant.adjust_balance'))
+/** 费率操作按钮：需要 pay.merchant.set_rate 权限（且非超管） */
+const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.set_rate'))
 const route = useRoute()
 const merchantId = Number(route.params.id)
 
@@ -206,13 +210,13 @@ onMounted(() => {
 <style scoped>
 .detail-content { min-height: 200px; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.detail-card { background: rgba(20, 24, 36, 0.8); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 24px; }
-.detail-card-title { font-size: 14px; font-weight: 600; color: #94a3b8; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; }
+.detail-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+.detail-card-title { font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; }
 .detail-rows { display: flex; flex-direction: column; gap: 12px; }
 .detail-row { display: flex; align-items: center; gap: 16px; }
-.label { font-size: 13px; color: #6b7280; width: 80px; flex-shrink: 0; }
-.value { font-size: 13px; color: #e2e8f0; }
-.value.mono { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
+.label { font-size: 13px; color: #64748b; width: 80px; flex-shrink: 0; }
+.value { font-size: 13px; color: #1e293b; }
+.value.mono { font-family: 'Courier New', monospace; font-size: 12px; color: #64748b; }
 .value.small { font-size: 12px; word-break: break-all; }
 .amount-green { color: #10b981; font-weight: 600; }
 </style>

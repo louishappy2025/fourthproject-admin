@@ -46,12 +46,13 @@
           <el-switch v-model="form.testOrder" />
         </el-form-item>
 
+        <el-form-item label="通知地址" prop="notifyUrl">
+          <el-input v-model="form.notifyUrl" placeholder="商户接收回调的地址，必填" clearable />
+        </el-form-item>
+
         <el-divider content-position="left">可选字段（顶层）</el-divider>
         <el-form-item label="clientIp">
           <el-input v-model="form.clientIp" placeholder="用户客户端 IP，如 1.2.3.4" clearable />
-        </el-form-item>
-        <el-form-item label="notifyUrl">
-          <el-input v-model="form.notifyUrl" placeholder="覆盖本次订单回调地址，空则用供应商配置" clearable />
         </el-form-item>
 
         <el-divider content-position="left">extraParams（商户透传，可选）</el-divider>
@@ -124,6 +125,7 @@ const rules: FormRules = {
   productId: [{ required: true, message: '请选择支付产品', trigger: 'change' }],
   amount: [{ required: true, message: '请输入金额', trigger: 'blur' }],
   merchantOrderNo: [{ required: true, message: '请输入商户订单号', trigger: 'blur' }],
+  notifyUrl: [{ required: true, message: '请输入商户回调通知地址', trigger: 'blur' }],
 }
 
 function genOrderNo() {
@@ -183,8 +185,8 @@ async function submit() {
       merchantOrderNo: form.merchantOrderNo.trim(),
       testOrder: form.testOrder,
     }
+    payload.notifyUrl = form.notifyUrl.trim()
     if (form.clientIp.trim()) payload.clientIp = form.clientIp.trim()
-    if (form.notifyUrl.trim()) payload.notifyUrl = form.notifyUrl.trim()
     if (extraParams) payload.extraParams = extraParams
 
     const res = await payApi.cashier(payload)

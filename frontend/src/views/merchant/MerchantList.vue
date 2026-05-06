@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>支付商户</h2>
-      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增支付商户</el-button>
+      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm(null)">新增支付商户</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -65,8 +65,8 @@
         <el-table-column label="操作" min-width="180" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
-            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="canManage" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canManage" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </PageTable>
@@ -127,7 +127,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
@@ -138,7 +138,9 @@ import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption } from '@/types'
 
-const { canWrite } = useTenantBusinessWrite()
+const { canWrite, hasPermission } = useTenantBusinessWrite()
+/** 新建/编辑/删除商户：需要 pay.merchant.manage 权限（且非超管） */
+const canManage = computed(() => canWrite.value && hasPermission('pay.merchant.manage'))
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
