@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { RouteLocationNormalized } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 export interface TabItem {
   path: string
@@ -10,6 +11,7 @@ export interface TabItem {
 
 const TENANT_HOME: TabItem = { path: '/dashboard', title: '数据概览', name: 'Dashboard' }
 const SUPER_HOME: TabItem = { path: '/platform/tenants', title: '租户管理', name: 'PlatformTenants' }
+const MERCHANT_HOME: TabItem = { path: '/merchant/home', title: '首页概览', name: 'MerchantHome' }
 
 function getHomeTab(): TabItem {
   const raw = localStorage.getItem('tenantId')
@@ -30,7 +32,8 @@ export const useAppStore = defineStore('app', () => {
 
   // 登录/登出后重置首页 tab
   function resetHomeTab() {
-    homeTab.value = getHomeTab()
+    const authStore = useAuthStore()
+    homeTab.value = authStore.isMerchantUser ? { ...MERCHANT_HOME } : getHomeTab()
     tabs.value = [{ ...homeTab.value }]
     activeTabPath.value = homeTab.value.path
   }

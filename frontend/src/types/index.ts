@@ -128,6 +128,7 @@ export interface PayOrder {
   agentCommission?: number
   income?: number
   status: OrderStatus
+  notifyStatus?: string | null
   isTest: number
   failReason?: string | null
   callbackAt?: string | null
@@ -261,6 +262,7 @@ export interface WithdrawOrder {
   accountNo?: string
   supplierOrderNo?: string
   status: OrderStatus
+  notifyStatus?: string | null
   isTest: number
   failReason?: string | null
   callbackAt?: string | null
@@ -943,9 +945,15 @@ export interface SysConfig {
   configValue: string
   configGroup?: string
   configName?: string
-  valueType?: 'string' | 'int' | 'boolean' | 'json'
+  valueType?: 'string' | 'int' | 'decimal' | 'boolean' | 'json'
   defaultValue?: string | null
   description?: string | null
+  /** 前端控件类型：text/textarea/number/password/radio/select/switch/time/json */
+  uiWidget?: string | null
+  /** radio/select 候选项 JSON 字符串：[{label,value}] */
+  uiOptions?: string | null
+  /** 控件属性 JSON 字符串：placeholder/min/max/step/unit */
+  uiProps?: string | null
   /** 1=敏感配置（如 token/secret）；建议前端列表中默认脱敏展示 */
   sensitive?: number
   sortOrder?: number
@@ -958,9 +966,12 @@ export interface SysConfigForm {
   configValue: string
   configGroup?: string
   configName?: string
-  valueType?: 'string' | 'int' | 'boolean' | 'json'
+  valueType?: 'string' | 'int' | 'decimal' | 'boolean' | 'json'
   defaultValue?: string | null
   description?: string | null
+  uiWidget?: string | null
+  uiOptions?: string | null
+  uiProps?: string | null
   sensitive?: number
   sortOrder?: number
 }

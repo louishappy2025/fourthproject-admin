@@ -11,8 +11,11 @@ export const payChannelApi = {
   getDetail: (id: number) =>
     http.get<Channel, Channel>(`/api/pay/channels/${id}`),
 
-  save: (data: ChannelForm) =>
+  create: (data: ChannelForm) =>
     http.post<Channel, Channel>('/api/pay/channels', data),
+
+  update: (id: number, data: ChannelForm) =>
+    http.put<Channel, Channel>(`/api/pay/channels/${id}`, data),
 
   updateStatus: (id: number, data: { status: number }) =>
     http.put(`/api/pay/channels/${id}/status`, data),
@@ -43,8 +46,11 @@ export const withdrawChannelApi = {
   getDetail: (id: number) =>
     http.get<Channel, Channel>(`/api/withdraw/channels/${id}`),
 
-  save: (data: ChannelForm) =>
+  create: (data: ChannelForm) =>
     http.post<Channel, Channel>('/api/withdraw/channels', data),
+
+  update: (id: number, data: ChannelForm) =>
+    http.put<Channel, Channel>(`/api/withdraw/channels/${id}`, data),
 
   updateStatus: (id: number, data: { status: number }) =>
     http.put(`/api/withdraw/channels/${id}/status`, data),

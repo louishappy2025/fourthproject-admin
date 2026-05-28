@@ -12,7 +12,7 @@
         :key="tab.path"
         :label="tab.title"
         :name="tab.path"
-        :closable="tab.path !== HOME_PATH"
+        :closable="tab.path !== homePath"
       />
     </el-tabs>
 
@@ -46,11 +46,15 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { Close, Remove, Delete } from '@element-plus/icons-vue'
 import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
 import type { TabsPaneContext } from 'element-plus'
 
-const HOME_PATH = '/dashboard'
-
 const appStore = useAppStore()
+const authStore = useAuthStore()
+
+const homePath = computed(() =>
+  authStore.isMerchantUser ? '/merchant/home' : authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard',
+)
 const router = useRouter()
 
 const activeTab = computed({
@@ -97,7 +101,7 @@ function closeOtherTabs() {
 function closeAllTabs() {
   closeContextMenu()
   appStore.removeAllTabs()
-  router.push(HOME_PATH)
+  router.push(homePath.value)
 }
 
 // 将右键事件绑定到标签元素（通过事件委托）

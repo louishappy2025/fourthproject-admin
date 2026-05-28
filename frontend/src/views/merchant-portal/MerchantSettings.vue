@@ -1,5 +1,5 @@
 <template>
-  <div class="merchant-settings">
+  <div class="page-container merchant-settings">
     <div class="page-title-bar">
       <h2>账户设置</h2>
     </div>

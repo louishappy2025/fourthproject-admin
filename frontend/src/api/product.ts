@@ -11,8 +11,11 @@ export const payProductApi = {
   getDetail: (id: number) =>
     http.get<Product, Product>(`/api/pay/products/${id}`),
 
-  save: (data: ProductForm) =>
+  create: (data: ProductForm) =>
     http.post<Product, Product>('/api/pay/products', data),
+
+  update: (id: number, data: ProductForm) =>
+    http.put<Product, Product>(`/api/pay/products/${id}`, data),
 
   updateStatus: (id: number, data: { status: number }) =>
     http.put(`/api/pay/products/${id}/status`, data),
@@ -31,8 +34,11 @@ export const withdrawProductApi = {
   getDetail: (id: number) =>
     http.get<Product, Product>(`/api/withdraw/products/${id}`),
 
-  save: (data: ProductForm) =>
+  create: (data: ProductForm) =>
     http.post<Product, Product>('/api/withdraw/products', data),
+
+  update: (id: number, data: ProductForm) =>
+    http.put<Product, Product>(`/api/withdraw/products/${id}`, data),
 
   updateStatus: (id: number, data: { status: number }) =>
     http.put(`/api/withdraw/products/${id}/status`, data),

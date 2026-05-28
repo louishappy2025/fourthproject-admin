@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>支付商户</h2>
-      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm(null)">新增支付商户</el-button>
+      <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增支付商户</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -65,8 +65,8 @@
         <el-table-column label="操作" min-width="180" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
-            <el-button v-if="canManage" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button v-if="canManage" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </PageTable>
@@ -139,8 +139,10 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
-/** 新建/编辑/删除商户：需要 pay.merchant.manage 权限（且非超管） */
-const canManage = computed(() => canWrite.value && hasPermission('pay.merchant.manage'))
+/** 按钮权限见 frontend_integration.md §1.2 代收/代付商户 */
+const canCreate = computed(() => canWrite.value && hasPermission('pay.merchant.create'))
+const canUpdate = computed(() => canWrite.value && hasPermission('pay.merchant.update'))
+const canDelete = computed(() => canWrite.value && hasPermission('pay.merchant.delete'))
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
@@ -199,7 +201,11 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
-    await payMerchantApi.save(form)
+    if (isEdit.value && form.id) {
+      await payMerchantApi.update(form.id, form)
+    } else {
+      await payMerchantApi.create(form)
+    }
     ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()

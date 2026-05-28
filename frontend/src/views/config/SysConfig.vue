@@ -16,10 +16,22 @@
         <el-table-column label="配置键" prop="configKey" min-width="200">
           <template #default="{ row }"><span class="mono-text">{{ row.configKey }}</span></template>
         </el-table-column>
-        <el-table-column label="配置值" prop="configValue" min-width="300" show-overflow-tooltip>
+        <el-table-column label="配置名" prop="configName" min-width="160" show-overflow-tooltip />
+        <el-table-column label="配置值" prop="configValue" min-width="200" show-overflow-tooltip>
           <template #default="{ row }">
             <span v-if="row.sensitive === 1" class="text-muted">******</span>
+            <template v-else-if="row.uiWidget === 'switch'">
+              <el-tag :type="row.configValue === 'true' ? 'success' : 'info'" size="small">
+                {{ row.configValue === 'true' ? '开启' : '关闭' }}
+              </el-tag>
+            </template>
             <span v-else>{{ row.configValue }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="控件类型" prop="uiWidget" min-width="90" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.uiWidget" size="small" type="info">{{ row.uiWidget }}</el-tag>
+            <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
         <el-table-column label="更新时间" prop="updatedAt" min-width="160" />
@@ -34,13 +46,86 @@
       </el-table>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑配置' : '新增配置'" width="480px">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑配置' : '新增配置'" width="560px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
         <el-form-item label="配置键" prop="configKey">
-          <el-input v-model="form.configKey" placeholder="如: site_title" :disabled="isEdit" />
+          <el-input v-model="form.configKey" placeholder="如: feature.telegram_bot_enabled" :disabled="isEdit" />
+        </el-form-item>
+        <el-form-item label="配置名">
+          <el-input v-model="form.configName" placeholder="如: Telegram 机器人总开关" />
+        </el-form-item>
+        <el-form-item label="分组">
+          <el-input v-model="form.configGroup" placeholder="如: feature / security / notify" />
+        </el-form-item>
+        <el-form-item label="值类型">
+          <el-select v-model="form.valueType" style="width: 140px">
+            <el-option label="string" value="string" />
+            <el-option label="int" value="int" />
+            <el-option label="decimal" value="decimal" />
+            <el-option label="boolean" value="boolean" />
+            <el-option label="json" value="json" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="控件类型">
+          <el-select v-model="form.uiWidget" clearable style="width: 160px" placeholder="留空则文本框">
+            <el-option label="text（单行文本）" value="text" />
+            <el-option label="textarea（多行文本）" value="textarea" />
+            <el-option label="number（数字）" value="number" />
+            <el-option label="password（密码）" value="password" />
+            <el-option label="switch（开关）" value="switch" />
+            <el-option label="radio（单选）" value="radio" />
+            <el-option label="select（下拉）" value="select" />
+            <el-option label="time（时间）" value="time" />
+            <el-option label="json（JSON）" value="json" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="form.uiWidget === 'radio' || form.uiWidget === 'select'" label="候选项">
+          <el-input
+            v-model="form.uiOptions"
+            type="textarea"
+            :rows="2"
+            placeholder='[{"label":"开启","value":"true"},{"label":"关闭","value":"false"}]'
+          />
+        </el-form-item>
+        <el-form-item label="控件属性">
+          <el-input
+            v-model="form.uiProps"
+            type="textarea"
+            :rows="2"
+            placeholder='{"min":1,"max":100,"step":1,"unit":"分钟"}'
+          />
         </el-form-item>
         <el-form-item label="配置值" prop="configValue">
-          <el-input v-model="form.configValue" type="textarea" :rows="3" placeholder="请输入配置值" />
+          <!-- switch 类型使用开关控件 -->
+          <template v-if="form.uiWidget === 'switch'">
+            <el-switch
+              :model-value="form.configValue === 'true'"
+              @update:model-value="(v: boolean) => form.configValue = String(v)"
+            />
+            <span class="switch-hint">{{ form.configValue === 'true' ? '开启' : '关闭' }}</span>
+          </template>
+          <template v-else-if="form.uiWidget === 'number'">
+            <el-input v-model="form.configValue" type="number" placeholder="请输入数字" style="width: 200px" />
+          </template>
+          <template v-else-if="form.uiWidget === 'textarea' || form.uiWidget === 'json'">
+            <el-input v-model="form.configValue" type="textarea" :rows="4" placeholder="请输入配置值" />
+          </template>
+          <template v-else>
+            <el-input v-model="form.configValue" placeholder="请输入配置值" />
+          </template>
+        </el-form-item>
+        <el-form-item label="默认值">
+          <el-input v-model="form.defaultValue" placeholder="恢复默认时使用的值" />
+        </el-form-item>
+        <el-form-item label="描述">
+          <el-input v-model="form.description" type="textarea" :rows="2" placeholder="说明此配置的作用" />
+        </el-form-item>
+        <el-form-item label="敏感配置">
+          <el-switch
+            :model-value="form.sensitive === 1"
+            @update:model-value="(v: boolean) => form.sensitive = v ? 1 : 0"
+          />
+          <span class="switch-hint">开启后列表中显示 *** 脱敏</span>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -56,12 +141,16 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { sysConfigApi } from '@/api/config'
-import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { useAuthStore } from '@/stores/auth'
 import type { SysConfig, SysConfigForm } from '@/types'
 
-const { canWrite } = useTenantBusinessWrite()
 const authStore = useAuthStore()
+// 权限码见 frontend_integration.md：system.config.platform_manage / system.config.tenant_manage
+const canWrite = computed(() =>
+  authStore.hasPermission('system.config.platform_manage') ||
+  authStore.hasPermission('system.config.tenant_manage') ||
+  authStore.hasPermission('system.config.manage'),
+)
 const list = ref<SysConfig[]>([])
 const loading = ref(false)
 const dialogVisible = ref(false)
@@ -76,6 +165,9 @@ const form = reactive<SysConfigForm>({
   valueType: 'string',
   defaultValue: '',
   description: '',
+  uiWidget: null,
+  uiOptions: null,
+  uiProps: null,
   sensitive: 0,
   sortOrder: 100,
 })
@@ -118,6 +210,9 @@ function openForm(row: SysConfig | null) {
         valueType: row.valueType ?? 'string',
         defaultValue: row.defaultValue ?? '',
         description: row.description ?? '',
+        uiWidget: row.uiWidget ?? null,
+        uiOptions: row.uiOptions ?? null,
+        uiProps: row.uiProps ?? null,
         sensitive: row.sensitive ?? 0,
         sortOrder: row.sortOrder ?? 100,
       }
@@ -129,6 +224,9 @@ function openForm(row: SysConfig | null) {
         valueType: 'string',
         defaultValue: '',
         description: '',
+        uiWidget: null,
+        uiOptions: null,
+        uiProps: null,
         sensitive: 0,
         sortOrder: 100,
       },
@@ -172,4 +270,5 @@ onMounted(loadData)
 .title-actions { display: flex; gap: 12px; align-items: center; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #2563eb; }
 .text-muted { color: #94a3b8; font-size: 13px; }
+.switch-hint { margin-left: 8px; font-size: 13px; color: #6b7280; }
 </style>

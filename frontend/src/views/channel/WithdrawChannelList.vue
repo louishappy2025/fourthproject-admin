@@ -251,7 +251,11 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
-    await withdrawChannelApi.save(form)
+    if (isEdit.value && form.id) {
+      await withdrawChannelApi.update(form.id, form)
+    } else {
+      await withdrawChannelApi.create(form)
+    }
     ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()

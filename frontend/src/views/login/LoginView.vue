@@ -94,6 +94,7 @@ async function handleLogin() {
   loading.value = true
   try {
     await authStore.login(form.username, form.password)
+    await authStore.fetchUserInfo()
     appStore.resetHomeTab()
     ElMessage.success('登录成功')
     const defaultHome = authStore.isMerchantUser

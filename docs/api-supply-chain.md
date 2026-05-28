@@ -1,0 +1,657 @@
+> [← 返回总览](../frontend_integration.md)
+
+# 供应链管理（代收 + 代付）
+
+## 5. 支付管理（供应商 / 通道 / 产品）
+
+> **租户归属说明**：供应商、通道、产品均归属于**当前登录租户**，由各租户独立维护，租户间不共享。超级管理员账号无法创建或修改（服务端返回 **403**），请使用对应租户的管理员账号操作。
+>
+> **路径规则**：支付管理的资源以 `/api/pay/` 为前缀，代付管理以 `/api/withdraw/` 为前缀，两套路径完全独立，无需传 `orderType` 参数。
+
+### 5.1 代收供应商选项列表（下拉专用）
+`GET /api/pay/suppliers/options`
+
+**无需参数**，返回所有启用中（status=1）的代收供应商，用于**新增/编辑代收通道**时选择所属供应商。secretKey 脱敏。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "supplierName": "AB支付", "serviceName": "快捷收款", "status": 1 }
+]
+```
+
+### 5.1A 代收供应商 callbackType 可用值列表
+`GET /api/pay/suppliers/callback-types`
+
+**无需参数**，动态返回后端已注册的所有代收 `callbackType` 枚举值。前端新增/编辑供应商时用此接口动态渲染 `callbackType` 下拉，无需在前端硬编码。
+
+**响应示例**:
+```json
+["abpay", "default"]
+```
+
+### 5.2 代收供应商列表（分页）
+`GET /api/pay/suppliers`
+
+**查询参数**: pageNumber、pageSize、supplierName（模糊）、status
+
+> **注意**: 列表接口中 `secretKey` 字段脱敏为 `"***"`，详情接口返回完整值。
+
+**响应字段** (`records` 每条记录):
+
+| 字段 | 说明 |
+|------|------|
+| `id` | 供应商 ID |
+| `supplierName` | 供应商名称 |
+| `serviceName` | 服务名 |
+| `balanceQueryUrl` | 余额查询地址（代收专有） |
+| `callbackMonitor` | 回调监控配置 JSON（代收专有） |
+| `balance` | 平台侧记账余额（元，2位小数）。每笔代收订单**回调成功**时自动 `+= order.amount`，代表平台通过该供应商累计代收的资金。可通过 `sync-balance` 接口用三方实时余额覆盖校正。 |
+| `status` | 状态（1=启用，0=停用） |
+
+### 5.2 支付供应商详情
+`GET /api/pay/suppliers/{id}`
+
+### 5.3 新增支付供应商
+`POST /api/pay/suppliers`（权限 `pay.supplier.create`）
+
+> 数据写入 `pay_supplier` 独立表，与代付供应商完全隔离。不要在请求体中传 `id`。
+
+### 5.3A 更新支付供应商
+`PUT /api/pay/suppliers/{id}`（权限 `pay.supplier.update`）
+
+> `secretKey` 字段在 PUT 时被忽略；如需修改密钥，请单独调用 `PUT /{id}/secret-key`。
+
+```json
+{
+  "id": null,
+  "supplierName": "AB支付-代收",
+  "serviceName": "代收",
+  "merchantIdentifier": "M17066050245",
+  "secretKey": "your_secret_key",
+  "orderSubmitUrl": "http://mch-api.ab-pay.net/api/pay/unifiedOrder",
+  "queryStatusUrl": "http://mch-api.ab-pay.net/api/pay/query",
+  "balanceQueryUrl": "http://mch-api.ab-pay.net/api/mch/queryBalance",
+  "callbackMonitor": null,
+  "callbackUrl": "https://yourdomain.com/api/thirdparty/abpay/callback",
+  "callbackType": "abpay",
+  "callbackTimeoutMinutes": 60,
+  "status": 1
+}
+```
+
+> **`secretKey` 说明**：
+> - **新建（`id` 为 null）**：必须传入 `secretKey`，将写入数据库。
+> - **编辑（`id` 非 null）**：此字段被后端忽略，不会覆盖数据库中的密钥；如需修改密钥，请单独调用 `PUT /{id}/secret-key`。
+
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
+- 可选字段：`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`callbackMonitor`、`airplaneGroupId`、`singlePrefix`
+
+> **`callbackType` 枚举值说明**（代收）：
+>
+> | 值 | 对应三方 | 回调端点示例 | 回调方式 | 说明 |
+> |----|---------|------------|---------|------|
+> | `abpay` | AB 支付（代收） | `/api/thirdparty/pay/abpay/callback` | POST form-urlencoded | state=2/5 为成功 |
+> | `default` | 测试/未配置 | `/api/thirdparty/pay/callback` | POST JSON | 兜底实现，不调用真实三方 API |
+>
+> **动态获取可用值**：调用 `GET /api/pay/suppliers/callback-types` 获取后端当前已注册的全部 `callbackType`，无需前端硬编码。
+>
+> **`callbackUrl`** 须填写本平台**公网可访问**的三方回调接收地址；回调端点支持参数化路径，如 `callbackType=abpay` 对应 `/api/thirdparty/pay/abpay/callback`。
+>
+> **`callbackIpWhitelist`**：回调 IP 白名单，多个 IP 以英文逗号分隔（如 `1.2.3.4,5.6.7.8`），填写后平台校验回调来源 IP，非白名单 IP 直接拒绝；留空则不校验。
+
+### 5.4 更新代收供应商密钥
+`PUT /api/pay/suppliers/{id}/secret-key`
+
+> - 需要权限：`pay.supplier.set_secret_key`
+> - `secretKey` 为新密钥明文，不能为空
+> - `googleCode` 为预留字段（Google Authenticator 二次验证码），**当前后端不校验**，传任意字符串或不传均可；后续开启后在此字段填写 6 位动态码
+
+```json
+{
+  "secretKey": "your_new_secret_key",
+  "googleCode": ""
+}
+```
+
+响应：204 No Content（无响应体）
+
+### 5.5 同步代收供应商余额
+`POST /api/pay/suppliers/{id}/sync-balance`
+
+向三方查询该代收供应商的账户余额，并将结果**覆盖写入** `pay_supplier.balance`，返回最新余额（元，2位小数）。
+
+> **余额来源说明**：`balance` 平时由每笔代收成功回调自动累加（`+= order.amount`）；
+> 本接口用于与三方实时余额**对账校正**，会以三方返回值直接覆盖本地记录，建议定期（如每日）调用。
+
+> - 需要权限：`pay.supplier.sync_balance`
+> - 供应商未配置 `balanceQueryUrl` 时返回 400；查询失败（网络/三方响应异常）时返回 500。
+> - 当前已实现余额查询的适配器：`abpay`（POST JSON，余额单位分）、`xinhe_df`（GET，余额单位元）。
+
+**响应示例**:
+```json
+12345.67
+```
+
+### 5.6 支付供应商启停
+`PUT /api/pay/suppliers/{id}/status`
+
+```json
+{ "status": 1 }
+```
+
+### 5.7 删除支付供应商
+`DELETE /api/pay/suppliers/{id}`
+
+---
+
+### 5.6 代收通道选项列表（下拉专用）
+`GET /api/pay/channels/options`
+
+**无需参数**，返回所有启用中（status=1）的代收通道（含 supplierName），用于通道-产品关联、统计筛选等下拉场景。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "channelName": "快捷通道A", "supplierName": "AB支付", "rate": 0.005, "status": 1 }
+]
+```
+
+### 5.7 代收通道列表（分页）
+`GET /api/pay/channels`
+
+**查询参数**: pageNumber、pageSize、channelName（模糊）、supplierProductId（模糊）、supplierId、status、priorityStatus
+
+**响应示例**（`records` 内每条记录）:
+```json
+{
+  "id": 1,
+  "supplierId": 2,
+  "supplierName": "AB支付",
+  "channelName": "快捷通道A",
+  "supplierProductId": "QUICK_A",
+  "rate": 0.006,
+  "weight": 100,
+  "priorityStatus": 0,
+  "singleFee": 0,
+  "status": 1,
+  "createdAt": "2026-03-20T10:00:00"
+}
+```
+
+### 5.7 支付通道详情
+`GET /api/pay/channels/{id}`
+
+### 5.8 新增支付通道
+`POST /api/pay/channels`（权限 `pay.channel.create`）
+
+> 数据写入 `pay_channel` 独立表，`supplierId` 须为 `pay_supplier` 表中的记录，且所选供应商必须 **`status=1`（启用）**，否则返回 **400**（`pay supplier is disabled`）。供应商下拉请使用 `GET /api/pay/suppliers/options`（仅返回启用供应商）。不要在请求体中传 `id`。
+
+### 5.8A 更新支付通道
+`PUT /api/pay/channels/{id}`（权限 `pay.channel.update`）
+
+```json
+{
+  "id": null,
+  "supplierId": 1,
+  "channelName": "快捷通道A",
+  "supplierProductId": "QUICK_A",
+  "rate": 0.006,
+  "weight": 100,
+  "priorityStatus": 0,
+  "singleFee": 0,
+  "status": 1
+}
+```
+
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`supplierId`、`channelName`、`supplierProductId`、`rate`、`weight`、`priorityStatus`、`singleFee`、`status`
+- 可选字段：`limitRules`、`openTimeRules`、`testAmount`
+
+> **`supplierProductId`**：填写三方供应商（如 AbPay）分配给本通道的产品编号，平台下单时会将此值作为 `productId` 传给三方，与商户侧的 `product_identifier` 无关。
+
+### 5.9 支付通道启停
+`PUT /api/pay/channels/{id}/status`
+
+```json
+{ "status": 1 }
+```
+
+### 5.10 支付通道优先切换
+`PUT /api/pay/channels/{id}/priority`
+
+```json
+{ "priorityStatus": 1 }
+```
+
+### 5.11 删除支付通道
+`DELETE /api/pay/channels/{id}`
+
+### 5.12 查看支付通道已关联产品
+`GET /api/pay/channels/{id}/products`
+
+**响应示例**:
+```json
+[
+  { "id": 1, "channelId": 3, "productId": 2, "tenantId": 1, "createdAt": "2026-03-20T10:00:00" }
+]
+```
+
+### 5.13 关联支付产品到通道
+`POST /api/pay/channels/{id}/products`
+
+```json
+{ "productId": 2 }
+```
+
+若已关联则直接返回现有记录（幂等）。
+
+### 5.14 解除支付通道-产品关联
+`DELETE /api/pay/channels/{id}/products/{productId}`
+
+响应 200，无 body。
+
+---
+
+### 5.15 支付产品选项列表（下拉专用）
+`GET /api/pay/products/options`
+
+**无需参数**，返回所有**启用中**（status=1）的产品列表，用于「新增/编辑费率」弹窗中的产品下拉选择器。
+
+**响应示例**:
+```json
+[
+  {
+    "id": 1,
+    "productName": "快捷支付",
+    "productIdentifier": "quick_pay",
+    "status": 1
+  },
+  {
+    "id": 2,
+    "productName": "网银支付",
+    "productIdentifier": "bank_pay",
+    "status": 1
+  }
+]
+```
+
+> **前端使用说明**：打开「新增费率」弹窗时调用此接口，用返回的 `productName`（显示）+ `id`（提交）渲染产品下拉框，取代目前手动输入产品 ID 的方式。
+
+### 5.16 支付产品列表（分页）
+`GET /api/pay/products`
+
+**查询参数**: pageNumber、pageSize、productName（模糊）、productIdentifier（模糊）、status
+
+**响应字段补充说明**（列表中每条记录包含实时统计，非存储字段）：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `todaySuccessCount` | long | 今日成功单数 |
+| `todaySuccessAmount` | decimal | 今日成功金额（元） |
+| `successRate1h` | string | 近1小时成功率，如 `"75%"` |
+
+### 5.17 支付产品详情
+`GET /api/pay/products/{id}`
+
+### 5.17 新增支付产品
+`POST /api/pay/products`（权限 `pay.product.create`）
+
+> 数据写入 `pay_product` 独立表，与代付产品完全隔离。不要在请求体中传 `id`。
+
+### 5.17A 更新支付产品
+`PUT /api/pay/products/{id}`（权限 `pay.product.update`）
+
+```json
+{
+  "id": null,
+  "productName": "快捷支付",
+  "productIdentifier": "quick_pay",
+  "minAmount": "100.00",
+  "maxAmount": "50000.00",
+  "status": 1
+}
+```
+
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`productName`、`productIdentifier`、`status`
+- 可选字段：`minAmount`（最低限额，元）、`maxAmount`（最高限额，元）、`iconCodes`、`limitRules`、`openTimeRules`
+- 说明：`minAmount` / `maxAmount` 为 null 表示不限制；下单时若金额超出范围，接口返回 400
+
+### 5.18 支付产品启停
+`PUT /api/pay/products/{id}/status`
+
+```json
+{ "status": 1 }
+```
+
+### 5.19 删除支付产品
+`DELETE /api/pay/products/{id}`
+
+---
+
+## 6. 代付管理（供应商 / 通道 / 产品）
+
+> **路径规则**：代付管理资源以 `/api/withdraw/` 为前缀，与支付管理（`/api/pay/`）完全独立，使用独立的数据库表。
+
+### 6.1 代付供应商选项列表（下拉专用）
+`GET /api/withdraw/suppliers/options`
+
+**无需参数**，返回所有启用中（status=1）的代付供应商，用于**新增/编辑代付通道**时选择所属供应商。secretKey 脱敏。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "supplierName": "汇盈代付", "serviceName": "银行卡代付", "status": 1 }
+]
+```
+
+### 6.1A 代付供应商 callbackType 可用值列表
+`GET /api/withdraw/suppliers/callback-types`
+
+**无需参数**，动态返回后端已注册的所有代付 `callbackType` 枚举值。前端新增/编辑供应商时用此接口动态渲染 `callbackType` 下拉，无需在前端硬编码。
+
+**响应示例**:
+```json
+["huiying_df", "xinhe_df"]
+```
+
+### 6.2 代付供应商列表（分页）
+`GET /api/withdraw/suppliers`
+
+**查询参数**: pageNumber、pageSize、supplierName（模糊）、status
+
+> 列表中 `secretKey` 脱敏为 `"***"`，详情接口返回完整值。
+
+关键响应字段说明：
+
+| 字段 | 说明 |
+|---|---|
+| `balance` | 平台侧记账余额（元，2位小数）。每笔代付订单**回调成功**时自动 `-= order.amount`，代表供应商为平台垫付后剩余的可用资金。可通过 `sync-balance` 接口用三方实时余额覆盖校正。 |
+| `status` | 状态（1=启用，0=停用） |
+
+### 6.2 代付供应商详情
+`GET /api/withdraw/suppliers/{id}`
+
+### 6.3 新增代付供应商
+`POST /api/withdraw/suppliers`（权限 `withdraw.supplier.create`）
+
+> 数据写入 `withdraw_supplier` 独立表，与代收供应商完全隔离。代付供应商有专有字段 `balanceQueryUrl`（余额查询地址）。不要在请求体中传 `id`。
+
+### 6.3A 更新代付供应商
+`PUT /api/withdraw/suppliers/{id}`（权限 `withdraw.supplier.update`）
+
+> `secretKey` 字段在 PUT 时被忽略；如需修改密钥，请单独调用 `PUT /{id}/secret-key`。
+
+```json
+{
+  "id": null,
+  "supplierName": "汇盈代付",
+  "serviceName": "代付",
+  "merchantIdentifier": "your_mch_id",
+  "secretKey": "your_secret_key",
+  "orderSubmitUrl": "https://sh.huiyingpay8899.top/api/order/create",
+  "queryStatusUrl": "https://sh.huiyingpay8899.top/api/order/query",
+  "balanceQueryUrl": "",
+  "callbackUrl": "https://yourdomain.com/api/thirdparty/huiying/callback",
+  "callbackType": "huiying_df",
+  "callbackTimeoutMinutes": 60,
+  "status": 1
+}
+```
+
+> **`secretKey` 说明**：
+> - **新建（`id` 为 null）**：必须传入 `secretKey`，将写入数据库。
+> - **编辑（`id` 非 null）**：此字段被后端忽略，不会覆盖数据库中的密钥；如需修改密钥，请单独调用 `PUT /{id}/secret-key`。
+
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
+- 可选字段：`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`airplaneGroupId`、`singlePrefix`
+
+> **`callbackType` 枚举值说明**（代付）：
+>
+> | 值 | 对应三方 | 回调端点示例 | 回调方式 | 说明 |
+> |----|---------|------------|---------|------|
+> | `huiying_df` | 汇盈代付 | `/api/thirdparty/withdraw/huiying_df/callback` | POST form-urlencoded | status=success 为成功 |
+> | `xinhe_df` | 信合汇通代付 | `/api/thirdparty/withdraw/xinhe_df/callback` | **GET** query string | status=3/4 为成功，6/7 为失败 |
+> | `default` | 测试/未配置 | `/api/thirdparty/withdraw/callback` | POST JSON | 兜底实现，不调用真实三方 API |
+>
+> **动态获取可用值**：调用 `GET /api/withdraw/suppliers/callback-types` 获取后端当前已注册的全部 `callbackType`，无需前端硬编码。
+>
+> **`callbackIpWhitelist`**：回调 IP 白名单，多个 IP 以英文逗号分隔（如 `1.2.3.4,5.6.7.8`），留空则不校验。
+
+### 6.4 更新代付供应商密钥
+`PUT /api/withdraw/suppliers/{id}/secret-key`
+
+> - 需要权限：`withdraw.supplier.set_secret_key`
+> - `secretKey` 为新密钥明文，不能为空
+> - `googleCode` 为预留字段，**当前后端不校验**
+
+```json
+{
+  "secretKey": "your_new_secret_key",
+  "googleCode": ""
+}
+```
+
+响应：204 No Content（无响应体）
+
+### 6.5 同步代付供应商余额
+`POST /api/withdraw/suppliers/{id}/sync-balance`
+
+向三方查询该代付供应商的账户余额，并将结果**覆盖写入** `withdraw_supplier.balance`，返回最新余额（元，2位小数）。
+
+> **余额来源说明**：`balance` 平时由每笔代付成功回调自动扣减（`-= order.amount`）；
+> 本接口用于与三方实时余额**对账校正**，会以三方返回值直接覆盖本地记录，建议定期（如每日）调用。
+
+> - 需要权限：`withdraw.supplier.sync_balance`
+> - 供应商未配置 `balanceQueryUrl` 时返回 400；查询失败（网络/三方响应异常）时返回 500。
+> - 当前已实现余额查询的适配器：`xinhe_df`（GET，余额单位元）。
+
+**响应示例**:
+```json
+8888.00
+```
+
+### 6.6 代付供应商启停
+`PUT /api/withdraw/suppliers/{id}/status`
+
+```json
+{ "status": 1 }
+```
+
+### 6.7 删除代付供应商
+`DELETE /api/withdraw/suppliers/{id}`
+
+---
+
+### 6.6 代付通道选项列表（下拉专用）
+`GET /api/withdraw/channels/options`
+
+**无需参数**，返回所有启用中（status=1）的代付通道（含 supplierName），用于通道-产品关联、统计筛选等下拉场景。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "channelName": "银行卡通道", "supplierName": "汇盈代付", "rate": 0.005, "status": 1 }
+]
+```
+
+### 6.7 代付通道列表（分页）
+`GET /api/withdraw/channels`
+
+**查询参数**: pageNumber、pageSize、channelName（模糊）、supplierProductId（模糊）、supplierId、status、priorityStatus
+
+**响应字段** 同支付通道（无 `orderType` 字段，数据来自独立的 `withdraw_channel` 表）。
+
+### 6.7 代付通道详情
+`GET /api/withdraw/channels/{id}`
+
+### 6.8 新增代付通道
+`POST /api/withdraw/channels`（权限 `withdraw.channel.create`）
+
+> 数据写入 `withdraw_channel` 独立表，`supplierId` 须为 `withdraw_supplier` 表中的记录，且所选供应商必须 **`status=1`（启用）**，否则返回 **400**（`withdraw supplier is disabled`）。供应商下拉请使用 `GET /api/withdraw/suppliers/options`（仅返回启用供应商）。不要在请求体中传 `id`。
+
+### 6.8A 更新代付通道
+`PUT /api/withdraw/channels/{id}`（权限 `withdraw.channel.update`）
+
+```json
+{
+  "id": null,
+  "supplierId": 2,
+  "channelName": "银行卡代付",
+  "supplierProductId": "BANK_CARD",
+  "rate": 0.003,
+  "weight": 100,
+  "priorityStatus": 0,
+  "singleFee": 2.00,
+  "status": 1
+}
+```
+
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`supplierId`、`channelName`、`supplierProductId`、`rate`、`weight`、`priorityStatus`、`singleFee`、`status`
+- 可选字段：`limitRules`、`openTimeRules`、`testAmount`
+
+### 6.9 代付通道启停
+`PUT /api/withdraw/channels/{id}/status`
+
+```json
+{ "status": 1 }
+```
+
+### 6.10 代付通道优先切换
+`PUT /api/withdraw/channels/{id}/priority`
+
+```json
+{ "priorityStatus": 1 }
+```
+
+### 6.11 删除代付通道
+`DELETE /api/withdraw/channels/{id}`
+
+### 6.12 查看代付通道已关联产品
+`GET /api/withdraw/channels/{id}/products`
+
+### 6.13 关联代付产品到通道
+`POST /api/withdraw/channels/{id}/products`
+
+```json
+{ "productId": 5 }
+```
+
+### 6.14 解除代付通道-产品关联
+`DELETE /api/withdraw/channels/{id}/products/{productId}`
+
+---
+
+### 6.15 代付产品选项列表（下拉专用）
+`GET /api/withdraw/products/options`
+
+**无需参数**，返回所有**启用中**（status=1）的代付产品列表，用于「新增/编辑费率」弹窗中的产品下拉选择器。
+
+**响应示例**:
+```json
+[
+  {
+    "id": 1,
+    "productName": "银行卡提现",
+    "productIdentifier": "bank_withdraw",
+    "status": 1
+  }
+]
+```
+
+> **前端使用说明**：打开「新增费率」弹窗时调用此接口，用 `productName`（显示）+ `id`（提交）渲染产品下拉框。
+
+### 6.16 代付产品列表（分页）
+`GET /api/withdraw/products`
+
+**查询参数**: pageNumber、pageSize、productName（模糊）、productIdentifier（模糊）、status
+
+**响应字段补充说明**（列表中每条记录包含实时统计，非存储字段）：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `todaySuccessCount` | long | 今日成功单数 |
+| `todaySuccessAmount` | decimal | 今日成功金额（元） |
+| `successRate1h` | string | 近1小时成功率，如 `"75%"` |
+
+### 6.17 代付产品详情
+`GET /api/withdraw/products/{id}`
+
+### 6.17 新增代付产品
+`POST /api/withdraw/products`（权限 `withdraw.product.create`）
+
+> 数据写入 `withdraw_product` 独立表，与代收产品完全隔离。不要在请求体中传 `id`。
+
+### 6.17A 更新代付产品
+`PUT /api/withdraw/products/{id}`（权限 `withdraw.product.update`）
+
+```json
+{
+  "id": null,
+  "productName": "银行卡提现",
+  "productIdentifier": "bank_withdraw",
+  "minAmount": "100.00",
+  "maxAmount": "50000.00",
+  "status": 1
+}
+```
+
+字段分组（按当前接口 DTO）：
+- 必填字段（常见新增场景）：`productName`、`productIdentifier`、`status`
+- 可选字段：`minAmount`（最低限额，元）、`maxAmount`（最高限额，元）、`iconCodes`、`limitRules`、`openTimeRules`
+- 说明：`minAmount` / `maxAmount` 为 null 表示不限制；下单时若金额超出范围，接口返回 400
+
+### 6.18 代付产品启停
+`PUT /api/withdraw/products/{id}/status`
+
+```json
+{ "status": 1 }
+```
+
+### 6.19 删除代付产品
+`DELETE /api/withdraw/products/{id}`
+
+---
+
+### 6.20 代付管理员列表
+`GET /api/withdraw/df-admins?merchantId={merchantId}`
+
+需要 `withdraw.df_admin.view` 权限。
+
+**响应示例**（数组）:
+```json
+[
+  {
+    "id": 1,
+    "tenantId": 1,
+    "merchantId": 1,
+    "telegramUsername": "admin_user",
+    "createdAt": "2026-04-10T10:00:00",
+    "updatedAt": "2026-04-10T10:00:00"
+  }
+]
+```
+
+### 6.21 添加代付管理员
+`POST /api/withdraw/df-admins`
+
+需要 `withdraw.df_admin.create` 权限。
+
+```json
+{ "merchantId": 1, "telegramUsername": "admin_user" }
+```
+
+> `telegramUsername` 为 Telegram 用户名，不含 `@` 符号。已存在则幂等返回成功。
+
+### 6.22 删除代付管理员
+`DELETE /api/withdraw/df-admins`
+
+需要 `withdraw.df_admin.delete` 权限。
+
+```json
+{ "merchantId": 1, "telegramUsername": "admin_user" }
+```

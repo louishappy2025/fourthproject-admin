@@ -32,7 +32,7 @@
           <el-dropdown-menu>
             <el-dropdown-item disabled>
               <span class="role-badge">
-                {{ authStore.isSuperAdmin ? '超级管理员' : authStore.user?.roleCode }}
+                {{ authStore.isSuperAdmin ? '超级管理员' : authStore.isMerchantUser ? '商户用户' : authStore.user?.roleCode }}
               </span>
             </el-dropdown-item>
             <el-dropdown-item command="changePassword">
@@ -84,7 +84,10 @@ const route = useRoute()
 const router = useRouter()
 
 const currentTitle = computed(() => route.meta?.title as string | undefined)
-const homeRoute = computed(() => authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard')
+const homeRoute = computed(() => {
+  if (authStore.isMerchantUser) return '/merchant/home'
+  return authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard'
+})
 const userInitial = computed(() => {
   const name = authStore.user?.username || ''
   return name.charAt(0).toUpperCase()

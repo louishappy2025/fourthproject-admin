@@ -114,9 +114,17 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="80" fixed="right">
+        <el-table-column label="操作" min-width="140" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
+            <el-button
+              v-if="canNotifyRetry && row.notifyStatus !== 'success'"
+              text
+              type="warning"
+              size="small"
+              :loading="retryingId === row.platformOrderNo"
+              @click="handleNotifyRetry(row.platformOrderNo)"
+            >重推</el-button>
           </template>
         </el-table-column>
       </PageTable>
@@ -125,7 +133,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted } from 'vue'
+import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
@@ -138,11 +146,13 @@ import { payProductApi } from '@/api/product'
 import { paySupplierApi } from '@/api/supplier'
 import { payChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
-import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
+import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption } from '@/types'
 import { toEndOfDay } from '@/utils/date'
 
-const { canWrite } = useTenantBusinessWrite()
+const authStore = useAuthStore()
+const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
+const retryingId = ref<string | null>(null)
 const router = useRouter()
 const list = ref<PayOrder[]>([])
 const total = ref(0)
@@ -216,6 +226,18 @@ function onPageChange(page: number, size: number) {
 
 function viewDetail(platformOrderNo: string) {
   router.push(`/pay/orders/${platformOrderNo}`)
+}
+
+async function handleNotifyRetry(platformOrderNo: string) {
+  retryingId.value = platformOrderNo
+  try {
+    await payApi.notifyRetry(platformOrderNo)
+    ElMessage.success('回调重推已触发，请稍后查看结果')
+  } catch {
+    ElMessage.error('重推失败，请稍后重试')
+  } finally {
+    retryingId.value = null
+  }
 }
 
 async function loadOptions() {

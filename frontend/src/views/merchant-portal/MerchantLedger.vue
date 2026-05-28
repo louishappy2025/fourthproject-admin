@@ -4,46 +4,47 @@
       <h2>资金流水</h2>
     </div>
 
-    <div class="toolbar-card">
-      <el-form :model="query" inline>
-        <el-form-item label="方向">
-          <el-select v-model="query.side" placeholder="全部" clearable style="width: 110px">
-            <el-option label="代收" value="pay" />
-            <el-option label="代付" value="withdraw" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="业务类型">
-          <el-select v-model="query.bizType" placeholder="全部" clearable style="width: 160px">
-            <el-option label="代收入账" value="pay_credit" />
-            <el-option label="代付扣款" value="withdraw_deduct" />
-            <el-option label="代付退款" value="withdraw_refund" />
-            <el-option label="人工调账" value="manual_adjust" />
-            <el-option label="充值" value="prepay" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="业务单号">
-          <el-input v-model="query.bizRef" placeholder="请输入" clearable style="width: 180px" />
-        </el-form-item>
-        <el-form-item label="时间">
-          <el-date-picker
-            v-model="dateRange"
-            type="datetimerange"
-            range-separator="至"
-            start-placeholder="开始时间"
-            end-placeholder="结束时间"
-            style="width: 360px"
-            value-format="YYYY-MM-DDTHH:mm:ss"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" :icon="Search" @click="onSearch">搜索</el-button>
-          <el-button :icon="Refresh" @click="onReset">重置</el-button>
-        </el-form-item>
-      </el-form>
-    </div>
+    <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
+      <el-form-item label="方向">
+        <el-select v-model="query.side" placeholder="全部" clearable style="width: 110px">
+          <el-option label="代收" value="pay" />
+          <el-option label="代付" value="withdraw" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="业务类型">
+        <el-select v-model="query.bizType" placeholder="全部" clearable style="width: 160px">
+          <el-option label="代收入账" value="pay_credit" />
+          <el-option label="代付扣款" value="withdraw_deduct" />
+          <el-option label="代付退款" value="withdraw_refund" />
+          <el-option label="人工调账" value="manual_adjust" />
+          <el-option label="充值" value="prepay" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="业务单号">
+        <el-input v-model="query.bizRef" placeholder="请输入" clearable style="width: 180px" />
+      </el-form-item>
+      <el-form-item label="时间">
+        <el-date-picker
+          v-model="dateRange"
+          type="datetimerange"
+          range-separator="至"
+          start-placeholder="开始时间"
+          end-placeholder="结束时间"
+          style="width: 360px"
+          value-format="YYYY-MM-DDTHH:mm:ss"
+        />
+      </el-form-item>
+    </SearchBar>
 
     <div class="table-card">
-      <el-table :data="list" v-loading="loading" border stripe>
+      <PageTable
+        :data="list"
+        :total="total"
+        :loading="loading"
+        :page="query.pageNumber"
+        :size="query.pageSize"
+        @page-change="onPageChange"
+      >
         <el-table-column label="ID" prop="id" width="80" />
         <el-table-column label="账户类型" prop="ownerType" min-width="120" align="center">
           <template #default="{ row }">
@@ -77,18 +78,7 @@
         </el-table-column>
         <el-table-column label="业务单号" prop="bizRef" min-width="160" show-overflow-tooltip />
         <el-table-column label="操作时间" prop="operatedAt" min-width="160" />
-      </el-table>
-
-      <div class="pagination-wrap">
-        <el-pagination
-          v-model:current-page="query.pageNumber"
-          v-model:page-size="query.pageSize"
-          :total="total"
-          :page-sizes="[20, 50, 100]"
-          layout="total, sizes, prev, pager, next"
-          @change="loadData"
-        />
-      </div>
+      </PageTable>
     </div>
   </div>
 </template>
@@ -96,7 +86,8 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Search, Refresh } from '@element-plus/icons-vue'
+import SearchBar from '@/components/common/SearchBar.vue'
+import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import type { MerchantLedgerEntry, MerchantLedgerQuery } from '@/types'
 
@@ -124,7 +115,6 @@ const bizTypeMap: Record<string, string> = {
 function bizTypeLabel(t: string) { return bizTypeMap[t] ?? t }
 
 function isCredit(flowType: string) {
-  // 兼容历史数据：manual_adjust 可能出现 in/out（等同 credit/debit）
   return flowType === 'credit' || flowType === 'in'
 }
 
@@ -163,16 +153,16 @@ function onReset() {
   loadData()
 }
 
+function onPageChange(page: number, size: number) {
+  query.pageNumber = page
+  query.pageSize = size
+  loadData()
+}
+
 onMounted(loadData)
 </script>
 
 <style scoped>
-.pagination-wrap {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
-}
-
-.amount-green { color: #34d399; font-weight: 600; }
-.amount-red { color: #f87171; font-weight: 600; }
+.amount-green { color: #059669; font-weight: 600; }
+.amount-red { color: #dc2626; font-weight: 600; }
 </style>

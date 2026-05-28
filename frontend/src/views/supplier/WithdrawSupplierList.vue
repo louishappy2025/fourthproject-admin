@@ -134,7 +134,8 @@ const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<WithdrawSupplierQuery>({ pageNumber: 1, pageSize: 20 })
 
-const callbackTypes = ref<string[]>(['huiying_df', 'xinhe_df', 'default'])
+// callbackType 可用值应从后端动态获取（见 frontend_integration.md）
+const callbackTypes = ref<string[]>([])
 const loadingCallbackTypes = ref(false)
 
 const secretKeyDialogVisible = ref(false)
@@ -170,7 +171,7 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 function openForm(row: WithdrawSupplier | null) {
   isEdit.value = !!row
   if (row) Object.assign(form, { ...row, id: row.id })
-  else Object.assign(form, { id: null, supplierName: '', serviceName: '', merchantIdentifier: '', secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', callbackUrl: '', callbackType: callbackTypes.value[0] ?? '', callbackTimeoutMinutes: 60, status: 1 })
+  else Object.assign(form, { id: null, supplierName: '', serviceName: '', merchantIdentifier: '', secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', callbackUrl: '', callbackType: callbackTypes.value[0] ?? 'default', callbackTimeoutMinutes: 60, status: 1 })
   dialogVisible.value = true
 }
 
@@ -179,7 +180,11 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
-    await withdrawSupplierApi.save(form)
+    if (isEdit.value && form.id) {
+      await withdrawSupplierApi.update(form.id, form)
+    } else {
+      await withdrawSupplierApi.create(form)
+    }
     ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()
@@ -230,7 +235,10 @@ async function loadCallbackTypes() {
     const res = await withdrawSupplierApi.getCallbackTypes()
     callbackTypes.value = res
     if (!form.callbackType && res.length) form.callbackType = res[0]
-  } catch { /* 忽略，保留默认值 */ } finally { loadingCallbackTypes.value = false }
+  } catch {
+    callbackTypes.value = ['default']
+    if (!form.callbackType) form.callbackType = 'default'
+  } finally { loadingCallbackTypes.value = false }
 }
 
 onMounted(() => { loadData(); loadCallbackTypes() })

@@ -109,6 +109,17 @@
           <el-menu-item index="/monitor/login-logs">登录日志</el-menu-item>
           <el-menu-item index="/monitor/op-logs">操作日志</el-menu-item>
         </el-sub-menu>
+
+        <!-- 配置管理（按权限码；文档：system.config.platform_manage / system.robot.manage） -->
+        <el-sub-menu v-if="showSystemConfig || showSystemRobot" index="config">
+          <template #title>
+            <el-icon><Tools /></el-icon>
+            <span>配置管理</span>
+          </template>
+          <el-menu-item v-if="showSystemConfig" index="/config/sys">系统配置</el-menu-item>
+          <el-menu-item v-if="showSystemRobot"  index="/config/robot">机器人配置</el-menu-item>
+          <el-menu-item v-if="showSystemRobot"  index="/robot-admins">机器人管理员</el-menu-item>
+        </el-sub-menu>
       </template>
 
       <!-- ===== 租户管理员菜单（按权限码动态显示）===== -->
@@ -184,7 +195,7 @@
           <el-menu-item v-if="showSystemAgents" index="/system/agents">代理管理</el-menu-item>
         </el-sub-menu>
 
-        <!-- 配置管理（⚠️ system.config.manage / system.robot.manage 为总台专属，普通租户管理员通常无此权限）-->
+        <!-- 配置管理（权限码见文档：system.config.tenant_manage / system.config.platform_manage / system.robot.manage）-->
         <el-sub-menu v-if="showSystemConfig || showSystemRobot" index="config">
           <template #title>
             <el-icon><Tools /></el-icon>
@@ -281,7 +292,12 @@ const showRealtime  = computed(() => authStore.hasPermission('realtime.view'))
 const showSystemRoles  = computed(() => authStore.hasPermission('system.role.view'))
 const showSystemUsers  = computed(() => authStore.hasPermission('system.user.view'))
 const showSystemAgents = computed(() => authStore.hasPermission('system.agent.view'))
-const showSystemConfig = computed(() => authStore.hasPermission('system.config.manage'))
+// 配置管理：兼容新旧权限码
+const showSystemConfig = computed(() =>
+  authStore.hasPermission('system.config.manage') ||
+  authStore.hasPermission('system.config.tenant_manage') ||
+  authStore.hasPermission('system.config.platform_manage'),
+)
 const showSystemRobot  = computed(() => authStore.hasPermission('system.robot.manage'))
 const showSystemMenu   = computed(() =>
   showSystemRoles.value || showSystemUsers.value || showSystemAgents.value ||

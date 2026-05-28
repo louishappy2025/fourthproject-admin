@@ -311,6 +311,16 @@ router.beforeEach(async (to) => {
     if (!localStorage.getItem('token')) {
       return { name: 'Login', query: { redirect: to.fullPath } }
     }
+    const { useAppStore } = await import('@/stores/app')
+    const appStore = useAppStore()
+    const expectedHome = authStore.isMerchantUser
+      ? '/merchant/home'
+      : authStore.isSuperAdmin
+        ? '/platform/tenants'
+        : '/dashboard'
+    if (appStore.homeTab.path !== expectedHome) {
+      appStore.resetHomeTab()
+    }
     // 登录后预加载全量枚举（已加载则跳过）
     import('@/stores/enums').then(({ useEnumsStore }) => {
       useEnumsStore().load().catch(() => {})

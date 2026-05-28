@@ -359,7 +359,8 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 | `pay.merchant.adjust_balance` | 代收商户余额调账 | pay.merchant | POST /api/pay/merchants/{id}/adjust-balance |
 | `pay.merchant.set_rate` | 配置代收商户费率 | pay.merchant | POST /api/pay/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
 | `pay.order.view` | 查看代收订单 | pay.order | GET /api/pay/orders |
-| `pay.order.manage` | 代收下单/回调/补单 | pay.order | POST /api/pay/cashier |
+| `pay.order.manage` | 代收下单/补单 | pay.order | POST /api/pay/cashier |
+| `pay.order.notify_retry` | 手动重推代收回调 | pay.order | POST /api/pay/orders/{platformOrderNo}/notify-retry |
 
 **代付（withdraw）**
 
@@ -391,7 +392,8 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 | `withdraw.merchant.adjust_balance` | 代付商户余额调账 | withdraw.merchant | POST /api/withdraw/merchants/{id}/adjust-balance |
 | `withdraw.merchant.set_rate` | 配置代付商户费率 | withdraw.merchant | POST /api/withdraw/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
 | `withdraw.order.view` | 查看代付订单 | withdraw.order | GET /api/withdraw/orders |
-| `withdraw.order.manage` | 代付下单/回调/补单 | withdraw.order | POST /api/withdraw/cashier |
+| `withdraw.order.manage` | 代付下单/补单 | withdraw.order | POST /api/withdraw/cashier |
+| `withdraw.order.notify_retry` | 手动重推代付回调 | withdraw.order | POST /api/withdraw/orders/{platformOrderNo}/notify-retry |
 | `withdraw.df_admin.view` | 查看代付管理员 | withdraw.df_admin | GET /api/withdraw/df-admins |
 | `withdraw.df_admin.create` | 添加代付管理员 | withdraw.df_admin | POST /api/withdraw/df-admins |
 | `withdraw.df_admin.delete` | 删除代付管理员 | withdraw.df_admin | DELETE /api/withdraw/df-admins |
@@ -462,9 +464,23 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 
 `tenantId`：当前账号所属租户 ID；**超级管理员**为 `null`，前端应据此跳转至总台视图（见上方控制台路由决策树）。
 
-> **登录状态校验**：登录时服务端会同时校验账号自身 `status`、所属角色 `status` 及所属租户 `status`，任意一项为禁用均返回 `invalid username or password`（不区分具体原因，防止信息枚举）。
+> **登录状态校验**：登录时服务端会校验账号、角色、租户及（商户用户）绑定商户的启用状态。**用户名或密码错误**时统一返回「用户名或密码错误」；其余原因返回**明确中文**提示（见下表），便于运营排查。
 >
-> **JWT 存活期内状态实时生效**：每次携带 JWT 请求受保护接口时，拦截器都会**实时查库**校验 `admin_user.status` 与租户 `tenant.status`，状态被禁用后**无需等 JWT 过期**即刻生效（返回 `401`，body `{"code":"UNAUTHORIZED","message":"user disabled or not found"}` 或 `"tenant disabled"`）。前端收到 `401` 时无论 Token 是否过期，均应清除本地 Token 并跳转登录页。
+> **登录失败 `message` 一览**（HTTP `401`，`code` 为 `UNAUTHORIZED`）：
+>
+> | 场景 | `message` |
+> |------|-----------|
+> | 用户名不存在或密码错误 | 用户名或密码错误 |
+> | 账号已禁用 | 账号已禁用，无法登录 |
+> | 所属租户已禁用 | **所属租户已禁用，无法登录** |
+> | 所属租户不存在 | 所属租户不存在，无法登录 |
+> | 所属角色已禁用 | 所属角色已禁用，无法登录 |
+> | 所属角色不存在 | 所属角色不存在，无法登录 |
+> | IP 被临时锁定 | 登录失败次数过多，IP 已被临时锁定，请稍后再试 |
+> | 商户用户：代收商户已禁用 | 绑定的代收商户已禁用，无法登录 |
+> | 商户用户：代付商户已禁用 | 绑定的代付商户已禁用，无法登录 |
+>
+> **JWT 存活期内状态实时生效**：每次携带 JWT 请求受保护接口时，拦截器都会**实时查库**校验用户/租户/商户状态；禁用后**无需等 JWT 过期**即返回 `401`，`message` 示例：「账号已禁用，请重新登录或联系管理员」「所属租户已禁用，无法继续使用」。前端收到 `401` 时应清除本地 Token 并跳转登录页，并**直接展示 `message`**。
 
 ### 1.2 获取当前用户信息
 `GET /api/auth/me`  
@@ -639,7 +655,7 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 | 按钮 | 权限要求 | 业务状态条件 |
 |---|---|---|
 | 收银台下单 | `pay.order.manage` | 无 |
-| 手动回调重试 | `pay.order.manage` | `status == 'success'` 且 `notifyStatus != 'success'` |
+| 手动回调重推 | `pay.order.notify_retry` | `notifyStatus != 'success'` |
 | 订单修复（补单） | `pay.order.manage` | `status` 为非终态（`waiting_callback`） |
 
 ---
@@ -649,7 +665,7 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 | 按钮 | 权限要求 | 业务状态条件 |
 |---|---|---|
 | 收银台下单 | `withdraw.order.manage` | 无 |
-| 手动回调重试 | `withdraw.order.manage` | `status == 'success'` 且 `notifyStatus != 'success'` |
+| 手动回调重推 | `withdraw.order.notify_retry` | `notifyStatus != 'success'` |
 | 订单修复（补单） | `withdraw.order.manage` | `status` 为非终态 |
 
 ---
@@ -705,7 +721,7 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 ```
 
 **说明**：
-- 必须提供旧密码，旧密码校验失败返回 `400 BAD_REQUEST`（`message: "old password incorrect"`）。
+- 必须提供旧密码，旧密码校验失败返回 `401 UNAUTHORIZED`（`message`: `旧密码不正确`）。
 - 修改成功返回 `200`，无响应体。操作会写入操作日志。
 - 若需要管理员不提供旧密码直接重置他人密码，见 **[10.8 重置用户密码](#108-重置用户密码管理员操作)**。
 
@@ -1096,7 +1112,17 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 
 响应结构同列表单条记录，另含完整 `requestPayload` / `callbackPayload` 原始报文。
 
-### 3.3 代付订单列表
+### 3.3 手动重推代收回调
+
+`POST /api/pay/orders/{platformOrderNo}/notify-retry`  
+**权限**：`pay.order.notify_retry`
+
+触发异步重新向商户 `notifyUrl` 发送回调通知。响应 `200` 无响应体。  
+建议在 `notifyStatus == 'failed'` 或 `notifyStatus == 'pending'` 时展示此按钮。
+
+> 重推本身是异步的（`@Async`），接口返回 200 代表已成功触发，并不代表通知已送达。最终结果可通过查询 `GET /api/log/merchant-api-logs?apiType=pay_notify` 确认。
+
+### 3.4 代付订单列表
 `GET /api/withdraw/orders`
 
 
@@ -1141,10 +1167,18 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 
 > **status 枚举值**：`created` / `waiting_callback` / `success` / `failed` / `cancelled`
 
-### 3.4 代付订单详情
+### 3.5 代付订单详情
 `GET /api/withdraw/orders/{platformOrderNo}`
 
 响应结构同列表单条记录，另含完整 `requestPayload` / `callbackPayload` 原始报文。
+
+### 3.6 手动重推代付回调
+
+`POST /api/withdraw/orders/{platformOrderNo}/notify-retry`  
+**权限**：`withdraw.order.notify_retry`
+
+与 3.3 语义相同，适用于代付订单。响应 `200` 无响应体。  
+最终结果可通过 `GET /api/log/merchant-api-logs?apiType=withdraw_notify` 确认。
 
 ---
 
@@ -2744,6 +2778,12 @@ GET /api/enums?q=代付
   "valueType": "boolean",                 // boolean / int / decimal / string / json
   "defaultValue": "true",                 // 用于"恢复默认"按钮
   "description": "关闭后所有租户机器人停止运行",
+   "uiWidget": "switch",
+   // 前端控件类型：text/textarea/number/password/radio/select/switch/time/json
+   "uiOptions": null,
+   // radio/select 候选项 JSON 字符串：[{label,value}]
+   "uiProps": "{\"min\":1,\"max\":10}",
+   // 控件属性 JSON 字符串：placeholder/min/max/step/unit...
   "sensitive": 0,                          // 1 = 敏感，列表脱敏为 ***
   "sortOrder": 110,                        // 组内排序
   "updatedByUsername": "superadmin",
@@ -2785,12 +2825,17 @@ GET /api/enums?q=代付
   "valueType": "boolean",
   "defaultValue": "true",
   "description": "关闭后机器人不再使用 Telegram 引用模式",
+   "uiWidget": "switch",
+   "uiOptions": null,
+   "uiProps": null,
   "sensitive": 0,
   "sortOrder": 100
 }
 ```
 
-> 已存在记录时仅 `configValue` 必传，元数据字段（group/name/type/default/description/sensitive/sortOrder）不传则保持原值。首次创建建议把元数据填全，方便其他管理员理解配置含义。
+> 已存在记录时仅 `configValue`
+>
+必传，元数据字段（group/name/type/default/description/uiWidget/uiOptions/uiProps/sensitive/sortOrder）不传则保持原值。首次创建建议把元数据填全，方便其他管理员理解配置含义。
 
 ### 默认平台级配置（schema 自带 9 条）
 
@@ -2953,7 +2998,7 @@ GET /api/enums?q=代付
 > - 创建商户登录账号的唯一入口是 [§10.6.1 新增商户登录账号](#1061-新增商户登录账号) `POST /api/system/merchant-users`（不要尝试通过 `/api/system/users` 创建；那条路径会拒绝 `merchant_user` roleId）。
 > - 创建时后端校验 **目标租户下** 存在 `account = merchantAccount` 且 `status = 1` 的 `pay_merchant` 或 `withdraw_merchant`（至少一个）。
 > - 同一租户下，若 `pay_merchant.account` 与 `withdraw_merchant.account` 同名，则视为同一商业实体，该商户用户将 **同时** 看到其代收 / 代付数据。
-> - 登录时后端会再次实时校验：绑定的 `pay_merchant` / `withdraw_merchant` 至少仍有一个为启用状态；否则返回登录失败（返回统一文案 `invalid username or password`，防枚举）。JWT 存活期内，若所绑商户被平台/租户禁用，**无需等 JWT 过期即刻生效**，下一次请求返回 `401 UNAUTHORIZED`。
+> - 登录时后端会再次实时校验：绑定的 `pay_merchant` / `withdraw_merchant` 至少仍有一个为启用状态；未绑定或均已禁用时返回明确中文提示（见 §1.1 登录失败表）。JWT 存活期内，若所绑商户被禁用，**无需等 JWT 过期即刻生效**，下一次请求返回 `401` 及对应中文 `message`。
 
 ### 15.0 控制台路由决策树（补充）
 
@@ -2978,9 +3023,7 @@ POST /api/auth/login
 | `merchant.self.manage` | 修改商户自助字段 | PUT /api/merchant/self/ip-whitelist |
 | `merchant.self.secret_key` | 重置开放 API 密钥 | POST /api/merchant/self/secret-key |
 | `merchant.order.view` | 查看代收订单 | GET /api/merchant/orders/pay、/api/merchant/orders/pay/{platformOrderNo} |
-| `merchant.order.notify_retry` | 重推代收回调 | POST /api/merchant/orders/pay/{platformOrderNo}/notify-retry |
 | `merchant.withdraw.view` | 查看代付订单 | GET /api/merchant/orders/withdraw、/api/merchant/orders/withdraw/{platformOrderNo} |
-| `merchant.withdraw.notify_retry` | 重推代付回调 | POST /api/merchant/orders/withdraw/{platformOrderNo}/notify-retry |
 | `merchant.ledger.view` | 查看资金流水 | GET /api/merchant/ledger |
 | `merchant.bill.view` | 查看账单 | 预留，暂未实现 |
 
@@ -3085,13 +3128,6 @@ POST /api/auth/login
 
 非本商户订单返回 `404 NOT_FOUND`（`message: "pay order not found"`），不暴露是否存在。
 
-### 15.8 手动重推代收回调
-
-`POST /api/merchant/orders/pay/{platformOrderNo}/notify-retry`  
-**权限**：`merchant.order.notify_retry`。
-
-复用 `MerchantNotifyService` 异步推送当前订单状态到商户配置的 `notifyUrl`，响应 `200` 无响应体。
-
 ### 15.9 代付订单列表
 
 `GET /api/merchant/orders/withdraw`  
@@ -3123,10 +3159,9 @@ POST /api/auth/login
 
 > `accountNo` 做 **部分脱敏**：保留前 4 位 + 后 4 位，中间 `****`。若原账号长度 ≤ 8 位则原样返回。
 
-### 15.10 代付订单详情 / 手动重推
+### 15.10 代付订单详情
 
-`GET /api/merchant/orders/withdraw/{platformOrderNo}` — 权限 `merchant.withdraw.view`，非本商户订单 `404 NOT_FOUND`。  
-`POST /api/merchant/orders/withdraw/{platformOrderNo}/notify-retry` — 权限 `merchant.withdraw.notify_retry`。
+`GET /api/merchant/orders/withdraw/{platformOrderNo}` — 权限 `merchant.withdraw.view`，非本商户订单 `404 NOT_FOUND`。
 
 ### 15.11 资金流水
 
@@ -3179,9 +3214,11 @@ POST /api/auth/login
 ```json
 {
   "code": "UNAUTHORIZED",
-  "message": "invalid username or password"
+  "message": "用户名或密码错误"
 }
 ```
+
+> 登录/鉴权相关 `message` 均为**中文**，完整列表见 §1.1。
 
 | HTTP 状态 | code 字段 | 说明 |
 |-----------|-----------|------|

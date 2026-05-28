@@ -18,6 +18,9 @@ export const withdrawApi = {
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<WithdrawOrder, WithdrawOrder>(`/api/withdraw/orders/${platformOrderNo}`),
+
+  notifyRetry: (platformOrderNo: string) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/notify-retry`),
 }
 
 export const withdrawDfAdminApi = {

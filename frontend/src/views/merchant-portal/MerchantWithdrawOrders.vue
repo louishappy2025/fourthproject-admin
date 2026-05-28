@@ -4,42 +4,43 @@
       <h2>代付订单</h2>
     </div>
 
-    <div class="toolbar-card">
-      <el-form :model="query" inline>
-        <el-form-item label="平台单号">
-          <el-input v-model="query.platformOrderNo" placeholder="请输入" clearable style="width: 180px" />
-        </el-form-item>
-        <el-form-item label="商户单号">
-          <el-input v-model="query.merchantOrderNo" placeholder="请输入" clearable style="width: 180px" />
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-select v-model="query.status" placeholder="全部" clearable style="width: 120px">
-            <el-option label="待处理" value="pending" />
-            <el-option label="成功" value="success" />
-            <el-option label="失败" value="failed" />
-            <el-option label="已撤销" value="cancelled" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="创建时间">
-          <el-date-picker
-            v-model="dateRange"
-            type="datetimerange"
-            range-separator="至"
-            start-placeholder="开始时间"
-            end-placeholder="结束时间"
-            style="width: 360px"
-            value-format="YYYY-MM-DDTHH:mm:ss"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" :icon="Search" @click="onSearch">搜索</el-button>
-          <el-button :icon="Refresh" @click="onReset">重置</el-button>
-        </el-form-item>
-      </el-form>
-    </div>
+    <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
+      <el-form-item label="平台单号">
+        <el-input v-model="query.platformOrderNo" placeholder="请输入" clearable style="width: 180px" />
+      </el-form-item>
+      <el-form-item label="商户单号">
+        <el-input v-model="query.merchantOrderNo" placeholder="请输入" clearable style="width: 180px" />
+      </el-form-item>
+      <el-form-item label="状态">
+        <el-select v-model="query.status" placeholder="全部" clearable style="width: 120px">
+          <el-option label="待处理" value="pending" />
+          <el-option label="成功" value="success" />
+          <el-option label="失败" value="failed" />
+          <el-option label="已撤销" value="cancelled" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="创建时间">
+        <el-date-picker
+          v-model="dateRange"
+          type="datetimerange"
+          range-separator="至"
+          start-placeholder="开始时间"
+          end-placeholder="结束时间"
+          style="width: 360px"
+          value-format="YYYY-MM-DDTHH:mm:ss"
+        />
+      </el-form-item>
+    </SearchBar>
 
     <div class="table-card">
-      <el-table :data="list" v-loading="loading" border stripe>
+      <PageTable
+        :data="list"
+        :total="total"
+        :loading="loading"
+        :page="query.pageNumber"
+        :size="query.pageSize"
+        @page-change="onPageChange"
+      >
         <el-table-column label="平台单号" prop="platformOrderNo" min-width="180" />
         <el-table-column label="商户单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip />
         <el-table-column label="金额" prop="amount" min-width="100" align="right">
@@ -57,30 +58,10 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="100" fixed="right">
-          <template #default="{ row }">
-            <el-button
-              v-if="row.status === 'success'"
-              text
-              type="primary"
-              size="small"
-              :loading="row._retrying"
-              @click="retryNotify(row)"
-            >重推</el-button>
-          </template>
+        <el-table-column label="失败原因" prop="failReason" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.failReason || '-' }}</template>
         </el-table-column>
-      </el-table>
-
-      <div class="pagination-wrap">
-        <el-pagination
-          v-model:current-page="query.pageNumber"
-          v-model:page-size="query.pageSize"
-          :total="total"
-          :page-sizes="[20, 50, 100]"
-          layout="total, sizes, prev, pager, next"
-          @change="loadData"
-        />
-      </div>
+      </PageTable>
     </div>
   </div>
 </template>
@@ -88,12 +69,13 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Search, Refresh } from '@element-plus/icons-vue'
+import SearchBar from '@/components/common/SearchBar.vue'
+import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import type { MerchantWithdrawOrder, MerchantOrderQuery } from '@/types'
 
 const loading = ref(false)
-const list = ref<(MerchantWithdrawOrder & { _retrying?: boolean })[]>([])
+const list = ref<MerchantWithdrawOrder[]>([])
 const total = ref(0)
 const dateRange = ref<[string, string] | null>(null)
 
@@ -113,7 +95,7 @@ const statusMap: Record<string, { label: string; type: string }> = {
 }
 
 function statusLabel(s: string) { return statusMap[s]?.label ?? s }
-function statusType(s: string) { return (statusMap[s]?.type ?? 'info') as any }
+function statusType(s: string) { return (statusMap[s]?.type ?? 'info') as 'success' | 'info' | 'warning' | 'danger' }
 
 async function loadData() {
   loading.value = true
@@ -150,25 +132,11 @@ function onReset() {
   loadData()
 }
 
-async function retryNotify(row: MerchantWithdrawOrder & { _retrying?: boolean }) {
-  row._retrying = true
-  try {
-    await merchantPortalApi.retryWithdrawNotify(row.platformOrderNo)
-    ElMessage.success('已触发重推')
-  } catch {
-    ElMessage.error('重推失败')
-  } finally {
-    row._retrying = false
-  }
+function onPageChange(page: number, size: number) {
+  query.pageNumber = page
+  query.pageSize = size
+  loadData()
 }
 
 onMounted(loadData)
 </script>
-
-<style scoped>
-.pagination-wrap {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
-}
-</style>

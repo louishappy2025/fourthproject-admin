@@ -20,8 +20,11 @@ export const paySupplierApi = {
   getDetail: (id: number) =>
     http.get<Supplier, Supplier>(`/api/pay/suppliers/${id}`),
 
-  save: (data: SupplierForm) =>
+  create: (data: SupplierForm) =>
     http.post<Supplier, Supplier>('/api/pay/suppliers', data),
+
+  update: (id: number, data: SupplierForm) =>
+    http.put<Supplier, Supplier>(`/api/pay/suppliers/${id}`, data),
 
   updateStatus: (id: number, data: { status: number }) =>
     http.put(`/api/pay/suppliers/${id}/status`, data),
@@ -49,8 +52,11 @@ export const withdrawSupplierApi = {
   getDetail: (id: number) =>
     http.get<WithdrawSupplier, WithdrawSupplier>(`/api/withdraw/suppliers/${id}`),
 
-  save: (data: WithdrawSupplierForm) =>
+  create: (data: WithdrawSupplierForm) =>
     http.post<WithdrawSupplier, WithdrawSupplier>('/api/withdraw/suppliers', data),
+
+  update: (id: number, data: WithdrawSupplierForm) =>
+    http.put<WithdrawSupplier, WithdrawSupplier>(`/api/withdraw/suppliers/${id}`, data),
 
   updateStatus: (id: number, data: { status: number }) =>
     http.put(`/api/withdraw/suppliers/${id}/status`, data),

@@ -16,4 +16,7 @@ export const payApi = {
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<PayOrder, PayOrder>(`/api/pay/orders/${platformOrderNo}`),
+
+  notifyRetry: (platformOrderNo: string) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/notify-retry`),
 }

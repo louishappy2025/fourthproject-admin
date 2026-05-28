@@ -11,8 +11,11 @@ export const payMerchantApi = {
   getDetail: (id: number) =>
     http.get<Merchant, Merchant>(`/api/pay/merchants/${id}`),
 
-  save: (data: MerchantForm) =>
+  create: (data: MerchantForm) =>
     http.post<Merchant, Merchant>('/api/pay/merchants', data),
+
+  update: (id: number, data: MerchantForm) =>
+    http.put<Merchant, Merchant>(`/api/pay/merchants/${id}`, data),
 
   updateStatus: (id: number, data: { status: number; orderEnabled: number; realtimeEnabled: number }) =>
     http.put(`/api/pay/merchants/${id}/status`, data),
@@ -43,8 +46,11 @@ export const withdrawMerchantApi = {
   getDetail: (id: number) =>
     http.get<Merchant, Merchant>(`/api/withdraw/merchants/${id}`),
 
-  save: (data: MerchantForm) =>
+  create: (data: MerchantForm) =>
     http.post<Merchant, Merchant>('/api/withdraw/merchants', data),
+
+  update: (id: number, data: MerchantForm) =>
+    http.put<Merchant, Merchant>(`/api/withdraw/merchants/${id}`, data),
 
   updateStatus: (id: number, data: { status: number; orderEnabled: number; realtimeEnabled: number }) =>
     http.put(`/api/withdraw/merchants/${id}/status`, data),

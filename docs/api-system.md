@@ -1,0 +1,481 @@
+> [← 返回总览](../frontend_integration.md)
+
+# 系统与配置
+
+## 9. 机器人管理员
+
+### 9.1 列表
+`GET /api/robot-admins`
+
+**查询参数**: pageNumber、pageSize、account（模糊）
+
+**响应示例**（`records` 内每条记录）:
+```json
+{
+  "id": 1,
+  "airplaneAccount": "bot_001",
+  "remark": "主群机器人",
+  "createdAt": "2026-03-20T10:00:00"
+}
+```
+
+### 9.2 新增
+`POST /api/robot-admins`
+
+```json
+{ "airplaneAccount": "bot_001", "remark": "主群机器人" }
+```
+
+### 9.3 删除
+`DELETE /api/robot-admins/{id}`
+
+---
+
+## 10. 系统管理
+
+> **总台 vs 租户（角色与用户）**  
+> - **列表**：超级管理员 `GET` 返回 **全库** 角色与用户（含各租户 + 系统级）；租户管理员仅 **本租户**。  
+> - **超级管理员写角色**：`POST /api/system/roles` **无 `id`** 时创建 **系统级角色**（服务端 `tenant_id = null`）；**带 `id` 更新** 时，**仅允许** 更新原本就是系统级的角色（否则 **403**）。内置 **`super_admin`** 角色不可删、不可改状态（**403**）。  
+> - **超级管理员写用户**：`POST /api/system/users` 新建用户为 **平台账号**（`tenant_id = null`），**`roleId` 必须是系统级角色**（`role.tenant_id = null`），否则 **403**。  
+> - **租户管理员写用户**：不得将 **`super_admin`** 赋给新用户（**403**）。  
+> - **用户启停 / 重置密码**：超级管理员可对 **任意** `admin_user` 调用 `PUT /api/system/users/{id}/status` 与 `PUT .../reset-password`（跨租户运维）；租户管理员仅可操作 **本租户** 用户。  
+> 前端总台可在「角色管理」中区分展示：系统级角色（供平台账号使用）与租户角色（列表可见但超管不可编辑）；新建平台用户时 `roleId` 下拉仅展示系统级角色。
+
+### 10.1 角色选项列表（下拉专用）
+`GET /api/system/roles/options`
+
+**无需参数**，返回所有启用中（status=1）的角色，用于**新增/编辑管理员**时的角色下拉选择。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "roleName": "超级管理员", "roleCode": "super_admin", "status": 1 },
+  { "id": 2, "roleName": "运营", "roleCode": "operator", "status": 1 }
+]
+```
+
+### 10.2 角色列表（分页）
+`GET /api/system/roles`
+
+**查询参数**: pageNumber、pageSize、roleName（模糊）、roleCode（模糊）、status
+
+**响应示例**（`records` 内每条记录）:
+```json
+{
+  "id": 1,
+  "roleName": "超级管理员",
+  "roleCode": "super_admin",
+  "status": 1,
+  "createdAt": "2026-03-20T10:00:00"
+}
+```
+
+### 10.2 新增角色
+`POST /api/system/roles`（权限 `system.role.create`）
+
+```json
+{ "roleName": "运营", "roleCode": "operator", "status": 1 }
+```
+
+**说明**：租户管理员提交后角色归属 **当前租户**；超级管理员提交时创建 **系统级角色**（供平台账号绑定）。不要传 `id`，后端已忽略。
+
+### 10.2A 更新角色
+`PUT /api/system/roles/{id}`（权限 `system.role.update`）
+
+```json
+{ "roleName": "运营（改名）", "roleCode": "operator", "status": 1 }
+```
+
+**说明**：超级管理员 **仅允许** 更新系统级角色（`role.tenant_id = null`）；修改租户侧角色 → **403**。
+
+### 10.3 角色启停
+`PUT /api/system/roles/{id}/status`
+
+```json
+{ "status": 0 }
+```
+
+### 10.4 删除角色
+`DELETE /api/system/roles/{id}`
+
+### 10.5 用户列表
+`GET /api/system/users`
+
+**查询参数**: pageNumber、pageSize、username（模糊）、roleId、status
+
+**响应示例**（`records` 内每条记录，不含密码字段）:
+```json
+{
+  "id": 1,
+  "tenantId": 1,
+  "username": "admin",
+  "roleId": 1,
+  "roleName": "管理员",
+  "roleCode": "admin",
+  "merchantAccount": null,
+  "status": 1,
+  "lastLoginAt": "2026-03-20T15:00:00",
+  "createdAt": "2026-03-01T10:00:00"
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `tenantId` | **租户管理员** 为具体租户 ID；**平台账号（超级管理员等）** 为 `null` |
+| `merchantAccount` | **商户用户** 绑定的商户账号（`pay_merchant.account` / `withdraw_merchant.account`）；其他角色为 `null` |
+
+### 10.6 新增用户
+`POST /api/system/users`
+
+此接口仅用于创建 **总台/租户级管理员**（如 admin、财务等）。**商户登录账号请使用 [§10.10 新增商户登录账号](#1010-新增商户登录账号)**，不要从这里创建。
+
+```json
+{ "username": "operator1", "password": "Pass@1234", "roleId": 2 }
+```
+
+**说明**：
+- 租户管理员创建的用户归属 **当前租户**，`roleId` 须为本租户角色且 **不能** 为 `super_admin`。超级管理员创建 **平台用户**，`roleId` 须为 **系统级角色**（与内置 `super_admin` 等同为 `tenant_id` 空）；如需为指定租户创建用户，额外传 `tenantId`。
+- 传入的 `roleId` 若对应 **系统级封印角色** `merchant_user` → 后端返回 `403 FORBIDDEN`: `merchant_user role must be assigned via POST /api/system/merchant-users`。
+- 列表 `GET /api/system/roles` 与下拉 `GET /api/system/roles/options` 已经帮你过滤掉 `merchant_user`，正常流程下前端看不到它。
+
+### 10.6.1 新增商户登录账号
+`POST /api/system/merchant-users`
+
+**权限**：`system.user.create`（与新建普通管理员一致）。
+
+**请求体**：
+```json
+{
+  "username": "merchant_u1",
+  "password": "Pass@1234",
+  "merchantAccount": "acct-001",
+  "tenantId": null
+}
+```
+
+**字段说明**：
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `username` | ✅ | 登录用户名，租户维度唯一 |
+| `password` | ✅ | 明文密码，后端以 SHA-256 存储 |
+| `merchantAccount` | ✅ | 绑定商户账号，必须在目标租户下存在 **启用态** 的 `pay_merchant.account` 或 `withdraw_merchant.account`（至少一个），否则 `400 BAD_REQUEST` |
+| `tenantId` | 超管必填 / 租户管理员忽略 | 超级管理员必须指定目标租户；租户管理员此字段被忽略，强制为自身租户 |
+
+**响应**：与 [§10.5 用户列表](#105-用户列表) 中的单个元素同构；`roleCode = "merchant_user"`、`roleId` 为系统级固定 ID、`merchantAccount` 非空。
+
+**为什么单独拉一个接口**：
+
+- `merchant_user` 是 **系统级封印角色**（`tenant_id = NULL` 全局单例，类似 `super_admin`），权限固定为 9 条 `merchant.*`，不接受修改。
+- 租户侧的角色列表 / 下拉中不返回该角色，避免租户管理员误选、误改、误删；创建商户登录账号走此独立端点，后端自动绑定到固定角色。
+- 若前端同时拥有 `system.user.manage` 权限，建议在"用户管理"模块下单独列一个"商户登录账号"入口调用此接口。
+
+**相关错误**：
+
+| 场景 | HTTP | message |
+|---|---|---|
+| `merchantAccount` 为空 | 400 | `merchantAccount required` |
+| `merchantAccount` 在目标租户没有启用商户 | 400 | `merchantAccount not bound to any enabled pay/withdraw merchant in tenant` |
+| 超管调用未传 `tenantId` | 400 | `targetTenantId required when super admin creates merchant user` |
+| 全局 `merchant_user` 角色缺失（未执行 migration） | 500 | `global merchant_user role not seeded; run db/migration-merchant-user.sql` |
+
+### 10.7 用户启停
+`PUT /api/system/users/{id}/status`
+
+```json
+{ "status": 0 }
+```
+
+### 10.8 重置用户密码（管理员操作）
+`PUT /api/system/users/{id}/reset-password`
+
+需要 `system.user.reset_password` 权限。**由管理员直接设置新密码，无需提供旧密码**，适用于用户忘记密码的场景。
+
+```json
+{ "newPassword": "NewPass@5678" }
+```
+
+> - **超级管理员**可对任意租户下的任意账号重置密码（跨租户运维）。
+> - **租户管理员**只能重置**本租户内**的用户密码，操作其他租户用户返回 **403**。
+> - 修改成功返回 `200`，无响应体。
+>
+> **另见 [1.3 修改当前用户密码](api-overview.md#13-修改当前用户密码自助)**：用户自行修改密码（需提供旧密码），总台和租户账号均可调用。
+
+### 10.9 代理选项列表（下拉专用）
+`GET /api/system/agents/options`
+
+**无需参数**，返回所有启用中（status=1）的代理，用于**新增/编辑商户**时的代理下拉选择。
+
+**响应示例**:
+```json
+[
+  { "id": 1, "account": "agent001", "balance": 5000.00, "status": 1 }
+]
+```
+
+### 10.10 代理列表（分页）
+`GET /api/system/agents`
+
+**查询参数**: pageNumber、pageSize、account（模糊）、status
+
+**响应示例**（`records` 内每条记录）:
+```json
+{
+  "id": 1,
+  "account": "agent001",
+  "balance": 5000.00,
+  "status": 1,
+  "createdAt": "2026-03-20T10:00:00"
+}
+```
+
+### 10.10 新增代理
+`POST /api/system/agents`（权限 `system.agent.create`）
+
+```json
+{ "account": "agent001", "balance": 0, "status": 1 }
+```
+
+### 10.11 代理启停
+`PUT /api/system/agents/{id}/status`
+
+```json
+{ "status": 1 }
+```
+
+### 10.12 删除代理
+`DELETE /api/system/agents/{id}`
+
+---
+
+## 11. 配置中心（System Config）
+
+配置项分为两个作用域：
+
+- **平台级（`scope=platform`）**：影响整个系统的全局配置（如机器人总开关、登录失败锁定阈值），仅总台超管可读写，权限码 `system.config.platform_manage`。
+- **租户级（`scope=tenant`）**：每个租户独立维护（如本租户的回调超时时长、通知频率），由租户管理员维护，权限码 `system.config.tenant_manage`。
+
+> **认证说明**：所有配置中心接口（含读接口）均需要有效 JWT。未登录访问返回 **401**。
+>
+> **权限**：
+> - `/api/system/config/platform/**` 需要 `system.config.platform_manage`（仅 super_admin 可持有）。
+> - `/api/system/config/tenant/**` 需要 `system.config.tenant_manage`（租户 admin 默认拥有）。
+
+### 配置项数据结构
+
+```json
+{
+  "id": 1,
+  "scope": "platform",                   // platform / tenant
+  "tenantId": null,                       // platform 时为 null；tenant 时为本租户 id
+  "configGroup": "feature",               // 分组：feature / limit / notify / security / display / general
+  "configKey": "feature.telegram_bot_enabled",
+  "configName": "Telegram 机器人总开关",   // 中文展示名
+  "configValue": "true",                  // 字符串形式存储；前端按 valueType 解析
+  "valueType": "boolean",                 // boolean / int / decimal / string / json
+  "defaultValue": "true",                 // 用于"恢复默认"按钮
+  "description": "关闭后所有租户机器人停止运行",
+   "uiWidget": "switch",
+   // 前端控件类型：text/textarea/number/password/radio/select/switch/time/json
+   "uiOptions": null,
+   // radio/select 候选项 JSON 字符串：[{label,value}]
+   "uiProps": "{\"min\":1,\"max\":10}",
+   // 控件属性 JSON 字符串：placeholder/min/max/step/unit...
+  "sensitive": 0,                          // 1 = 敏感，列表脱敏为 ***
+  "sortOrder": 110,                        // 组内排序
+  "updatedByUsername": "superadmin",
+  "updatedAt": "2026-05-06T10:00:00",
+  "createdAt": "2026-05-06T10:00:00"
+}
+```
+
+> **类型校验**：upsert 时后端按 `valueType` 校验 `configValue`。`boolean` 仅接受 `"true"/"false"`，`int` 必须是整数，`decimal` 必须是合法 BigDecimal，`json` 必须是合法 JSON，校验失败返回 **400**。
+
+### 平台级配置（仅总台超管）
+
+| Method | Path | 说明 |
+|---|---|---|
+| GET    | `/api/system/config/platform?group={group}` | 列表，可按 `group` 过滤 |
+| GET    | `/api/system/config/platform/{configKey}` | 详情；不存在返回 **404** |
+| POST   | `/api/system/config/platform` | 新增/更新（按 `configKey` upsert） |
+| PUT    | `/api/system/config/platform/{configKey}/reset` | 恢复默认值（写回 `defaultValue`） |
+| DELETE | `/api/system/config/platform/{configKey}` | 删除 |
+
+### 租户级配置（租户管理员）
+
+| Method | Path | 说明 |
+|---|---|---|
+| GET    | `/api/system/config/tenant?group={group}` | 列表（仅本租户） |
+| GET    | `/api/system/config/tenant/{configKey}` | 详情 |
+| POST   | `/api/system/config/tenant` | 新增/更新 |
+| PUT    | `/api/system/config/tenant/{configKey}/reset` | 恢复默认值 |
+| DELETE | `/api/system/config/tenant/{configKey}` | 删除 |
+
+### 上传请求体
+
+```json
+{
+  "configKey": "feature.bot_quote_reply",
+  "configValue": "true",
+  "configGroup": "feature",
+  "configName": "机器人引用回复",
+  "valueType": "boolean",
+  "defaultValue": "true",
+  "description": "关闭后机器人不再使用 Telegram 引用模式",
+   "uiWidget": "switch",
+   "uiOptions": null,
+   "uiProps": null,
+  "sensitive": 0,
+  "sortOrder": 100
+}
+```
+
+> 已存在记录时仅 `configValue` 必传，元数据字段（group/name/type/default/description/uiWidget/uiOptions/uiProps/sensitive/sortOrder）不传则保持原值。首次创建建议把元数据填全，方便其他管理员理解配置含义。
+
+### 默认平台级配置（schema 自带 9 条）
+
+| 分组 | configKey | 类型 | 默认值 | 说明 |
+|---|---|---|---|---|
+| feature  | `feature.telegram_bot_enabled` | boolean | `true`  | Telegram 机器人总开关 |
+| feature  | `feature.auto_cancel_enabled`  | boolean | `true`  | 代付自动撤单总开关 |
+| feature  | `feature.google_2fa_required`  | boolean | `false` | 总台登录是否强制 Google 2FA |
+| security | `security.login_max_failures` | int | `5` | 登录失败 N 次后锁 IP |
+| security | `security.login_lock_minutes` | int | `30` | IP 锁定时长（分钟） |
+| security | `security.api_rate_limit_per_minute` | int | `60` | 单 IP 每分钟请求上限 |
+| notify   | `notify.callback_max_retries` | int | `5` | 商户回调最大重试次数 |
+| notify   | `notify.callback_retry_intervals` | json | `[60,180,600,1800,3600]` | 重试间隔秒数 |
+| notify   | `notify.supplier_callback_timeout_minutes` | int | `60` | 三方回调超时分钟 |
+
+---
+
+## 12. 机器人配置
+
+### 12.1 配置列表
+`GET /api/system/robots`
+
+**响应示例**（数组，每项）:
+```json
+{
+  "id": 1,
+  "robotName": "主群机器人",
+  "token": "bot:token_xxx",
+  "internalGroupId": 12345678,
+  "status": "running",
+  "dailyCutTime": "00:00:00",
+  "reminderIntervalHours": 1,
+  "enableRepair": 1,
+  "createdAt": "2026-03-20T10:00:00"
+}
+```
+
+### 12.2 配置详情
+`GET /api/system/robots/{id}`
+
+### 12.3 新增 / 更新配置
+`POST /api/system/robots`
+
+```json
+{
+  "id": null,
+  "robotName": "主群机器人",
+  "token": "bot:token_xxx",
+  "internalGroupId": 12345678,
+  "status": "running",
+  "dailyCutTime": "00:00:00",
+  "reminderIntervalHours": 1,
+  "sendFeeRateChange": 1,
+  "enableAdSending": 0,
+  "enableRepair": 1,
+  "forwardSupplierReplyToMerchant": 0
+}
+```
+
+### 12.4 删除配置
+`DELETE /api/system/robots/{id}`
+
+---
+
+## 13. 系统安全
+
+### 13.1 锁定 IP
+`POST /api/security/ip-lock`
+
+```json
+{ "ip": "1.2.3.4", "lockedMinutes": 60 }
+```
+或指定截止时间:
+```json
+{ "ip": "1.2.3.4", "lockedUntil": "2026-03-20T10:00:00" }
+```
+
+### 13.2 查询 IP 锁定状态
+`GET /api/security/ip-lock`
+
+**查询参数**: ip（如 `1.2.3.4`）
+
+**响应**:
+```json
+{ "ip": "1.2.3.4", "lockedUntil": "2026-03-20T10:00:00", "remainingSeconds": 3600 }
+```
+
+### 13.3 解锁 IP
+`DELETE /api/security/ip-lock/{ip}`
+
+---
+
+## 14. 系统监控
+
+### 14.1 登录日志
+`GET /api/monitor/login-logs`
+
+**查询参数**: pageNumber、pageSize、username（模糊）、ip（模糊）、loginType（success/fail）、userType、startAt、endAt
+
+**响应示例**（`records` 内每条记录）:
+```json
+{
+  "id": 1,
+  "username": "admin",
+  "ip": "127.0.0.1",
+  "location": "本地",
+  "osName": "Mac OS X",
+  "loginType": "success",
+  "userType": "admin",
+  "loginAt": "2026-03-20T15:00:00",
+  "createdAt": "2026-03-20T15:00:00"
+}
+```
+
+### 14.2 操作日志
+`GET /api/monitor/op-logs`
+
+**查询参数**: pageNumber、pageSize、username（模糊）、ip（模糊）、bizType、opStatus（success/fail）、startAt、endAt
+
+**响应示例**（`records` 内每条记录）:
+```json
+{
+  "id": 1,
+  "username": "admin",
+  "ip": "127.0.0.1",
+  "bizType": "merchant.create",
+  "bizDescription": "create merchant",
+  "opStatus": "success",
+  "requestParams": "{\"account\":\"merchant001\"}",
+  "operatedAt": "2026-03-20T15:00:00"
+}
+```
+
+### 14.3 IP 锁定列表
+`GET /api/monitor/ip-locks`
+
+**查询参数**: pageNumber、pageSize、ip（模糊）
+
+**响应示例**（`records` 内每条记录）:
+```json
+{
+  "id": 1,
+  "ip": "1.2.3.4",
+  "lockedUntil": "2026-03-20T18:00:00",
+  "operatorUserId": 1,
+  "createdAt": "2026-03-20T15:00:00"
+}
+```

@@ -103,9 +103,17 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="80" fixed="right">
+        <el-table-column label="操作" min-width="140" fixed="right">
           <template #default="{ row }">
-            <span class="text-muted">{{ row ? '—' : '' }}</span>
+            <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
+            <el-button
+              v-if="canNotifyRetry && row.notifyStatus !== 'success'"
+              text
+              type="warning"
+              size="small"
+              :loading="retryingId === row.platformOrderNo"
+              @click="handleNotifyRetry(row.platformOrderNo)"
+            >重推</el-button>
           </template>
         </el-table-column>
       </PageTable>
@@ -114,7 +122,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted } from 'vue'
+import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -126,8 +134,13 @@ import { withdrawProductApi } from '@/api/product'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { withdrawChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
+import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, WithdrawOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption } from '@/types'
 import { toEndOfDay } from '@/utils/date'
+
+const authStore = useAuthStore()
+const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
+const retryingId = ref<string | null>(null)
 
 
 const list = ref<WithdrawOrder[]>([])
@@ -190,6 +203,22 @@ function onReset() {
   loadData()
 }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
+
+function viewDetail(platformOrderNo: string) {
+  // 代付订单详情暂用路由跳转（后续可添加详情页）
+}
+
+async function handleNotifyRetry(platformOrderNo: string) {
+  retryingId.value = platformOrderNo
+  try {
+    await withdrawApi.notifyRetry(platformOrderNo)
+    ElMessage.success('回调重推已触发，请稍后查看结果')
+  } catch {
+    ElMessage.error('重推失败，请稍后重试')
+  } finally {
+    retryingId.value = null
+  }
+}
 
 async function loadOptions() {
   const results = await Promise.allSettled([

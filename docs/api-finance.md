@@ -1,0 +1,282 @@
+> [← 返回总览](../frontend_integration.md)
+
+# 财务与统计
+
+## 7. 账单模块
+
+### 7.1 系统账单
+`GET /api/bills/system`
+
+**查询参数**: billDate（YYYY-MM-DD）
+
+### 7.2 商户账单
+`GET /api/bills/customer`
+
+**查询参数**: billDate（YYYY-MM-DD）、customerType（可选，默认 `merchant`）
+
+### 7.2A 生成系统账单
+`POST /api/bills/system/generate`
+
+**请求体**:
+```json
+{ "billDate": "2026-03-20" }
+```
+
+**说明**：
+- 生成后返回该日期的系统账单对象（同 `GET /api/bills/system`）。
+- `billDate` 为 `LocalDate`（格式 `YYYY-MM-DD`）。
+
+### 7.2B 生成客户账单
+`POST /api/bills/customer/generate`
+
+**请求体**:
+```json
+{ "billDate": "2026-03-20", "customerType": "merchant" }
+```
+
+**说明**：
+- `customerType` 可选，默认 `merchant`。
+- 生成后返回该日期客户账单列表（同 `GET /api/bills/customer`）。
+
+### 7.3 账本流水
+`GET /api/ledger/transactions`
+
+**查询参数**:
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `pageNumber` | int | 页码，默认 1 |
+| `pageSize` | int | 每页条数，默认 20 |
+| `ownerType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_owner_type` |
+| `ownerId` | bigint | 精确匹配所有者 ID（商户/供应商/代理 ID） |
+| `flowType` | string | 精确匹配，`credit`（入账）/ `debit`（出账），枚举值见 `GET /api/enums?types=ledger_flow_type` |
+| `bizType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_biz_type` |
+| `bizRef` | string | 业务单号模糊搜索 |
+| `operatorUsername` | string | 操作人用户名模糊搜索（如 `admin`、`system`） |
+| `startAt` | ISO DateTime | 操作时间起始（含） |
+| `endAt` | ISO DateTime | 操作时间截止（含，建议传 `.999` 以覆盖毫秒精度记录） |
+
+> ⚠️ **注意**：旧版文档中的 `ownerName` 参数已移除（原实现错误地映射到操作人字段）。  
+> 按所有者搜索请用 `ownerId`（精确）；按操作人搜索请用 `operatorUsername`（模糊）。
+
+**响应示例**（`records` 内每条记录）:
+```json
+{
+  "id": 1,
+  "ownerType": "platform",
+  "ownerTypeName": "平台",
+  "ownerId": null,
+  "flowType": "credit",
+  "flowTypeName": "入账",
+  "amountBefore": 0,
+  "amountChange": 100.00,
+  "amountAfter": 100.00,
+  "bizType": "pay",
+  "bizTypeName": "代收平台收益",
+  "bizRef": "P2026-...",
+  "operatorUsername": null,
+  "operatedAt": "2026-03-20T15:31:00"
+}
+```
+
+> **流向说明**：所有账本记录的 `flowType` 统一使用 `credit`（入账）/ `debit`（出账），前端根据此字段决定正负号展示。
+>
+> **`bizType` 与 `ownerType` 对应关系**：
+>
+> | bizType | ownerType | 说明 |
+> |---|---|---|
+> | `pay` | `platform` | 代收回调（成功→credit，失败→debit） |
+> | `withdraw` | `platform` | 代付回调（成功→credit，失败→debit） |
+> | `agent_commission` | `agent` | 代理佣金入账 |
+> | `pay_credit` | `pay_merchant` | 代收成功，商户余额入账（本金－手续费） |
+> | `withdraw_deduct` | `withdraw_merchant` | 代付下单，商户余额扣款（本金＋手续费） |
+> | `withdraw_refund` | `withdraw_merchant` | 代付失败/超时，余额退回商户 |
+> | `manual_adjust` | `pay_merchant` / `withdraw_merchant` | 人工调账（加款→credit，扣款→debit） |
+> | `pay_collection` | `pay_supplier` | 代收成功，供应商余额增加（`+= order.amount`） |
+> | `withdraw_payout` | `withdraw_supplier` | 代付成功，供应商余额减少（`-= order.amount`） |
+>
+> **展示建议**：前端直接使用响应中的 `ownerTypeName` / `bizTypeName` / `flowTypeName` 渲染，无需自行映射。
+> 下拉筛选框的可选项通过 `GET /api/enums?types=ledger_owner_type,ledger_flow_type,ledger_biz_type` 动态获取。
+>
+> **`amountBefore` / `amountAfter`**：余额快照，`pay_merchant`、`withdraw_merchant`、`agent`、`pay_supplier`、`withdraw_supplier` 均有准确前后值；
+> `platform` 类型仅记录 `amountChange`，前后值为 0（平台不维护单一余额账户）。
+
+### 7.4 调账记录
+`GET /api/ledger/adjustments`
+
+**查询参数**:
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `pageNumber` / `pageSize` | int | 分页 |
+| `ownerType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_owner_type` |
+| `ownerId` | bigint | 精确匹配所有者 ID |
+| `bizRef` | string | 业务单号模糊搜索 |
+| `operatorUsername` | string | 操作人用户名模糊搜索 |
+| `startAt` / `endAt` | ISO DateTime | 时间范围 |
+
+> `bizType` 固定为 `manual_adjust`，不作为查询参数透出。
+
+### 7.5 预付记录
+`GET /api/ledger/prepay`
+
+**查询参数**:
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `pageNumber` / `pageSize` | int | 分页 |
+| `ownerType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_owner_type` |
+| `ownerId` | bigint | 精确匹配所有者 ID |
+| `bizRef` | string | 业务单号模糊搜索 |
+| `startAt` / `endAt` | ISO DateTime | 时间范围 |
+
+> `bizType` 固定为 `prepay`，不作为查询参数透出。
+
+---
+
+## 8. 数据分析
+
+> 各统计接口的响应均为数组，每条记录对应一个维度（产品/商户/供应商/通道），字段说明见下文。
+
+### 8.1 按产品统计
+`GET /api/analytics/pay/products`
+
+**查询参数**:
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| startAt | datetime | 否 | 开始时间（ISO 8601），默认今日 00:00 |
+| endAt | datetime | 否 | 结束时间（ISO 8601），默认明日 00:00 |
+| isTest | int | 否 | 是否测试单（0/1） |
+
+**响应示例**（数组，每条代表一个产品）：
+```json
+[
+  {
+    "name": "快捷支付",
+    "totalCount": 100,
+    "totalAmount": 50000.00,
+    "successCount": 85,
+    "successAmount": 42500.00,
+    "successRate": 85.000000,
+    "fee": 255.00,
+    "channelCost": 127.50,
+    "agentIncome": 63.75,
+    "platformIncome": 63.75,
+    "merchantIncome": 42245.00
+  }
+]
+```
+
+**响应字段说明**（统计口径均为成功订单，除 `totalCount`/`totalAmount` 外）：
+
+| 字段 | 说明 | 计算公式 |
+|------|------|----------|
+| `totalCount` | 全部订单数（含失败/过期） | — |
+| `totalAmount` | 全部订单金额合计 | — |
+| `successCount` | 成功订单数 | — |
+| `successAmount` | 成功订单金额合计 | — |
+| `successRate` | 成功率（百分比） | `successCount / totalCount × 100` |
+| `fee` | 商户手续费合计 | `Σ(amount × merchant_rate)` |
+| `channelCost` | 通道成本合计 | `Σ(amount × channel_rate + single_fee)` |
+| `agentIncome` | 代理佣金合计 | `Σ(amount × agent_rate)` |
+| `platformIncome` | **平台净收益** | `fee − channelCost − agentIncome` |
+| `merchantIncome` | 商户实收合计 | `successAmount − fee` |
+
+### 8.2 按商户统计
+`GET /api/analytics/pay/merchants`
+
+查询参数同 8.1，响应结构同 8.1（`name` 为商户名称）。
+
+### 8.3 按供应商统计
+`GET /api/analytics/pay/suppliers`
+
+查询参数同 8.1，响应结构同 8.1（`name` 为供应商名称）。
+
+### 8.4 按通道统计
+`GET /api/analytics/pay/channels`
+
+查询参数同 8.1，响应结构同 8.1（`name` 为通道名称）。
+
+### 8.5 代付按产品统计
+`GET /api/analytics/withdraw/products`
+
+查询参数同 8.1，响应结构同 8.1。
+
+### 8.6 代付按商户统计
+`GET /api/analytics/withdraw/merchants`
+
+查询参数同 8.1，响应结构同 8.1。
+
+### 8.7 代付按供应商统计
+`GET /api/analytics/withdraw/suppliers`
+
+查询参数同 8.1，响应结构同 8.1。
+
+### 8.8 代付按通道统计
+`GET /api/analytics/withdraw/channels`
+
+查询参数同 8.1，响应结构同 8.1。
+
+---
+
+## 9A. 实时监控
+
+> 实时监控提供以商户和供应商为维度的当前业务状态快照，默认统计今日数据与近 1 小时成功率，无需传参。
+
+### 9A.1 支付监控（商户维度）
+`GET /api/realtime/merchants`
+
+**响应示例**（数组，每条代表一个商户）:
+```json
+[
+  {
+    "merchantId": 1,
+    "merchantName": "测试商户",
+    "account": "merchant001",
+    "balance": 5000.00,
+    "status": 1,
+    "orderEnabled": 1,
+    "todaySuccessCount": 120,
+    "todaySuccessAmount": 60000.00,
+    "todayPlatformIncome": 360.00,
+    "last1hSuccessCount": 15,
+    "last1hTotalCount": 18,
+    "last1hSuccessRate": 83.333333
+  }
+]
+```
+
+| 字段 | 说明 |
+|------|------|
+| `balance` | 商户当前余额 |
+| `todaySuccessCount` | 今日成功订单数 |
+| `todaySuccessAmount` | 今日成功订单总金额 |
+| `todayPlatformIncome` | 今日平台收益 |
+| `last1hSuccessCount` | 近 1 小时成功单数 |
+| `last1hTotalCount` | 近 1 小时总单数 |
+| `last1hSuccessRate` | 近 1 小时成功率（百分比） |
+
+### 9A.2 代付监控（供应商维度）
+`GET /api/realtime/suppliers`
+
+**响应示例**（数组，每条代表一个供应商）:
+```json
+[
+  {
+    "supplierId": 2,
+    "supplierName": "汇盈代付",
+    "orderType": "withdraw",
+    "balance": 200000.00,
+    "status": 1,
+    "todaySuccessCount": 45,
+    "todaySuccessAmount": 90000.00,
+    "todayPlatformIncome": 270.00,
+    "last1hSuccessCount": 8,
+    "last1hTotalCount": 10,
+    "last1hSuccessRate": 80.000000
+  }
+]
+```
+
+字段说明同 9A.1，另增 `orderType` 字段（`pay`/`withdraw`）。
