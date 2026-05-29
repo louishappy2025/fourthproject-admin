@@ -306,110 +306,10 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 
 #### 完整权限码一览
 
-> 租户可授权权限共 **78 条**（`TENANT_ADMIN_GRANTABLE`），另有 3 条总台专属（`super_admin` 专用）和 9 条商户门户专属（`merchant_user` 角色专用）。
-
-**系统管理（system）**
-
-| 权限码 | 名称 | groupCode | 覆盖接口 |
-|---|---|---|---|
-| `system.user.view` | 查看管理员列表 | system.user | GET /api/system/users |
-| `system.user.create` | 新增管理员 | system.user | POST /api/system/users |
-| `system.user.toggle_status` | 启停管理员 | system.user | PUT /api/system/users/{id}/status |
-| `system.user.reset_password` | 重置管理员密码 | system.user | PUT /api/system/users/{id}/reset-password |
-| `system.role.view` | 查看角色列表 | system.role | GET /api/system/roles |
-| `system.role.create` | 新增角色 | system.role | POST /api/system/roles |
-| `system.role.update` | 编辑角色/启停角色 | system.role | PUT /api/system/roles/{id}、PUT /{id}/status |
-| `system.role.delete` | 删除角色 | system.role | DELETE /api/system/roles/{id} |
-| `system.role.set_permissions` | 配置角色权限 | system.role | GET+PUT /api/system/roles/{id}/permissions、GET /api/system/permissions |
-| `system.agent.view` | 查看代理列表 | system.agent | GET /api/system/agents |
-| `system.agent.create` | 新增代理 | system.agent | POST /api/system/agents |
-| `system.agent.toggle_status` | 启停代理 | system.agent | PUT /api/system/agents/{id}/status |
-| `system.agent.delete` | 删除代理 | system.agent | DELETE /api/system/agents/{id} |
-| `system.monitor.view` | 查看监控日志 | system.monitor | GET /api/monitor/** |
-| `system.config.platform_manage` | 管理平台级配置 ⚠️**总台专属** | system.config | /api/system/config/platform/** |
-| `system.config.tenant_manage`   | 管理租户级配置 | system.config | /api/system/config/tenant/** |
-| `system.robot.manage` | 管理机器人配置 ⚠️**总台专属** | system.robot | GET/POST/DELETE /api/system/robots/**、/api/robot-admins/** |
-| `system.ip_lock.manage` | 管理IP封锁 ⚠️**总台专属** | system.ip_lock | GET/POST/DELETE /api/security/ip-lock/** |
-
-**代收（pay）**
-
-| 权限码 | 名称 | groupCode | 覆盖接口 |
-|---|---|---|---|
-| `pay.supplier.view` | 查看代收供应商 | pay.supplier | GET /api/pay/suppliers、/{id} |
-| `pay.supplier.create` | 新增代收供应商 | pay.supplier | POST /api/pay/suppliers |
-| `pay.supplier.update` | 编辑代收供应商 | pay.supplier | PUT /api/pay/suppliers/{id} |
-| `pay.supplier.toggle_status` | 启停代收供应商 | pay.supplier | PUT /api/pay/suppliers/{id}/status |
-| `pay.supplier.delete` | 删除代收供应商 | pay.supplier | DELETE /api/pay/suppliers/{id} |
-| `pay.supplier.set_secret_key` | 修改代收供应商密钥 | pay.supplier | PUT /api/pay/suppliers/{id}/secret-key |
-| `pay.supplier.sync_balance` | 同步代收供应商余额 | pay.supplier | POST /api/pay/suppliers/{id}/sync-balance |
-| `pay.channel.view` | 查看代收通道 | pay.channel | GET /api/pay/channels、/{id}、/{id}/products |
-| `pay.channel.create` | 新增代收通道 | pay.channel | POST /api/pay/channels |
-| `pay.channel.update` | 编辑代收通道/切换优先 | pay.channel | PUT /api/pay/channels/{id}、PUT /{id}/priority |
-| `pay.channel.toggle_status` | 启停代收通道 | pay.channel | PUT /api/pay/channels/{id}/status |
-| `pay.channel.delete` | 删除代收通道 | pay.channel | DELETE /api/pay/channels/{id} |
-| `pay.channel.manage_products` | 管理通道-产品绑定 | pay.channel | POST/DELETE /api/pay/channels/{id}/products/** |
-| `pay.product.view` | 查看代收产品 | pay.product | GET /api/pay/products、/{id} |
-| `pay.product.create` | 新增代收产品 | pay.product | POST /api/pay/products |
-| `pay.product.update` | 编辑代收产品 | pay.product | PUT /api/pay/products/{id} |
-| `pay.product.toggle_status` | 启停代收产品 | pay.product | PUT /api/pay/products/{id}/status |
-| `pay.product.delete` | 删除代收产品 | pay.product | DELETE /api/pay/products/{id} |
-| `pay.merchant.view` | 查看代收商户 | pay.merchant | GET /api/pay/merchants、/{id}、/{id}/rates |
-| `pay.merchant.create` | 新增代收商户 | pay.merchant | POST /api/pay/merchants |
-| `pay.merchant.update` | 编辑代收商户 | pay.merchant | PUT /api/pay/merchants/{id} |
-| `pay.merchant.delete` | 删除代收商户 | pay.merchant | DELETE /api/pay/merchants/{id} |
-| `pay.merchant.toggle_status` | 启停代收商户 | pay.merchant | PUT /api/pay/merchants/{id}/status |
-| `pay.merchant.adjust_balance` | 代收商户余额调账 | pay.merchant | POST /api/pay/merchants/{id}/adjust-balance |
-| `pay.merchant.set_rate` | 配置代收商户费率 | pay.merchant | POST /api/pay/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
-| `pay.order.view` | 查看代收订单 | pay.order | GET /api/pay/orders |
-| `pay.order.manage` | 代收下单/补单 | pay.order | POST /api/pay/cashier |
-| `pay.order.notify_retry` | 手动重推代收回调 | pay.order | POST /api/pay/orders/{platformOrderNo}/notify-retry |
-
-**代付（withdraw）**
-
-| 权限码 | 名称 | groupCode | 覆盖接口 |
-|---|---|---|---|
-| `withdraw.supplier.view` | 查看代付供应商 | withdraw.supplier | GET /api/withdraw/suppliers、/{id} |
-| `withdraw.supplier.create` | 新增代付供应商 | withdraw.supplier | POST /api/withdraw/suppliers |
-| `withdraw.supplier.update` | 编辑代付供应商 | withdraw.supplier | PUT /api/withdraw/suppliers/{id} |
-| `withdraw.supplier.toggle_status` | 启停代付供应商 | withdraw.supplier | PUT /api/withdraw/suppliers/{id}/status |
-| `withdraw.supplier.delete` | 删除代付供应商 | withdraw.supplier | DELETE /api/withdraw/suppliers/{id} |
-| `withdraw.supplier.set_secret_key` | 修改代付供应商密钥 | withdraw.supplier | PUT /api/withdraw/suppliers/{id}/secret-key |
-| `withdraw.supplier.sync_balance` | 同步代付供应商余额 | withdraw.supplier | POST /api/withdraw/suppliers/{id}/sync-balance |
-| `withdraw.channel.view` | 查看代付通道 | withdraw.channel | GET /api/withdraw/channels、/{id}、/{id}/products |
-| `withdraw.channel.create` | 新增代付通道 | withdraw.channel | POST /api/withdraw/channels |
-| `withdraw.channel.update` | 编辑代付通道/切换优先 | withdraw.channel | PUT /api/withdraw/channels/{id}、PUT /{id}/priority |
-| `withdraw.channel.toggle_status` | 启停代付通道 | withdraw.channel | PUT /api/withdraw/channels/{id}/status |
-| `withdraw.channel.delete` | 删除代付通道 | withdraw.channel | DELETE /api/withdraw/channels/{id} |
-| `withdraw.channel.manage_products` | 管理通道-产品绑定 | withdraw.channel | POST/DELETE /api/withdraw/channels/{id}/products/** |
-| `withdraw.product.view` | 查看代付产品 | withdraw.product | GET /api/withdraw/products、/{id} |
-| `withdraw.product.create` | 新增代付产品 | withdraw.product | POST /api/withdraw/products |
-| `withdraw.product.update` | 编辑代付产品 | withdraw.product | PUT /api/withdraw/products/{id} |
-| `withdraw.product.toggle_status` | 启停代付产品 | withdraw.product | PUT /api/withdraw/products/{id}/status |
-| `withdraw.product.delete` | 删除代付产品 | withdraw.product | DELETE /api/withdraw/products/{id} |
-| `withdraw.merchant.view` | 查看代付商户 | withdraw.merchant | GET /api/withdraw/merchants、/{id}、/{id}/rates |
-| `withdraw.merchant.create` | 新增代付商户 | withdraw.merchant | POST /api/withdraw/merchants |
-| `withdraw.merchant.update` | 编辑代付商户 | withdraw.merchant | PUT /api/withdraw/merchants/{id} |
-| `withdraw.merchant.delete` | 删除代付商户 | withdraw.merchant | DELETE /api/withdraw/merchants/{id} |
-| `withdraw.merchant.toggle_status` | 启停代付商户 | withdraw.merchant | PUT /api/withdraw/merchants/{id}/status |
-| `withdraw.merchant.adjust_balance` | 代付商户余额调账 | withdraw.merchant | POST /api/withdraw/merchants/{id}/adjust-balance |
-| `withdraw.merchant.set_rate` | 配置代付商户费率 | withdraw.merchant | POST /api/withdraw/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
-| `withdraw.order.view` | 查看代付订单 | withdraw.order | GET /api/withdraw/orders |
-| `withdraw.order.manage` | 代付下单/补单 | withdraw.order | POST /api/withdraw/cashier |
-| `withdraw.order.notify_retry` | 手动重推代付回调 | withdraw.order | POST /api/withdraw/orders/{platformOrderNo}/notify-retry |
-| `withdraw.df_admin.view` | 查看代付管理员 | withdraw.df_admin | GET /api/withdraw/df-admins |
-| `withdraw.df_admin.create` | 添加代付管理员 | withdraw.df_admin | POST /api/withdraw/df-admins |
-| `withdraw.df_admin.delete` | 删除代付管理员 | withdraw.df_admin | DELETE /api/withdraw/df-admins |
-
-**财务与统计**
-
-| 权限码 | 名称 | module | groupCode | 覆盖接口 |
-|---|---|---|---|---|
-| `analytics.view` | 查看数据统计 | analytics | analytics | GET /api/analytics/** |
-| `ledger.view` | 查看账本流水 | finance | ledger | GET /api/ledger/** |
-| `bill.view` | 查看账单 | finance | bill | GET /api/bills/** |
-| `bill.manage` | 生成账单 | finance | bill | POST /api/bills/**/generate |
-| `log.view` | 查看API日志 | log | log | GET /api/logs/** |
-| `realtime.view` | 查看实时监控 | realtime | realtime | GET /api/realtime/** |
+> 完整的权限码对照表（含覆盖接口说明）统一维护在项目入口文档：
+> **[→ frontend_integration.md 快速索引：权限码](../frontend_integration.md)**
+>
+> 此处仅说明权限的分层天花板规则，详见下方"越权防护规则"。
 
 ---
 
@@ -422,7 +322,7 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 3. **权限分配防提权**：调用 `PUT /api/system/roles/{id}/permissions` 时：
    - `super_admin` 角色的权限配置**不做实际保存**，返回 `{"skipped": true, "reason": "..."}` (HTTP 200)，前端应显示提示而非报错。
    - 非超管操作者只能修改**本租户**的角色（跨租户修改 → 403）。
-   - 非超管操作者的授权天花板固定为 **`TENANT_ADMIN_GRANTABLE`（78 条租户业务权限）**，超出该范围的权限码会被拒绝（→ 403）。注意：这与操作者自身当前权限无关，天花板是固定的，因此操作者即使取消了自己的某项权限，仍可重新授予，不会自锁。
+   - 非超管操作者的授权天花板固定为 **`TENANT_ADMIN_GRANTABLE`（86 条租户业务权限）**，超出该范围的权限码会被拒绝（→ 403）。注意：这与操作者自身当前权限无关，天花板是固定的，因此操作者即使取消了自己的某项权限，仍可重新授予，不会自锁。
 
 4. **角色 code 防篡改**：任何用户均不能创建或修改为 `super_admin` role_code 的角色（租户侧 → 403）。
 

@@ -104,7 +104,13 @@ export interface TenantQuery {
 }
 
 // ===== 支付订单 =====
-export type OrderStatus = 'created' | 'waiting_callback' | 'success' | 'failed' | 'expired' | 'cancelled'
+export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'success' | 'failed' | 'expired' | 'cancelled'
+
+export interface AvailableChannel {
+  channelId: number
+  channelName: string
+  supplierName: string
+}
 
 export interface PayOrder {
   id?: number
@@ -128,7 +134,9 @@ export interface PayOrder {
   agentCommission?: number
   income?: number
   status: OrderStatus
+  statusName?: string
   notifyStatus?: string | null
+  notifyStatusName?: string | null
   isTest: number
   failReason?: string | null
   callbackAt?: string | null
@@ -159,8 +167,14 @@ export interface PayOrderQuery {
   endAt?: string
 }
 
-/** 代付订单列表查询，与文档「同支付订单列表」一致 */
-export type WithdrawOrderQuery = PayOrderQuery
+/** 代付订单列表查询（含代付专有筛选字段） */
+export interface WithdrawOrderQuery extends PayOrderQuery {
+  supplierOrderNo?: string
+  notifyStatus?: string
+  accountNo?: string
+  accountName?: string
+  bankName?: string
+}
 
 /** 管理端收银台下单（POST /api/pay/cashier、/api/withdraw/cashier） */
 /** 支付收银台下单请求 POST /api/pay/cashier */
@@ -262,7 +276,9 @@ export interface WithdrawOrder {
   accountNo?: string
   supplierOrderNo?: string
   status: OrderStatus
+  statusName?: string
   notifyStatus?: string | null
+  notifyStatusName?: string | null
   isTest: number
   failReason?: string | null
   callbackAt?: string | null

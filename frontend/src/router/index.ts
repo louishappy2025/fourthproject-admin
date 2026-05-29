@@ -50,6 +50,12 @@ const router = createRouter({
           meta: { title: '代付订单', icon: 'Money', group: '支付管理' },
         },
         {
+          path: 'withdraw/orders/:platformOrderNo',
+          name: 'WithdrawOrderDetail',
+          component: () => import('@/views/withdraw/WithdrawOrderDetail.vue'),
+          meta: { title: '代付订单详情', hidden: true },
+        },
+        {
           path: 'withdraw/cashier',
           name: 'WithdrawCashier',
           component: () => import('@/views/cashier/WithdrawCashierView.vue'),

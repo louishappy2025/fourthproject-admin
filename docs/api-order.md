@@ -190,7 +190,7 @@
 | pageSize | int | 每页条数，默认 20 |
 | platformOrderNo | string | 平台订单号（模糊） |
 | merchantOrderNo | string | 商户订单号（模糊） |
-| status | string | 状态：`created` / `waiting_callback` / `success` / `failed` |
+| status | string | 状态过滤：`created` / `waiting_callback` / `forward_failed` / `success` / `failed` / `expired`（代付另含 `cancelled`） |
 | isTest | int | 是否测试单 |
 | merchantId | long | 商户 ID |
 | productId | long | 产品 ID |
@@ -225,6 +225,9 @@
   "agentCommission": 0.20,
   "income": 0.00,
   "status": "success",
+  "statusName": "支付成功",
+  "notifyStatus": "success",
+  "notifyStatusName": "已通知",
   "isTest": 0,
   "failReason": null,
   "callbackAt": "2026-03-20T15:31:00",
@@ -232,6 +235,8 @@
   "updatedAt": "2026-03-20T15:31:00"
 }
 ```
+
+> **列表不返回** `requestPayload` / `callbackPayload` 原始报文字段，请调用详情接口（3.2）获取。
 
 **费用字段说明**：
 
@@ -244,14 +249,130 @@
 | `agentCommission` | 代理佣金 = `amount × agentRate`，成功时打入代理余额 |
 | `income` | 平台净收益 = `fee − cost − agentCommission` |
 
-> **status 枚举值**：`created`（已创建）/ `waiting_callback`（等待三方回调）/ `success`（支付成功）/ `failed`（支付失败）
+> **status 枚举值**
+>
+> | 值 | 含义 | 是否终态 |
+> |----|------|----------|
+> | `created` | 已创建 | 否 |
+> | `waiting_callback` | 已提交三方，等待回调 | 否 |
+> | `forward_failed` | 三方回调失败，待运营处置 | 否 |
+> | `success` | 支付成功 | ✅ |
+> | `failed` | 支付失败 | ✅ |
+> | `expired` | 等待超时，系统自动过期 | ✅ |
+>
+> `forward_failed` 是非终态：运营可对该状态订单执行**再次转发**（重新选通道提交三方）、**手动标记成功**或**手动标记失败**三种操作（见 3.3～3.5）。
 
 ### 3.2 支付订单详情
-`GET /api/pay/orders/{platformOrderNo}`
+`GET /api/pay/orders/{platformOrderNo}`  
+**权限**：`pay.order.view`
 
-响应结构同列表单条记录，另含完整 `requestPayload` / `callbackPayload` 原始报文。
+返回单笔代收订单的完整信息，在列表字段基础上**额外包含** `requestPayload`（下单时发往三方的原始报文）和 `callbackPayload`（三方回调的原始报文）。
 
-### 3.3 手动重推代收回调
+**响应示例**：
+```json
+{
+  "id": 1,
+  "platformOrderNo": "PAY20260101000001",
+  "merchantOrderNo": "M20260101001",
+  "merchantId": 1,
+  "merchantName": "测试商户",
+  "agentId": 10,
+  "productId": 2,
+  "productName": "支付产品A",
+  "supplierId": 3,
+  "supplierName": "三方A",
+  "channelId": 4,
+  "channelName": "代收通道A",
+  "amount": 100.00,
+  "merchantRate": 0.02,
+  "fee": 2.00,
+  "cost": 1.00,
+  "agentRate": 0.005,
+  "agentCommission": 0.50,
+  "income": 0.50,
+  "status": "forward_failed",
+  "statusName": "转发失败-待处置",
+  "notifyStatus": "pending",
+  "notifyStatusName": "待通知",
+  "isTest": 0,
+  "requestPayload": "{\"amount\":10000,...}",
+  "callbackPayload": "{\"status\":\"FAILED\",...}",
+  "failReason": "银行卡不存在",
+  "callbackAt": "2026-03-20T15:31:00",
+  "createdAt": "2026-03-20T15:30:00",
+  "updatedAt": "2026-03-20T15:31:00"
+}
+```
+
+> `requestPayload` / `callbackPayload` 为三方原始 JSON 字符串，列表接口**不返回**这两个字段，仅详情接口返回。  
+> 若订单尚未提交三方（如 `auto_forward_enabled=false` 时的 `waiting_callback` 状态），`requestPayload` 和 `callbackPayload` 均为 `null`。
+
+### 3.3 查询可用转发通道（代收）
+
+`GET /api/pay/orders/{platformOrderNo}/available-channels`  
+**权限**：`pay.order.view`
+
+返回该订单关联产品下所有**已启用**的代收通道列表，供运营在转发前选择目标通道。
+
+**响应示例**：
+```json
+[
+  { "channelId": 3, "channelName": "支付通道A", "supplierName": "三方A" },
+  { "channelId": 5, "channelName": "支付通道B", "supplierName": "三方B" }
+]
+```
+
+> 仅返回当前**已启用（status=enabled）**的通道；列表为空时前端应提示"暂无可用通道"并禁用转发按钮。
+
+### 3.4 手动转发代收订单
+
+`POST /api/pay/orders/{platformOrderNo}/forward`  
+**权限**：`pay.order.forward`  
+**适用状态**：`waiting_callback`（自动转发已关闭时）或 `forward_failed`（三方回调失败后重试）
+
+**请求体**：
+```json
+{ "channelId": 3 }
+```
+
+将订单提交至指定通道对应的三方供应商。
+
+- 提交成功 → 订单回到 `waiting_callback`，等待三方回调。
+- 提交失败 → 订单保持 `forward_failed`，运营可继续选其他通道重试。
+
+响应 `200` 无响应体。
+
+### 3.5 手动标记代收订单成功
+
+`POST /api/pay/orders/{platformOrderNo}/mark-success`  
+**权限**：`pay.order.mark_success`  
+**适用状态**：`forward_failed`
+
+运营确认收款后手动将订单标记为成功。后端执行完整成功流程：
+- 商户余额入账
+- 写账本 + 代理佣金
+- 供应商账本记录
+- 异步通知商户
+
+> ⚠️ 操作不可逆。执行后订单进入终态 `success`，商户将收到支付成功回调。
+
+响应 `200` 无响应体。
+
+### 3.6 手动标记代收订单失败
+
+`POST /api/pay/orders/{platformOrderNo}/mark-failed`  
+**权限**：`pay.order.mark_failed`  
+**适用状态**：`forward_failed`
+
+运营确认收款不成功后手动将订单标记为失败。后端执行：
+- 写失败账本
+- 异步通知商户失败
+
+> ⚠️ 操作不可逆。执行后订单进入终态 `failed`，商户将收到支付失败回调。
+
+响应 `200` 无响应体。
+
+### 3.7 手动重推代收回调
 
 `POST /api/pay/orders/{platformOrderNo}/notify-retry`  
 **权限**：`pay.order.notify_retry`
@@ -261,10 +382,33 @@
 
 > 重推本身是异步的（`@Async`），接口返回 200 代表已成功触发，并不代表通知已送达。最终结果可通过查询 `GET /api/log/merchant-api-logs?apiType=pay_notify` 确认。
 
-### 3.4 代付订单列表
+### 3.8 代付订单列表
 `GET /api/withdraw/orders`
 
-查询参数同支付订单列表（`status` 枚举值相同）。
+**查询参数**：
+
+| 参数 | 类型 | 说明 |
+|------|------|------|
+| pageNumber | int | 页码，默认 1 |
+| pageSize | int | 每页条数，默认 20 |
+| platformOrderNo | string | 平台订单号（模糊） |
+| merchantOrderNo | string | 商户订单号（模糊） |
+| supplierOrderNo | string | 三方订单号（精确匹配） |
+| status | string | 状态过滤：`created` / `waiting_callback` / `forward_failed` / `success` / `failed` / `cancelled` / `expired` |
+| notifyStatus | string | 商户通知状态：`pending` / `success` / `failed` |
+| isTest | int | 是否测试单（0 正式 / 1 测试） |
+| merchantId | long | 商户 ID |
+| productId | long | 产品 ID |
+| supplierId | long | 供应商 ID |
+| channelId | long | 通道 ID |
+| amountMin | decimal | 金额下限（元） |
+| amountMax | decimal | 金额上限（元） |
+| agentId | long | 代理 ID |
+| accountNo | string | 收款账号（模糊），对应出款卡号 |
+| accountName | string | 收款人姓名（模糊） |
+| bankName | string | 收款银行名称（模糊） |
+| startAt | datetime | 创建时间起（ISO 8601） |
+| endAt | datetime | 创建时间止（ISO 8601） |
 
 **响应示例**（`records` 内每条记录）:
 ```json
@@ -293,6 +437,9 @@
   "accountNo": "6222****1234",
   "supplierOrderNo": "SUP20260101000001",
   "status": "success",
+  "statusName": "代付成功",
+  "notifyStatus": "success",
+  "notifyStatusName": "已通知",
   "isTest": 0,
   "failReason": null,
   "callbackAt": "2026-03-20T15:31:00",
@@ -301,19 +448,133 @@
 }
 ```
 
+> **列表不返回** `requestPayload` / `callbackPayload` 原始报文字段，请调用详情接口（3.9）获取。
+
 费用字段含义同代收订单，参见上方说明。
 
-> **status 枚举值**：`created` / `waiting_callback` / `success` / `failed` / `cancelled`
+> **status 枚举值**
+>
+> | 值 | 含义 | 是否终态 |
+> |----|------|----------|
+> | `created` | 已创建 | 否 |
+> | `waiting_callback` | 已提交三方，等待回调 | 否 |
+> | `forward_failed` | 三方回调失败，待运营处置 | 否 |
+> | `success` | 代付成功 | ✅ |
+> | `failed` | 代付失败 | ✅ |
+> | `cancelled` | 已取消 | ✅ |
+> | `expired` | 等待超时，系统自动过期 | ✅ |
+>
+> `forward_failed` 是非终态，与代收侧含义相同：运营可**再次转发**、**手动标记成功**或**手动标记失败**（见 3.9～3.11）。
 
-### 3.5 代付订单详情
-`GET /api/withdraw/orders/{platformOrderNo}`
+### 3.9 代付订单详情
+`GET /api/withdraw/orders/{platformOrderNo}`  
+**权限**：`withdraw.order.view`
 
-响应结构同列表单条记录，另含完整 `requestPayload` / `callbackPayload` 原始报文。
+返回单笔代付订单的完整信息，在列表字段基础上**额外包含** `requestPayload` 和 `callbackPayload`。代付订单额外包含银行卡相关字段（`bankName` / `accountName` / `accountNo`）。
 
-### 3.6 手动重推代付回调
+**响应示例**：
+```json
+{
+  "id": 1,
+  "platformOrderNo": "WIT20260101000001",
+  "merchantOrderNo": "W20260101001",
+  "merchantId": 1,
+  "merchantName": "测试商户",
+  "agentId": 10,
+  "productId": 2,
+  "productName": "银行转账",
+  "supplierId": 3,
+  "supplierName": "三方A",
+  "channelId": 4,
+  "channelName": "代付通道A",
+  "amount": 500.00,
+  "merchantRate": 0.005,
+  "fee": 2.50,
+  "cost": 1.50,
+  "agentRate": 0.002,
+  "agentCommission": 1.00,
+  "income": 0.00,
+  "bankName": "工商银行",
+  "accountName": "张三",
+  "accountNo": "6222****1234",
+  "supplierOrderNo": null,
+  "status": "forward_failed",
+  "statusName": "转发失败-待处置",
+  "notifyStatus": "pending",
+  "notifyStatusName": "待通知",
+  "isTest": 0,
+  "requestPayload": "{\"amount\":50000,...}",
+  "callbackPayload": "{\"status\":\"FAILED\",...}",
+  "failReason": "账户余额不足",
+  "callbackAt": "2026-03-20T15:31:00",
+  "createdAt": "2026-03-20T15:30:00",
+  "updatedAt": "2026-03-20T15:31:00"
+}
+```
+
+> `requestPayload` / `callbackPayload` 仅详情接口返回，列表不返回。
+
+### 3.10 查询可用转发通道（代付）
+
+`GET /api/withdraw/orders/{platformOrderNo}/available-channels`  
+**权限**：`withdraw.order.view`
+
+返回该订单关联产品下所有**已启用**的代付通道列表，供运营在转发前选择目标通道。
+
+**响应示例**：
+```json
+[
+  { "channelId": 4, "channelName": "代付通道A", "supplierName": "三方A" },
+  { "channelId": 6, "channelName": "代付通道B", "supplierName": "三方B" }
+]
+```
+
+### 3.11 手动转发代付订单
+
+`POST /api/withdraw/orders/{platformOrderNo}/forward`  
+**权限**：`withdraw.order.forward`  
+**适用状态**：`waiting_callback` 或 `forward_failed`
+
+**请求体**：
+```json
+{ "channelId": 4 }
+```
+
+与代收侧语义相同：提交成功 → `waiting_callback`；提交失败 → 保持 `forward_failed`。
+
+### 3.12 手动标记代付订单成功
+
+`POST /api/withdraw/orders/{platformOrderNo}/mark-success`  
+**权限**：`withdraw.order.mark_success`  
+**适用状态**：`forward_failed`
+
+运营确认打款到账后手动标记成功。后端执行：
+- 写账本 + 代理佣金 + 供应商账本
+- 异步通知商户成功（商户余额已在下单时预扣，此处**不再重复扣款**）
+
+> ⚠️ 操作不可逆，订单进入终态 `success`。
+
+响应 `200` 无响应体。
+
+### 3.13 手动标记代付订单失败
+
+`POST /api/withdraw/orders/{platformOrderNo}/mark-failed`  
+**权限**：`withdraw.order.mark_failed`  
+**适用状态**：`forward_failed`
+
+运营确认打款失败后手动标记。后端执行：
+- 退还商户余额（金额 + 手续费）
+- 写失败账本
+- 异步通知商户失败
+
+> ⚠️ 操作不可逆，订单进入终态 `failed`。
+
+响应 `200` 无响应体。
+
+### 3.14 手动重推代付回调
 
 `POST /api/withdraw/orders/{platformOrderNo}/notify-retry`  
 **权限**：`withdraw.order.notify_retry`
 
-与 3.3 语义相同，适用于代付订单。响应 `200` 无响应体。  
+与 3.7 语义相同，适用于代付订单。响应 `200` 无响应体。  
 最终结果可通过 `GET /api/log/merchant-api-logs?apiType=withdraw_notify` 确认。

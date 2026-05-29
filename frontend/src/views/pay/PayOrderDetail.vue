@@ -5,6 +5,35 @@
         <el-button text :icon="ArrowLeft" @click="$router.back()">返回</el-button>
         <h2>支付订单详情</h2>
       </div>
+      <div class="header-actions">
+        <el-button
+          v-if="canForward && order && (order.status === 'waiting_callback' || order.status === 'forward_failed')"
+          type="primary"
+          size="small"
+          @click="openForwardDialog"
+        >转发</el-button>
+        <el-button
+          v-if="canMarkSuccess && order?.status === 'forward_failed'"
+          type="success"
+          size="small"
+          :loading="marking === 'success'"
+          @click="handleMarkSuccess"
+        >标记成功</el-button>
+        <el-button
+          v-if="canMarkFailed && order?.status === 'forward_failed'"
+          type="danger"
+          size="small"
+          :loading="marking === 'failed'"
+          @click="handleMarkFailed"
+        >标记失败</el-button>
+        <el-button
+          v-if="canNotifyRetry && order?.notifyStatus !== 'success'"
+          type="warning"
+          size="small"
+          :loading="retrying"
+          @click="handleNotifyRetry"
+        >重推回调</el-button>
+      </div>
     </div>
 
     <div v-loading="loading" class="detail-content">
@@ -23,6 +52,15 @@
             <div class="detail-row">
               <span class="label">订单状态</span>
               <span class="value"><StatusTag :status="order.status" /></span>
+            </div>
+            <div class="detail-row">
+              <span class="label">通知状态</span>
+              <el-tag
+                v-if="order.notifyStatus"
+                :type="order.notifyStatus === 'success' ? 'success' : order.notifyStatus === 'failed' ? 'danger' : 'info'"
+                size="small"
+              >{{ order.notifyStatusName || order.notifyStatus }}</el-tag>
+              <span v-else class="text-muted">-</span>
             </div>
             <div v-if="order.failReason" class="detail-row">
               <span class="label">失败原因</span>
@@ -143,28 +181,159 @@
       </div>
     </div>
   </div>
+
+  <!-- 转发通道选择弹窗 -->
+  <el-dialog v-model="forwardDialogVisible" title="手动转发订单" width="420px" :close-on-click-modal="false">
+    <p class="dialog-tip">选择目标通道后提交，订单将重新提交至所选三方供应商。</p>
+    <el-select
+      v-model="forwardChannelId"
+      placeholder="请选择目标通道"
+      style="width: 100%"
+      :loading="forwardChannelsLoading"
+    >
+      <el-option
+        v-for="c in forwardChannels"
+        :key="c.channelId"
+        :label="`${c.channelName}（${c.supplierName}）`"
+        :value="c.channelId"
+      />
+    </el-select>
+    <p v-if="!forwardChannelsLoading && forwardChannels.length === 0" class="dialog-empty">暂无可用通道</p>
+    <template #footer>
+      <el-button @click="forwardDialogVisible = false">取消</el-button>
+      <el-button
+        type="primary"
+        :disabled="!forwardChannelId || forwardChannels.length === 0"
+        :loading="forwarding"
+        @click="confirmForward"
+      >确认转发</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ref, onMounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import StatusTag from './components/StatusTag.vue'
 import { payApi } from '@/api/pay'
-import type { PayOrder } from '@/types'
+import { useAuthStore } from '@/stores/auth'
+import type { PayOrder, AvailableChannel } from '@/types'
 
 const route = useRoute()
-const router = useRouter()
+const authStore = useAuthStore()
 const loading = ref(false)
 const order = ref<PayOrder | null>(null)
+const retrying = ref(false)
+const marking = ref<'success' | 'failed' | null>(null)
+
+const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
+const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
+const canMarkSuccess = computed(() => authStore.hasPermission('pay.order.mark_success'))
+const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_failed'))
+
+const forwardDialogVisible = ref(false)
+const forwardChannelId = ref<number | undefined>(undefined)
+const forwardChannels = ref<AvailableChannel[]>([])
+const forwardChannelsLoading = ref(false)
+const forwarding = ref(false)
+
+const platformOrderNo = route.params.platformOrderNo as string
 
 async function loadData() {
   loading.value = true
   try {
-    order.value = await payApi.getOrderDetail(route.params.platformOrderNo as string)
+    order.value = await payApi.getOrderDetail(platformOrderNo)
+  } catch {
+    ElMessage.error('加载订单详情失败')
   } finally {
     loading.value = false
+  }
+}
+
+async function handleNotifyRetry() {
+  retrying.value = true
+  try {
+    await payApi.notifyRetry(platformOrderNo)
+    ElMessage.success('回调重推已触发，请稍后查看结果')
+  } catch {
+    ElMessage.error('重推失败，请稍后重试')
+  } finally {
+    retrying.value = false
+  }
+}
+
+async function openForwardDialog() {
+  forwardChannelId.value = undefined
+  forwardChannels.value = []
+  forwardDialogVisible.value = true
+  forwardChannelsLoading.value = true
+  try {
+    forwardChannels.value = await payApi.getAvailableChannels(platformOrderNo)
+  } catch {
+    ElMessage.error('获取可用通道失败')
+  } finally {
+    forwardChannelsLoading.value = false
+  }
+}
+
+async function confirmForward() {
+  if (!forwardChannelId.value) return
+  forwarding.value = true
+  try {
+    await payApi.forward(platformOrderNo, forwardChannelId.value)
+    ElMessage.success('转发成功，订单已重新提交至三方')
+    forwardDialogVisible.value = false
+    loadData()
+  } catch {
+    ElMessage.error('转发失败，请稍后重试')
+  } finally {
+    forwarding.value = false
+  }
+}
+
+async function handleMarkSuccess() {
+  try {
+    await ElMessageBox.confirm('确认将此订单标记为成功？此操作不可逆，商户将收到支付成功回调。', '标记成功', {
+      type: 'warning',
+      confirmButtonText: '确认标记',
+      cancelButtonText: '取消',
+    })
+  } catch {
+    return
+  }
+  marking.value = 'success'
+  try {
+    await payApi.markSuccess(platformOrderNo)
+    ElMessage.success('已标记为成功')
+    loadData()
+  } catch {
+    ElMessage.error('操作失败，请稍后重试')
+  } finally {
+    marking.value = null
+  }
+}
+
+async function handleMarkFailed() {
+  try {
+    await ElMessageBox.confirm('确认将此订单标记为失败？此操作不可逆，商户将收到支付失败回调。', '标记失败', {
+      type: 'error',
+      confirmButtonText: '确认标记',
+      cancelButtonText: '取消',
+    })
+  } catch {
+    return
+  }
+  marking.value = 'failed'
+  try {
+    await payApi.markFailed(platformOrderNo)
+    ElMessage.success('已标记为失败')
+    loadData()
+  } catch {
+    ElMessage.error('操作失败，请稍后重试')
+  } finally {
+    marking.value = null
   }
 }
 
@@ -177,6 +346,12 @@ onMounted(loadData)
 </script>
 
 <style scoped>
+.header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .detail-content {
   min-height: 200px;
 }
@@ -257,6 +432,8 @@ onMounted(loadData)
 .value.cost { color: #f87171; }
 .value.income { color: #10b981; font-weight: 600; }
 .detail-row.col { flex-direction: column; align-items: flex-start; gap: 8px; }
+.dialog-tip { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
+.dialog-empty { color: #f59e0b; font-size: 13px; margin-top: 8px; }
 .payload-pre {
   font-family: 'Courier New', monospace;
   font-size: 11px;

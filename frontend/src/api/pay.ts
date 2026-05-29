@@ -19,4 +19,18 @@ export const payApi = {
 
   notifyRetry: (platformOrderNo: string) =>
     http.post(`/api/pay/orders/${platformOrderNo}/notify-retry`),
+
+  getAvailableChannels: (platformOrderNo: string) =>
+    http.get<{ channelId: number; channelName: string; supplierName: string }[], { channelId: number; channelName: string; supplierName: string }[]>(
+      `/api/pay/orders/${platformOrderNo}/available-channels`,
+    ),
+
+  forward: (platformOrderNo: string, channelId: number) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/forward`, { channelId }),
+
+  markSuccess: (platformOrderNo: string) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/mark-success`),
+
+  markFailed: (platformOrderNo: string) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/mark-failed`),
 }

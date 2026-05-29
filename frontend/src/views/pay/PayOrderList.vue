@@ -13,9 +13,10 @@
         <el-input v-model="query.merchantOrderNo" placeholder="请输入" clearable style="width: 180px" />
       </el-form-item>
       <el-form-item label="状态">
-        <el-select v-model="query.status" placeholder="全部" clearable style="width: 120px">
+        <el-select v-model="query.status" placeholder="全部" clearable style="width: 130px">
           <el-option label="已创建" value="created" />
           <el-option label="待回调" value="waiting_callback" />
+          <el-option label="转发失败" value="forward_failed" />
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failed" />
           <el-option label="已过期" value="expired" />
@@ -101,9 +102,19 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" prop="status" min-width="90" align="center">
+        <el-table-column label="状态" prop="status" min-width="110" align="center">
           <template #default="{ row }">
             <StatusTag :status="row.status" />
+          </template>
+        </el-table-column>
+        <el-table-column label="通知状态" prop="notifyStatus" min-width="90" align="center">
+          <template #default="{ row }">
+            <el-tag
+              v-if="row.notifyStatus"
+              :type="row.notifyStatus === 'success' ? 'success' : row.notifyStatus === 'failed' ? 'danger' : 'info'"
+              size="small"
+            >{{ row.notifyStatusName || row.notifyStatus }}</el-tag>
+            <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
         <el-table-column label="类型" min-width="70" align="center">
@@ -114,9 +125,32 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="140" fixed="right">
+        <el-table-column label="操作" min-width="220" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
+            <el-button
+              v-if="canForward && (row.status === 'waiting_callback' || row.status === 'forward_failed')"
+              text
+              type="primary"
+              size="small"
+              @click="openForwardDialog(row.platformOrderNo)"
+            >转发</el-button>
+            <el-button
+              v-if="canMarkSuccess && row.status === 'forward_failed'"
+              text
+              type="success"
+              size="small"
+              :loading="markingId === row.platformOrderNo + '_success'"
+              @click="handleMarkSuccess(row.platformOrderNo)"
+            >标记成功</el-button>
+            <el-button
+              v-if="canMarkFailed && row.status === 'forward_failed'"
+              text
+              type="danger"
+              size="small"
+              :loading="markingId === row.platformOrderNo + '_failed'"
+              @click="handleMarkFailed(row.platformOrderNo)"
+            >标记失败</el-button>
             <el-button
               v-if="canNotifyRetry && row.notifyStatus !== 'success'"
               text
@@ -130,12 +164,40 @@
       </PageTable>
     </div>
   </div>
+
+  <!-- 转发通道选择弹窗 -->
+  <el-dialog v-model="forwardDialogVisible" title="手动转发订单" width="420px" :close-on-click-modal="false">
+    <p class="dialog-tip">选择目标通道后提交，订单将重新提交至所选三方供应商。</p>
+    <el-select
+      v-model="forwardChannelId"
+      placeholder="请选择目标通道"
+      style="width: 100%"
+      :loading="forwardChannelsLoading"
+    >
+      <el-option
+        v-for="c in forwardChannels"
+        :key="c.channelId"
+        :label="`${c.channelName}（${c.supplierName}）`"
+        :value="c.channelId"
+      />
+    </el-select>
+    <p v-if="!forwardChannelsLoading && forwardChannels.length === 0" class="dialog-empty">暂无可用通道</p>
+    <template #footer>
+      <el-button @click="forwardDialogVisible = false">取消</el-button>
+      <el-button
+        type="primary"
+        :disabled="!forwardChannelId || forwardChannels.length === 0"
+        :loading="forwarding"
+        @click="confirmForward"
+      >确认转发</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
@@ -147,12 +209,24 @@ import { paySupplierApi } from '@/api/supplier'
 import { payChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
-import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption } from '@/types'
+import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { toEndOfDay } from '@/utils/date'
 
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
+const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
+const canMarkSuccess = computed(() => authStore.hasPermission('pay.order.mark_success'))
+const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_failed'))
+
 const retryingId = ref<string | null>(null)
+const markingId = ref<string | null>(null)
+
+const forwardDialogVisible = ref(false)
+const forwardOrderNo = ref<string>('')
+const forwardChannelId = ref<number | undefined>(undefined)
+const forwardChannels = ref<AvailableChannel[]>([])
+const forwardChannelsLoading = ref(false)
+const forwarding = ref(false)
 const router = useRouter()
 const list = ref<PayOrder[]>([])
 const total = ref(0)
@@ -240,6 +314,80 @@ async function handleNotifyRetry(platformOrderNo: string) {
   }
 }
 
+async function openForwardDialog(platformOrderNo: string) {
+  forwardOrderNo.value = platformOrderNo
+  forwardChannelId.value = undefined
+  forwardChannels.value = []
+  forwardDialogVisible.value = true
+  forwardChannelsLoading.value = true
+  try {
+    forwardChannels.value = await payApi.getAvailableChannels(platformOrderNo)
+  } catch {
+    ElMessage.error('获取可用通道失败')
+  } finally {
+    forwardChannelsLoading.value = false
+  }
+}
+
+async function confirmForward() {
+  if (!forwardChannelId.value) return
+  forwarding.value = true
+  try {
+    await payApi.forward(forwardOrderNo.value, forwardChannelId.value)
+    ElMessage.success('转发成功，订单已重新提交至三方')
+    forwardDialogVisible.value = false
+    loadData()
+  } catch {
+    ElMessage.error('转发失败，请稍后重试')
+  } finally {
+    forwarding.value = false
+  }
+}
+
+async function handleMarkSuccess(platformOrderNo: string) {
+  try {
+    await ElMessageBox.confirm('确认将此订单标记为成功？此操作不可逆，商户将收到支付成功回调。', '标记成功', {
+      type: 'warning',
+      confirmButtonText: '确认标记',
+      cancelButtonText: '取消',
+    })
+  } catch {
+    return
+  }
+  markingId.value = platformOrderNo + '_success'
+  try {
+    await payApi.markSuccess(platformOrderNo)
+    ElMessage.success('已标记为成功')
+    loadData()
+  } catch {
+    ElMessage.error('操作失败，请稍后重试')
+  } finally {
+    markingId.value = null
+  }
+}
+
+async function handleMarkFailed(platformOrderNo: string) {
+  try {
+    await ElMessageBox.confirm('确认将此订单标记为失败？此操作不可逆，商户将收到支付失败回调。', '标记失败', {
+      type: 'error',
+      confirmButtonText: '确认标记',
+      cancelButtonText: '取消',
+    })
+  } catch {
+    return
+  }
+  markingId.value = platformOrderNo + '_failed'
+  try {
+    await payApi.markFailed(platformOrderNo)
+    ElMessage.success('已标记为失败')
+    loadData()
+  } catch {
+    ElMessage.error('操作失败，请稍后重试')
+  } finally {
+    markingId.value = null
+  }
+}
+
 async function loadOptions() {
   const results = await Promise.allSettled([
     payMerchantApi.getOptions(),
@@ -281,5 +429,17 @@ onMounted(() => { loadData(); loadOptions() })
 
 .text-muted {
   color: #6b7280;
+}
+
+.dialog-tip {
+  color: #6b7280;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.dialog-empty {
+  color: #f59e0b;
+  font-size: 13px;
+  margin-top: 8px;
 }
 </style>
