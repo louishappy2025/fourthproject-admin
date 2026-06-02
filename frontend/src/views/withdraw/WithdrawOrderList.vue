@@ -137,7 +137,7 @@
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
             <el-button
-              v-if="canForward && (row.status === 'waiting_callback' || row.status === 'forward_failed')"
+              v-if="canForward && row.status === 'forward_failed'"
               text
               type="primary"
               size="small"

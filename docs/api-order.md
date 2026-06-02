@@ -328,7 +328,9 @@
 
 `POST /api/pay/orders/{platformOrderNo}/forward`  
 **权限**：`pay.order.forward`  
-**适用状态**：`waiting_callback`（自动转发已关闭时）或 `forward_failed`（三方回调失败后重试）
+**适用状态**：`forward_failed`（三方明确通知该订单失败后，运营重新选通道重试）。
+
+> ⚠️ 只有 `status == "forward_failed"` 时前端才显示转发按钮。
 
 **请求体**：
 ```json
@@ -540,7 +542,7 @@
 { "channelId": 4 }
 ```
 
-与代收侧语义相同：提交成功 → `waiting_callback`；提交失败 → 保持 `forward_failed`。
+适用状态与代收侧相同（仅 `forward_failed`）。提交成功 → `waiting_callback`；提交失败 → 保持 `forward_failed`。
 
 ### 3.12 手动标记代付订单成功
 

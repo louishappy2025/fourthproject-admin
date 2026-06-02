@@ -7,7 +7,7 @@
       </div>
       <div class="header-actions">
         <el-button
-          v-if="canForward && order && (order.status === 'waiting_callback' || order.status === 'forward_failed')"
+          v-if="canForward && order?.status === 'forward_failed'"
           type="primary"
           size="small"
           @click="openForwardDialog"
