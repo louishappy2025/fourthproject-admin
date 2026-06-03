@@ -190,6 +190,12 @@
             @click="handleMarkFailed"
           >标记失败</el-button>
           <el-button
+            v-if="canReverse && order?.status === 'success'"
+            type="danger"
+            :loading="reversing"
+            @click="handleReverse"
+          >冲正</el-button>
+          <el-button
             v-if="canNotifyRetry && order?.notifyStatus !== 'success'"
             type="warning"
             :loading="retrying"
@@ -247,11 +253,13 @@ const order = ref<WithdrawOrder | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
+const reversing = ref(false)
 
 const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
 const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
+const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
 
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
@@ -356,6 +364,28 @@ async function handleMarkFailed() {
     ElMessage.error('操作失败，请稍后重试')
   } finally {
     marking.value = null
+  }
+}
+
+async function handleReverse() {
+  try {
+    await ElMessageBox.confirm(
+      '确认对此订单执行冲正？\n操作不可逆：订单将进入终态「已冲正」，商户本金及手续费将退还，代理佣金将扣回。',
+      '代付冲正',
+      { type: 'error', confirmButtonText: '确认冲正', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  reversing.value = true
+  try {
+    await withdrawApi.reverse(platformOrderNo.value)
+    ElMessage.success('冲正成功')
+    reload()
+  } catch {
+    ElMessage.error('冲正失败，请稍后重试')
+  } finally {
+    reversing.value = false
   }
 }
 

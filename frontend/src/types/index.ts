@@ -104,7 +104,7 @@ export interface TenantQuery {
 }
 
 // ===== 支付订单 =====
-export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'success' | 'failed' | 'expired' | 'cancelled'
+export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'success' | 'failed' | 'expired' | 'cancelled' | 'reversed'
 
 export interface AvailableChannel {
   channelId: number

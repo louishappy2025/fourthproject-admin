@@ -470,6 +470,7 @@
 > | `forward_failed` | 三方回调失败，待运营处置 | 否 |
 > | `success` | 代付成功 | ✅ |
 > | `failed` | 代付失败 | ✅ |
+> | `reversed` | 已冲正（成功后发现打款未到账，运营冲正退款） | ✅ |
 > | `cancelled` | 已取消 | ✅ |
 > | `expired` | 等待超时，系统自动过期 | ✅ |
 >
@@ -589,7 +590,25 @@
 
 响应 `200` 无响应体。
 
-### 3.14 手动重推代付回调
+### 3.14 代付订单冲正
+
+`POST /api/withdraw/orders/{platformOrderNo}/reverse`  
+**权限**：`withdraw.order.reverse`  
+**适用状态**：`success`
+
+三方回调已成功，但实际打款未到账时，运营执行冲正操作。后端执行：
+
+1. 订单状态：`success` → `reversed`（终态）
+2. 退还商户余额：本金 + 手续费（流水类型：`withdraw_reverse` 代付冲正退款）
+3. 扣回代理佣金（如有代理）：从代理余额中扣除（流水类型：`agent_commission_reverse` 代理佣金冲回）
+
+> ⚠️ 操作不可逆，订单进入终态 `reversed`。请在确认打款未到账后再执行。
+
+**冲正按钮显示条件**：`status == "success"`
+
+响应 `200` 无响应体。
+
+### 3.15 手动重推代付回调
 
 `POST /api/withdraw/orders/{platformOrderNo}/notify-retry`  
 **权限**：`withdraw.order.notify_retry`

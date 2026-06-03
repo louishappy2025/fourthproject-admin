@@ -167,6 +167,14 @@
               @click="handleMarkFailed(row.platformOrderNo)"
             >标记失败</el-button>
             <el-button
+              v-if="canReverse && row.status === 'success'"
+              text
+              type="danger"
+              size="small"
+              :loading="reversingId === row.platformOrderNo"
+              @click="handleReverse(row.platformOrderNo)"
+            >冲正</el-button>
+            <el-button
               v-if="canNotifyRetry && row.notifyStatus !== 'success'"
               text
               type="warning"
@@ -235,10 +243,12 @@ const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.no
 const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
+const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
 
 const detailDialogRef = ref<InstanceType<typeof WithdrawOrderDetail> | null>(null)
 const retryingId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
+const reversingId = ref<string | null>(null)
 
 const forwardDialogVisible = ref(false)
 const forwardOrderNo = ref<string>('')
@@ -400,6 +410,28 @@ async function handleMarkFailed(platformOrderNo: string) {
     ElMessage.error('操作失败，请稍后重试')
   } finally {
     markingId.value = null
+  }
+}
+
+async function handleReverse(platformOrderNo: string) {
+  try {
+    await ElMessageBox.confirm(
+      '确认对此订单执行冲正？\n操作不可逆：订单将进入终态「已冲正」，商户本金及手续费将退还，代理佣金将扣回。',
+      '代付冲正',
+      { type: 'error', confirmButtonText: '确认冲正', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  reversingId.value = platformOrderNo
+  try {
+    await withdrawApi.reverse(platformOrderNo)
+    ElMessage.success('冲正成功')
+    loadData()
+  } catch {
+    ElMessage.error('冲正失败，请稍后重试')
+  } finally {
+    reversingId.value = null
   }
 }
 

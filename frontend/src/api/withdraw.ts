@@ -35,6 +35,9 @@ export const withdrawApi = {
 
   markFailed: (platformOrderNo: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/mark-failed`),
+
+  reverse: (platformOrderNo: string) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/reverse`),
 }
 
 export const withdrawDfAdminApi = {
