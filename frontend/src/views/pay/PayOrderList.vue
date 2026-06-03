@@ -84,6 +84,7 @@
         <el-table-column label="商户订单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip />
         <el-table-column label="商户" prop="merchantName" min-width="120" show-overflow-tooltip />
         <el-table-column label="产品" prop="productName" min-width="100" />
+        <el-table-column label="供应商" prop="supplierName" min-width="110" show-overflow-tooltip />
         <el-table-column label="通道" prop="channelName" min-width="120" show-overflow-tooltip />
         <el-table-column label="订单金额" prop="amount" min-width="100" align="right">
           <template #default="{ row }">
@@ -129,7 +130,7 @@
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
             <el-button
-              v-if="canForward && row.status === 'forward_failed'"
+              v-if="canForward && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
               text
               type="primary"
               size="small"
@@ -192,16 +193,19 @@
       >确认转发</el-button>
     </template>
   </el-dialog>
+
+  <!-- 订单详情弹窗 -->
+  <PayOrderDetail ref="detailDialogRef" @refreshList="loadData" />
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted, computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import StatusTag from './components/StatusTag.vue'
+import PayOrderDetail from './PayOrderDetail.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
@@ -218,6 +222,7 @@ const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('pay.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_failed'))
 
+const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const retryingId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 
@@ -227,7 +232,7 @@ const forwardChannelId = ref<number | undefined>(undefined)
 const forwardChannels = ref<AvailableChannel[]>([])
 const forwardChannelsLoading = ref(false)
 const forwarding = ref(false)
-const router = useRouter()
+
 const list = ref<PayOrder[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -299,7 +304,7 @@ function onPageChange(page: number, size: number) {
 }
 
 function viewDetail(platformOrderNo: string) {
-  router.push(`/pay/orders/${platformOrderNo}`)
+  detailDialogRef.value?.open(platformOrderNo)
 }
 
 async function handleNotifyRetry(platformOrderNo: string) {

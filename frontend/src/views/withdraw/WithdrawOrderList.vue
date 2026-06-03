@@ -87,6 +87,13 @@
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="平台订单号" prop="platformOrderNo" min-width="180" show-overflow-tooltip />
         <el-table-column label="商户订单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip />
+        <el-table-column label="三方单号" prop="supplierOrderNo" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row.supplierOrderNo" class="mono-text">{{ row.supplierOrderNo }}</span>
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="供应商" prop="supplierName" min-width="110" show-overflow-tooltip />
         <el-table-column label="商户" prop="merchantName" min-width="120" show-overflow-tooltip />
         <el-table-column label="收款账户" prop="accountName" min-width="100" />
         <el-table-column label="银行" prop="bankName" min-width="120" show-overflow-tooltip />
@@ -137,7 +144,7 @@
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
             <el-button
-              v-if="canForward && row.status === 'forward_failed'"
+              v-if="canForward && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
               text
               type="primary"
               size="small"
@@ -200,16 +207,19 @@
       >确认转发</el-button>
     </template>
   </el-dialog>
+
+  <!-- 订单详情弹窗 -->
+  <WithdrawOrderDetail ref="detailDialogRef" @refreshList="loadData" />
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted, computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
+import WithdrawOrderDetail from './WithdrawOrderDetail.vue'
 import { withdrawApi } from '@/api/withdraw'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { withdrawProductApi } from '@/api/product'
@@ -220,13 +230,13 @@ import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, WithdrawOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { toEndOfDay } from '@/utils/date'
 
-const router = useRouter()
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
 const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
 
+const detailDialogRef = ref<InstanceType<typeof WithdrawOrderDetail> | null>(null)
 const retryingId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 
@@ -304,7 +314,7 @@ function onReset() {
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
 
 function viewDetail(platformOrderNo: string) {
-  router.push(`/withdraw/orders/${platformOrderNo}`)
+  detailDialogRef.value?.open(platformOrderNo)
 }
 
 async function handleNotifyRetry(platformOrderNo: string) {

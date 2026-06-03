@@ -120,7 +120,7 @@ export interface PayOrder {
   merchantName?: string
   agentId?: number
   agentName?: string
-  productId: number
+  productId: number | null
   productName?: string
   supplierId: number
   supplierName?: string

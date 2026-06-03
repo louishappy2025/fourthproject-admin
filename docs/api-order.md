@@ -254,7 +254,7 @@
 > | 值 | 含义 | 是否终态 |
 > |----|------|----------|
 > | `created` | 已创建 | 否 |
-> | `waiting_callback` | 已提交三方，等待回调 | 否 |
+> | `waiting_callback` | 等待三方回调（或尚未提交三方，由运营手动选路） | 否 |
 > | `forward_failed` | 三方回调失败，待运营处置 | 否 |
 > | `success` | 支付成功 | ✅ |
 > | `failed` | 支付失败 | ✅ |
@@ -312,7 +312,10 @@
 `GET /api/pay/orders/{platformOrderNo}/available-channels`  
 **权限**：`pay.order.view`
 
-返回该订单关联产品下所有**已启用**的代收通道列表，供运营在转发前选择目标通道。
+返回该订单可用的所有**已启用**代收通道列表，供运营在转发前选择目标通道。
+
+- 若订单已指定产品（），仅返回绑定了该产品的通道。
+- 若订单未指定产品（，商户下单时未填），返回租户下**全部启用**的代收通道，由运营自由选路。
 
 **响应示例**：
 ```json
@@ -328,9 +331,13 @@
 
 `POST /api/pay/orders/{platformOrderNo}/forward`  
 **权限**：`pay.order.forward`  
-**适用状态**：`forward_failed`（三方明确通知该订单失败后，运营重新选通道重试）。
+**适用状态**：
+- `forward_failed`：三方明确通知该订单失败后，运营重新选通道重试。
+- `waiting_callback` + `productId == null`：商户下单时未指定产品，运营首次手动选路提交给三方。
 
-> ⚠️ 只有 `status == "forward_failed"` 时前端才显示转发按钮。
+> ⚠️ **转发按钮显示条件（二选一满足即显示）**：
+> 1. `status == "forward_failed"`：三方明确通知该订单失败，运营重新选通道重试。
+> 2. `status == "waiting_callback"` 且 `productId == null`：商户下单时未指定产品，运营首次手动选路提交。
 
 **请求体**：
 ```json
@@ -459,7 +466,7 @@
 > | 值 | 含义 | 是否终态 |
 > |----|------|----------|
 > | `created` | 已创建 | 否 |
-> | `waiting_callback` | 已提交三方，等待回调 | 否 |
+> | `waiting_callback` | 等待三方回调（或尚未提交三方，由运营手动选路） | 否 |
 > | `forward_failed` | 三方回调失败，待运营处置 | 否 |
 > | `success` | 代付成功 | ✅ |
 > | `failed` | 代付失败 | ✅ |
@@ -521,7 +528,10 @@
 `GET /api/withdraw/orders/{platformOrderNo}/available-channels`  
 **权限**：`withdraw.order.view`
 
-返回该订单关联产品下所有**已启用**的代付通道列表，供运营在转发前选择目标通道。
+返回该订单可用的所有**已启用**代付通道列表，供运营在转发前选择目标通道。
+
+- 若订单已指定产品（），仅返回绑定了该产品的通道。
+- 若订单未指定产品（，商户下单时未填），返回租户下**全部启用**的代付通道，由运营自由选路。
 
 **响应示例**：
 ```json
@@ -535,14 +545,20 @@
 
 `POST /api/withdraw/orders/{platformOrderNo}/forward`  
 **权限**：`withdraw.order.forward`  
-**适用状态**：`waiting_callback` 或 `forward_failed`
+**适用状态**：
+- `forward_failed`：三方明确通知该订单失败后，运营重新选通道重试。
+- `waiting_callback` + `productId == null`：商户下单时未指定产品，运营首次手动选路提交给三方。
 
 **请求体**：
 ```json
 { "channelId": 4 }
 ```
 
-适用状态与代收侧相同（仅 `forward_failed`）。提交成功 → `waiting_callback`；提交失败 → 保持 `forward_failed`。
+> ⚠️ **转发按钮显示条件（二选一满足即显示）**：
+> 1. `status == "forward_failed"`：三方明确通知该订单失败，运营重新选通道重试。
+> 2. `status == "waiting_callback"` 且 `productId == null`：商户下单时未指定产品，运营首次手动选路提交。
+
+无产品订单转发时，系统将根据所选通道绑定的产品自动计算费率，并**补扣手续费**（下单时仅预扣本金）。
 
 ### 3.12 手动标记代付订单成功
 

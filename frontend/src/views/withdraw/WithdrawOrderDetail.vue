@@ -1,43 +1,15 @@
 <template>
-  <div class="page-container">
-    <div class="page-title-bar">
-      <div class="title-with-back">
-        <el-button text :icon="ArrowLeft" @click="$router.back()">返回</el-button>
-        <h2>代付订单详情</h2>
-      </div>
-      <div class="header-actions">
-        <el-button
-          v-if="canForward && order?.status === 'forward_failed'"
-          type="primary"
-          size="small"
-          @click="openForwardDialog"
-        >转发</el-button>
-        <el-button
-          v-if="canMarkSuccess && order?.status === 'forward_failed'"
-          type="success"
-          size="small"
-          :loading="marking === 'success'"
-          @click="handleMarkSuccess"
-        >标记成功</el-button>
-        <el-button
-          v-if="canMarkFailed && order?.status === 'forward_failed'"
-          type="danger"
-          size="small"
-          :loading="marking === 'failed'"
-          @click="handleMarkFailed"
-        >标记失败</el-button>
-        <el-button
-          v-if="canNotifyRetry && order?.notifyStatus !== 'success'"
-          type="warning"
-          size="small"
-          :loading="retrying"
-          @click="handleNotifyRetry"
-        >重推回调</el-button>
-      </div>
-    </div>
-
-    <div v-loading="loading" class="detail-content">
+  <el-dialog
+    v-model="visible"
+    title="代付订单详情"
+    width="900px"
+    :close-on-click-modal="false"
+    destroy-on-close
+    class="order-detail-dialog"
+  >
+    <div v-loading="loading" class="detail-body">
       <div v-if="order" class="detail-grid">
+        <!-- 订单信息 -->
         <div class="detail-card">
           <div class="detail-card-title">订单信息</div>
           <div class="detail-rows">
@@ -50,12 +22,8 @@
               <span class="value mono">{{ order.merchantOrderNo }}</span>
             </div>
             <div class="detail-row">
-              <span class="label">供应商单号</span>
-              <span class="value mono">{{ order.supplierOrderNo || '-' }}</span>
-            </div>
-            <div class="detail-row">
               <span class="label">订单状态</span>
-              <span class="value"><StatusTag :status="order.status" /></span>
+              <StatusTag :status="order.status" />
             </div>
             <div class="detail-row">
               <span class="label">通知状态</span>
@@ -65,10 +33,6 @@
                 size="small"
               >{{ order.notifyStatusName || order.notifyStatus }}</el-tag>
               <span v-else class="text-muted">-</span>
-            </div>
-            <div v-if="order.failReason" class="detail-row">
-              <span class="label">失败原因</span>
-              <span class="value" style="color:#f87171">{{ order.failReason }}</span>
             </div>
             <div class="detail-row">
               <span class="label">订单类型</span>
@@ -95,6 +59,30 @@
           </div>
         </div>
 
+        <!-- 三方信息 -->
+        <div class="detail-card">
+          <div class="detail-card-title">三方信息</div>
+          <div class="detail-rows">
+            <div class="detail-row">
+              <span class="label">供应商</span>
+              <span class="value">{{ order.supplierName || order.supplierId }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">通道</span>
+              <span class="value">{{ order.channelName || order.channelId }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">三方流水号</span>
+              <span class="value mono">{{ order.supplierOrderNo || '-' }}</span>
+            </div>
+            <div v-if="order.failReason" class="detail-row">
+              <span class="label">失败原因</span>
+              <span class="value" style="color:#f87171">{{ order.failReason }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 收款信息 -->
         <div class="detail-card">
           <div class="detail-card-title">收款信息</div>
           <div class="detail-rows">
@@ -113,6 +101,7 @@
           </div>
         </div>
 
+        <!-- 关联信息 -->
         <div class="detail-card">
           <div class="detail-card-title">关联信息</div>
           <div class="detail-rows">
@@ -125,20 +114,13 @@
               <span class="value">{{ order.productName || order.productId }}</span>
             </div>
             <div class="detail-row">
-              <span class="label">供应商</span>
-              <span class="value">{{ order.supplierName || order.supplierId }}</span>
-            </div>
-            <div class="detail-row">
-              <span class="label">通道</span>
-              <span class="value">{{ order.channelName || order.channelId }}</span>
-            </div>
-            <div class="detail-row">
               <span class="label">代理</span>
               <span class="value">{{ order.agentName || order.agentId || '-' }}</span>
             </div>
           </div>
         </div>
 
+        <!-- 费用信息 -->
         <div class="detail-card">
           <div class="detail-card-title">费用信息</div>
           <div class="detail-rows">
@@ -169,6 +151,7 @@
           </div>
         </div>
 
+        <!-- 原始报文 -->
         <div v-if="order.requestPayload || order.callbackPayload" class="detail-card full-width">
           <div class="detail-card-title">原始报文</div>
           <div class="detail-rows">
@@ -184,10 +167,42 @@
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- 转发通道选择弹窗 -->
-  <el-dialog v-model="forwardDialogVisible" title="手动转发订单" width="420px" :close-on-click-modal="false">
+    <template #footer>
+      <div class="dialog-footer">
+        <div class="action-btns">
+          <el-button
+            v-if="canForward && (order?.status === 'forward_failed' || (order?.status === 'waiting_callback' && order?.productId == null))"
+            type="primary"
+            :loading="forwardChannelsLoading"
+            @click="openForwardSubDialog"
+          >转发</el-button>
+          <el-button
+            v-if="canMarkSuccess && order?.status === 'forward_failed'"
+            type="success"
+            :loading="marking === 'success'"
+            @click="handleMarkSuccess"
+          >标记成功</el-button>
+          <el-button
+            v-if="canMarkFailed && order?.status === 'forward_failed'"
+            type="danger"
+            :loading="marking === 'failed'"
+            @click="handleMarkFailed"
+          >标记失败</el-button>
+          <el-button
+            v-if="canNotifyRetry && order?.notifyStatus !== 'success'"
+            type="warning"
+            :loading="retrying"
+            @click="handleNotifyRetry"
+          >重推回调</el-button>
+        </div>
+        <el-button @click="visible = false">关闭</el-button>
+      </div>
+    </template>
+  </el-dialog>
+
+  <!-- 转发通道选择子弹窗 -->
+  <el-dialog v-model="forwardDialogVisible" title="手动转发订单" width="420px" :close-on-click-modal="false" append-to-body>
     <p class="dialog-tip">选择目标通道后提交，订单将重新提交至所选三方供应商。</p>
     <el-select
       v-model="forwardChannelId"
@@ -216,20 +231,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft } from '@element-plus/icons-vue'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawApi } from '@/api/withdraw'
 import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, AvailableChannel } from '@/types'
 
-const route = useRoute()
-const router = useRouter()
+const emit = defineEmits<{ refreshList: [] }>()
+
 const authStore = useAuthStore()
+const visible = ref(false)
 const loading = ref(false)
 const order = ref<WithdrawOrder | null>(null)
+const platformOrderNo = ref('')
 const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
 
@@ -244,12 +259,13 @@ const forwardChannels = ref<AvailableChannel[]>([])
 const forwardChannelsLoading = ref(false)
 const forwarding = ref(false)
 
-const platformOrderNo = route.params.platformOrderNo as string
-
-async function loadData() {
+async function open(orderNo: string) {
+  platformOrderNo.value = orderNo
+  order.value = null
+  visible.value = true
   loading.value = true
   try {
-    order.value = await withdrawApi.getOrderDetail(platformOrderNo)
+    order.value = await withdrawApi.getOrderDetail(orderNo)
   } catch {
     ElMessage.error('加载订单详情失败')
   } finally {
@@ -260,8 +276,9 @@ async function loadData() {
 async function handleNotifyRetry() {
   retrying.value = true
   try {
-    await withdrawApi.notifyRetry(platformOrderNo)
+    await withdrawApi.notifyRetry(platformOrderNo.value)
     ElMessage.success('回调重推已触发，请稍后查看结果')
+    reload()
   } catch {
     ElMessage.error('重推失败，请稍后重试')
   } finally {
@@ -269,13 +286,13 @@ async function handleNotifyRetry() {
   }
 }
 
-async function openForwardDialog() {
+async function openForwardSubDialog() {
   forwardChannelId.value = undefined
   forwardChannels.value = []
   forwardDialogVisible.value = true
   forwardChannelsLoading.value = true
   try {
-    forwardChannels.value = await withdrawApi.getAvailableChannels(platformOrderNo)
+    forwardChannels.value = await withdrawApi.getAvailableChannels(platformOrderNo.value)
   } catch {
     ElMessage.error('获取可用通道失败')
   } finally {
@@ -287,10 +304,10 @@ async function confirmForward() {
   if (!forwardChannelId.value) return
   forwarding.value = true
   try {
-    await withdrawApi.forward(platformOrderNo, forwardChannelId.value)
+    await withdrawApi.forward(platformOrderNo.value, forwardChannelId.value)
     ElMessage.success('转发成功，订单已重新提交至三方')
     forwardDialogVisible.value = false
-    loadData()
+    reload()
   } catch {
     ElMessage.error('转发失败，请稍后重试')
   } finally {
@@ -310,9 +327,9 @@ async function handleMarkSuccess() {
   }
   marking.value = 'success'
   try {
-    await withdrawApi.markSuccess(platformOrderNo)
+    await withdrawApi.markSuccess(platformOrderNo.value)
     ElMessage.success('已标记为成功')
-    loadData()
+    reload()
   } catch {
     ElMessage.error('操作失败，请稍后重试')
   } finally {
@@ -332,13 +349,25 @@ async function handleMarkFailed() {
   }
   marking.value = 'failed'
   try {
-    await withdrawApi.markFailed(platformOrderNo)
+    await withdrawApi.markFailed(platformOrderNo.value)
     ElMessage.success('已标记为失败')
-    loadData()
+    reload()
   } catch {
     ElMessage.error('操作失败，请稍后重试')
   } finally {
     marking.value = null
+  }
+}
+
+async function reload() {
+  loading.value = true
+  try {
+    order.value = await withdrawApi.getOrderDetail(platformOrderNo.value)
+    emit('refreshList')
+  } catch {
+    // ignore
+  } finally {
+    loading.value = false
   }
 }
 
@@ -347,31 +376,27 @@ function formatJson(raw: string | null | undefined): string {
   try { return JSON.stringify(JSON.parse(raw), null, 2) } catch { return raw }
 }
 
-onMounted(loadData)
+defineExpose({ open })
 </script>
 
 <style scoped>
-.header-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.detail-content {
-  min-height: 200px;
+.detail-body {
+  max-height: 65vh;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .detail-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 14px;
 }
 
 .detail-card {
-  background: #ffffff;
+  background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 24px;
+  border-radius: 10px;
+  padding: 18px 20px;
 }
 
 .detail-card.full-width {
@@ -379,30 +404,30 @@ onMounted(loadData)
 }
 
 .detail-card-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: #64748b;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
 }
 
 .detail-rows {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .detail-row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .label {
-  font-size: 13px;
+  font-size: 12px;
   color: #64748b;
-  width: 90px;
+  width: 80px;
   flex-shrink: 0;
 }
 
@@ -414,25 +439,32 @@ onMounted(loadData)
 .value.mono {
   font-family: 'Courier New', monospace;
   font-size: 12px;
-  color: #64748b;
+  color: #475569;
+  word-break: break-all;
 }
 
 .value.amount {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   color: #2563eb;
 }
 
-.value.fee { color: #f59e0b; }
-.value.cost { color: #f87171; }
+.value.fee  { color: #f59e0b; font-weight: 600; }
+.value.cost { color: #f87171; font-weight: 600; }
 .value.income { color: #10b981; font-weight: 600; }
-.detail-row.col { flex-direction: column; align-items: flex-start; gap: 8px; }
+.text-muted { color: #94a3b8; font-size: 13px; }
+
+.detail-row.col {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
 
 .payload-pre {
   font-family: 'Courier New', monospace;
   font-size: 11px;
-  color: #64748b;
-  background: rgba(0,0,0,0.3);
+  color: #94a3b8;
+  background: #0f172a;
   border-radius: 6px;
   padding: 12px;
   width: 100%;
@@ -442,6 +474,17 @@ onMounted(loadData)
   margin: 0;
 }
 
-.dialog-tip { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
+.dialog-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.action-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.dialog-tip  { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
 .dialog-empty { color: #f59e0b; font-size: 13px; margin-top: 8px; }
 </style>
