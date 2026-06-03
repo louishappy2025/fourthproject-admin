@@ -135,7 +135,7 @@
             <el-popover
               v-if="canForward && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
               placement="bottom-end"
-              :width="290"
+              :width="380"
               trigger="click"
               popper-class="forward-popover"
               @show="onForwardShow(row.platformOrderNo)"
@@ -151,7 +151,8 @@
                     placeholder="请选择通道"
                     style="flex:1"
                     size="small"
-                    :loading="forwardChannelsLoading"
+                    popper-class="ch-dropdown"
+          :loading="forwardChannelsLoading"
                     :teleported="false"
                   >
                     <el-option

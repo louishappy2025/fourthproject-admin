@@ -170,7 +170,8 @@
           <el-button
             v-if="canForward && (order?.status === 'forward_failed' || (order?.status === 'waiting_callback' && order?.productId == null))"
             type="primary"
-            :loading="forwardChannelsLoading"
+            popper-class="ch-dropdown"
+          :loading="forwardChannelsLoading"
             @click="openForwardSubDialog"
           >转发</el-button>
           <el-button
@@ -198,14 +199,15 @@
   </el-dialog>
 
   <!-- 转发通道选择子弹窗 -->
-  <el-dialog v-model="forwardDialogVisible" title="手动转发订单" width="440px" :close-on-click-modal="false" append-to-body>
+  <el-dialog v-model="forwardDialogVisible" title="手动转发订单" width="520px" :close-on-click-modal="false" append-to-body>
     <p class="dialog-tip">选择目标通道后提交，订单将重新提交至所选三方供应商。</p>
     <div class="fd-select-row">
       <el-select
         v-model="forwardChannelId"
         placeholder="请选择目标通道"
         style="flex:1"
-        :loading="forwardChannelsLoading"
+        popper-class="ch-dropdown"
+          :loading="forwardChannelsLoading"
       >
         <el-option v-for="c in forwardChannels" :key="c.id" :value="c.id"
             :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? '¥' + c.supplierBalance.toFixed(2) : '未知'}`">

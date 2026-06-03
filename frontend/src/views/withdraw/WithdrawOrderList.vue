@@ -158,7 +158,7 @@
             <el-popover
               v-if="canForward && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
               placement="bottom-end"
-              :width="290"
+              :width="380"
               trigger="click"
               popper-class="forward-popover"
               @show="onForwardShow(row.platformOrderNo)"
@@ -174,7 +174,8 @@
                     placeholder="请选择通道"
                     style="flex:1"
                     size="small"
-                    :loading="forwardChannelsLoading"
+                    popper-class="ch-dropdown"
+          :loading="forwardChannelsLoading"
                     :teleported="false"
                   >
                     <el-option v-for="c in forwardChannels" :key="c.id" :value="c.id"
@@ -251,7 +252,7 @@
   </div>
 
   <!-- 拆单对话框 -->
-  <el-dialog v-model="splitDialogVisible" title="拆单操作" width="580px" :close-on-click-modal="false">
+  <el-dialog v-model="splitDialogVisible" title="拆单操作" width="680px" :close-on-click-modal="false">
     <div class="split-header">
       <span>父单号：<b>{{ splitOrderNo }}</b></span>
       <span style="margin-left:24px">父单金额：<b class="amount-text">¥{{ splitOrderAmount.toFixed(2) }}</b></span>
@@ -286,6 +287,7 @@
           placeholder="选择通道"
           style="flex:1"
           size="small"
+          popper-class="ch-dropdown"
           :loading="splitChannelsLoading"
         >
           <el-option v-for="c in splitChannels" :key="c.id" :value="c.id"
