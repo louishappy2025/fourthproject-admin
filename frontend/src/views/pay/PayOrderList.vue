@@ -150,6 +150,7 @@
                   style="width:100%"
                   size="small"
                   :loading="forwardChannelsLoading"
+                  :teleported="false"
                 >
                   <el-option
                     v-for="c in forwardChannels"
@@ -477,6 +478,8 @@ onMounted(() => { loadData(); loadOptions() })
 .dropdown-item-danger  { color: #f87171 !important; }
 .dropdown-item-warning { color: #f59e0b !important; }
 
+.forward-popover { overflow: visible !important; }
+.forward-popover .fp-body { overflow: visible; }
 .forward-popover .fp-tip { font-size: 12px; color: #6b7280; margin: 0 0 8px; }
 .forward-popover .fp-empty { font-size: 12px; color: #f59e0b; margin: 6px 0 0; }
 .forward-popover .fp-footer { display: flex; justify-content: flex-end; margin-top: 10px; }
