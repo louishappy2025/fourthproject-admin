@@ -203,7 +203,7 @@
             @click="handleMarkFailed"
           >标记失败</el-button>
           <el-button
-            v-if="canSplit && (order?.status === 'forward_failed' || (order?.status === 'waiting_callback' && order?.productId == null))"
+            v-if="canSplit && order?.parentOrderNo == null && (order?.status === 'forward_failed' || (order?.status === 'waiting_callback' && order?.productId == null))"
             type="primary"
             plain
             @click="openSplitSubDialog"

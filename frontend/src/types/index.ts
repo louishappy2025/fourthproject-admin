@@ -180,6 +180,7 @@ export interface WithdrawOrderQuery extends PayOrderQuery {
   accountNo?: string
   accountName?: string
   bankName?: string
+  parentOrderNo?: string
 }
 
 /** 管理端收银台下单（POST /api/pay/cashier、/api/withdraw/cashier） */

@@ -65,6 +65,9 @@
       <el-form-item label="三方订单号">
         <el-input v-model="query.supplierOrderNo" placeholder="精确匹配" clearable style="width: 180px" />
       </el-form-item>
+      <el-form-item label="父单号">
+        <el-input v-model="query.parentOrderNo" placeholder="精确匹配" clearable style="width: 180px" />
+      </el-form-item>
       <el-form-item label="通知状态">
         <el-select v-model="query.notifyStatus" placeholder="全部" clearable style="width: 110px">
           <el-option label="待通知" value="pending" />
@@ -88,9 +91,13 @@
         <el-table-column label="订单号" min-width="200">
           <template #default="{ row }">
             <div class="order-nos">
-              <span class="order-no-platform">{{ row.platformOrderNo }}</span>
+              <div class="order-no-title-row">
+                <span class="order-no-platform">{{ row.platformOrderNo }}</span>
+                <el-tag v-if="row.parentOrderNo" size="small" type="warning" style="margin-left:4px;flex-shrink:0">子单</el-tag>
+              </div>
               <span class="order-no-sub">商户：{{ row.merchantOrderNo }}</span>
               <span v-if="row.supplierOrderNo" class="order-no-sub">三方：{{ row.supplierOrderNo }}</span>
+              <span v-if="row.parentOrderNo" class="order-no-sub">父单：{{ row.parentOrderNo }}</span>
             </div>
           </template>
         </el-table-column>
@@ -238,7 +245,7 @@
                     class="dropdown-item-danger"
                   >标记失败</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="canSplit && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
+                    v-if="canSplit && row.parentOrderNo == null && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
                     command="split"
                   >拆单</el-dropdown-item>
                   <el-dropdown-item
@@ -527,6 +534,7 @@ function onReset() {
     accountNo: undefined,
     accountName: undefined,
     bankName: undefined,
+    parentOrderNo: undefined,
   })
   dateRange.value = null
   loadData()
