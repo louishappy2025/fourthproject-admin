@@ -373,10 +373,10 @@ html, body {
    全局表格：单元格垂直间距 & 行高
 ───────────────────────────────────────── */
 .el-table .el-table__cell {
-  padding: 16px 14px !important;
+  padding: 20px 16px !important;
 }
 .el-table .el-table__header .el-table__cell {
-  padding: 12px 14px !important;
+  padding: 14px 16px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   letter-spacing: 0.3px;
@@ -387,45 +387,26 @@ html, body {
 }
 
 /* ── 订单号合并列 ── */
-.order-nos { display: flex; flex-direction: column; gap: 5px; }
+.order-nos { display: flex; flex-direction: column; gap: 6px; }
 .order-no-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
 .order-no-platform { font-size: 13px; color: #1e293b; font-weight: 500; word-break: break-all; line-height: 1.5; }
-.order-no-sub { font-size: 12px; color: #94a3b8; word-break: break-all; line-height: 1.5; }
+.order-no-sub { font-size: 12px; color: #64748b; word-break: break-all; line-height: 1.5; }
 
 /* ── 供应商/通道合并列 ── */
-.supplier-channel { display: flex; flex-direction: column; gap: 5px; }
+.supplier-channel { display: flex; flex-direction: column; gap: 6px; }
 .sc-supplier { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.5; }
 .sc-channel  { font-size: 12px; color: #64748b; line-height: 1.5; }
 
 /* ── 收款信息列（代付订单） ── */
-.payee-info {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
+.payee-info { display: flex; flex-direction: column; gap: 6px; }
 .payee-name    { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.5; }
 .payee-bank    { font-size: 12px; color: #64748b; line-height: 1.5; }
-.payee-account { font-size: 12px; color: #94a3b8; font-family: 'Courier New', monospace; letter-spacing: 0.4px; line-height: 1.5; }
+.payee-account { font-size: 12px; color: #475569; font-family: 'Courier New', monospace; letter-spacing: 0.4px; line-height: 1.5; }
 
 /* ── 时间合并列 ── */
-.time-col {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.time-item {
-  font-size: 12px;
-  color: #475569;
-  white-space: nowrap;
-  line-height: 1.5;
-}
-.time-label {
-  display: inline-block;
-  width: 2.5em;
-  color: #94a3b8;
-  font-size: 11px;
-  margin-right: 3px;
-}
+.time-col { display: flex; flex-direction: column; gap: 6px; }
+.time-item { font-size: 12px; color: #475569; white-space: nowrap; line-height: 1.5; }
+.time-label { display: inline-block; width: 2.5em; color: #94a3b8; font-size: 11px; margin-right: 3px; }
 
 /* ── 通道选择下拉（ch-dropdown）：允许多行显示费率/余额 ── */
 .ch-dropdown .el-select-dropdown__item {
