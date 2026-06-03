@@ -158,6 +158,7 @@
                       v-for="c in forwardChannels"
                       :key="c.id"
                       :value="c.id"
+                      :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? '¥' + c.supplierBalance.toFixed(2) : '未知'}`"
                     >
                       <div class="ch-option">
                         <span class="ch-name">{{ c.channelName }}（{{ c.supplierName }}）</span>

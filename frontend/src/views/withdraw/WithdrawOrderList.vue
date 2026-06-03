@@ -177,7 +177,8 @@
                     :loading="forwardChannelsLoading"
                     :teleported="false"
                   >
-                    <el-option v-for="c in forwardChannels" :key="c.id" :value="c.id">
+                    <el-option v-for="c in forwardChannels" :key="c.id" :value="c.id"
+            :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? '¥' + c.supplierBalance.toFixed(2) : '未知'}`">
                       <div class="ch-option">
                         <span class="ch-name">{{ c.channelName }}（{{ c.supplierName }}）</span>
                         <span class="ch-meta">费率{{ (c.rate * 100).toFixed(2) }}% · 余额<b :class="c.supplierBalance != null && c.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ c.supplierBalance != null ? `¥${c.supplierBalance.toFixed(2)}` : '未知' }}</b></span>
@@ -287,7 +288,8 @@
           size="small"
           :loading="splitChannelsLoading"
         >
-          <el-option v-for="c in splitChannels" :key="c.id" :value="c.id">
+          <el-option v-for="c in splitChannels" :key="c.id" :value="c.id"
+            :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? '¥' + c.supplierBalance.toFixed(2) : '未知'}`">
             <div class="ch-option">
               <span class="ch-name">{{ c.channelName }}（{{ c.supplierName }}）</span>
               <span class="ch-meta">费率{{ (c.rate * 100).toFixed(2) }}% · 余额<b :class="c.supplierBalance != null && c.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ c.supplierBalance != null ? `¥${c.supplierBalance.toFixed(2)}` : '未知' }}</b></span>
