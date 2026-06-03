@@ -126,7 +126,16 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" prop="createdAt" min-width="160" />
+        <el-table-column label="时间" min-width="170">
+          <template #default="{ row }">
+            <div class="time-col">
+              <span class="time-item"><span class="time-label">创建</span>{{ row.createdAt }}</span>
+              <span v-if="row.forwardedAt" class="time-item"><span class="time-label">转发</span>{{ row.forwardedAt }}</span>
+              <span v-if="row.finishedAt" class="time-item"><span class="time-label">完成</span>{{ row.finishedAt }}</span>
+              <span v-if="row.callbackAt" class="time-item"><span class="time-label">回调</span>{{ row.callbackAt }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="170" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>

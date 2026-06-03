@@ -231,6 +231,8 @@
   "isTest": 0,
   "failReason": null,
   "callbackAt": "2026-03-20T15:31:00",
+  "forwardedAt": "2026-03-20T15:30:05",
+  "finishedAt": "2026-03-20T15:31:00",
   "createdAt": "2026-03-20T15:30:00",
   "updatedAt": "2026-03-20T15:31:00"
 }
@@ -299,6 +301,8 @@
   "callbackPayload": "{\"status\":\"FAILED\",...}",
   "failReason": "银行卡不存在",
   "callbackAt": "2026-03-20T15:31:00",
+  "forwardedAt": "2026-03-20T15:30:05",
+  "finishedAt": "2026-03-20T15:31:00",
   "createdAt": "2026-03-20T15:30:00",
   "updatedAt": "2026-03-20T15:31:00"
 }
@@ -464,6 +468,8 @@
   "isTest": 0,
   "failReason": null,
   "callbackAt": "2026-03-20T15:31:00",
+  "forwardedAt": "2026-03-20T15:30:05",
+  "finishedAt": "2026-03-20T15:31:00",
   "createdAt": "2026-03-20T15:30:00",
   "updatedAt": "2026-03-20T15:31:00"
 }
@@ -531,6 +537,8 @@
   "callbackPayload": "{\"status\":\"FAILED\",...}",
   "failReason": "账户余额不足",
   "callbackAt": "2026-03-20T15:31:00",
+  "forwardedAt": "2026-03-20T15:30:05",
+  "finishedAt": "2026-03-20T15:31:00",
   "createdAt": "2026-03-20T15:30:00",
   "updatedAt": "2026-03-20T15:31:00"
 }

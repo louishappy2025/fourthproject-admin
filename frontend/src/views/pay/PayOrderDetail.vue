@@ -49,6 +49,14 @@
               <span class="value">{{ order.createdAt }}</span>
             </div>
             <div class="detail-row">
+              <span class="label">转发时间</span>
+              <span class="value">{{ order.forwardedAt || '-' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">完成时间</span>
+              <span class="value">{{ order.finishedAt || '-' }}</span>
+            </div>
+            <div class="detail-row">
               <span class="label">回调时间</span>
               <span class="value">{{ order.callbackAt || '-' }}</span>
             </div>

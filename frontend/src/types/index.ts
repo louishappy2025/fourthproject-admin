@@ -144,6 +144,8 @@ export interface PayOrder {
   isTest: number
   failReason?: string | null
   callbackAt?: string | null
+  forwardedAt?: string | null
+  finishedAt?: string | null
   payUrl?: string
   notifyUrl?: string
   clientIp?: string
@@ -287,6 +289,8 @@ export interface WithdrawOrder {
   isTest: number
   failReason?: string | null
   callbackAt?: string | null
+  forwardedAt?: string | null
+  finishedAt?: string | null
   requestPayload?: string | null
   callbackPayload?: string | null
   createdAt: string
