@@ -245,14 +245,14 @@
                     command="markFailed"
                     class="dropdown-item-danger"
                   >标记失败</el-dropdown-item>
-                  <!-- 拆单父单标记（status=split，触发商户通知） -->
+                  <!-- 拆单父单标记（status=split，notifyStatus=pending 时才显示，触发一次后隐藏） -->
                   <el-dropdown-item
-                    v-if="canSplitMarkSuccess && row.status === 'split' && row.parentOrderNo == null"
+                    v-if="canSplitMarkSuccess && row.status === 'split' && row.parentOrderNo == null && row.notifyStatus === 'pending'"
                     command="splitMarkSuccess"
                     class="dropdown-item-success"
                   >标记成功</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="canSplitMarkFailed && row.status === 'split' && row.parentOrderNo == null"
+                    v-if="canSplitMarkFailed && row.status === 'split' && row.parentOrderNo == null && row.notifyStatus === 'pending'"
                     command="splitMarkFailed"
                     class="dropdown-item-danger"
                   >标记失败</el-dropdown-item>
@@ -265,8 +265,9 @@
                     command="reverse"
                     class="dropdown-item-danger"
                   >冲正</el-dropdown-item>
+                  <!-- 重推回调：父单 split 时仅 failed 才显示；普通订单 != success 即显示 -->
                   <el-dropdown-item
-                    v-if="canNotifyRetry && row.parentOrderNo == null && row.notifyStatus !== 'success'"
+                    v-if="canNotifyRetry && row.parentOrderNo == null && (row.status === 'split' ? row.notifyStatus === 'failed' : row.notifyStatus !== 'success')"
                     command="notifyRetry"
                     class="dropdown-item-warning"
                   >重推回调</el-dropdown-item>
@@ -570,14 +571,16 @@ function hasMoreActions(row: WithdrawOrder): boolean {
   const canForwardRow = row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null)
   const isChild = row.parentOrderNo != null
   const isSplitParent = row.status === 'split' && !isChild
+  const notifyRetryVisible = canNotifyRetry.value && !isChild &&
+    (isSplitParent ? row.notifyStatus === 'failed' : row.notifyStatus !== 'success')
   return (
     (canMarkSuccess.value && !isChild && row.status === 'forward_failed') ||
     (canMarkFailed.value && !isChild && row.status === 'forward_failed') ||
-    (canSplitMarkSuccess.value && isSplitParent) ||
-    (canSplitMarkFailed.value && isSplitParent) ||
+    (canSplitMarkSuccess.value && isSplitParent && row.notifyStatus === 'pending') ||
+    (canSplitMarkFailed.value && isSplitParent && row.notifyStatus === 'pending') ||
     (canSplit.value && !isChild && canForwardRow) ||
     (canReverse.value && row.status === 'success') ||
-    (canNotifyRetry.value && !isChild && row.notifyStatus !== 'success')
+    notifyRetryVisible
   )
 }
 

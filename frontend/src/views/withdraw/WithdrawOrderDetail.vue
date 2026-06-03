@@ -203,15 +203,15 @@
             :loading="marking === 'failed'"
             @click="handleMarkFailed"
           >标记失败</el-button>
-          <!-- 父单拆单标记（status=split，触发商户通知） -->
+          <!-- 父单拆单标记（status=split，notifyStatus=pending 时才显示，触发一次后隐藏） -->
           <el-button
-            v-if="canSplitMarkSuccess && order?.status === 'split' && order?.parentOrderNo == null"
+            v-if="canSplitMarkSuccess && order?.status === 'split' && order?.parentOrderNo == null && order?.notifyStatus === 'pending'"
             type="success"
             :loading="marking === 'split_success'"
             @click="handleSplitMarkSuccess"
           >标记成功</el-button>
           <el-button
-            v-if="canSplitMarkFailed && order?.status === 'split' && order?.parentOrderNo == null"
+            v-if="canSplitMarkFailed && order?.status === 'split' && order?.parentOrderNo == null && order?.notifyStatus === 'pending'"
             type="danger"
             :loading="marking === 'split_failed'"
             @click="handleSplitMarkFailed"
@@ -228,8 +228,9 @@
             :loading="reversing"
             @click="handleReverse"
           >冲正</el-button>
+          <!-- 重推回调：父单 split 时仅 failed 才显示；普通订单 != success 即显示 -->
           <el-button
-            v-if="canNotifyRetry && order?.parentOrderNo == null && order?.notifyStatus !== 'success'"
+            v-if="canNotifyRetry && order?.parentOrderNo == null && (order?.status === 'split' ? order?.notifyStatus === 'failed' : order?.notifyStatus !== 'success')"
             type="warning"
             :loading="retrying"
             @click="handleNotifyRetry"
