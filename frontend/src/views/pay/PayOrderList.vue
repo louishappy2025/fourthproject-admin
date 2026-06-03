@@ -126,9 +126,52 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" width="130" fixed="right">
+        <el-table-column label="操作" width="170" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
+
+            <!-- 转发：内联 popover 选通道 -->
+            <el-popover
+              v-if="canForward && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
+              placement="bottom-end"
+              :width="290"
+              trigger="click"
+              popper-class="forward-popover"
+              @show="onForwardShow(row.platformOrderNo)"
+            >
+              <template #reference>
+                <el-button text type="primary" size="small">转发</el-button>
+              </template>
+              <div class="fp-body">
+                <p class="fp-tip">选择目标通道后提交</p>
+                <el-select
+                  v-model="forwardChannelId"
+                  placeholder="请选择通道"
+                  style="width:100%"
+                  size="small"
+                  :loading="forwardChannelsLoading"
+                >
+                  <el-option
+                    v-for="c in forwardChannels"
+                    :key="c.channelId"
+                    :label="`${c.channelName}（${c.supplierName}）`"
+                    :value="c.channelId"
+                  />
+                </el-select>
+                <p v-if="!forwardChannelsLoading && forwardChannels.length === 0" class="fp-empty">暂无可用通道</p>
+                <div class="fp-footer">
+                  <el-button
+                    type="primary"
+                    size="small"
+                    :disabled="!forwardChannelId || forwardChannels.length === 0"
+                    :loading="forwarding && forwardPopoverOrderNo === row.platformOrderNo"
+                    @click="confirmForward(row.platformOrderNo)"
+                  >确认转发</el-button>
+                </div>
+              </div>
+            </el-popover>
+
+            <!-- 更多菜单（标记成功/失败、重推） -->
             <el-dropdown
               v-if="hasMoreActions(row)"
               trigger="click"
@@ -139,10 +182,6 @@
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item
-                    v-if="canForward && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
-                    command="forward"
-                  >转发</el-dropdown-item>
                   <el-dropdown-item
                     v-if="canMarkSuccess && row.status === 'forward_failed'"
                     command="markSuccess"
@@ -166,34 +205,6 @@
       </PageTable>
     </div>
   </div>
-
-  <!-- 转发通道选择弹窗 -->
-  <el-dialog v-model="forwardDialogVisible" title="手动转发订单" width="420px" :close-on-click-modal="false">
-    <p class="dialog-tip">选择目标通道后提交，订单将重新提交至所选三方供应商。</p>
-    <el-select
-      v-model="forwardChannelId"
-      placeholder="请选择目标通道"
-      style="width: 100%"
-      :loading="forwardChannelsLoading"
-    >
-      <el-option
-        v-for="c in forwardChannels"
-        :key="c.channelId"
-        :label="`${c.channelName}（${c.supplierName}）`"
-        :value="c.channelId"
-      />
-    </el-select>
-    <p v-if="!forwardChannelsLoading && forwardChannels.length === 0" class="dialog-empty">暂无可用通道</p>
-    <template #footer>
-      <el-button @click="forwardDialogVisible = false">取消</el-button>
-      <el-button
-        type="primary"
-        :disabled="!forwardChannelId || forwardChannels.length === 0"
-        :loading="forwarding"
-        @click="confirmForward"
-      >确认转发</el-button>
-    </template>
-  </el-dialog>
 
   <!-- 订单详情弹窗 -->
   <PayOrderDetail ref="detailDialogRef" @refreshList="loadData" />
@@ -227,8 +238,7 @@ const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const retryingId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 
-const forwardDialogVisible = ref(false)
-const forwardOrderNo = ref<string>('')
+const forwardPopoverOrderNo = ref('')
 const forwardChannelId = ref<number | undefined>(undefined)
 const forwardChannels = ref<AvailableChannel[]>([])
 const forwardChannelsLoading = ref(false)
@@ -310,7 +320,6 @@ function viewDetail(platformOrderNo: string) {
 
 function hasMoreActions(row: PayOrder): boolean {
   return (
-    (canForward.value && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))) ||
     (canMarkSuccess.value && row.status === 'forward_failed') ||
     (canMarkFailed.value && row.status === 'forward_failed') ||
     (canNotifyRetry.value && row.notifyStatus !== 'success')
@@ -318,8 +327,7 @@ function hasMoreActions(row: PayOrder): boolean {
 }
 
 function handleCommand(command: string, platformOrderNo: string) {
-  if (command === 'forward') openForwardDialog(platformOrderNo)
-  else if (command === 'markSuccess') handleMarkSuccess(platformOrderNo)
+  if (command === 'markSuccess') handleMarkSuccess(platformOrderNo)
   else if (command === 'markFailed') handleMarkFailed(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
 }
@@ -336,11 +344,10 @@ async function handleNotifyRetry(platformOrderNo: string) {
   }
 }
 
-async function openForwardDialog(platformOrderNo: string) {
-  forwardOrderNo.value = platformOrderNo
+async function onForwardShow(platformOrderNo: string) {
+  forwardPopoverOrderNo.value = platformOrderNo
   forwardChannelId.value = undefined
   forwardChannels.value = []
-  forwardDialogVisible.value = true
   forwardChannelsLoading.value = true
   try {
     forwardChannels.value = await payApi.getAvailableChannels(platformOrderNo)
@@ -351,13 +358,12 @@ async function openForwardDialog(platformOrderNo: string) {
   }
 }
 
-async function confirmForward() {
+async function confirmForward(platformOrderNo: string) {
   if (!forwardChannelId.value) return
   forwarding.value = true
   try {
-    await payApi.forward(forwardOrderNo.value, forwardChannelId.value)
+    await payApi.forward(platformOrderNo, forwardChannelId.value)
     ElMessage.success('转发成功，订单已重新提交至三方')
-    forwardDialogVisible.value = false
     loadData()
   } catch {
     ElMessage.error('转发失败，请稍后重试')
@@ -470,4 +476,8 @@ onMounted(() => { loadData(); loadOptions() })
 .dropdown-item-success { color: #10b981 !important; }
 .dropdown-item-danger  { color: #f87171 !important; }
 .dropdown-item-warning { color: #f59e0b !important; }
+
+.forward-popover .fp-tip { font-size: 12px; color: #6b7280; margin: 0 0 8px; }
+.forward-popover .fp-empty { font-size: 12px; color: #f59e0b; margin: 6px 0 0; }
+.forward-popover .fp-footer { display: flex; justify-content: flex-end; margin-top: 10px; }
 </style>
