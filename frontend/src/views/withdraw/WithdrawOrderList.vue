@@ -829,16 +829,7 @@ onMounted(() => { loadData(); loadOptions() })
 
 /* supplier-channel / sc-supplier / sc-channel 已移至全局 style.css */
 .dialog-tip { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
-.payee-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 4px 0;
-  line-height: 1.4;
-}
-.payee-name    { font-size: 13px; color: #1e293b; font-weight: 500; }
-.payee-bank    { font-size: 12px; color: #64748b; }
-.payee-account { font-size: 12px; color: #94a3b8; font-family: 'Courier New', monospace; letter-spacing: 0.3px; }
+/* payee-info / payee-* 已移至全局 style.css */
 
 .split-header { font-size: 13px; color: #475569; margin-bottom: 12px; }
 .split-quick-btns {

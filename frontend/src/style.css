@@ -397,6 +397,16 @@ html, body {
 .sc-supplier { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.5; }
 .sc-channel  { font-size: 12px; color: #64748b; line-height: 1.5; }
 
+/* ── 收款信息列（代付订单） ── */
+.payee-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.payee-name    { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.5; }
+.payee-bank    { font-size: 12px; color: #64748b; line-height: 1.5; }
+.payee-account { font-size: 12px; color: #94a3b8; font-family: 'Courier New', monospace; letter-spacing: 0.4px; line-height: 1.5; }
+
 /* ── 时间合并列 ── */
 .time-col {
   display: flex;
