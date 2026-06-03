@@ -418,8 +418,14 @@ const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.ma
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
 const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
-const canSplitMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.split_mark_success'))
-const canSplitMarkFailed = computed(() => authStore.hasPermission('withdraw.order.split_mark_failed'))
+const canSplitMarkSuccess = computed(() =>
+  authStore.hasPermission('withdraw.order.split_mark_success') ||
+  authStore.hasPermission('withdraw.order.mark_success'),
+)
+const canSplitMarkFailed = computed(() =>
+  authStore.hasPermission('withdraw.order.split_mark_failed') ||
+  authStore.hasPermission('withdraw.order.mark_failed'),
+)
 
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)

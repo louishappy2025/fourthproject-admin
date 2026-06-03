@@ -388,8 +388,15 @@ const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.ma
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
 const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
-const canSplitMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.split_mark_success'))
-const canSplitMarkFailed = computed(() => authStore.hasPermission('withdraw.order.split_mark_failed'))
+// 父单标记：优先用独立权限，兜底复用普通 mark 权限（后端未配置新权限时仍可用）
+const canSplitMarkSuccess = computed(() =>
+  authStore.hasPermission('withdraw.order.split_mark_success') ||
+  authStore.hasPermission('withdraw.order.mark_success'),
+)
+const canSplitMarkFailed = computed(() =>
+  authStore.hasPermission('withdraw.order.split_mark_failed') ||
+  authStore.hasPermission('withdraw.order.mark_failed'),
+)
 
 const detailDialogRef = ref<InstanceType<typeof WithdrawOrderDetail> | null>(null)
 const retryingId = ref<string | null>(null)
