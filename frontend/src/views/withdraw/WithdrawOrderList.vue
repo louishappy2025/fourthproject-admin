@@ -84,7 +84,7 @@
     </SearchBar>
 
     <div class="table-card">
-      <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
+      <PageTable class="withdraw-order-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="平台订单号" prop="platformOrderNo" min-width="180" show-overflow-tooltip />
         <el-table-column label="商户订单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip />
         <el-table-column label="三方单号" prop="supplierOrderNo" min-width="160" show-overflow-tooltip>
@@ -488,12 +488,13 @@ onMounted(() => { loadData(); loadOptions() })
 .payee-info {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  line-height: 1.5;
+  gap: 4px;
+  padding: 4px 0;
+  line-height: 1.4;
 }
-.payee-name  { font-size: 13px; color: #1e293b; }
-.payee-bank  { font-size: 11px; color: #64748b; }
-.payee-account { font-size: 11px; color: #94a3b8; font-family: 'Courier New', monospace; }
+.payee-name    { font-size: 13px; color: #1e293b; font-weight: 500; }
+.payee-bank    { font-size: 12px; color: #64748b; }
+.payee-account { font-size: 12px; color: #94a3b8; font-family: 'Courier New', monospace; letter-spacing: 0.3px; }
 </style>
 
 <style>
@@ -504,4 +505,7 @@ onMounted(() => { loadData(); loadOptions() })
 .forward-popover .fp-tip { font-size: 12px; color: #6b7280; margin: 0 0 8px; }
 .forward-popover .fp-empty { font-size: 12px; color: #f59e0b; margin: 6px 0 0; }
 .forward-popover .fp-footer { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+/* 代付列表行高，让多行收款信息不过于拥挤 */
+.withdraw-order-table .el-table__row td { vertical-align: middle; }
 </style>
