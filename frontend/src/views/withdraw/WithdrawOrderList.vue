@@ -825,39 +825,9 @@ onMounted(() => { loadData(); loadOptions() })
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
 
-.order-nos {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  line-height: 1.4;
-}
-.order-no-platform {
-  font-size: 12px;
-  color: #1e293b;
-  font-weight: 500;
-  word-break: break-all;
-}
-.order-no-sub {
-  font-size: 11px;
-  color: #94a3b8;
-  word-break: break-all;
-}
+/* order-nos / order-no-* 已移至全局 style.css */
 
-.supplier-channel {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  line-height: 1.4;
-}
-.sc-supplier {
-  font-size: 13px;
-  color: #334155;
-  font-weight: 500;
-}
-.sc-channel {
-  font-size: 11px;
-  color: #64748b;
-}
+/* supplier-channel / sc-supplier / sc-channel 已移至全局 style.css */
 .dialog-tip { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
 .payee-info {
   display: flex;
