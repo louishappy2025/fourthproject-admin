@@ -104,7 +104,7 @@ export interface TenantQuery {
 }
 
 // ===== 支付订单 =====
-export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'success' | 'failed' | 'expired' | 'cancelled' | 'reversed'
+export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'success' | 'failed' | 'expired' | 'cancelled' | 'reversed' | 'split'
 
 export interface AvailableChannel {
   channelId: number
@@ -274,7 +274,8 @@ export interface WithdrawOrder {
   bankName?: string
   accountName?: string
   accountNo?: string
-  supplierOrderNo?: string
+  supplierOrderNo?: string | null
+  parentOrderNo?: string | null
   status: OrderStatus
   statusName?: string
   notifyStatus?: string | null
@@ -286,6 +287,15 @@ export interface WithdrawOrder {
   callbackPayload?: string | null
   createdAt: string
   updatedAt?: string
+}
+
+export interface WithdrawOrderSplitItem {
+  amount: number
+  channelId: number
+}
+
+export interface WithdrawOrderSplitRequest {
+  splits: WithdrawOrderSplitItem[]
 }
 
 /** @deprecated 请使用 CashierCreateRequest */

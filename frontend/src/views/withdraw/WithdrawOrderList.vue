@@ -209,6 +209,10 @@
                     class="dropdown-item-danger"
                   >标记失败</el-dropdown-item>
                   <el-dropdown-item
+                    v-if="canSplit && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
+                    command="split"
+                  >拆单</el-dropdown-item>
+                  <el-dropdown-item
                     v-if="canReverse && row.status === 'success'"
                     command="reverse"
                     class="dropdown-item-danger"
@@ -227,12 +231,71 @@
     </div>
   </div>
 
+  <!-- 拆单对话框 -->
+  <el-dialog v-model="splitDialogVisible" title="拆单操作" width="580px" :close-on-click-modal="false">
+    <div class="split-header">
+      <span>父单号：<b>{{ splitOrderNo }}</b></span>
+      <span style="margin-left:24px">父单金额：<b class="amount-text">¥{{ splitOrderAmount.toFixed(2) }}</b></span>
+    </div>
+
+    <div class="split-rows">
+      <div v-for="(item, idx) in splitItems" :key="idx" class="split-row">
+        <span class="split-index">{{ idx + 1 }}</span>
+        <el-input-number
+          v-model="item.amount"
+          :min="0.01"
+          :precision="2"
+          :controls="false"
+          placeholder="金额"
+          style="width:130px"
+          size="small"
+        />
+        <el-select
+          v-model="item.channelId"
+          placeholder="选择通道"
+          style="flex:1"
+          size="small"
+          :loading="splitChannelsLoading"
+        >
+          <el-option
+            v-for="c in splitChannels"
+            :key="c.channelId"
+            :label="`${c.channelName}（${c.supplierName}）`"
+            :value="c.channelId"
+          />
+        </el-select>
+        <el-button
+          text
+          type="danger"
+          size="small"
+          :disabled="splitItems.length <= 2"
+          @click="removeSplitItem(idx)"
+        >删除</el-button>
+      </div>
+    </div>
+
+    <div class="split-summary">
+      <el-button size="small" @click="addSplitItem">+ 增加一笔</el-button>
+      <div class="split-summary-nums">
+        <span>已分配：<b class="amount-text">¥{{ splitTotal.toFixed(2) }}</b></span>
+        <span :class="['split-remaining', Math.abs(splitRemaining) < 0.001 ? 'ok' : 'err']">
+          剩余：¥{{ splitRemaining.toFixed(2) }}
+        </span>
+      </div>
+    </div>
+
+    <template #footer>
+      <el-button @click="splitDialogVisible = false">取消</el-button>
+      <el-button type="primary" :disabled="!splitValid" :loading="splitting" @click="confirmSplit">确认拆单</el-button>
+    </template>
+  </el-dialog>
+
   <!-- 订单详情弹窗 -->
   <WithdrawOrderDetail ref="detailDialogRef" @refreshList="loadData" />
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted, computed } from 'vue'
+import { ref, reactive, watch, onMounted, computed, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -246,7 +309,7 @@ import { withdrawSupplierApi } from '@/api/supplier'
 import { withdrawChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
-import type { WithdrawOrder, WithdrawOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
+import type { WithdrawOrder, WithdrawOrderQuery, WithdrawOrderSplitItem, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { toEndOfDay } from '@/utils/date'
 
 const authStore = useAuthStore()
@@ -255,11 +318,31 @@ const canForward = computed(() => authStore.hasPermission('withdraw.order.forwar
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
+const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
 
 const detailDialogRef = ref<InstanceType<typeof WithdrawOrderDetail> | null>(null)
 const retryingId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 const reversingId = ref<string | null>(null)
+
+// 拆单
+const splitDialogVisible = ref(false)
+const splitOrderNo = ref('')
+const splitOrderAmount = ref(0)
+const splitChannels = ref<AvailableChannel[]>([])
+const splitChannelsLoading = ref(false)
+const splitting = ref(false)
+const splitItems: Ref<WithdrawOrderSplitItem[]> = ref([
+  { amount: 0, channelId: 0 },
+  { amount: 0, channelId: 0 },
+])
+const splitTotal = computed(() => splitItems.value.reduce((s, i) => s + (i.amount || 0), 0))
+const splitRemaining = computed(() => +(splitOrderAmount.value - splitTotal.value).toFixed(2))
+const splitValid = computed(() =>
+  splitItems.value.length >= 2 &&
+  Math.abs(splitRemaining.value) < 0.01 &&
+  splitItems.value.every(i => i.amount > 0 && i.channelId > 0),
+)
 
 const forwardPopoverOrderNo = ref('')
 const forwardChannelId = ref<number | undefined>(undefined)
@@ -338,17 +421,21 @@ function viewDetail(platformOrderNo: string) {
 }
 
 function hasMoreActions(row: WithdrawOrder): boolean {
+  const canForwardRow = row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null)
   return (
     (canMarkSuccess.value && row.status === 'forward_failed') ||
     (canMarkFailed.value && row.status === 'forward_failed') ||
+    (canSplit.value && canForwardRow) ||
     (canReverse.value && row.status === 'success') ||
     (canNotifyRetry.value && row.notifyStatus !== 'success')
   )
 }
 
 function handleCommand(command: string, platformOrderNo: string) {
+  const row = list.value.find(r => r.platformOrderNo === platformOrderNo)
   if (command === 'markSuccess') handleMarkSuccess(platformOrderNo)
   else if (command === 'markFailed') handleMarkFailed(platformOrderNo)
+  else if (command === 'split' && row) openSplitDialog(row)
   else if (command === 'reverse') handleReverse(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
 }
@@ -437,6 +524,48 @@ async function handleMarkFailed(platformOrderNo: string) {
   }
 }
 
+async function openSplitDialog(row: WithdrawOrder) {
+  splitOrderNo.value = row.platformOrderNo
+  splitOrderAmount.value = row.amount
+  splitItems.value = [
+    { amount: 0, channelId: 0 },
+    { amount: 0, channelId: 0 },
+  ]
+  splitDialogVisible.value = true
+  splitChannelsLoading.value = true
+  splitChannels.value = []
+  try {
+    splitChannels.value = await withdrawApi.getAvailableChannels(row.platformOrderNo)
+  } catch {
+    ElMessage.error('获取可用通道失败')
+  } finally {
+    splitChannelsLoading.value = false
+  }
+}
+
+function addSplitItem() {
+  splitItems.value.push({ amount: 0, channelId: 0 })
+}
+
+function removeSplitItem(idx: number) {
+  if (splitItems.value.length > 2) splitItems.value.splice(idx, 1)
+}
+
+async function confirmSplit() {
+  if (!splitValid.value) return
+  splitting.value = true
+  try {
+    await withdrawApi.split(splitOrderNo.value, { splits: splitItems.value })
+    ElMessage.success('拆单成功，子单已提交三方')
+    splitDialogVisible.value = false
+    loadData()
+  } catch {
+    ElMessage.error('拆单失败，请稍后重试')
+  } finally {
+    splitting.value = false
+  }
+}
+
 async function handleReverse(platformOrderNo: string) {
   try {
     await ElMessageBox.confirm(
@@ -495,6 +624,22 @@ onMounted(() => { loadData(); loadOptions() })
 .payee-name    { font-size: 13px; color: #1e293b; font-weight: 500; }
 .payee-bank    { font-size: 12px; color: #64748b; }
 .payee-account { font-size: 12px; color: #94a3b8; font-family: 'Courier New', monospace; letter-spacing: 0.3px; }
+
+.split-header { font-size: 13px; color: #475569; margin-bottom: 16px; }
+.split-rows { display: flex; flex-direction: column; gap: 10px; }
+.split-row { display: flex; align-items: center; gap: 8px; }
+.split-index { width: 20px; text-align: center; font-size: 12px; color: #94a3b8; flex-shrink: 0; }
+.split-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+.split-summary-nums { display: flex; gap: 20px; font-size: 13px; }
+.split-remaining.ok { color: #10b981; font-weight: 600; }
+.split-remaining.err { color: #f87171; font-weight: 600; }
 </style>
 
 <style>

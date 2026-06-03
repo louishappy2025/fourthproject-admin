@@ -471,10 +471,11 @@
 > | `success` | 代付成功 | ✅ |
 > | `failed` | 代付失败 | ✅ |
 > | `reversed` | 已冲正（成功后发现打款未到账，运营冲正退款） | ✅ |
+> | `split` | 已拆单（大金额被拆分为多笔子单分别下单） | ✅ |
 > | `cancelled` | 已取消 | ✅ |
 > | `expired` | 等待超时，系统自动过期 | ✅ |
 >
-> `forward_failed` 是非终态，与代收侧含义相同：运营可**再次转发**、**手动标记成功**或**手动标记失败**（见 3.9～3.11）。
+> `forward_failed` 是非终态，与代收侧含义相同：运营可**再次转发**、**手动标记成功**、**手动标记失败**或**拆单**（见 3.9～3.11、3.15）。
 
 ### 3.9 代付订单详情
 `GET /api/withdraw/orders/{platformOrderNo}`  
@@ -508,6 +509,7 @@
   "accountName": "张三",
   "accountNo": "6222****1234",
   "supplierOrderNo": null,
+  "parentOrderNo": null,
   "status": "forward_failed",
   "statusName": "转发失败-待处置",
   "notifyStatus": "pending",
@@ -608,7 +610,57 @@
 
 响应 `200` 无响应体。
 
-### 3.15 手动重推代付回调
+### 3.15 代付订单拆单
+
+`POST /api/withdraw/orders/{platformOrderNo}/split`  
+**权限**：`withdraw.order.split`  
+**适用状态**：`forward_failed` 或 `waiting_callback`（`productId` 为 null）
+
+将大金额代付订单拆分为多笔小金额子单，分别向三方下单。
+
+**请求体**：
+
+```json
+{
+  "splits": [
+    { "amount": 5000.00, "channelId": 1 },
+    { "amount": 3000.00, "channelId": 2 },
+    { "amount": 2000.00, "channelId": 1 }
+  ]
+}
+```
+
+**约束**：
+- `splits` 至少 2 笔
+- 所有 `amount` 之和必须精确等于父单金额（`parent.amount`）
+- 每笔 `amount > 0`，`channelId` 不能为空
+- 每个 `channelId` 对应的通道必须：启用、属于当前租户、已绑定产品
+
+**余额逻辑**：
+| 父单状态 | 说明 |
+|---------|------|
+| `forward_failed`（已预扣本金+手续费） | 子单不重复扣款，费率仅记账 |
+| `waiting_callback + 无产品`（仅预扣本金） | 拆单时按各子单通道费率额外扣手续费 |
+
+**执行结果**：
+1. 父单状态：`forward_failed` / `waiting_callback` → `split`（终态）
+2. 按 `splits` 列表创建子单，每笔子单关联父单（`parentOrderNo` 字段）
+3. 逐笔提交三方下单；单笔失败仅将该子单置为 `forward_failed`，不影响其他子单
+4. 子单各自独立走三方回调流程（成功/失败均独立处理）
+
+**拆单按钮显示条件**（与转发按钮相同）：
+
+```
+(status == "waiting_callback" && productId == null) || status == "forward_failed"
+```
+
+> ⚠️ 父单一旦拆单（`split`）即为终态，不可再转发/标记/冲正。
+
+响应 `200` 无响应体。
+
+---
+
+### 3.16 手动重推代付回调
 
 `POST /api/withdraw/orders/{platformOrderNo}/notify-retry`  
 **权限**：`withdraw.order.notify_retry`

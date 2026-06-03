@@ -75,6 +75,10 @@
               <span class="label">三方流水号</span>
               <span class="value mono">{{ order.supplierOrderNo || '-' }}</span>
             </div>
+            <div v-if="order.parentOrderNo" class="detail-row">
+              <span class="label">父单号</span>
+              <span class="value mono">{{ order.parentOrderNo }}</span>
+            </div>
             <div v-if="order.failReason" class="detail-row">
               <span class="label">失败原因</span>
               <span class="value" style="color:#f87171">{{ order.failReason }}</span>
@@ -190,6 +194,12 @@
             @click="handleMarkFailed"
           >标记失败</el-button>
           <el-button
+            v-if="canSplit && (order?.status === 'forward_failed' || (order?.status === 'waiting_callback' && order?.productId == null))"
+            type="primary"
+            plain
+            @click="openSplitSubDialog"
+          >拆单</el-button>
+          <el-button
             v-if="canReverse && order?.status === 'success'"
             type="danger"
             :loading="reversing"
@@ -234,15 +244,65 @@
       >确认转发</el-button>
     </template>
   </el-dialog>
+
+  <!-- 拆单子对话框 -->
+  <el-dialog v-model="splitSubDialogVisible" title="拆单操作" width="560px" :close-on-click-modal="false" append-to-body>
+    <div class="split-header">
+      <span>父单号：<b>{{ order?.platformOrderNo }}</b></span>
+      <span style="margin-left:24px">金额：<b style="color:#2563eb">¥{{ order?.amount?.toFixed(2) }}</b></span>
+    </div>
+    <div class="split-rows">
+      <div v-for="(item, idx) in splitItems" :key="idx" class="split-row">
+        <span class="split-index">{{ idx + 1 }}</span>
+        <el-input-number
+          v-model="item.amount"
+          :min="0.01"
+          :precision="2"
+          :controls="false"
+          placeholder="金额"
+          style="width:130px"
+          size="small"
+        />
+        <el-select
+          v-model="item.channelId"
+          placeholder="选择通道"
+          style="flex:1"
+          size="small"
+          :loading="splitChannelsLoading"
+        >
+          <el-option
+            v-for="c in splitChannels"
+            :key="c.channelId"
+            :label="`${c.channelName}（${c.supplierName}）`"
+            :value="c.channelId"
+          />
+        </el-select>
+        <el-button text type="danger" size="small" :disabled="splitItems.length <= 2" @click="removeSplitItem(idx)">删除</el-button>
+      </div>
+    </div>
+    <div class="split-summary">
+      <el-button size="small" @click="addSplitItem">+ 增加一笔</el-button>
+      <div class="split-summary-nums">
+        <span>已分配：<b style="color:#2563eb">¥{{ splitTotal.toFixed(2) }}</b></span>
+        <span :class="['split-remaining', Math.abs(splitRemaining) < 0.01 ? 'ok' : 'err']">
+          剩余：¥{{ splitRemaining.toFixed(2) }}
+        </span>
+      </div>
+    </div>
+    <template #footer>
+      <el-button @click="splitSubDialogVisible = false">取消</el-button>
+      <el-button type="primary" :disabled="!splitValid" :loading="splitting" @click="confirmSplitSub">确认拆单</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawApi } from '@/api/withdraw'
 import { useAuthStore } from '@/stores/auth'
-import type { WithdrawOrder, AvailableChannel } from '@/types'
+import type { WithdrawOrder, WithdrawOrderSplitItem, AvailableChannel } from '@/types'
 
 const emit = defineEmits<{ refreshList: [] }>()
 
@@ -255,11 +315,29 @@ const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
 const reversing = ref(false)
 
+// 拆单子对话框
+const splitSubDialogVisible = ref(false)
+const splitChannels = ref<AvailableChannel[]>([])
+const splitChannelsLoading = ref(false)
+const splitting = ref(false)
+const splitItems: Ref<WithdrawOrderSplitItem[]> = ref([
+  { amount: 0, channelId: 0 },
+  { amount: 0, channelId: 0 },
+])
+const splitTotal = computed(() => splitItems.value.reduce((s, i) => s + (i.amount || 0), 0))
+const splitRemaining = computed(() => +((order.value?.amount ?? 0) - splitTotal.value).toFixed(2))
+const splitValid = computed(() =>
+  splitItems.value.length >= 2 &&
+  Math.abs(splitRemaining.value) < 0.01 &&
+  splitItems.value.every(i => i.amount > 0 && i.channelId > 0),
+)
+
 const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
 const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
+const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
 
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
@@ -364,6 +442,46 @@ async function handleMarkFailed() {
     ElMessage.error('操作失败，请稍后重试')
   } finally {
     marking.value = null
+  }
+}
+
+async function openSplitSubDialog() {
+  splitItems.value = [
+    { amount: 0, channelId: 0 },
+    { amount: 0, channelId: 0 },
+  ]
+  splitSubDialogVisible.value = true
+  splitChannelsLoading.value = true
+  splitChannels.value = []
+  try {
+    splitChannels.value = await withdrawApi.getAvailableChannels(platformOrderNo.value)
+  } catch {
+    ElMessage.error('获取可用通道失败')
+  } finally {
+    splitChannelsLoading.value = false
+  }
+}
+
+function addSplitItem() {
+  splitItems.value.push({ amount: 0, channelId: 0 })
+}
+
+function removeSplitItem(idx: number) {
+  if (splitItems.value.length > 2) splitItems.value.splice(idx, 1)
+}
+
+async function confirmSplitSub() {
+  if (!splitValid.value) return
+  splitting.value = true
+  try {
+    await withdrawApi.split(platformOrderNo.value, { splits: splitItems.value })
+    ElMessage.success('拆单成功，子单已提交三方')
+    splitSubDialogVisible.value = false
+    reload()
+  } catch {
+    ElMessage.error('拆单失败，请稍后重试')
+  } finally {
+    splitting.value = false
   }
 }
 
@@ -517,4 +635,20 @@ defineExpose({ open })
 
 .dialog-tip  { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
 .dialog-empty { color: #f59e0b; font-size: 13px; margin-top: 8px; }
+
+.split-header { font-size: 13px; color: #475569; margin-bottom: 16px; }
+.split-rows { display: flex; flex-direction: column; gap: 10px; }
+.split-row { display: flex; align-items: center; gap: 8px; }
+.split-index { width: 20px; text-align: center; font-size: 12px; color: #94a3b8; flex-shrink: 0; }
+.split-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+.split-summary-nums { display: flex; gap: 20px; font-size: 13px; }
+.split-remaining.ok { color: #10b981; font-weight: 600; }
+.split-remaining.err { color: #f87171; font-weight: 600; }
 </style>

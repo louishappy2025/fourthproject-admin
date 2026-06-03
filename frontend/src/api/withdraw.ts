@@ -3,6 +3,7 @@ import type {
   PageResp,
   WithdrawOrder,
   WithdrawOrderQuery,
+  WithdrawOrderSplitRequest,
   WithdrawCashierCreateRequest,
   CashierCreateResponse,
   WithdrawDfAdmin,
@@ -38,6 +39,9 @@ export const withdrawApi = {
 
   reverse: (platformOrderNo: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/reverse`),
+
+  split: (platformOrderNo: string, data: WithdrawOrderSplitRequest) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/split`, data),
 }
 
 export const withdrawDfAdminApi = {
