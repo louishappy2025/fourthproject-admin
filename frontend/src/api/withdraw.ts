@@ -43,6 +43,12 @@ export const withdrawApi = {
 
   split: (platformOrderNo: string, data: WithdrawOrderSplitRequest) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/split`, data),
+
+  splitMarkSuccess: (platformOrderNo: string) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/split-mark-success`),
+
+  splitMarkFailed: (platformOrderNo: string) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/split-mark-failed`),
 }
 
 export const withdrawDfAdminApi = {

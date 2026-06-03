@@ -190,17 +190,31 @@
           :loading="forwardChannelsLoading"
             @click="openForwardSubDialog"
           >转发</el-button>
+          <!-- 普通标记（非子单，forward_failed 状态） -->
           <el-button
-            v-if="canMarkSuccess && order?.status === 'forward_failed'"
+            v-if="canMarkSuccess && order?.parentOrderNo == null && order?.status === 'forward_failed'"
             type="success"
             :loading="marking === 'success'"
             @click="handleMarkSuccess"
           >标记成功</el-button>
           <el-button
-            v-if="canMarkFailed && order?.status === 'forward_failed'"
+            v-if="canMarkFailed && order?.parentOrderNo == null && order?.status === 'forward_failed'"
             type="danger"
             :loading="marking === 'failed'"
             @click="handleMarkFailed"
+          >标记失败</el-button>
+          <!-- 父单拆单标记（status=split，触发商户通知） -->
+          <el-button
+            v-if="canSplitMarkSuccess && order?.status === 'split' && order?.parentOrderNo == null"
+            type="success"
+            :loading="marking === 'split_success'"
+            @click="handleSplitMarkSuccess"
+          >标记成功</el-button>
+          <el-button
+            v-if="canSplitMarkFailed && order?.status === 'split' && order?.parentOrderNo == null"
+            type="danger"
+            :loading="marking === 'split_failed'"
+            @click="handleSplitMarkFailed"
           >标记失败</el-button>
           <el-button
             v-if="canSplit && order?.parentOrderNo == null && (order?.status === 'forward_failed' || (order?.status === 'waiting_callback' && order?.productId == null))"
@@ -215,7 +229,7 @@
             @click="handleReverse"
           >冲正</el-button>
           <el-button
-            v-if="canNotifyRetry && order?.notifyStatus !== 'success'"
+            v-if="canNotifyRetry && order?.parentOrderNo == null && order?.notifyStatus !== 'success'"
             type="warning"
             :loading="retrying"
             @click="handleNotifyRetry"
@@ -404,6 +418,8 @@ const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.ma
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
 const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
+const canSplitMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.split_mark_success'))
+const canSplitMarkFailed = computed(() => authStore.hasPermission('withdraw.order.split_mark_failed'))
 
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
@@ -546,6 +562,46 @@ async function handleMarkFailed() {
     reload()
   } catch {
     ElMessage.error('操作失败，请稍后重试')
+  } finally {
+    marking.value = null
+  }
+}
+
+async function handleSplitMarkSuccess() {
+  try {
+    await ElMessageBox.confirm(
+      '确认父单标记成功？系统将向商户发送代付成功回调（所有子单须已终态）。',
+      '父单标记成功',
+      { type: 'warning', confirmButtonText: '确认', cancelButtonText: '取消' },
+    )
+  } catch { return }
+  marking.value = 'split_success'
+  try {
+    await withdrawApi.splitMarkSuccess(platformOrderNo.value)
+    ElMessage.success('已标记成功，商户回调已触发')
+    reload()
+  } catch {
+    ElMessage.error('操作失败，请确认所有子单已处于终态后重试')
+  } finally {
+    marking.value = null
+  }
+}
+
+async function handleSplitMarkFailed() {
+  try {
+    await ElMessageBox.confirm(
+      '确认父单标记失败？系统将向商户发送代付失败回调，商户余额将退还。',
+      '父单标记失败',
+      { type: 'error', confirmButtonText: '确认', cancelButtonText: '取消' },
+    )
+  } catch { return }
+  marking.value = 'split_failed'
+  try {
+    await withdrawApi.splitMarkFailed(platformOrderNo.value)
+    ElMessage.success('已标记失败，商户回调已触发')
+    reload()
+  } catch {
+    ElMessage.error('操作失败，请确认所有子单已处于终态后重试')
   } finally {
     marking.value = null
   }

@@ -234,14 +234,26 @@
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
+                  <!-- 普通/子单标记（仅 forward_failed 且非子单） -->
                   <el-dropdown-item
-                    v-if="canMarkSuccess && row.status === 'forward_failed'"
+                    v-if="canMarkSuccess && row.parentOrderNo == null && row.status === 'forward_failed'"
                     command="markSuccess"
                     class="dropdown-item-success"
                   >标记成功</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="canMarkFailed && row.status === 'forward_failed'"
+                    v-if="canMarkFailed && row.parentOrderNo == null && row.status === 'forward_failed'"
                     command="markFailed"
+                    class="dropdown-item-danger"
+                  >标记失败</el-dropdown-item>
+                  <!-- 拆单父单标记（status=split，触发商户通知） -->
+                  <el-dropdown-item
+                    v-if="canSplitMarkSuccess && row.status === 'split' && row.parentOrderNo == null"
+                    command="splitMarkSuccess"
+                    class="dropdown-item-success"
+                  >标记成功</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="canSplitMarkFailed && row.status === 'split' && row.parentOrderNo == null"
+                    command="splitMarkFailed"
                     class="dropdown-item-danger"
                   >标记失败</el-dropdown-item>
                   <el-dropdown-item
@@ -254,7 +266,7 @@
                     class="dropdown-item-danger"
                   >冲正</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="canNotifyRetry && row.parentOrderNo == null && row.notifyStatus === 'failed'"
+                    v-if="canNotifyRetry && row.parentOrderNo == null && row.notifyStatus !== 'success'"
                     command="notifyRetry"
                     class="dropdown-item-warning"
                   >重推回调</el-dropdown-item>
@@ -376,6 +388,8 @@ const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.ma
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
 const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
+const canSplitMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.split_mark_success'))
+const canSplitMarkFailed = computed(() => authStore.hasPermission('withdraw.order.split_mark_failed'))
 
 const detailDialogRef = ref<InstanceType<typeof WithdrawOrderDetail> | null>(null)
 const retryingId = ref<string | null>(null)
@@ -548,12 +562,15 @@ function viewDetail(platformOrderNo: string) {
 function hasMoreActions(row: WithdrawOrder): boolean {
   const canForwardRow = row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null)
   const isChild = row.parentOrderNo != null
+  const isSplitParent = row.status === 'split' && !isChild
   return (
-    (canMarkSuccess.value && row.status === 'forward_failed') ||
-    (canMarkFailed.value && row.status === 'forward_failed') ||
+    (canMarkSuccess.value && !isChild && row.status === 'forward_failed') ||
+    (canMarkFailed.value && !isChild && row.status === 'forward_failed') ||
+    (canSplitMarkSuccess.value && isSplitParent) ||
+    (canSplitMarkFailed.value && isSplitParent) ||
     (canSplit.value && !isChild && canForwardRow) ||
     (canReverse.value && row.status === 'success') ||
-    (canNotifyRetry.value && !isChild && row.notifyStatus === 'failed')
+    (canNotifyRetry.value && !isChild && row.notifyStatus !== 'success')
   )
 }
 
@@ -561,6 +578,8 @@ function handleCommand(command: string, platformOrderNo: string) {
   const row = list.value.find(r => r.platformOrderNo === platformOrderNo)
   if (command === 'markSuccess') handleMarkSuccess(platformOrderNo)
   else if (command === 'markFailed') handleMarkFailed(platformOrderNo)
+  else if (command === 'splitMarkSuccess') handleSplitMarkSuccess(platformOrderNo)
+  else if (command === 'splitMarkFailed') handleSplitMarkFailed(platformOrderNo)
   else if (command === 'split' && row) openSplitDialog(row)
   else if (command === 'reverse') handleReverse(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
@@ -645,6 +664,46 @@ async function handleMarkFailed(platformOrderNo: string) {
     loadData()
   } catch {
     ElMessage.error('操作失败，请稍后重试')
+  } finally {
+    markingId.value = null
+  }
+}
+
+async function handleSplitMarkSuccess(platformOrderNo: string) {
+  try {
+    await ElMessageBox.confirm(
+      '确认父单标记成功？系统将向商户发送代付成功回调（所有子单须已终态）。',
+      '父单标记成功',
+      { type: 'warning', confirmButtonText: '确认', cancelButtonText: '取消' },
+    )
+  } catch { return }
+  markingId.value = platformOrderNo + '_split_success'
+  try {
+    await withdrawApi.splitMarkSuccess(platformOrderNo)
+    ElMessage.success('已标记成功，商户回调已触发')
+    loadData()
+  } catch {
+    ElMessage.error('操作失败，请确认所有子单已处于终态后重试')
+  } finally {
+    markingId.value = null
+  }
+}
+
+async function handleSplitMarkFailed(platformOrderNo: string) {
+  try {
+    await ElMessageBox.confirm(
+      '确认父单标记失败？系统将向商户发送代付失败回调，商户余额将退还。',
+      '父单标记失败',
+      { type: 'error', confirmButtonText: '确认', cancelButtonText: '取消' },
+    )
+  } catch { return }
+  markingId.value = platformOrderNo + '_split_failed'
+  try {
+    await withdrawApi.splitMarkFailed(platformOrderNo)
+    ElMessage.success('已标记失败，商户回调已触发')
+    loadData()
+  } catch {
+    ElMessage.error('操作失败，请确认所有子单已处于终态后重试')
   } finally {
     markingId.value = null
   }
