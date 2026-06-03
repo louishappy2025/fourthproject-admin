@@ -6,6 +6,7 @@
         <el-date-picker
           v-model="dateRange"
           type="daterange"
+          :shortcuts="dateRangeShortcuts"
           range-separator="至"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
@@ -44,7 +45,7 @@ import { ref, reactive, computed, onMounted, defineComponent, h } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { analyticsApi } from '@/api/analytics'
 import type { AnalyticsItem } from '@/types'
-import { toEndOfDay } from '@/utils/date'
+import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
 
 const dateRange = ref<[string, string] | null>(null)
 const orderType = ref<'pay' | 'withdraw'>('pay')

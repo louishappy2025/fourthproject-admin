@@ -19,7 +19,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="时间范围">
-        <el-date-picker v-model="dateRange" type="daterange" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
+        <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
       </el-form-item>
     </SearchBar>
 
@@ -54,7 +54,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { monitorApi } from '@/api/monitor'
 import type { LoginLog, LoginLogQuery } from '@/types'
-import { toEndOfDay } from '@/utils/date'
+import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
 
 const list = ref<LoginLog[]>([])
 const total = ref(0)

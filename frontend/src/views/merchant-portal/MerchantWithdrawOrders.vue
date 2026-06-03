@@ -23,6 +23,7 @@
         <el-date-picker
           v-model="dateRange"
           type="datetimerange"
+          :shortcuts="dateRangeShortcuts"
           range-separator="至"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
@@ -72,6 +73,7 @@ import { ElMessage } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
+import { dateRangeShortcuts } from '@/utils/date'
 import type { MerchantWithdrawOrder, MerchantOrderQuery } from '@/types'
 
 const loading = ref(false)

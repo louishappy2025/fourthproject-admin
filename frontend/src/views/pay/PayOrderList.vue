@@ -37,6 +37,7 @@
         <el-date-picker
           v-model="dateRange"
           type="daterange"
+          :shortcuts="dateRangeShortcuts"
           range-separator="至"
           start-placeholder="开始"
           end-placeholder="结束"
@@ -227,7 +228,7 @@ import { payChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
-import { toEndOfDay } from '@/utils/date'
+import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
 
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))

@@ -317,11 +317,22 @@
 - 若订单已指定产品（），仅返回绑定了该产品的通道。
 - 若订单未指定产品（，商户下单时未填），返回租户下**全部启用**的代收通道，由运营自由选路。
 
+**响应字段**：
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `id` | number | 通道 ID，传给 `/forward`、`/split` 接口的 `channelId` 参数 |
+| `channelName` | string | 通道名称 |
+| `supplierId` | number | 供应商 ID |
+| `supplierName` | string | 供应商名称 |
+| `rate` | number | 通道费率（小数，如 0.005 = 0.5%） |
+| `singleFee` | number \| null | 单笔固定费用（元），代收通道通常为 null |
+
 **响应示例**：
 ```json
 [
-  { "channelId": 3, "channelName": "支付通道A", "supplierName": "三方A" },
-  { "channelId": 5, "channelName": "支付通道B", "supplierName": "三方B" }
+  { "id": 3, "channelName": "支付通道A", "supplierId": 1, "supplierName": "三方A", "rate": 0.005, "singleFee": null },
+  { "id": 5, "channelName": "支付通道B", "supplierId": 2, "supplierName": "三方B", "rate": 0.006, "singleFee": null }
 ]
 ```
 
@@ -536,11 +547,13 @@
 - 若订单已指定产品（），仅返回绑定了该产品的通道。
 - 若订单未指定产品（，商户下单时未填），返回租户下**全部启用**的代付通道，由运营自由选路。
 
+**响应字段**：与代收侧相同（见 3.3），代付通道的 `singleFee` 通常有值（单笔固定费用）。
+
 **响应示例**：
 ```json
 [
-  { "channelId": 4, "channelName": "代付通道A", "supplierName": "三方A" },
-  { "channelId": 6, "channelName": "代付通道B", "supplierName": "三方B" }
+  { "id": 4, "channelName": "代付通道A", "supplierId": 1, "supplierName": "三方A", "rate": 0.002, "singleFee": 1.00 },
+  { "id": 6, "channelName": "代付通道B", "supplierId": 2, "supplierName": "三方B", "rate": 0.003, "singleFee": null }
 ]
 ```
 

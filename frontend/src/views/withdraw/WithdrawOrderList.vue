@@ -35,7 +35,7 @@
         <el-input v-model.number="query.amountMax" placeholder="最大" style="width: 100px" />
       </el-form-item>
       <el-form-item label="创建时间">
-        <el-date-picker v-model="dateRange" type="daterange" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
+        <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
       </el-form-item>
       <el-form-item label="商户">
         <el-select v-model="query.merchantId" placeholder="全部" clearable filterable style="width: 160px">
@@ -331,7 +331,7 @@ import { withdrawChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, WithdrawOrderQuery, WithdrawOrderSplitItem, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
-import { toEndOfDay } from '@/utils/date'
+import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
 
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))

@@ -6,6 +6,7 @@
         <el-date-picker
           v-model="dateRange"
           type="daterange"
+          :shortcuts="dateRangeShortcuts"
           range-separator="至"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
@@ -80,7 +81,7 @@ import {
 import VChart from 'vue-echarts'
 import { analyticsApi } from '@/api/analytics'
 import type { AnalyticsItem } from '@/types'
-import { toEndOfDay } from '@/utils/date'
+import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
 import { Money, TrendCharts, CreditCard, Wallet } from '@element-plus/icons-vue'
 
 use([CanvasRenderer, BarChart, PieChart, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent, DataZoomComponent])

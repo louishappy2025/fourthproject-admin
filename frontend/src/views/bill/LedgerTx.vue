@@ -30,7 +30,7 @@
         <el-input v-model="query.operatorUsername" placeholder="用户名模糊搜索" clearable style="width: 150px" />
       </el-form-item>
       <el-form-item label="时间范围">
-        <el-date-picker v-model="dateRange" type="daterange" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
+        <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
       </el-form-item>
     </SearchBar>
 
@@ -89,7 +89,7 @@ import PageTable from '@/components/common/PageTable.vue'
 import { billApi } from '@/api/bill'
 import { useEnumsStore } from '@/stores/enums'
 import type { LedgerTransaction, LedgerQuery } from '@/types'
-import { toEndOfDay } from '@/utils/date'
+import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
 
 const enumsStore = useEnumsStore()
 const list = ref<LedgerTransaction[]>([])
