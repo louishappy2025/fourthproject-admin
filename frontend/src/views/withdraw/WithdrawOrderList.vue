@@ -249,6 +249,7 @@
           placeholder="金额"
           style="width:130px"
           size="small"
+          @change="onSplitAmountChange(idx)"
         />
         <el-select
           v-model="item.channelId"
@@ -336,13 +337,39 @@ const splitItems: Ref<WithdrawOrderSplitItem[]> = ref([
   { amount: 0, channelId: 0 },
   { amount: 0, channelId: 0 },
 ])
-const splitTotal = computed(() => splitItems.value.reduce((s, i) => s + (i.amount || 0), 0))
+const splitTotal = computed(() => +splitItems.value.reduce((s, i) => s + (i.amount || 0), 0).toFixed(2))
 const splitRemaining = computed(() => +(splitOrderAmount.value - splitTotal.value).toFixed(2))
 const splitValid = computed(() =>
   splitItems.value.length >= 2 &&
   Math.abs(splitRemaining.value) < 0.01 &&
   splitItems.value.every(i => i.amount > 0 && i.channelId > 0),
 )
+
+/** 向上取整平均分：前 n-1 条各 ceil(total/n)，最后一条是精确余数 */
+function distributeEvenly(total: number, count: number): number[] {
+  if (count <= 0) return []
+  if (count === 1) return [Math.max(0, +total.toFixed(2))]
+  const perItem = Math.ceil(total / count)
+  const result: number[] = Array(count - 1).fill(perItem)
+  result.push(Math.max(0, +(total - perItem * (count - 1)).toFixed(2)))
+  return result
+}
+
+/** 初始化/重置所有子单金额（均分） */
+function initSplitAmounts() {
+  const amounts = distributeEvenly(splitOrderAmount.value, splitItems.value.length)
+  splitItems.value.forEach((item, i) => { item.amount = amounts[i] ?? 0 })
+}
+
+/** 用户改了第 changedIdx 条后，重新分配后续条目 */
+function onSplitAmountChange(changedIdx: number) {
+  const fixed = splitItems.value.slice(0, changedIdx + 1).reduce((s, i) => s + (i.amount || 0), 0)
+  const remaining = +(splitOrderAmount.value - fixed).toFixed(2)
+  const tail = splitItems.value.slice(changedIdx + 1)
+  if (tail.length === 0) return
+  const amounts = distributeEvenly(remaining, tail.length)
+  tail.forEach((item, i) => { item.amount = amounts[i] ?? 0 })
+}
 
 const forwardPopoverOrderNo = ref('')
 const forwardChannelId = ref<number | undefined>(undefined)
@@ -531,6 +558,7 @@ async function openSplitDialog(row: WithdrawOrder) {
     { amount: 0, channelId: 0 },
     { amount: 0, channelId: 0 },
   ]
+  initSplitAmounts()
   splitDialogVisible.value = true
   splitChannelsLoading.value = true
   splitChannels.value = []
@@ -545,10 +573,14 @@ async function openSplitDialog(row: WithdrawOrder) {
 
 function addSplitItem() {
   splitItems.value.push({ amount: 0, channelId: 0 })
+  initSplitAmounts()
 }
 
 function removeSplitItem(idx: number) {
-  if (splitItems.value.length > 2) splitItems.value.splice(idx, 1)
+  if (splitItems.value.length > 2) {
+    splitItems.value.splice(idx, 1)
+    initSplitAmounts()
+  }
 }
 
 async function confirmSplit() {
