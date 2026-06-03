@@ -327,12 +327,13 @@
 | `supplierName` | string | 供应商名称 |
 | `rate` | number | 通道费率（小数，如 0.005 = 0.5%） |
 | `singleFee` | number \| null | 单笔固定费用（元），代收通道通常为 null |
+| `supplierBalance` | number \| null | 供应商账户余额（元），供运营判断供应商是否有足够余额处理本次订单 |
 
 **响应示例**：
 ```json
 [
-  { "id": 3, "channelName": "支付通道A", "supplierId": 1, "supplierName": "三方A", "rate": 0.005, "singleFee": null },
-  { "id": 5, "channelName": "支付通道B", "supplierId": 2, "supplierName": "三方B", "rate": 0.006, "singleFee": null }
+  { "id": 3, "channelName": "支付通道A", "supplierId": 1, "supplierName": "三方A", "rate": 0.005, "singleFee": null, "supplierBalance": 50000.00 },
+  { "id": 5, "channelName": "支付通道B", "supplierId": 2, "supplierName": "三方B", "rate": 0.006, "singleFee": null, "supplierBalance": 12000.00 }
 ]
 ```
 
@@ -552,8 +553,8 @@
 **响应示例**：
 ```json
 [
-  { "id": 4, "channelName": "代付通道A", "supplierId": 1, "supplierName": "三方A", "rate": 0.002, "singleFee": 1.00 },
-  { "id": 6, "channelName": "代付通道B", "supplierId": 2, "supplierName": "三方B", "rate": 0.003, "singleFee": null }
+  { "id": 4, "channelName": "代付通道A", "supplierId": 1, "supplierName": "三方A", "rate": 0.002, "singleFee": 1.00, "supplierBalance": 80000.00 },
+  { "id": 6, "channelName": "代付通道B", "supplierId": 2, "supplierName": "三方B", "rate": 0.003, "singleFee": null, "supplierBalance": 5000.00 }
 ]
 ```
 

@@ -113,6 +113,7 @@ export interface AvailableChannel {
   supplierName: string
   rate: number
   singleFee: number | null
+  supplierBalance: number | null
 }
 
 export interface PayOrder {

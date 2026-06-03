@@ -198,21 +198,29 @@
   </el-dialog>
 
   <!-- 转发通道选择子弹窗 -->
-  <el-dialog v-model="forwardDialogVisible" title="手动转发订单" width="420px" :close-on-click-modal="false" append-to-body>
+  <el-dialog v-model="forwardDialogVisible" title="手动转发订单" width="440px" :close-on-click-modal="false" append-to-body>
     <p class="dialog-tip">选择目标通道后提交，订单将重新提交至所选三方供应商。</p>
-    <el-select
-      v-model="forwardChannelId"
-      placeholder="请选择目标通道"
-      style="width: 100%"
-      :loading="forwardChannelsLoading"
-    >
-      <el-option
-        v-for="c in forwardChannels"
-        :key="c.id"
-        :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}%`"
-        :value="c.id"
-      />
-    </el-select>
+    <div class="fd-select-row">
+      <el-select
+        v-model="forwardChannelId"
+        placeholder="请选择目标通道"
+        style="flex:1"
+        :loading="forwardChannelsLoading"
+      >
+        <el-option v-for="c in forwardChannels" :key="c.id" :value="c.id">
+          <div class="ch-option">
+            <span class="ch-name">{{ c.channelName }}（{{ c.supplierName }}）</span>
+            <span class="ch-meta">费率{{ (c.rate * 100).toFixed(2) }}% · 余额<b :class="c.supplierBalance != null && c.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ c.supplierBalance != null ? `¥${c.supplierBalance.toFixed(2)}` : '未知' }}</b></span>
+          </div>
+        </el-option>
+      </el-select>
+      <el-button
+        v-if="forwardChannelId"
+        :loading="syncingForwardBalance"
+        @click="syncForwardBalance"
+        title="同步供应商余额"
+      >查余额</el-button>
+    </div>
     <p v-if="!forwardChannelsLoading && forwardChannels.length === 0" class="dialog-empty">暂无可用通道</p>
     <template #footer>
       <el-button @click="forwardDialogVisible = false">取消</el-button>
@@ -232,6 +240,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from './components/StatusTag.vue'
 import { payApi } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
+import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
 
 const emit = defineEmits<{ refreshList: [] }>()
@@ -252,6 +261,28 @@ const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_fai
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
 const forwardChannels = ref<AvailableChannel[]>([])
+const syncingForwardBalance = ref(false)
+
+const selectedForwardChannel = computed(() =>
+  forwardChannels.value.find(c => c.id === forwardChannelId.value),
+)
+
+async function syncForwardBalance() {
+  const ch = selectedForwardChannel.value
+  if (!ch) return
+  syncingForwardBalance.value = true
+  try {
+    const balance = await paySupplierApi.syncBalance(ch.supplierId)
+    forwardChannels.value = forwardChannels.value.map(c =>
+      c.supplierId === ch.supplierId ? { ...c, supplierBalance: balance } : c,
+    )
+    ElMessage.success(`余额已同步：¥${Number(balance).toFixed(2)}`)
+  } catch {
+    ElMessage.error('余额同步失败')
+  } finally {
+    syncingForwardBalance.value = false
+  }
+}
 const forwardChannelsLoading = ref(false)
 const forwarding = ref(false)
 
@@ -494,4 +525,10 @@ defineExpose({ open })
 
 .dialog-tip  { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
 .dialog-empty { color: #f59e0b; font-size: 13px; margin-top: 8px; }
+.fd-select-row { display: flex; gap: 8px; align-items: center; }
+.ch-option { display: flex; flex-direction: column; gap: 1px; padding: 2px 0; }
+.ch-name { font-size: 13px; color: #1e293b; }
+.ch-meta { font-size: 11px; color: #94a3b8; }
+.ch-ok { color: #16a34a; font-weight: 600; }
+.ch-low { color: #dc2626; font-weight: 600; }
 </style>
