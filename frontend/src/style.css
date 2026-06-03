@@ -373,42 +373,41 @@ html, body {
    全局表格：单元格垂直间距 & 行高
 ───────────────────────────────────────── */
 .el-table .el-table__cell {
-  padding: 13px 12px !important;
+  padding: 16px 14px !important;
 }
 .el-table .el-table__header .el-table__cell {
-  padding: 11px 12px !important;
+  padding: 12px 14px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   letter-spacing: 0.3px;
 }
-/* 表格内容字号 */
 .el-table .el-table__body .el-table__cell {
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 /* ── 订单号合并列 ── */
-.order-nos { display: flex; flex-direction: column; gap: 4px; }
-.order-no-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-.order-no-platform { font-size: 13px; color: #1e293b; font-weight: 500; word-break: break-all; line-height: 1.4; }
-.order-no-sub { font-size: 11.5px; color: #94a3b8; word-break: break-all; line-height: 1.4; }
+.order-nos { display: flex; flex-direction: column; gap: 5px; }
+.order-no-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.order-no-platform { font-size: 13px; color: #1e293b; font-weight: 500; word-break: break-all; line-height: 1.5; }
+.order-no-sub { font-size: 12px; color: #94a3b8; word-break: break-all; line-height: 1.5; }
 
 /* ── 供应商/通道合并列 ── */
-.supplier-channel { display: flex; flex-direction: column; gap: 3px; }
-.sc-supplier { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.4; }
-.sc-channel  { font-size: 11.5px; color: #64748b; line-height: 1.4; }
+.supplier-channel { display: flex; flex-direction: column; gap: 5px; }
+.sc-supplier { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.5; }
+.sc-channel  { font-size: 12px; color: #64748b; line-height: 1.5; }
 
 /* ── 时间合并列 ── */
 .time-col {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 .time-item {
   font-size: 12px;
   color: #475569;
   white-space: nowrap;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 .time-label {
   display: inline-block;
