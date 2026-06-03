@@ -169,9 +169,9 @@
                 >
                   <el-option
                     v-for="c in forwardChannels"
-                    :key="c.channelId"
-                    :label="`${c.channelName}（${c.supplierName}）`"
-                    :value="c.channelId"
+                    :key="c.id ?? c.channelId"
+                    :label="[c.channelName, c.supplierName].filter(Boolean).join('（') + (c.supplierName ? '）' : '')"
+                    :value="c.id ?? c.channelId"
                   />
                 </el-select>
                 <p v-if="!forwardChannelsLoading && forwardChannels.length === 0" class="fp-empty">暂无可用通道</p>
@@ -271,9 +271,9 @@
         >
           <el-option
             v-for="c in splitChannels"
-            :key="c.channelId"
-            :label="c.supplierName ? `${c.channelName}（${c.supplierName}）` : c.channelName"
-            :value="c.channelId"
+            :key="c.id ?? c.channelId"
+            :label="[c.channelName, c.supplierName].filter(Boolean).join('（') + (c.supplierName ? '）' : '')"
+            :value="c.id ?? c.channelId"
           />
         </el-select>
         <el-button

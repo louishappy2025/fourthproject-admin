@@ -107,9 +107,10 @@ export interface TenantQuery {
 export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'success' | 'failed' | 'expired' | 'cancelled' | 'reversed' | 'split'
 
 export interface AvailableChannel {
-  channelId: number
-  channelName: string
-  supplierName: string
+  id?: number
+  channelId?: number
+  channelName?: string
+  supplierName?: string
 }
 
 export interface PayOrder {

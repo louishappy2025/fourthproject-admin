@@ -153,9 +153,9 @@
                 >
                   <el-option
                     v-for="c in forwardChannels"
-                    :key="c.channelId"
-                    :label="`${c.channelName}（${c.supplierName}）`"
-                    :value="c.channelId"
+                    :key="c.id ?? c.channelId"
+                    :label="[c.channelName, c.supplierName].filter(Boolean).join('（') + (c.supplierName ? '）' : '')"
+                    :value="c.id ?? c.channelId"
                   />
                 </el-select>
                 <p v-if="!forwardChannelsLoading && forwardChannels.length === 0" class="fp-empty">暂无可用通道</p>
