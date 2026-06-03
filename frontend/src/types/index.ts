@@ -294,7 +294,7 @@ export interface WithdrawOrder {
 
 export interface WithdrawOrderSplitItem {
   amount: number
-  channelId: number
+  channelId: number | undefined
 }
 
 export interface WithdrawOrderSplitRequest {

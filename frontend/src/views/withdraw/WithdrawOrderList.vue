@@ -346,15 +346,15 @@ const splitChannels = ref<AvailableChannel[]>([])
 const splitChannelsLoading = ref(false)
 const splitting = ref(false)
 const splitItems: Ref<WithdrawOrderSplitItem[]> = ref([
-  { amount: 0, channelId: 0 },
-  { amount: 0, channelId: 0 },
+  { amount: 0, channelId: undefined },
+  { amount: 0, channelId: undefined },
 ])
 const splitTotal = computed(() => +splitItems.value.reduce((s, i) => s + (i.amount || 0), 0).toFixed(2))
 const splitRemaining = computed(() => +(splitOrderAmount.value - splitTotal.value).toFixed(2))
 const splitValid = computed(() =>
   splitItems.value.length >= 2 &&
   Math.abs(splitRemaining.value) < 0.01 &&
-  splitItems.value.every(i => i.amount > 0 && i.channelId > 0),
+  splitItems.value.every(i => i.amount > 0 && !!i.channelId),
 )
 
 /** 向上取整平均分：前 n-1 条各 ceil(total/n)，最后一条是精确余数 */
@@ -567,8 +567,8 @@ async function openSplitDialog(row: WithdrawOrder) {
   splitOrderNo.value = row.platformOrderNo
   splitOrderAmount.value = row.amount
   splitItems.value = [
-    { amount: 0, channelId: 0 },
-    { amount: 0, channelId: 0 },
+    { amount: 0, channelId: undefined },
+    { amount: 0, channelId: undefined },
   ]
   initSplitAmounts()
   splitDialogVisible.value = true
@@ -587,7 +587,7 @@ function setSplitCount(n: number) {
   const current = splitItems.value.length
   if (n === current) return
   if (n > current) {
-    for (let i = current; i < n; i++) splitItems.value.push({ amount: 0, channelId: 0 })
+    for (let i = current; i < n; i++) splitItems.value.push({ amount: 0, channelId: undefined })
   } else {
     splitItems.value.splice(n)
   }
@@ -595,7 +595,7 @@ function setSplitCount(n: number) {
 }
 
 function addSplitItem() {
-  splitItems.value.push({ amount: 0, channelId: 0 })
+  splitItems.value.push({ amount: 0, channelId: undefined })
   initSplitAmounts()
 }
 
