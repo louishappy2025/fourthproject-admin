@@ -5,6 +5,7 @@ import type {
   PayOrderQuery,
   PayCashierCreateRequest,
   CashierCreateResponse,
+  AvailableChannel,
 } from '@/types'
 
 export const payApi = {
@@ -21,7 +22,7 @@ export const payApi = {
     http.post(`/api/pay/orders/${platformOrderNo}/notify-retry`),
 
   getAvailableChannels: (platformOrderNo: string) =>
-    http.get<{ channelId: number; channelName: string; supplierName: string }[], { channelId: number; channelName: string; supplierName: string }[]>(
+    http.get<AvailableChannel[], AvailableChannel[]>(
       `/api/pay/orders/${platformOrderNo}/available-channels`,
     ),
 

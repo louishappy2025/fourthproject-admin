@@ -208,9 +208,9 @@
     >
       <el-option
         v-for="c in forwardChannels"
-        :key="c.id ?? c.channelId"
-        :label="[c.channelName, c.supplierName].filter(Boolean).join('（') + (c.supplierName ? '）' : '')"
-        :value="c.id ?? c.channelId"
+        :key="c.id"
+        :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}%`"
+        :value="c.id"
       />
     </el-select>
     <p v-if="!forwardChannelsLoading && forwardChannels.length === 0" class="dialog-empty">暂无可用通道</p>

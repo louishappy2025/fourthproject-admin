@@ -8,6 +8,7 @@ import type {
   CashierCreateResponse,
   WithdrawDfAdmin,
   WithdrawDfAdminSaveReq,
+  AvailableChannel,
 } from '@/types'
 
 export const withdrawApi = {
@@ -24,7 +25,7 @@ export const withdrawApi = {
     http.post(`/api/withdraw/orders/${platformOrderNo}/notify-retry`),
 
   getAvailableChannels: (platformOrderNo: string) =>
-    http.get<{ channelId: number; channelName: string; supplierName: string }[], { channelId: number; channelName: string; supplierName: string }[]>(
+    http.get<AvailableChannel[], AvailableChannel[]>(
       `/api/withdraw/orders/${platformOrderNo}/available-channels`,
     ),
 

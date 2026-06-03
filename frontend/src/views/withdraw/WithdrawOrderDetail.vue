@@ -228,9 +228,9 @@
     >
       <el-option
         v-for="c in forwardChannels"
-        :key="c.id ?? c.channelId"
-        :label="[c.channelName, c.supplierName].filter(Boolean).join('（') + (c.supplierName ? '）' : '')"
-        :value="c.id ?? c.channelId"
+        :key="c.id"
+        :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}%`"
+        :value="c.id"
       />
     </el-select>
     <p v-if="!forwardChannelsLoading && forwardChannels.length === 0" class="dialog-empty">暂无可用通道</p>
@@ -283,9 +283,9 @@
         >
           <el-option
             v-for="c in splitChannels"
-            :key="c.id ?? c.channelId"
-            :label="[c.channelName, c.supplierName].filter(Boolean).join('（') + (c.supplierName ? '）' : '')"
-            :value="c.id ?? c.channelId"
+            :key="c.id"
+            :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}%`"
+            :value="c.id"
           />
         </el-select>
         <el-button text type="danger" size="small" :disabled="splitItems.length <= 2" @click="removeSplitItem(idx)">删除</el-button>
