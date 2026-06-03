@@ -88,14 +88,14 @@
 
     <div class="table-card">
       <PageTable class="withdraw-order-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
-        <el-table-column label="订单号" min-width="200">
+        <el-table-column label="订单号" min-width="240">
           <template #default="{ row }">
             <div class="order-nos">
               <div class="order-no-title-row">
                 <span class="order-no-platform">{{ row.platformOrderNo }}</span>
                 <el-tag v-if="row.parentOrderNo" size="small" type="warning" style="margin-left:4px;flex-shrink:0">子单</el-tag>
               </div>
-              <span class="order-no-sub">商户：{{ row.merchantOrderNo }}</span>
+              <span v-if="!row.parentOrderNo" class="order-no-sub">商户：{{ row.merchantOrderNo }}</span>
               <span v-if="row.supplierOrderNo" class="order-no-sub">三方：{{ row.supplierOrderNo }}</span>
               <span v-if="row.parentOrderNo" class="order-no-sub">父单：{{ row.parentOrderNo }}</span>
             </div>
@@ -254,7 +254,7 @@
                     class="dropdown-item-danger"
                   >冲正</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="canNotifyRetry && row.notifyStatus !== 'success'"
+                    v-if="canNotifyRetry && row.parentOrderNo == null && row.notifyStatus !== 'success'"
                     command="notifyRetry"
                     class="dropdown-item-warning"
                   >重推回调</el-dropdown-item>
@@ -547,12 +547,13 @@ function viewDetail(platformOrderNo: string) {
 
 function hasMoreActions(row: WithdrawOrder): boolean {
   const canForwardRow = row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null)
+  const isChild = row.parentOrderNo != null
   return (
     (canMarkSuccess.value && row.status === 'forward_failed') ||
     (canMarkFailed.value && row.status === 'forward_failed') ||
-    (canSplit.value && canForwardRow) ||
+    (canSplit.value && !isChild && canForwardRow) ||
     (canReverse.value && row.status === 'success') ||
-    (canNotifyRetry.value && row.notifyStatus !== 'success')
+    (canNotifyRetry.value && !isChild && row.notifyStatus !== 'success')
   )
 }
 
