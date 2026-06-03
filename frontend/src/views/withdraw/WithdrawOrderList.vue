@@ -85,15 +85,23 @@
 
     <div class="table-card">
       <PageTable class="withdraw-order-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
-        <el-table-column label="平台订单号" prop="platformOrderNo" min-width="180" show-overflow-tooltip />
-        <el-table-column label="商户订单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip />
-        <el-table-column label="三方单号" prop="supplierOrderNo" min-width="160" show-overflow-tooltip>
+        <el-table-column label="订单号" min-width="200">
           <template #default="{ row }">
-            <span v-if="row.supplierOrderNo" class="mono-text">{{ row.supplierOrderNo }}</span>
-            <span v-else class="text-muted">-</span>
+            <div class="order-nos">
+              <span class="order-no-platform">{{ row.platformOrderNo }}</span>
+              <span class="order-no-sub">商户：{{ row.merchantOrderNo }}</span>
+              <span v-if="row.supplierOrderNo" class="order-no-sub">三方：{{ row.supplierOrderNo }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="供应商" prop="supplierName" min-width="110" show-overflow-tooltip />
+        <el-table-column label="供应商/通道" min-width="130">
+          <template #default="{ row }">
+            <div class="supplier-channel">
+              <span class="sc-supplier">{{ row.supplierName || '-' }}</span>
+              <span v-if="row.channelName" class="sc-channel">{{ row.channelName }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="商户" prop="merchantName" min-width="120" show-overflow-tooltip />
         <el-table-column label="收款信息" min-width="150">
           <template #default="{ row }">
@@ -668,6 +676,40 @@ onMounted(() => { loadData(); loadOptions() })
 .income-text { color: #10b981; font-weight: 600; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
+
+.order-nos {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.4;
+}
+.order-no-platform {
+  font-size: 12px;
+  color: #1e293b;
+  font-weight: 500;
+  word-break: break-all;
+}
+.order-no-sub {
+  font-size: 11px;
+  color: #94a3b8;
+  word-break: break-all;
+}
+
+.supplier-channel {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.4;
+}
+.sc-supplier {
+  font-size: 13px;
+  color: #334155;
+  font-weight: 500;
+}
+.sc-channel {
+  font-size: 11px;
+  color: #64748b;
+}
 .dialog-tip { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
 .payee-info {
   display: flex;
