@@ -254,7 +254,7 @@
                     class="dropdown-item-danger"
                   >冲正</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="canNotifyRetry && row.parentOrderNo == null && row.notifyStatus !== 'success'"
+                    v-if="canNotifyRetry && row.parentOrderNo == null && row.notifyStatus === 'failed'"
                     command="notifyRetry"
                     class="dropdown-item-warning"
                   >重推回调</el-dropdown-item>
@@ -553,7 +553,7 @@ function hasMoreActions(row: WithdrawOrder): boolean {
     (canMarkFailed.value && row.status === 'forward_failed') ||
     (canSplit.value && !isChild && canForwardRow) ||
     (canReverse.value && row.status === 'success') ||
-    (canNotifyRetry.value && !isChild && row.notifyStatus !== 'success')
+    (canNotifyRetry.value && !isChild && row.notifyStatus === 'failed')
   )
 }
 
