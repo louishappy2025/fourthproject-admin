@@ -391,26 +391,26 @@ html, body {
 ───────────────────────────────────────── */
 
 /* ── 订单号合并列 ── */
-.order-nos { display: flex !important; flex-direction: column !important; gap: 0 !important; }
-.order-no-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+.order-nos { display: block; }
+.order-no-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
 .order-no-platform { font-size: 13px; color: #1e293b; font-weight: 500; word-break: break-all; line-height: 1.5; }
-.order-no-sub { font-size: 12px; color: #64748b; word-break: break-all; line-height: 1.5; margin-bottom: 4px; }
+.order-no-sub { display: block; font-size: 12px; color: #64748b; word-break: break-all; line-height: 1.5; margin-bottom: 4px; }
 .order-no-sub:last-child { margin-bottom: 0; }
 
 /* ── 供应商/通道合并列 ── */
-.supplier-channel { display: flex !important; flex-direction: column !important; gap: 0 !important; }
-.sc-supplier { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.5; margin-bottom: 5px; }
-.sc-channel  { font-size: 12px; color: #64748b; line-height: 1.5; }
+.supplier-channel { display: block; }
+.sc-supplier { display: block; font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.5; margin-bottom: 6px; }
+.sc-channel  { display: block; font-size: 12px; color: #64748b; line-height: 1.5; }
 
 /* ── 收款信息列（代付订单） ── */
-.payee-info { display: flex !important; flex-direction: column !important; gap: 0 !important; }
-.payee-name    { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.5; margin-bottom: 5px; }
-.payee-bank    { font-size: 12px; color: #64748b; line-height: 1.5; margin-bottom: 5px; }
-.payee-account { font-size: 12px; color: #475569; font-family: 'Courier New', monospace; letter-spacing: 0.4px; line-height: 1.5; }
+.payee-info { display: block; }
+.payee-name    { display: block; font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.5; margin-bottom: 6px; }
+.payee-bank    { display: block; font-size: 12px; color: #64748b; line-height: 1.5; margin-bottom: 6px; }
+.payee-account { display: block; font-size: 12px; color: #475569; font-family: 'Courier New', monospace; letter-spacing: 0.4px; line-height: 1.5; }
 
 /* ── 时间合并列 ── */
-.time-col { display: flex !important; flex-direction: column !important; gap: 0 !important; }
-.time-item { font-size: 12px; color: #475569; white-space: nowrap; line-height: 1.5; margin-bottom: 5px; }
+.time-col { display: block; }
+.time-item { display: block; font-size: 12px; color: #475569; white-space: nowrap; line-height: 1.5; margin-bottom: 5px; }
 .time-item:last-child { margin-bottom: 0; }
 .time-label { display: inline-block; width: 2.5em; color: #94a3b8; font-size: 11px; margin-right: 3px; }
 
