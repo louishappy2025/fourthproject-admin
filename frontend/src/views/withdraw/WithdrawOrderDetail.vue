@@ -367,7 +367,7 @@ const loading = ref(false)
 const order = ref<WithdrawOrder | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
-const marking = ref<'success' | 'failed' | null>(null)
+const marking = ref<'success' | 'failed' | 'split_success' | 'split_failed' | null>(null)
 const reversing = ref(false)
 
 // 拆单子对话框
