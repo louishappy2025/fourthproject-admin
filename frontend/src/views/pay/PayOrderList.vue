@@ -126,40 +126,41 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="220" fixed="right">
+        <el-table-column label="操作" width="130" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
-            <el-button
-              v-if="canForward && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
-              text
-              type="primary"
-              size="small"
-              @click="openForwardDialog(row.platformOrderNo)"
-            >转发</el-button>
-            <el-button
-              v-if="canMarkSuccess && row.status === 'forward_failed'"
-              text
-              type="success"
-              size="small"
-              :loading="markingId === row.platformOrderNo + '_success'"
-              @click="handleMarkSuccess(row.platformOrderNo)"
-            >标记成功</el-button>
-            <el-button
-              v-if="canMarkFailed && row.status === 'forward_failed'"
-              text
-              type="danger"
-              size="small"
-              :loading="markingId === row.platformOrderNo + '_failed'"
-              @click="handleMarkFailed(row.platformOrderNo)"
-            >标记失败</el-button>
-            <el-button
-              v-if="canNotifyRetry && row.notifyStatus !== 'success'"
-              text
-              type="warning"
-              size="small"
-              :loading="retryingId === row.platformOrderNo"
-              @click="handleNotifyRetry(row.platformOrderNo)"
-            >重推</el-button>
+            <el-dropdown
+              v-if="hasMoreActions(row)"
+              trigger="click"
+              @command="(cmd: string) => handleCommand(cmd, row.platformOrderNo)"
+            >
+              <el-button text type="primary" size="small">
+                更多<el-icon style="margin-left:2px"><ArrowDown /></el-icon>
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item
+                    v-if="canForward && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
+                    command="forward"
+                  >转发</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="canMarkSuccess && row.status === 'forward_failed'"
+                    command="markSuccess"
+                    class="dropdown-item-success"
+                  >标记成功</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="canMarkFailed && row.status === 'forward_failed'"
+                    command="markFailed"
+                    class="dropdown-item-danger"
+                  >标记失败</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="canNotifyRetry && row.notifyStatus !== 'success'"
+                    command="notifyRetry"
+                    class="dropdown-item-warning"
+                  >重推回调</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </template>
         </el-table-column>
       </PageTable>
@@ -201,7 +202,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Refresh } from '@element-plus/icons-vue'
+import { Refresh, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import StatusTag from './components/StatusTag.vue'
@@ -305,6 +306,22 @@ function onPageChange(page: number, size: number) {
 
 function viewDetail(platformOrderNo: string) {
   detailDialogRef.value?.open(platformOrderNo)
+}
+
+function hasMoreActions(row: PayOrder): boolean {
+  return (
+    (canForward.value && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))) ||
+    (canMarkSuccess.value && row.status === 'forward_failed') ||
+    (canMarkFailed.value && row.status === 'forward_failed') ||
+    (canNotifyRetry.value && row.notifyStatus !== 'success')
+  )
+}
+
+function handleCommand(command: string, platformOrderNo: string) {
+  if (command === 'forward') openForwardDialog(platformOrderNo)
+  else if (command === 'markSuccess') handleMarkSuccess(platformOrderNo)
+  else if (command === 'markFailed') handleMarkFailed(platformOrderNo)
+  else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
 }
 
 async function handleNotifyRetry(platformOrderNo: string) {
@@ -447,4 +464,10 @@ onMounted(() => { loadData(); loadOptions() })
   font-size: 13px;
   margin-top: 8px;
 }
+</style>
+
+<style>
+.dropdown-item-success { color: #10b981 !important; }
+.dropdown-item-danger  { color: #f87171 !important; }
+.dropdown-item-warning { color: #f59e0b !important; }
 </style>
