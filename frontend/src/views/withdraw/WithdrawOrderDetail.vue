@@ -251,6 +251,16 @@
       <span>父单号：<b>{{ order?.platformOrderNo }}</b></span>
       <span style="margin-left:24px">金额：<b style="color:#2563eb">¥{{ order?.amount?.toFixed(2) }}</b></span>
     </div>
+    <div class="split-quick-btns">
+      <span class="split-quick-label">快速分笔：</span>
+      <el-button
+        v-for="n in 9"
+        :key="n"
+        size="small"
+        :type="splitItems.length === n ? 'primary' : 'default'"
+        @click="setSplitCount(n)"
+      >{{ n }}笔</el-button>
+    </div>
     <div class="split-rows">
       <div v-for="(item, idx) in splitItems" :key="idx" class="split-row">
         <span class="split-index">{{ idx + 1 }}</span>
@@ -274,7 +284,7 @@
           <el-option
             v-for="c in splitChannels"
             :key="c.channelId"
-            :label="`${c.channelName}（${c.supplierName}）`"
+            :label="c.supplierName ? `${c.channelName}（${c.supplierName}）` : c.channelName"
             :value="c.channelId"
           />
         </el-select>
@@ -490,6 +500,17 @@ async function openSplitSubDialog() {
   }
 }
 
+function setSplitCount(n: number) {
+  const current = splitItems.value.length
+  if (n === current) return
+  if (n > current) {
+    for (let i = current; i < n; i++) splitItems.value.push({ amount: 0, channelId: 0 })
+  } else {
+    splitItems.value.splice(n)
+  }
+  initSplitAmounts()
+}
+
 function addSplitItem() {
   splitItems.value.push({ amount: 0, channelId: 0 })
   initSplitAmounts()
@@ -668,7 +689,18 @@ defineExpose({ open })
 .dialog-tip  { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
 .dialog-empty { color: #f59e0b; font-size: 13px; margin-top: 8px; }
 
-.split-header { font-size: 13px; color: #475569; margin-bottom: 16px; }
+.split-header { font-size: 13px; color: #475569; margin-bottom: 12px; }
+.split-quick-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border-radius: 6px;
+}
+.split-quick-label { font-size: 12px; color: #64748b; white-space: nowrap; }
 .split-rows { display: flex; flex-direction: column; gap: 10px; }
 .split-row { display: flex; align-items: center; gap: 8px; }
 .split-index { width: 20px; text-align: center; font-size: 12px; color: #94a3b8; flex-shrink: 0; }
