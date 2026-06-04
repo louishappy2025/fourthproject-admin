@@ -275,20 +275,16 @@ html, body {
   width: 12px !important;
   height: 12px !important;
   font-size: 12px !important;
-  color: #94a3b8 !important;
+  color: currentColor !important;
+}
+
+.layout-sidebar .el-sub-menu__title .el-sub-menu__icon-arrow svg {
+  color: currentColor;
 }
 
 .layout-sidebar .el-sub-menu__title:hover {
   background: #f0f7ff !important;
   color: #2563eb !important;
-}
-
-.layout-sidebar .el-sub-menu__title:hover .el-sub-menu__icon-arrow {
-  color: #2563eb !important;
-}
-
-.layout-sidebar .el-sub-menu.is-opened > .el-sub-menu__title .el-sub-menu__icon-arrow {
-  color: #64748b !important;
 }
 
 .layout-sidebar .el-sub-menu .el-menu-item {
