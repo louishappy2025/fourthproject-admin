@@ -248,19 +248,47 @@ html, body {
 }
 
 .layout-sidebar .el-sub-menu__title {
+  position: relative;
   height: 44px;
   line-height: 44px;
   border-radius: 6px;
   margin: 2px 8px;
-  padding: 0 12px !important;
+  /* 右侧留白给 EP 展开箭头（勿用 padding:0 12px  shorthand 覆盖 padding-right） */
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  padding-left: 12px !important;
+  padding-right: 36px !important;
   width: calc(100% - 16px);
   box-sizing: border-box;
   color: #475569;
+  overflow: visible;
+}
+
+.layout-sidebar .el-sub-menu__title .el-sub-menu__icon-arrow {
+  display: inline-flex !important;
+  visibility: visible !important;
+  position: absolute !important;
+  right: 14px !important;
+  top: 50% !important;
+  margin-top: -6px !important;
+  margin-right: 0 !important;
+  width: 12px !important;
+  height: 12px !important;
+  font-size: 12px !important;
+  color: #94a3b8 !important;
 }
 
 .layout-sidebar .el-sub-menu__title:hover {
   background: #f0f7ff !important;
   color: #2563eb !important;
+}
+
+.layout-sidebar .el-sub-menu__title:hover .el-sub-menu__icon-arrow {
+  color: #2563eb !important;
+}
+
+.layout-sidebar .el-sub-menu.is-opened > .el-sub-menu__title .el-sub-menu__icon-arrow {
+  color: #64748b !important;
 }
 
 .layout-sidebar .el-sub-menu .el-menu-item {
@@ -285,6 +313,10 @@ html, body {
   justify-content: center;
   width: 48px;
   margin: 2px 8px;
+}
+
+.layout-sidebar .el-menu--collapse .el-sub-menu__title .el-sub-menu__icon-arrow {
+  display: none !important;
 }
 
 .layout-sidebar .sidebar-fade-enter-active,
