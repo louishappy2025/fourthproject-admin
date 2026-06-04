@@ -136,10 +136,17 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right" align="center">
+        <el-table-column label="操作" width="200" fixed="right" align="center">
           <template #default="{ row }">
             <div class="table-actions">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
+            <el-button
+              v-if="canOpLog"
+              text
+              type="primary"
+              size="small"
+              @click="openOpLogs(row.platformOrderNo)"
+            >操作记录</el-button>
 
             <!-- 转发：内联 popover 选通道 -->
             <el-popover
@@ -236,6 +243,7 @@
 
   <!-- 订单详情弹窗 -->
   <PayOrderDetail ref="detailDialogRef" @refreshList="loadData" />
+  <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
 </template>
 
 <script setup lang="ts">
@@ -246,6 +254,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import StatusTag from './components/StatusTag.vue'
 import PayOrderDetail from './PayOrderDetail.vue'
+import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
@@ -262,8 +271,10 @@ const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_
 const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('pay.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_failed'))
+const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
+const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const retryingId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 
@@ -367,6 +378,10 @@ function onPageChange(page: number, size: number) {
 
 function viewDetail(platformOrderNo: string) {
   detailDialogRef.value?.open(platformOrderNo)
+}
+
+function openOpLogs(platformOrderNo: string) {
+  opLogsDialogRef.value?.open(platformOrderNo)
 }
 
 function hasMoreActions(row: PayOrder): boolean {

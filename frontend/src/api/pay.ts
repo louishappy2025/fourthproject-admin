@@ -6,6 +6,7 @@ import type {
   PayCashierCreateRequest,
   CashierCreateResponse,
   AvailableChannel,
+  OpLog,
 } from '@/types'
 
 export const payApi = {
@@ -34,4 +35,7 @@ export const payApi = {
 
   markFailed: (platformOrderNo: string) =>
     http.post(`/api/pay/orders/${platformOrderNo}/mark-failed`),
+
+  getOpLogs: (platformOrderNo: string) =>
+    http.get<OpLog[], OpLog[]>(`/api/pay/orders/${platformOrderNo}/op-logs`),
 }

@@ -402,12 +402,46 @@
 `POST /api/pay/orders/{platformOrderNo}/notify-retry`  
 **权限**：`pay.order.notify_retry`
 
-触发异步重新向商户 `notifyUrl` 发送回调通知。响应 `200` 无响应体。  
-建议在 `notifyStatus == 'failed'` 或 `notifyStatus == 'pending'` 时展示此按钮。
+触发异步重新向商户 `notifyUrl` 发送回调通知。响应 `200` 无响应体。
+
+**按钮显示条件**（同时满足）：
+1. `status` 是终态（`success` / `failed` / `expired` / `cancelled`）
+2. `notifyStatus != "success"`
 
 > 重推本身是异步的（`@Async`），接口返回 200 代表已成功触发，并不代表通知已送达。最终结果可通过查询 `GET /api/log/merchant-api-logs?apiType=pay_notify` 确认。
 
-### 3.8 代付订单列表
+### 3.8 查看代收订单操作记录
+
+`GET /api/pay/orders/{platformOrderNo}/op-logs`  
+**权限**：`pay.order.op_log`
+
+查询指定代收订单上的所有运营操作流水，按操作时间倒序返回（最多 200 条）。
+
+**响应示例**：
+```json
+[
+  {
+    "id": 1,
+    "username": "admin",
+    "ip": "127.0.0.1",
+    "userType": "admin",
+    "userTypeName": "管理员",
+    "bizType": "pay.order.manual_forward",
+    "bizDescription": "admin manual forward pay order",
+    "opStatus": "success",
+    "requestParams": "{\"platformOrderNo\":\"DS2026060400000001\",\"channelId\":1}",
+    "responseResult": null,
+    "operatedAt": "2026-06-04T10:00:00",
+    "createdAt": "2026-06-04T10:00:00"
+  }
+]
+```
+
+**按钮显示条件**：有 `pay.order.op_log` 权限时显示「操作记录」入口（任何状态均可查询）。
+
+---
+
+### 3.9 代付订单列表
 `GET /api/withdraw/orders`
 
 **查询参数**：
@@ -432,6 +466,7 @@
 | accountNo | string | 收款账号（模糊），对应出款卡号 |
 | accountName | string | 收款人姓名（模糊） |
 | bankName | string | 收款银行名称（模糊） |
+| parentOrderNo | string | 父单平台订单号（精确匹配），传入后仅返回该父单的子单列表；不传则返回所有订单（含子单） |
 | startAt | datetime | 创建时间起（ISO 8601） |
 | endAt | datetime | 创建时间止（ISO 8601） |
 
@@ -461,6 +496,7 @@
   "accountName": "张三",
   "accountNo": "6222****1234",
   "supplierOrderNo": "SUP20260101000001",
+  "parentOrderNo": null,
   "status": "success",
   "statusName": "代付成功",
   "notifyStatus": "success",
@@ -476,6 +512,8 @@
 ```
 
 > **列表不返回** `requestPayload` / `callbackPayload` 原始报文字段，请调用详情接口（3.9）获取。
+>
+> `parentOrderNo` 不为 null 时，该行为拆单子单，前端可据此折叠展示或标记"子单"标签。
 
 费用字段含义同代收订单，参见上方说明。
 
@@ -489,11 +527,13 @@
 > | `success` | 代付成功 | ✅ |
 > | `failed` | 代付失败 | ✅ |
 > | `reversed` | 已冲正（成功后发现打款未到账，运营冲正退款） | ✅ |
-> | `split` | 已拆单（大金额被拆分为多笔子单分别下单） | ✅ |
+> | `split` | 已拆单（父单被拆为多笔子单，商户通知等所有子单终态后统一触发） | ✅ |
 > | `cancelled` | 已取消 | ✅ |
 > | `expired` | 等待超时，系统自动过期 | ✅ |
 >
 > `forward_failed` 是非终态，与代收侧含义相同：运营可**再次转发**、**手动标记成功**、**手动标记失败**或**拆单**（见 3.9～3.11、3.15）。
+>
+> **子单说明**：通过 `parentOrderNo` 字段判断该订单是否为子单。子单**只和三方交互**（接收三方回调、由运营转发给三方、运营手动确认三方结果），**不与商户有任何交互**。商户通知由父单统一负责：父单所有子单终态后，运营在父单上手动标记成功/失败，触发商户回调。子单**不允许**再次拆单。
 
 ### 3.9 代付订单详情
 `GET /api/withdraw/orders/{platformOrderNo}`  
@@ -545,6 +585,19 @@
 ```
 
 > `requestPayload` / `callbackPayload` 仅详情接口返回，列表不返回。
+
+**关键字段说明**：
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `parentOrderNo` | string \| null | 父单平台订单号。**不为 null 时表示该订单是拆单子单**；为 null 时为普通单或拆单父单（可通过 `status == "split"` 区分父单） |
+| `supplierOrderNo` | string \| null | 三方供应商订单号，提交三方后由三方返回写入 |
+| `forwardedAt` | datetime \| null | 最近一次提交三方的时间，未提交过则为 null |
+| `finishedAt` | datetime \| null | 订单进入终态（success/failed/expired/cancelled/reversed/split）的时间，未终态则为 null |
+| `callbackAt` | datetime \| null | 最近一次三方回调或运营手动标记操作的时间 |
+| `notifyStatus` | string | 商户通知状态：`pending`（待通知）、`success`（已通知成功）、`failed`（通知失败） |
+
+> **子单的 notifyStatus**：子单本身的 `notifyStatus` 始终为 `pending`（子单不通知商户）；商户通知通过父单触发，查询父单的 `notifyStatus` 可了解通知结果。
 
 ### 3.10 查询可用转发通道（代付）
 
@@ -636,7 +689,8 @@
 
 `POST /api/withdraw/orders/{platformOrderNo}/split`  
 **权限**：`withdraw.order.split`  
-**适用状态**：`forward_failed` 或 `waiting_callback`（`productId` 为 null）
+**适用状态**：`forward_failed` 或 `waiting_callback`（`productId` 为 null）  
+**限制**：**子单不允许再次拆单**（`parentOrderNo` 不为 null 的订单调用此接口会返回 400）
 
 将大金额代付订单拆分为多笔小金额子单，分别向三方下单。
 
@@ -666,26 +720,126 @@
 
 **执行结果**：
 1. 父单状态：`forward_failed` / `waiting_callback` → `split`（终态）
-2. 按 `splits` 列表创建子单，每笔子单关联父单（`parentOrderNo` 字段）
+2. 按 `splits` 列表创建子单，每笔子单 `parentOrderNo` = 父单平台订单号
 3. 逐笔提交三方下单；单笔失败仅将该子单置为 `forward_failed`，不影响其他子单
-4. 子单各自独立走三方回调流程（成功/失败均独立处理）
+4. **子单只和三方有交互，不通知商户**
 
-**拆单按钮显示条件**（与转发按钮相同）：
+**子单与三方的交互方式**：
+
+| 子单操作 | 交互方向 | 说明 |
+|---------|---------|------|
+| 三方回调（callback） | 三方 → 我方 | 三方主动通知子单处理结果 |
+| 转发（forward） | 我方 → 三方 | 运营手动将子单提交给三方 |
+| 标记成功/失败（mark-success/failed） | 运营确认三方结果 | 三方未回调时运营依据线下沟通手动确认三方结果 |
+
+以上任何子单操作均**不触发商户通知**。
+
+**商户通知规则**（父单统一触发，运营手动操作，非自动）：
+
+| 阶段 | 说明 |
+|------|------|
+| 子单处理中 | 无论子单状态如何变化，系统均**不通知商户** |
+| 所有子单终态后 | 运营在**父单**上操作「标记成功」或「标记失败」，手动决定并触发商户通知 |
+| 通知失败时 | 父单 `notifyStatus != success` → 可点击「回调重推」重试 |
+
+- 父单 `split` 状态本身不变，`notifyStatus` 在运营标记后更新
+- 子单结果混合（如2成功1失败）时，运营根据实际情况自行决定标记哪种结果
+
+> **前端展示建议**：
+> - 订单列表中，父单行可折叠展示子单列表（通过查询 `parentOrderNo` 过滤）
+> - 子单行：显示「转发」按钮（forward_failed 时）；**不显示** 「拆单」、「标记成功/失败」（这两个是父单专属），也不显示商户通知相关按钮
+> - 父单 `split` 状态下：当**所有子单均已终态**时，显示「标记成功」和「标记失败」两个按钮（触发商户通知）
+> - 父单 `split` 且 `notifyStatus == "pending"` → 显示「标记成功」「标记失败」（仅一次，触发后隐藏）
+> - 父单 `split` 且 `notifyStatus != "success"` 且 `notifyStatus != "pending"` → 显示「回调重推」按钮
+
+**拆单按钮显示条件**（额外要求 `parentOrderNo == null`）：
 
 ```
-(status == "waiting_callback" && productId == null) || status == "forward_failed"
+parentOrderNo == null &&
+((status == "waiting_callback" && productId == null) || status == "forward_failed")
 ```
 
-> ⚠️ 父单一旦拆单（`split`）即为终态，不可再转发/标记/冲正。
+> ⚠️ 父单一旦拆单（`split`）即为终态，不可再转发/标记成功/标记失败/冲正。
 
 响应 `200` 无响应体。
 
 ---
 
-### 3.16 手动重推代付回调
+### 3.16 拆单父单标记成功
+
+`POST /api/withdraw/orders/{platformOrderNo}/split-mark-success`  
+**权限**：`withdraw.order.split_mark_success`  
+**适用状态**：`split`（父单）且所有子单已全部终态  
+
+运营确认子单处理结果后，手动触发父单商户通知（success）。父单 `status` 保持 `split` 不变。
+
+**执行效果**：
+- 同步将**所有子单** `notifyStatus` 更新为 `success`（跟随父单，仅用于展示）
+- 同步将父单 `notifyStatus` 预设为 `success`（防止重复标记；异步通知完成后会覆盖为实际结果）
+- 触发父单商户异步回调
+
+**此接口只能调用一次**，调用后父单 `notifyStatus` 不再为 `pending`，按钮自动隐藏。
+
+**显示按钮条件**：
+```
+status == "split"
+  && parentOrderNo == null
+  && allChildrenTerminal == true
+  && notifyStatus == "pending"   ← 已触发过通知后隐藏（避免重复标记）
+```
+
+> `allChildrenTerminal` 由前端通过查询 `GET /api/withdraw/orders?parentOrderNo={no}` 判断所有子单是否为终态。
+
+响应 `200` 无响应体。
+
+---
+
+### 3.17 拆单父单标记失败
+
+`POST /api/withdraw/orders/{platformOrderNo}/split-mark-failed`  
+**权限**：`withdraw.order.split_mark_failed`  
+**适用状态**：`split`（父单）且所有子单已全部终态  
+
+运营确认子单处理结果后，手动触发父单商户通知（failed）。父单 `status` 保持 `split` 不变。
+
+**执行效果**与 3.16 相同（所有子单 `notifyStatus` 更新为 `failed`，父单预设为 `failed`）。同样只能调用一次。
+
+响应 `200` 无响应体。
+
+---
+
+### 3.18 手动重推代付回调
 
 `POST /api/withdraw/orders/{platformOrderNo}/notify-retry`  
 **权限**：`withdraw.order.notify_retry`
 
-与 3.7 语义相同，适用于代付订单。响应 `200` 无响应体。  
+与 3.7 语义相同，适用于代付订单（含拆单父单）。响应 `200` 无响应体。
+
+**拆单父单的重推逻辑**：重推时系统从子单终态重新推断通知结果（全部 success → success，否则 failed），无需运营再次指定。
+
+**按钮显示条件**：
+
+| 订单类型 | 显示条件 |
+|----------|----------|
+| 普通代付订单 | `status` 是终态（`success`/`failed`/`expired`/`cancelled`/`reversed`）**且** `notifyStatus != "success"` |
+| 拆单**子单** | ❌ 永不显示（子单不通知商户） |
+| 拆单**父单** | `status == "split"` **且** `notifyStatus != "pending"`（即已触发过标记）**且** `notifyStatus != "success"` |
+
+> `waiting_callback` / `forward_failed` / `split`（父单 notifyStatus 为 pending）等非终态或尚未标记的订单**不显示**「回调重推」按钮。
+
 最终结果可通过 `GET /api/log/merchant-api-logs?apiType=withdraw_notify` 确认。
+
+---
+
+### 3.19 查看代付订单操作记录
+
+`GET /api/withdraw/orders/{platformOrderNo}/op-logs`  
+**权限**：`withdraw.order.op_log`
+
+查询指定代付订单上的所有运营操作流水，按操作时间倒序返回（最多 200 条）。
+
+**响应字段**与 3.8 相同。
+
+**按钮显示条件**：有 `withdraw.order.op_log` 权限时显示「操作记录」入口（任何状态均可查询）。
+
+> 子单（`parentOrderNo != null`）的操作记录同样可通过此接口查询，子单上的操作（转发、标记成功/失败等）都会落库到 `op_log`。

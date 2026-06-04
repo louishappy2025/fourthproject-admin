@@ -200,6 +200,12 @@
             :loading="retrying"
             @click="handleNotifyRetry"
           >重推回调</el-button>
+          <el-button
+            v-if="canOpLog && platformOrderNo"
+            type="info"
+            plain
+            @click="openOpLogs"
+          >操作记录</el-button>
         </div>
         <el-button @click="visible = false">关闭</el-button>
       </div>
@@ -243,12 +249,15 @@
       >确认转发</el-button>
     </template>
   </el-dialog>
+
+  <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from './components/StatusTag.vue'
+import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import { payApi } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
@@ -269,7 +278,9 @@ const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_
 const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('pay.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_failed'))
+const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 
+const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
 const forwardChannels = ref<AvailableChannel[]>([])
@@ -297,6 +308,10 @@ async function syncForwardBalance() {
 }
 const forwardChannelsLoading = ref(false)
 const forwarding = ref(false)
+
+function openOpLogs() {
+  if (platformOrderNo.value) opLogsDialogRef.value?.open(platformOrderNo.value)
+}
 
 async function open(orderNo: string) {
   platformOrderNo.value = orderNo

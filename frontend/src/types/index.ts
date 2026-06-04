@@ -1100,7 +1100,11 @@ export interface OpLog {
   bizDescription?: string
   opStatus: string
   requestParams?: string
+  responseResult?: string | null
   operatedAt: string
+  userType?: string
+  userTypeName?: string
+  createdAt?: string
 }
 
 export interface OpLogQuery {

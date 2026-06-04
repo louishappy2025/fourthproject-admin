@@ -9,6 +9,7 @@ import type {
   WithdrawDfAdmin,
   WithdrawDfAdminSaveReq,
   AvailableChannel,
+  OpLog,
 } from '@/types'
 
 export const withdrawApi = {
@@ -49,6 +50,9 @@ export const withdrawApi = {
 
   splitMarkFailed: (platformOrderNo: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/split-mark-failed`),
+
+  getOpLogs: (platformOrderNo: string) =>
+    http.get<OpLog[], OpLog[]>(`/api/withdraw/orders/${platformOrderNo}/op-logs`),
 }
 
 export const withdrawDfAdminApi = {

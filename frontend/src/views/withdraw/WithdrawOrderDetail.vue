@@ -235,6 +235,12 @@
             :loading="retrying"
             @click="handleNotifyRetry"
           >重推回调</el-button>
+          <el-button
+            v-if="canOpLog && platformOrderNo"
+            type="info"
+            plain
+            @click="openOpLogs"
+          >操作记录</el-button>
         </div>
         <el-button @click="visible = false">关闭</el-button>
       </div>
@@ -348,12 +354,15 @@
       <el-button type="primary" :disabled="!splitValid" :loading="splitting" @click="confirmSplitSub">确认拆单</el-button>
     </template>
   </el-dialog>
+
+  <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="withdrawApi.getOpLogs" />
 </template>
 
 <script setup lang="ts">
 import { ref, computed, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
+import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import { withdrawApi } from '@/api/withdraw'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
@@ -428,7 +437,9 @@ const canSplitMarkFailed = computed(() =>
   authStore.hasPermission('withdraw.order.split_mark_failed') ||
   authStore.hasPermission('withdraw.order.mark_failed'),
 )
+const canOpLog = computed(() => authStore.hasPermission('withdraw.order.op_log'))
 
+const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
 const forwardChannels = ref<AvailableChannel[]>([])
@@ -473,6 +484,10 @@ async function syncSplitBalance(idx: number) {
   } finally {
     syncingBalanceIdx.value = null
   }
+}
+
+function openOpLogs() {
+  if (platformOrderNo.value) opLogsDialogRef.value?.open(platformOrderNo.value)
 }
 
 async function open(orderNo: string) {
