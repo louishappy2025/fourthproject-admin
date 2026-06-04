@@ -136,17 +136,10 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right" align="center">
+        <el-table-column label="操作" width="170" fixed="right" align="center">
           <template #default="{ row }">
             <div class="table-actions">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
-            <el-button
-              v-if="canOpLog"
-              text
-              type="primary"
-              size="small"
-              @click="openOpLogs(row.platformOrderNo)"
-            >操作记录</el-button>
 
             <!-- 转发：内联 popover 选通道 -->
             <el-popover
@@ -216,6 +209,10 @@
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
+                  <el-dropdown-item
+                    v-if="canOpLog"
+                    command="opLogs"
+                  >操作记录</el-dropdown-item>
                   <el-dropdown-item
                     v-if="canMarkSuccess && row.status === 'forward_failed'"
                     command="markSuccess"
@@ -386,6 +383,7 @@ function openOpLogs(platformOrderNo: string) {
 
 function hasMoreActions(row: PayOrder): boolean {
   return (
+    canOpLog.value ||
     (canMarkSuccess.value && row.status === 'forward_failed') ||
     (canMarkFailed.value && row.status === 'forward_failed') ||
     (canNotifyRetry.value && canShowPayNotifyRetry(row))
@@ -393,7 +391,8 @@ function hasMoreActions(row: PayOrder): boolean {
 }
 
 function handleCommand(command: string, platformOrderNo: string) {
-  if (command === 'markSuccess') handleMarkSuccess(platformOrderNo)
+  if (command === 'opLogs') openOpLogs(platformOrderNo)
+  else if (command === 'markSuccess') handleMarkSuccess(platformOrderNo)
   else if (command === 'markFailed') handleMarkFailed(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
 }

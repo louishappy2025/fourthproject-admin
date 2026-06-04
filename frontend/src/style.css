@@ -401,14 +401,22 @@ html, body {
   display: inline-flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 0;
+  gap: 8px;
   line-height: 1;
   white-space: nowrap;
 }
 .table-actions .el-button.is-text {
   margin: 0;
-  padding: 4px 6px;
+  padding: 4px 8px;
   height: 24px;
+}
+.table-actions .el-button.is-text + .el-button.is-text,
+.table-actions .el-button.is-text + .el-dropdown,
+.table-actions .el-popover + .el-button.is-text,
+.table-actions .el-popover + .el-dropdown,
+.table-actions .el-dropdown + .el-button.is-text,
+.table-actions .el-dropdown + .el-popover {
+  margin-left: 0;
 }
 .table-actions .el-dropdown {
   display: inline-flex;
