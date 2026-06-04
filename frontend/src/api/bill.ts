@@ -1,4 +1,5 @@
 import http from './http'
+import { downloadExcelExport, toExportParams } from '@/utils/download'
 import type {
   PageResp, SystemBill, CustomerBill, LedgerTransaction, LedgerQuery, LedgerAdjustment, LedgerPrepay,
   BillGenerateSystemReq, BillGenerateCustomerReq,
@@ -25,4 +26,13 @@ export const billApi = {
 
   getLedgerPrepay: (params: LedgerQuery) =>
     http.get<PageResp<LedgerPrepay>, PageResp<LedgerPrepay>>('/api/ledger/prepay', { params }),
+
+  exportLedgerTransactions: (params: LedgerQuery) =>
+    downloadExcelExport('/api/ledger/transactions/export', toExportParams(params), '账本流水.xlsx'),
+
+  exportLedgerAdjustments: (params: LedgerQuery) =>
+    downloadExcelExport('/api/ledger/adjustments/export', toExportParams(params), '调账记录.xlsx'),
+
+  exportLedgerPrepay: (params: LedgerQuery) =>
+    downloadExcelExport('/api/ledger/prepay/export', toExportParams(params), '预付记录.xlsx'),
 }

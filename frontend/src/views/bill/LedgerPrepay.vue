@@ -2,6 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>预付记录</h2>
+      <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -41,18 +42,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted } from 'vue'
+import { ref, reactive, watch, onMounted, computed } from 'vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { billApi } from '@/api/bill'
 import { useEnumsStore } from '@/stores/enums'
+import { useAuthStore } from '@/stores/auth'
 import type { LedgerPrepay, LedgerQuery } from '@/types'
 import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
 
 const enumsStore = useEnumsStore()
+const authStore = useAuthStore()
+const canExport = computed(() => authStore.hasPermission('ledger.export'))
+
 const list = ref<LedgerPrepay[]>([])
 const total = ref(0)
 const loading = ref(false)
+const exporting = ref(false)
 const dateRange = ref<[string, string] | null>(null)
 const query = reactive<LedgerQuery>({ pageNumber: 1, pageSize: 20 })
 
@@ -77,6 +83,15 @@ function onReset() {
   loadData()
 }
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
+
+async function onExport() {
+  exporting.value = true
+  try {
+    await billApi.exportLedgerPrepay(query)
+  } finally {
+    exporting.value = false
+  }
+}
 
 onMounted(loadData)
 </script>
