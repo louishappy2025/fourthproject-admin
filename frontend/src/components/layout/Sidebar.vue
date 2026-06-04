@@ -1,11 +1,11 @@
 <template>
-  <aside class="sidebar" :class="{ collapsed: appStore.sidebarCollapsed }">
+  <aside class="sidebar layout-sidebar" :class="{ collapsed: appStore.sidebarCollapsed }">
     <!-- Logo -->
     <div class="sidebar-logo">
       <div class="logo-icon">
         <el-icon size="24"><Money /></el-icon>
       </div>
-      <transition name="fade">
+      <transition name="sidebar-fade">
         <span v-show="!appStore.sidebarCollapsed" class="logo-text">Huixinpay</span>
       </transition>
     </div>
@@ -310,137 +310,3 @@ const showMonitorLog = computed(() => authStore.hasPermission('system.monitor.vi
 const showMonitorMenu = computed(() => showIpLock.value || showMonitorLog.value)
 </script>
 
-<style scoped>
-.sidebar {
-  position: fixed;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 220px;
-  background: #ffffff;
-  border-right: 1px solid #e2e8f0;
-  display: flex;
-  flex-direction: column;
-  transition: width 0.3s ease;
-  z-index: 100;
-  overflow: hidden;
-  box-shadow: 1px 0 4px rgba(0, 0, 0, 0.06);
-}
-
-.sidebar.collapsed {
-  width: 64px;
-}
-
-.sidebar-logo {
-  display: flex;
-  align-items: center;
-  padding: 0 16px;
-  height: 64px;
-  gap: 10px;
-  border-bottom: 1px solid #f1f5f9;
-  flex-shrink: 0;
-}
-
-.logo-icon {
-  width: 36px;
-  height: 36px;
-  background: linear-gradient(135deg, #3b82f6, #6366f1);
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  flex-shrink: 0;
-}
-
-.logo-text {
-  font-size: 15px;
-  font-weight: 600;
-  color: #1e293b;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.sidebar-menu {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  border-right: none !important;
-  padding: 8px 0;
-}
-
-.sidebar-menu::-webkit-scrollbar {
-  width: 4px;
-}
-
-.sidebar-menu::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sidebar-menu::-webkit-scrollbar-thumb {
-  background: #e2e8f0;
-  border-radius: 2px;
-}
-
-:deep(.el-menu-item) {
-  height: 44px;
-  line-height: 44px;
-  border-radius: 6px;
-  margin: 2px 8px;
-  padding: 0 12px !important;
-  width: calc(100% - 16px);
-  box-sizing: border-box;
-  color: #475569;
-}
-
-:deep(.el-menu-item:hover) {
-  background: #eff6ff !important;
-  color: #2563eb !important;
-}
-
-:deep(.el-menu-item.is-active) {
-  background: #dbeafe !important;
-  color: #2563eb !important;
-  font-weight: 500;
-}
-
-:deep(.el-sub-menu__title) {
-  height: 44px;
-  line-height: 44px;
-  border-radius: 6px;
-  margin: 2px 8px;
-  padding: 0 12px !important;
-  width: calc(100% - 16px);
-  box-sizing: border-box;
-  color: #475569;
-}
-
-:deep(.el-sub-menu__title:hover) {
-  background: #f0f7ff !important;
-  color: #2563eb !important;
-}
-
-:deep(.el-sub-menu .el-menu-item) {
-  padding-left: 40px !important;
-  height: 38px;
-  line-height: 38px;
-  font-size: 13px;
-}
-
-:deep(.el-menu--collapse .el-sub-menu__title) {
-  padding: 0 !important;
-  display: flex;
-  justify-content: center;
-  width: 48px;
-  margin: 2px 8px;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>
