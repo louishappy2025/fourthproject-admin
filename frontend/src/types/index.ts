@@ -962,6 +962,23 @@ export interface MerchantOrderQuery {
   endAt?: string
 }
 
+/** 商户门户 — 自定义角色 */
+export interface MerchantRoleCreateForm {
+  roleName: string
+  roleCode: string
+}
+
+export interface MerchantRoleUpdateForm {
+  roleName: string
+}
+
+/** 商户门户 — 子账号 */
+export interface MerchantSubUserCreateForm {
+  username: string
+  password: string
+  roleId: number
+}
+
 export interface SystemUserQuery {
   pageNumber?: number
   pageSize?: number

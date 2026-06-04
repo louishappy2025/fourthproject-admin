@@ -267,6 +267,18 @@ const router = createRouter({
           component: () => import('@/views/merchant-portal/MerchantSettings.vue'),
           meta: { title: '账户设置' },
         },
+        {
+          path: 'system/users',
+          name: 'MerchantSystemUsers',
+          component: () => import('@/views/merchant-portal/MerchantSubUserList.vue'),
+          meta: { title: '子账号管理' },
+        },
+        {
+          path: 'system/roles',
+          name: 'MerchantSystemRoles',
+          component: () => import('@/views/merchant-portal/MerchantRoleList.vue'),
+          meta: { title: '角色管理' },
+        },
       ],
     },
     {

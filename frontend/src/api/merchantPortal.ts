@@ -40,4 +40,7 @@ export const merchantPortalApi = {
 
   exportWithdrawOrders: (params: MerchantOrderQuery) =>
     downloadExcelExport('/api/merchant/orders/withdraw/export', toExportParams(params), '代付订单.xlsx'),
+
+  exportLedger: (params: MerchantLedgerQuery) =>
+    downloadExcelExport('/api/merchant/ledger/export', toExportParams(params), '资金流水.xlsx'),
 }

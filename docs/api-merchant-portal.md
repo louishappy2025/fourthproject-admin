@@ -42,6 +42,7 @@ POST /api/auth/login
 | `merchant.withdraw.view` | 查看代付订单 | GET /api/merchant/orders/withdraw、/api/merchant/orders/withdraw/{platformOrderNo} |
 | `merchant.withdraw.export` | 导出代付订单 Excel | GET /api/merchant/orders/withdraw/export |
 | `merchant.ledger.view` | 查看资金流水 | GET /api/merchant/ledger |
+| `merchant.ledger.export` | 导出资金流水 Excel | GET /api/merchant/ledger/export |
 | `merchant.bill.view` | 查看账单 | 预留，暂未实现 |
 
 ### 15.2 查看商户自身信息与余额
@@ -240,7 +241,136 @@ POST /api/auth/login
 
 > 商户侧 **不透出** 操作人（operator）信息，避免暴露租户内部账号。
 
-### 15.12 常见错误
+### 15.13 导出资金流水 Excel
+
+`GET /api/merchant/ledger/export`  
+**权限**：`merchant.ledger.export`。
+
+查询参数与 15.12 相同（无需传分页参数），最多导出 **50000 条**。  
+响应为 `.xlsx` 二进制流，文件名 `资金流水.xlsx`。
+
+**导出列**：账户类型、流向、变动前余额（元）、变动金额（元）、变动后余额（元）、业务类型、关联单号、操作时间。
+
+> 与列表接口一致，商户视角不含操作人字段。
+
+**按钮显示条件**：有 `merchant.ledger.export` 权限时在资金流水列表顶部显示「导出 Excel」按钮。
+
+---
+
+## 16. 系统管理（子账号 & 角色）
+
+> **使用对象**：商户主账号（`merchant_user` 角色）。  
+> **路由前缀**：`/api/merchant/system`  
+> **前提**：主账号拥有对应的 `merchant.system.*` 权限（默认全量授予）。
+
+### 16.1 角色管理
+
+商户主账号可创建**商户自定义角色**，并为角色分配 `merchant.*` 范围内的权限，再将子账号绑定到对应角色。
+
+#### 16.1.1 列出自定义角色列表
+
+`GET /api/merchant/system/roles`  
+**权限**：`merchant.system.role.view`
+
+**响应** `List<RoleResp>`，仅返回属于当前商户的自定义角色。
+
+#### 16.1.2 创建自定义角色
+
+`POST /api/merchant/system/roles`  
+**权限**：`merchant.system.role.create`
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `roleName` | string | 角色显示名称 |
+| `roleCode` | string | 角色编码（当前商户内唯一） |
+
+#### 16.1.3 修改角色名称
+
+`PUT /api/merchant/system/roles/{id}`  
+**权限**：`merchant.system.role.update`
+
+请求体：`{"roleName": "新名称"}`
+
+#### 16.1.4 删除角色
+
+`DELETE /api/merchant/system/roles/{id}`  
+**权限**：`merchant.system.role.delete`
+
+> 仍有子账号绑定该角色时，返回 `400`：「该角色下仍有子账号，请先删除或更换子账号角色后再删除角色」
+
+#### 16.1.5 配置角色权限
+
+`PUT /api/merchant/system/roles/{id}/permissions`  
+**权限**：`merchant.system.role.set_permissions`
+
+请求体：权限码数组，例如 `["merchant.order.view","merchant.withdraw.view"]`。
+
+- 仅允许分配 `merchant.*` 范围内的 19 条权限，超出范围返回 `403`。
+- 为防止自锁，使用固定天花板 `MERCHANT_ONLY_PERMISSIONS`，而非操作人当前持有的权限集合。
+
+#### 16.1.6 获取可配置权限列表
+
+`GET /api/merchant/system/permissions`  
+**权限**：`merchant.system.role.view`
+
+返回所有 `merchant.*` 范围内的权限定义（共 19 条），供前端渲染权限勾选树。
+
+---
+
+### 16.2 子账号管理
+
+#### 16.2.1 列出子账号
+
+`GET /api/merchant/system/users`  
+**权限**：`merchant.system.user.view`
+
+| 查询参数 | 说明 |
+|---|---|
+| `pageNumber` / `pageSize` | 分页，默认 1/20 |
+
+**响应** `Page<AdminUserResp>`，不含主账号（`merchant_user` 封印角色的账号）。
+
+#### 16.2.2 创建子账号
+
+`POST /api/merchant/system/users`  
+**权限**：`merchant.system.user.create`
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `username` | string | 登录用户名（全局唯一） |
+| `password` | string | 明文密码（后端 SHA-256 存储） |
+| `roleId` | long | 商户自定义角色 ID（必须属于当前商户） |
+
+> 子账号登录后，`GET /api/auth/me` 的 `roleCode` 为自定义角色编码，仍可访问 `/api/merchant/**`，但权限受所绑角色限制。
+
+#### 16.2.3 启停子账号
+
+`PUT /api/merchant/system/users/{id}/status`  
+**权限**：`merchant.system.user.toggle_status`
+
+请求体：`{"status": 0}` （0=停用，1=启用）
+
+#### 16.2.4 重置子账号密码
+
+`PUT /api/merchant/system/users/{id}/password`  
+**权限**：`merchant.system.user.reset_password`
+
+请求体：`{"newPassword": "新密码"}`
+
+---
+
+### 16.3 架构说明
+
+| 概念 | 说明 |
+|---|---|
+| **主账号** | 由租户管理员创建，`admin_user.role_id` 指向全局封印角色 `merchant_user`（`tenant_id=NULL`），拥有所有 `merchant.*` 权限 |
+| **子账号** | 由主账号创建，`admin_user.role_id` 指向商户自定义角色，权限由角色决定 |
+| **商户自定义角色** | `role.tenant_id=X` + `role.merchant_account='acc'`，仅当前商户可见；管理端角色列表不可见 |
+| **权限天花板** | 商户角色只能持有 `merchant.*` 范围的 19 条权限，无法访问后台资源 |
+
+---
+
+### 15.14 常见错误
 
 | 场景 | HTTP | `code` | `message` |
 |---|---|---|---|

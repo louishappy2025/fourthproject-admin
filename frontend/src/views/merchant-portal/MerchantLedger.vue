@@ -2,6 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>资金流水</h2>
+      <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -85,15 +86,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
+import { useAuthStore } from '@/stores/auth'
 import { dateRangeShortcuts } from '@/utils/date'
 import type { MerchantLedgerEntry, MerchantLedgerQuery } from '@/types'
 
+const authStore = useAuthStore()
+const canExport = computed(() => authStore.hasPermission('merchant.ledger.export'))
+
 const loading = ref(false)
+const exporting = ref(false)
 const list = ref<MerchantLedgerEntry[]>([])
 const total = ref(0)
 const dateRange = ref<[string, string] | null>(null)
@@ -120,18 +126,31 @@ function isCredit(flowType: string) {
   return flowType === 'credit' || flowType === 'in'
 }
 
+function buildListParams(): MerchantLedgerQuery {
+  const params: MerchantLedgerQuery = {
+    ...query,
+    startAt: dateRange.value?.[0],
+    endAt: dateRange.value?.[1],
+  }
+  if (!params.side) delete params.side
+  if (!params.bizType) delete params.bizType
+  if (!params.bizRef) delete params.bizRef
+  return params
+}
+
+async function onExport() {
+  exporting.value = true
+  try {
+    await merchantPortalApi.exportLedger(buildListParams())
+  } finally {
+    exporting.value = false
+  }
+}
+
 async function loadData() {
   loading.value = true
   try {
-    const params: MerchantLedgerQuery = {
-      ...query,
-      startAt: dateRange.value?.[0],
-      endAt: dateRange.value?.[1],
-    }
-    if (!params.side) delete params.side
-    if (!params.bizType) delete params.bizType
-    if (!params.bizRef) delete params.bizRef
-    const res = await merchantPortalApi.getLedger(params)
+    const res = await merchantPortalApi.getLedger(buildListParams())
     list.value = res.records ?? []
     total.value = res.totalRow ?? 0
   } catch {

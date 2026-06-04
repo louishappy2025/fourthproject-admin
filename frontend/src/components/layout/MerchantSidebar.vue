@@ -39,6 +39,14 @@
         <el-icon><Setting /></el-icon>
         <template #title>账户设置</template>
       </el-menu-item>
+      <el-sub-menu v-if="showSystemMenu" index="merchant-system">
+        <template #title>
+          <el-icon><UserFilled /></el-icon>
+          <span>系统管理</span>
+        </template>
+        <el-menu-item v-if="canUserView" index="/merchant/system/users">子账号</el-menu-item>
+        <el-menu-item v-if="canRoleView" index="/merchant/system/roles">角色管理</el-menu-item>
+      </el-sub-menu>
     </el-menu>
   </aside>
 </template>
@@ -46,11 +54,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { Money, DataLine, CreditCard, List, Setting } from '@element-plus/icons-vue'
+import { Money, DataLine, CreditCard, List, Setting, UserFilled } from '@element-plus/icons-vue'
 import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const appStore = useAppStore()
+const authStore = useAuthStore()
+
+const canUserView = computed(() => authStore.hasPermission('merchant.system.user.view'))
+const canRoleView = computed(() => authStore.hasPermission('merchant.system.role.view'))
+const showSystemMenu = computed(() => canUserView.value || canRoleView.value)
 
 const activeMenu = computed(() => route.path)
 </script>

@@ -117,7 +117,7 @@
 | `withdraw.merchant.toggle_status` | 启停代付商户 | withdraw.merchant | PUT /api/withdraw/merchants/{id}/status |
 | `withdraw.merchant.adjust_balance` | 代付商户余额调账 | withdraw.merchant | POST /api/withdraw/merchants/{id}/adjust-balance |
 | `withdraw.merchant.set_rate` | 配置代付商户费率 | withdraw.merchant | POST /api/withdraw/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
-| `withdraw.order.view` | 查看代付订单/统计/查询可用通道 | withdraw.order | GET /api/withdraw/orders（支持 supplierOrderNo / accountNo / accountName / bankName 等筛选）、GET /api/withdraw/orders/stats、GET /api/withdraw/orders/{no}/available-channels |
+| `withdraw.order.view` | 查看代付订单/查询可用通道 | withdraw.order | GET /api/withdraw/orders（支持 supplierOrderNo / accountNo / accountName / bankName 等筛选）、GET /api/withdraw/orders/{no}/available-channels |
 | `withdraw.order.manage` | 代付下单/补单（收银台） | withdraw.order | POST /api/withdraw/cashier |
 | `withdraw.order.forward` | 手动转发代付订单 | withdraw.order | POST /api/withdraw/orders/{no}/forward |
 | `withdraw.order.mark_success` | 手动标记代付订单成功 | withdraw.order | POST /api/withdraw/orders/{no}/mark-success |
@@ -139,6 +139,7 @@
 |---|---|---|---|---|
 | `analytics.view` | 查看数据统计 | analytics | analytics | GET /api/analytics/** |
 | `ledger.view` | 查看账本流水 | finance | ledger | GET /api/ledger/** |
+| `ledger.export` | 导出账本流水 Excel | finance | ledger | GET /api/ledger/transactions/export、/api/ledger/adjustments/export、/api/ledger/prepay/export |
 | `bill.view` | 查看账单 | finance | bill | GET /api/bills/** |
 | `bill.manage` | 生成账单 | finance | bill | POST /api/bills/**/generate |
 | `log.view` | 查看API日志 | log | log | GET /api/logs/** |
@@ -156,4 +157,14 @@
 | `merchant.withdraw.view` | 查看代付订单 | GET /api/merchant/orders/withdraw |
 | `merchant.withdraw.export` | 导出代付订单 Excel | GET /api/merchant/orders/withdraw/export |
 | `merchant.ledger.view` | 查看资金流水 | GET /api/merchant/ledger |
+| `merchant.ledger.export` | 导出资金流水 Excel | GET /api/merchant/ledger/export |
 | `merchant.bill.view` | 查看账单（预留） | — |
+| `merchant.system.user.view` | 查看子账号列表 | GET /api/merchant/system/users |
+| `merchant.system.user.create` | 新增子账号 | POST /api/merchant/system/users |
+| `merchant.system.user.toggle_status` | 启停子账号 | PUT /api/merchant/system/users/{id}/status |
+| `merchant.system.user.reset_password` | 重置子账号密码 | PUT /api/merchant/system/users/{id}/password |
+| `merchant.system.role.view` | 查看子角色列表 | GET /api/merchant/system/roles |
+| `merchant.system.role.create` | 新增子角色 | POST /api/merchant/system/roles |
+| `merchant.system.role.update` | 编辑子角色 | PUT /api/merchant/system/roles/{id} |
+| `merchant.system.role.delete` | 删除子角色 | DELETE /api/merchant/system/roles/{id} |
+| `merchant.system.role.set_permissions` | 配置子角色权限 | PUT /api/merchant/system/roles/{id}/permissions |

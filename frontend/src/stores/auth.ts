@@ -20,7 +20,12 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isLoggedIn = computed(() => !!token.value)
   const isSuperAdmin = computed(() => isLoggedIn.value && user.value?.roleCode === 'super_admin')
-  const isMerchantUser = computed(() => isLoggedIn.value && user.value?.roleCode === 'merchant_user')
+  /** 主账号 merchant_user 或持有任意 merchant.* 权限的子账号 */
+  const isMerchantUser = computed(() => {
+    if (!isLoggedIn.value || !user.value) return false
+    if (user.value.roleCode === 'merchant_user') return true
+    return [...permissionSet.value].some((code) => code.startsWith('merchant.'))
+  })
 
   /** 当前用户的权限码集合（Set 提升查找性能）；super_admin 不受此限制 */
   const permissionSet = computed(() => new Set(user.value?.permissions ?? []))
