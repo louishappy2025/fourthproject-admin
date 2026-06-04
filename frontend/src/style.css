@@ -224,6 +224,7 @@ html, body {
   border-radius: 2px;
 }
 
+/* 菜单项：与抽取全局样式前 Sidebar.vue :deep 规则一致，勿对 sub-menu__title 使用 flex */
 .layout-sidebar .el-menu-item {
   height: 44px;
   line-height: 44px;
@@ -233,11 +234,6 @@ html, body {
   width: calc(100% - 16px);
   box-sizing: border-box;
   color: #475569;
-}
-
-.layout-sidebar .el-menu-item .el-icon {
-  font-size: 18px;
-  margin-right: 8px;
 }
 
 .layout-sidebar .el-menu-item:hover {
@@ -252,11 +248,8 @@ html, body {
 }
 
 .layout-sidebar .el-sub-menu__title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   height: 44px;
-  line-height: 1;
+  line-height: 44px;
   border-radius: 6px;
   margin: 2px 8px;
   padding: 0 12px !important;
@@ -265,54 +258,17 @@ html, body {
   color: #475569;
 }
 
-/* 标题文字占满中间，展开箭头被推到最右侧（勿用 absolute，避免与 EP 内联 transform 冲突） */
-.layout-sidebar .el-sub-menu__title > span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.layout-sidebar .el-sub-menu__title > .el-icon:first-child {
-  flex-shrink: 0;
-  font-size: 18px;
-}
-
-.layout-sidebar .el-sub-menu__title .el-sub-menu__icon-arrow {
-  position: static !important;
-  flex-shrink: 0;
-  margin: 0 0 0 auto !important;
-  font-size: 12px;
-  color: #94a3b8;
-  /* 旋转由 Element Plus 内联 style 控制，此处不设置 transform */
-}
-
 .layout-sidebar .el-sub-menu__title:hover {
   background: #f0f7ff !important;
   color: #2563eb !important;
 }
 
-.layout-sidebar .el-sub-menu__title:hover .el-sub-menu__icon-arrow {
-  color: #2563eb;
-}
-
-.layout-sidebar .el-sub-menu.is-opened > .el-sub-menu__title,
-.layout-sidebar .el-sub-menu.is-active > .el-sub-menu__title {
-  color: #2563eb;
-  font-weight: 500;
-}
-
-.layout-sidebar .el-sub-menu .el-menu {
-  background: transparent !important;
-}
-
 .layout-sidebar .el-sub-menu .el-menu-item {
-  padding-left: 44px !important;
+  padding-left: 40px !important;
   height: 38px;
   line-height: 38px;
   font-size: 13px;
-  margin: 1px 8px;
+  text-align: left;
 }
 
 .layout-sidebar .el-menu--collapse .el-menu-item {
@@ -323,29 +279,12 @@ html, body {
   margin: 2px 8px;
 }
 
-.layout-sidebar .el-menu--collapse .el-menu-item .el-icon {
-  margin-right: 0;
-}
-
 .layout-sidebar .el-menu--collapse .el-sub-menu__title {
   padding: 0 !important;
   display: flex;
   justify-content: center;
-  gap: 0;
   width: 48px;
   margin: 2px 8px;
-}
-
-.layout-sidebar .el-menu--collapse .el-sub-menu__title > span {
-  display: none;
-}
-
-.layout-sidebar .el-menu--collapse .el-sub-menu__title > .el-icon:first-child {
-  margin: 0;
-}
-
-.layout-sidebar .el-menu--collapse .el-sub-menu__title .el-sub-menu__icon-arrow {
-  display: none !important;
 }
 
 .layout-sidebar .sidebar-fade-enter-active,
