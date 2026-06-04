@@ -2,7 +2,9 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>资金流水</h2>
-      <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
+      <div class="page-title-bar-actions">
+        <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
+      </div>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">

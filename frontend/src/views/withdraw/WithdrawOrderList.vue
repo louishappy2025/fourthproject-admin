@@ -89,15 +89,15 @@
       </el-form-item>
     </SearchBar>
 
-    <div v-loading="statsLoading" class="withdraw-order-stats">
+    <div v-loading="statsLoading" class="order-stats order-stats--cols-4">
       <div
         v-for="card in statCards"
         :key="card.key"
-        class="withdraw-stat-card"
-        :class="`withdraw-stat-card--${card.key}`"
+        class="order-stat-card"
+        :class="`order-stat-card--${card.key}`"
       >
-        <div class="withdraw-stat-title">{{ card.title }}</div>
-        <div class="withdraw-stat-metrics">
+        <div class="order-stat-title">{{ card.title }}</div>
+        <div class="order-stat-metrics">
           <span><strong>{{ card.group.count }}</strong> 笔</span>
           <span>金额 <em class="amount-text">¥{{ formatMoney(card.group.totalAmount) }}</em></span>
           <span>手续费 <em class="fee-text">¥{{ formatMoney(card.group.totalFee) }}</em></span>
@@ -909,41 +909,7 @@ onMounted(() => { loadData(); loadOptions() })
 </script>
 
 <style scoped>
-.withdraw-order-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.withdraw-stat-card {
-  padding: 14px 16px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  border-left-width: 4px;
-}
-.withdraw-stat-card--pending { border-left-color: #94a3b8; }
-.withdraw-stat-card--waitingCallback { border-left-color: #3b82f6; }
-.withdraw-stat-card--success { border-left-color: #10b981; }
-.withdraw-stat-card--failed { border-left-color: #f87171; }
-.withdraw-stat-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #334155;
-  margin-bottom: 8px;
-}
-.withdraw-stat-metrics {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: #64748b;
-}
-.withdraw-stat-metrics em { font-style: normal; }
-
 .range-sep { padding: 0 6px; color: #6b7280; }
-.amount-text { color: #60a5fa; font-weight: 600; }
-.fee-text { color: #f59e0b; font-weight: 600; }
 .income-text { color: #10b981; font-weight: 600; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }

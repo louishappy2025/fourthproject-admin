@@ -2,7 +2,9 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>代收订单</h2>
-      <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
+      <div class="page-title-bar-actions">
+        <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
+      </div>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -34,18 +36,18 @@
       </el-form-item>
     </SearchBar>
 
-    <div v-loading="statsLoading" class="merchant-order-stats merchant-order-stats--3">
+    <div v-loading="statsLoading" class="order-stats order-stats--cols-3">
       <div
         v-for="card in statCards"
         :key="card.key"
-        class="merchant-stat-card"
-        :class="`merchant-stat-card--${card.key}`"
+        class="order-stat-card"
+        :class="`order-stat-card--${card.key}`"
       >
-        <div class="merchant-stat-title">{{ card.title }}</div>
-        <div class="merchant-stat-metrics">
+        <div class="order-stat-title">{{ card.title }}</div>
+        <div class="order-stat-metrics">
           <span><strong>{{ card.group.count }}</strong> 笔</span>
-          <span>金额 <em>¥{{ formatMoney(card.group.totalAmount) }}</em></span>
-          <span>手续费 <em>¥{{ formatMoney(card.group.totalFee) }}</em></span>
+          <span>金额 <em class="amount-text">¥{{ formatMoney(card.group.totalAmount) }}</em></span>
+          <span>手续费 <em class="fee-text">¥{{ formatMoney(card.group.totalFee) }}</em></span>
         </div>
       </div>
     </div>
@@ -62,10 +64,15 @@
         <el-table-column label="平台单号" prop="platformOrderNo" min-width="180" />
         <el-table-column label="商户单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip />
         <el-table-column label="金额" prop="amount" min-width="100" align="right">
-          <template #default="{ row }">{{ row.amount?.toFixed(2) }}</template>
+          <template #default="{ row }">
+            <span class="amount-text">¥{{ row.amount?.toFixed(2) }}</span>
+          </template>
         </el-table-column>
         <el-table-column label="手续费" prop="fee" min-width="100" align="right">
-          <template #default="{ row }">{{ row.fee?.toFixed(2) ?? '-' }}</template>
+          <template #default="{ row }">
+            <span v-if="row.fee != null" class="fee-text">¥{{ row.fee.toFixed(2) }}</span>
+            <span v-else class="text-muted">-</span>
+          </template>
         </el-table-column>
         <el-table-column label="状态" min-width="100" align="center">
           <template #default="{ row }">
@@ -215,39 +222,3 @@ async function onExport() {
 
 onMounted(loadData)
 </script>
-
-<style scoped>
-.merchant-order-stats {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.merchant-order-stats--3 { grid-template-columns: repeat(3, 1fr); }
-.merchant-order-stats--4 { grid-template-columns: repeat(4, 1fr); }
-.merchant-stat-card {
-  padding: 14px 16px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  border-left-width: 4px;
-}
-.merchant-stat-card--processing,
-.merchant-stat-card--pending { border-left-color: #94a3b8; }
-.merchant-stat-card--waitingCallback { border-left-color: #3b82f6; }
-.merchant-stat-card--success { border-left-color: #10b981; }
-.merchant-stat-card--failed { border-left-color: #f87171; }
-.merchant-stat-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #334155;
-  margin-bottom: 8px;
-}
-.merchant-stat-metrics {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: #64748b;
-}
-.merchant-stat-metrics em { font-style: normal; color: #0f172a; font-weight: 600; }
-</style>
