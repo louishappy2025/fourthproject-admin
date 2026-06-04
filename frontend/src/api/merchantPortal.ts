@@ -7,6 +7,9 @@ import type {
   MerchantLedgerEntry,
   MerchantLedgerQuery,
   MerchantOrderQuery,
+  MerchantPayOrderStats,
+  MerchantWithdrawOrderStats,
+  MerchantOrderStatsQuery,
   PageResp,
 } from '@/types'
 
@@ -23,11 +26,17 @@ export const merchantPortalApi = {
   getPayOrders: (params: MerchantOrderQuery) =>
     http.get<PageResp<MerchantPayOrder>, PageResp<MerchantPayOrder>>('/api/merchant/orders/pay', { params }),
 
+  getPayOrdersStats: (params?: MerchantOrderStatsQuery) =>
+    http.get<MerchantPayOrderStats, MerchantPayOrderStats>('/api/merchant/orders/pay/stats', { params }),
+
   getPayOrderDetail: (platformOrderNo: string) =>
     http.get<MerchantPayOrder, MerchantPayOrder>(`/api/merchant/orders/pay/${platformOrderNo}`),
 
   getWithdrawOrders: (params: MerchantOrderQuery) =>
     http.get<PageResp<MerchantWithdrawOrder>, PageResp<MerchantWithdrawOrder>>('/api/merchant/orders/withdraw', { params }),
+
+  getWithdrawOrdersStats: (params?: MerchantOrderStatsQuery) =>
+    http.get<MerchantWithdrawOrderStats, MerchantWithdrawOrderStats>('/api/merchant/orders/withdraw/stats', { params }),
 
   getWithdrawOrderDetail: (platformOrderNo: string) =>
     http.get<MerchantWithdrawOrder, MerchantWithdrawOrder>(`/api/merchant/orders/withdraw/${platformOrderNo}`),

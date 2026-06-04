@@ -103,6 +103,36 @@ POST /api/auth/login
 { "secretKey": "c0ffee...<48 hex chars>" }
 ```
 
+### 15.5 代收订单统计卡片
+
+`GET /api/merchant/orders/pay/stats`  
+**权限**：`merchant.order.view`
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| startAt | ISO datetime | 否 | 统计起始时间；null = 今日 00:00:00 |
+| endAt   | ISO datetime | 否 | 统计结束时间；null = 今日 23:59:59 |
+
+**响应示例**：
+
+```json
+{
+  "processing":  { "count": 5,  "totalAmount": "500.00", "totalFee": "5.00"  },
+  "success":     { "count": 72, "totalAmount": "7200.00","totalFee": "72.00" },
+  "failed":      { "count": 3,  "totalAmount": "300.00", "totalFee": "3.00"  }
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| processing | 进行中：`waiting_callback` |
+| success    | 收款成功：`success` |
+| failed     | 失败：`failed` + `expired` |
+
+> **前端建议**：与列表筛选条件的 `startAt`/`endAt` 联动，筛选时间变化时同步刷新统计卡片。
+
+---
+
 ### 15.6 代收订单列表
 
 `GET /api/merchant/orders/pay`  
@@ -160,7 +190,39 @@ POST /api/auth/login
 
 **按钮显示条件**：有 `merchant.order.export` 权限时在代收订单列表顶部显示「导出 Excel」按钮。
 
-### 15.9 代付订单列表
+### 15.9 代付订单统计卡片
+
+`GET /api/merchant/orders/withdraw/stats`  
+**权限**：`merchant.withdraw.view`
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| startAt | ISO datetime | 否 | 统计起始时间；null = 今日 00:00:00 |
+| endAt   | ISO datetime | 否 | 统计结束时间；null = 今日 23:59:59 |
+
+**响应示例**（结构与租户后台代付统计完全一致）：
+
+```json
+{
+  "pending":         { "count": 0,  "totalAmount": "0.00",    "totalFee": "0.00"  },
+  "waitingCallback": { "count": 0,  "totalAmount": "0.00",    "totalFee": "0.00"  },
+  "success":         { "count": 72, "totalAmount": "27570.00","totalFee": "55.14" },
+  "failed":          { "count": 24, "totalAmount": "11070.00","totalFee": "22.14" }
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| pending         | 待处理：`pending` + `forward_failed` |
+| waitingCallback | 待出款：`waiting_callback` |
+| success         | 出款成功：`success` |
+| failed          | 出款失败：`failed` |
+
+> **前端建议**：与列表筛选条件的 `startAt`/`endAt` 联动，筛选时间变化时同步刷新统计卡片。
+
+---
+
+### 15.10 代付订单列表
 
 `GET /api/merchant/orders/withdraw`  
 **权限**：`merchant.withdraw.view`。

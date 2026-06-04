@@ -962,6 +962,31 @@ export interface MerchantOrderQuery {
   endAt?: string
 }
 
+/** 商户门户订单统计分组 */
+export interface MerchantOrderStatsGroup {
+  count: number
+  totalAmount: number | string
+  totalFee: number | string
+}
+
+export interface MerchantPayOrderStats {
+  processing: MerchantOrderStatsGroup
+  success: MerchantOrderStatsGroup
+  failed: MerchantOrderStatsGroup
+}
+
+export interface MerchantWithdrawOrderStats {
+  pending: MerchantOrderStatsGroup
+  waitingCallback: MerchantOrderStatsGroup
+  success: MerchantOrderStatsGroup
+  failed: MerchantOrderStatsGroup
+}
+
+export interface MerchantOrderStatsQuery {
+  startAt?: string
+  endAt?: string
+}
+
 /** 商户门户 — 自定义角色 */
 export interface MerchantRoleCreateForm {
   roleName: string

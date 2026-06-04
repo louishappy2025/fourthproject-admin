@@ -152,9 +152,9 @@
 | `merchant.self.view` | 查看商户自身信息 | GET /api/merchant/self |
 | `merchant.self.manage` | 修改商户自助字段 | PUT /api/merchant/self/ip-whitelist |
 | `merchant.self.secret_key` | 重置开放 API 密钥 | POST /api/merchant/self/secret-key |
-| `merchant.order.view` | 查看代收订单 | GET /api/merchant/orders/pay |
+| `merchant.order.view` | 查看代收订单 | GET /api/merchant/orders/pay、GET /api/merchant/orders/pay/stats |
 | `merchant.order.export` | 导出代收订单 Excel | GET /api/merchant/orders/pay/export |
-| `merchant.withdraw.view` | 查看代付订单 | GET /api/merchant/orders/withdraw |
+| `merchant.withdraw.view` | 查看代付订单 | GET /api/merchant/orders/withdraw、GET /api/merchant/orders/withdraw/stats |
 | `merchant.withdraw.export` | 导出代付订单 Excel | GET /api/merchant/orders/withdraw/export |
 | `merchant.ledger.view` | 查看资金流水 | GET /api/merchant/ledger |
 | `merchant.ledger.export` | 导出资金流水 Excel | GET /api/merchant/ledger/export |

@@ -34,6 +34,22 @@
       </el-form-item>
     </SearchBar>
 
+    <div v-loading="statsLoading" class="merchant-order-stats merchant-order-stats--4">
+      <div
+        v-for="card in statCards"
+        :key="card.key"
+        class="merchant-stat-card"
+        :class="`merchant-stat-card--${card.key}`"
+      >
+        <div class="merchant-stat-title">{{ card.title }}</div>
+        <div class="merchant-stat-metrics">
+          <span><strong>{{ card.group.count }}</strong> 笔</span>
+          <span>金额 <em>¥{{ formatMoney(card.group.totalAmount) }}</em></span>
+          <span>手续费 <em>¥{{ formatMoney(card.group.totalFee) }}</em></span>
+        </div>
+      </div>
+    </div>
+
     <div class="table-card">
       <PageTable
         :data="list"
@@ -76,13 +92,27 @@ import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
 import { dateRangeShortcuts } from '@/utils/date'
-import type { MerchantWithdrawOrder, MerchantOrderQuery } from '@/types'
+import type {
+  MerchantWithdrawOrder,
+  MerchantOrderQuery,
+  MerchantWithdrawOrderStats,
+  MerchantOrderStatsQuery,
+} from '@/types'
 
 const authStore = useAuthStore()
 const canExport = computed(() => authStore.hasPermission('merchant.withdraw.export'))
 
+const EMPTY_WITHDRAW_STATS: MerchantWithdrawOrderStats = {
+  pending: { count: 0, totalAmount: 0, totalFee: 0 },
+  waitingCallback: { count: 0, totalAmount: 0, totalFee: 0 },
+  success: { count: 0, totalAmount: 0, totalFee: 0 },
+  failed: { count: 0, totalAmount: 0, totalFee: 0 },
+}
+
 const loading = ref(false)
+const statsLoading = ref(false)
 const exporting = ref(false)
+const stats = ref<MerchantWithdrawOrderStats>({ ...EMPTY_WITHDRAW_STATS })
 const list = ref<MerchantWithdrawOrder[]>([])
 const total = ref(0)
 const dateRange = ref<[string, string] | null>(null)
@@ -105,6 +135,25 @@ const statusMap: Record<string, { label: string; type: string }> = {
 function statusLabel(s: string) { return statusMap[s]?.label ?? s }
 function statusType(s: string) { return (statusMap[s]?.type ?? 'info') as 'success' | 'info' | 'warning' | 'danger' }
 
+const statCards = computed(() => [
+  { key: 'pending', title: '待处理', group: stats.value.pending },
+  { key: 'waitingCallback', title: '待出款', group: stats.value.waitingCallback },
+  { key: 'success', title: '出款成功', group: stats.value.success },
+  { key: 'failed', title: '出款失败', group: stats.value.failed },
+])
+
+function formatMoney(n: number | string) {
+  return Number(n ?? 0).toFixed(2)
+}
+
+function buildStatsParams(): MerchantOrderStatsQuery {
+  const params = buildListParams()
+  const out: MerchantOrderStatsQuery = {}
+  if (params.startAt) out.startAt = params.startAt
+  if (params.endAt) out.endAt = params.endAt
+  return out
+}
+
 function buildListParams(): MerchantOrderQuery {
   const params: MerchantOrderQuery = {
     ...query,
@@ -119,14 +168,20 @@ function buildListParams(): MerchantOrderQuery {
 
 async function loadData() {
   loading.value = true
+  statsLoading.value = true
   try {
-    const res = await merchantPortalApi.getWithdrawOrders(buildListParams())
+    const [res, s] = await Promise.all([
+      merchantPortalApi.getWithdrawOrders(buildListParams()),
+      merchantPortalApi.getWithdrawOrdersStats(buildStatsParams()),
+    ])
     list.value = res.records ?? []
     total.value = res.totalRow ?? 0
+    stats.value = s
   } catch {
     ElMessage.error('加载失败')
   } finally {
     loading.value = false
+    statsLoading.value = false
   }
 }
 
@@ -161,3 +216,39 @@ async function onExport() {
 
 onMounted(loadData)
 </script>
+
+<style scoped>
+.merchant-order-stats {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.merchant-order-stats--3 { grid-template-columns: repeat(3, 1fr); }
+.merchant-order-stats--4 { grid-template-columns: repeat(4, 1fr); }
+.merchant-stat-card {
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  border-left-width: 4px;
+}
+.merchant-stat-card--processing,
+.merchant-stat-card--pending { border-left-color: #94a3b8; }
+.merchant-stat-card--waitingCallback { border-left-color: #3b82f6; }
+.merchant-stat-card--success { border-left-color: #10b981; }
+.merchant-stat-card--failed { border-left-color: #f87171; }
+.merchant-stat-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 8px;
+}
+.merchant-stat-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #64748b;
+}
+.merchant-stat-metrics em { font-style: normal; color: #0f172a; font-weight: 600; }
+</style>
