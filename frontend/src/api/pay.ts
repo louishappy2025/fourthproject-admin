@@ -1,4 +1,5 @@
 import http from './http'
+import { downloadExcelExport, toExportParams } from '@/utils/download'
 import type {
   PageResp,
   PayOrder,
@@ -38,4 +39,7 @@ export const payApi = {
 
   getOpLogs: (platformOrderNo: string) =>
     http.get<OpLog[], OpLog[]>(`/api/pay/orders/${platformOrderNo}/op-logs`),
+
+  exportOrders: (params: PayOrderQuery) =>
+    downloadExcelExport('/api/pay/orders/export', toExportParams(params), '代收订单.xlsx'),
 }

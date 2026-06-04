@@ -2,7 +2,10 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>支付订单</h2>
-      <el-button type="primary" :icon="Refresh" @click="loadData">刷新</el-button>
+      <div style="display: flex; gap: 10px">
+        <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
+        <el-button type="primary" :icon="Refresh" @click="loadData">刷新</el-button>
+      </div>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -269,8 +272,10 @@ const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('pay.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_failed'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
+const canExport = computed(() => authStore.hasPermission('pay.order.export'))
 
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
+const exporting = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const retryingId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
@@ -337,6 +342,15 @@ async function loadData() {
     total.value = res.totalRow
   } finally {
     loading.value = false
+  }
+}
+
+async function onExport() {
+  exporting.value = true
+  try {
+    await payApi.exportOrders(query)
+  } finally {
+    exporting.value = false
   }
 }
 

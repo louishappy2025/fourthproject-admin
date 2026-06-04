@@ -2,6 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>代付订单</h2>
+      <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -68,15 +69,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
+import { useAuthStore } from '@/stores/auth'
 import { dateRangeShortcuts } from '@/utils/date'
 import type { MerchantWithdrawOrder, MerchantOrderQuery } from '@/types'
 
+const authStore = useAuthStore()
+const canExport = computed(() => authStore.hasPermission('merchant.withdraw.export'))
+
 const loading = ref(false)
+const exporting = ref(false)
 const list = ref<MerchantWithdrawOrder[]>([])
 const total = ref(0)
 const dateRange = ref<[string, string] | null>(null)
@@ -99,18 +105,22 @@ const statusMap: Record<string, { label: string; type: string }> = {
 function statusLabel(s: string) { return statusMap[s]?.label ?? s }
 function statusType(s: string) { return (statusMap[s]?.type ?? 'info') as 'success' | 'info' | 'warning' | 'danger' }
 
+function buildListParams(): MerchantOrderQuery {
+  const params: MerchantOrderQuery = {
+    ...query,
+    startAt: dateRange.value?.[0],
+    endAt: dateRange.value?.[1],
+  }
+  if (!params.platformOrderNo) delete params.platformOrderNo
+  if (!params.merchantOrderNo) delete params.merchantOrderNo
+  if (!params.status) delete params.status
+  return params
+}
+
 async function loadData() {
   loading.value = true
   try {
-    const params: MerchantOrderQuery = {
-      ...query,
-      startAt: dateRange.value?.[0],
-      endAt: dateRange.value?.[1],
-    }
-    if (!params.platformOrderNo) delete params.platformOrderNo
-    if (!params.merchantOrderNo) delete params.merchantOrderNo
-    if (!params.status) delete params.status
-    const res = await merchantPortalApi.getWithdrawOrders(params)
+    const res = await merchantPortalApi.getWithdrawOrders(buildListParams())
     list.value = res.records ?? []
     total.value = res.totalRow ?? 0
   } catch {
@@ -138,6 +148,15 @@ function onPageChange(page: number, size: number) {
   query.pageNumber = page
   query.pageSize = size
   loadData()
+}
+
+async function onExport() {
+  exporting.value = true
+  try {
+    await merchantPortalApi.exportWithdrawOrders(buildListParams())
+  } finally {
+    exporting.value = false
+  }
 }
 
 onMounted(loadData)

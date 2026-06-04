@@ -38,7 +38,9 @@ POST /api/auth/login
 | `merchant.self.manage` | 修改商户自助字段 | PUT /api/merchant/self/ip-whitelist |
 | `merchant.self.secret_key` | 重置开放 API 密钥 | POST /api/merchant/self/secret-key |
 | `merchant.order.view` | 查看代收订单 | GET /api/merchant/orders/pay、/api/merchant/orders/pay/{platformOrderNo} |
+| `merchant.order.export` | 导出代收订单 Excel | GET /api/merchant/orders/pay/export |
 | `merchant.withdraw.view` | 查看代付订单 | GET /api/merchant/orders/withdraw、/api/merchant/orders/withdraw/{platformOrderNo} |
+| `merchant.withdraw.export` | 导出代付订单 Excel | GET /api/merchant/orders/withdraw/export |
 | `merchant.ledger.view` | 查看资金流水 | GET /api/merchant/ledger |
 | `merchant.bill.view` | 查看账单 | 预留，暂未实现 |
 
@@ -143,6 +145,20 @@ POST /api/auth/login
 
 非本商户订单返回 `404 NOT_FOUND`（`message: "pay order not found"`），不暴露是否存在。
 
+### 15.8 导出代收订单 Excel
+
+`GET /api/merchant/orders/pay/export`  
+**权限**：`merchant.order.export`。
+
+查询参数与 15.6 列表接口完全相同（无需传分页参数），最多导出 **50000 条**。  
+响应为 `.xlsx` 二进制流，文件名 `代收订单.xlsx`。
+
+**导出列**：平台订单号、商户订单号、金额（元）、商户费率、手续费（元）、订单状态、回调状态、测试单、失败原因、创建时间。
+
+> 商户视角不包含 `cost`、`agentCommission`、`income` 等平台成本字段。
+
+**按钮显示条件**：有 `merchant.order.export` 权限时在代收订单列表顶部显示「导出 Excel」按钮。
+
 ### 15.9 代付订单列表
 
 `GET /api/merchant/orders/withdraw`  
@@ -178,7 +194,21 @@ POST /api/auth/login
 
 `GET /api/merchant/orders/withdraw/{platformOrderNo}` — 权限 `merchant.withdraw.view`，非本商户订单 `404 NOT_FOUND`。
 
-### 15.11 资金流水
+### 15.11 导出代付订单 Excel
+
+`GET /api/merchant/orders/withdraw/export`  
+**权限**：`merchant.withdraw.export`。
+
+查询参数与 15.9 列表接口完全相同（无需传分页参数），最多导出 **50000 条**。  
+响应为 `.xlsx` 二进制流，文件名 `代付订单.xlsx`。
+
+**导出列**：平台订单号、商户订单号、收款银行、收款账户名、收款账号（脱敏）、金额（元）、商户费率、手续费（元）、订单状态、回调状态、测试单、失败原因、创建时间。
+
+> 商户视角不包含 `cost`、`agentCommission`、`income` 及三方订单号等平台内部字段。
+
+**按钮显示条件**：有 `merchant.withdraw.export` 权限时在代付订单列表顶部显示「导出 Excel」按钮。
+
+### 15.12 资金流水
 
 `GET /api/merchant/ledger`  
 **权限**：`merchant.ledger.view`。

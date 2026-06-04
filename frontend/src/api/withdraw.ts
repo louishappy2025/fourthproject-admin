@@ -1,4 +1,5 @@
 import http from './http'
+import { downloadExcelExport, toExportParams } from '@/utils/download'
 import type {
   PageResp,
   WithdrawOrder,
@@ -53,6 +54,9 @@ export const withdrawApi = {
 
   getOpLogs: (platformOrderNo: string) =>
     http.get<OpLog[], OpLog[]>(`/api/withdraw/orders/${platformOrderNo}/op-logs`),
+
+  exportOrders: (params: WithdrawOrderQuery) =>
+    downloadExcelExport('/api/withdraw/orders/export', toExportParams(params), '代付订单.xlsx'),
 }
 
 export const withdrawDfAdminApi = {

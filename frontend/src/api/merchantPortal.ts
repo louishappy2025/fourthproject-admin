@@ -1,4 +1,5 @@
 import http from './http'
+import { downloadExcelExport, toExportParams } from '@/utils/download'
 import type {
   MerchantSelf,
   MerchantPayOrder,
@@ -33,4 +34,10 @@ export const merchantPortalApi = {
 
   getLedger: (params: MerchantLedgerQuery) =>
     http.get<PageResp<MerchantLedgerEntry>, PageResp<MerchantLedgerEntry>>('/api/merchant/ledger', { params }),
+
+  exportPayOrders: (params: MerchantOrderQuery) =>
+    downloadExcelExport('/api/merchant/orders/pay/export', toExportParams(params), '代收订单.xlsx'),
+
+  exportWithdrawOrders: (params: MerchantOrderQuery) =>
+    downloadExcelExport('/api/merchant/orders/withdraw/export', toExportParams(params), '代付订单.xlsx'),
 }

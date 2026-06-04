@@ -441,7 +441,44 @@
 
 ---
 
-### 3.9 代付订单列表
+### 3.9 导出代收订单 Excel
+
+`GET /api/pay/orders/export`  
+**权限**：`pay.order.export`
+
+查询参数与 3.1 代收订单列表完全相同，**不需要** `pageNumber` / `pageSize`（忽略）。最多导出 **50000 条**，按 `created_at` 倒序。
+
+响应为 `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` 二进制流，`Content-Disposition: attachment; filename*=UTF-8''代收订单.xlsx`。
+
+**导出列说明**：
+
+| 列名 | 说明 |
+|---|---|
+| 平台订单号 | |
+| 商户订单号 | |
+| 商户名称 | |
+| 产品名称 | |
+| 供应商 | |
+| 通道 | |
+| 金额（元） | |
+| 商户费率 | |
+| 商户手续费（元） | |
+| 通道成本（元） | |
+| 代理佣金（元） | |
+| 平台净收益（元） | |
+| 订单状态 | 中文名称 |
+| 回调状态 | 中文名称 |
+| 测试单 | 是 / 否 |
+| 失败原因 | |
+| 转发时间 | `yyyy-MM-dd HH:mm:ss` |
+| 完成时间 | `yyyy-MM-dd HH:mm:ss` |
+| 创建时间 | `yyyy-MM-dd HH:mm:ss` |
+
+**按钮显示条件**：有 `pay.order.export` 权限时在代收订单列表顶部显示「导出 Excel」按钮（任何筛选条件下均可使用）。
+
+---
+
+### 3.10 代付订单列表
 `GET /api/withdraw/orders`
 
 **查询参数**：
@@ -843,3 +880,45 @@ status == "split"
 **按钮显示条件**：有 `withdraw.order.op_log` 权限时显示「操作记录」入口（任何状态均可查询）。
 
 > 子单（`parentOrderNo != null`）的操作记录同样可通过此接口查询，子单上的操作（转发、标记成功/失败等）都会落库到 `op_log`。
+
+---
+
+### 3.X 导出代付订单 Excel
+
+`GET /api/withdraw/orders/export`  
+**权限**：`withdraw.order.export`
+
+查询参数与代付订单列表完全相同，**不需要** `pageNumber` / `pageSize`（忽略）。最多导出 **50000 条**，按 `created_at` 倒序。
+
+响应格式同上，文件名：`代付订单.xlsx`。
+
+**导出列说明**：
+
+| 列名 | 说明 |
+|---|---|
+| 平台订单号 | |
+| 商户订单号 | |
+| 商户名称 | |
+| 产品名称 | |
+| 供应商 | |
+| 通道 | |
+| 收款银行 | |
+| 收款账户名 | |
+| 收款账号 | 原始完整账号（后台视角，不脱敏） |
+| 金额（元） | |
+| 商户费率 | |
+| 商户手续费（元） | |
+| 通道成本（元） | |
+| 代理佣金（元） | |
+| 平台净收益（元） | |
+| 三方订单号 | |
+| 主单号 | 子单专用，父单为空 |
+| 订单状态 | 中文名称 |
+| 回调状态 | 中文名称 |
+| 测试单 | 是 / 否 |
+| 失败原因 | |
+| 转发时间 | `yyyy-MM-dd HH:mm:ss` |
+| 完成时间 | `yyyy-MM-dd HH:mm:ss` |
+| 创建时间 | `yyyy-MM-dd HH:mm:ss` |
+
+**按钮显示条件**：有 `withdraw.order.export` 权限时在代付订单列表顶部显示「导出 Excel」按钮（任何筛选条件下均可使用）。

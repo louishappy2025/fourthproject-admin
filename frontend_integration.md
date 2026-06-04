@@ -85,6 +85,8 @@
 | `pay.order.mark_success` | 手动标记代收订单成功 | pay.order | POST /api/pay/orders/{no}/mark-success |
 | `pay.order.mark_failed` | 手动标记代收订单失败 | pay.order | POST /api/pay/orders/{no}/mark-failed |
 | `pay.order.notify_retry` | 手动重推代收回调 | pay.order | POST /api/pay/orders/{platformOrderNo}/notify-retry |
+| `pay.order.op_log` | 查看代收订单操作记录 | pay.order | GET /api/pay/orders/{platformOrderNo}/op-logs |
+| `pay.order.export` | 导出代收订单 Excel | pay.order | GET /api/pay/orders/export |
 
 **代付（withdraw）**
 
@@ -120,7 +122,13 @@
 | `withdraw.order.forward` | 手动转发代付订单 | withdraw.order | POST /api/withdraw/orders/{no}/forward |
 | `withdraw.order.mark_success` | 手动标记代付订单成功 | withdraw.order | POST /api/withdraw/orders/{no}/mark-success |
 | `withdraw.order.mark_failed` | 手动标记代付订单失败 | withdraw.order | POST /api/withdraw/orders/{no}/mark-failed |
+| `withdraw.order.reverse` | 代付订单冲正（success 状态） | withdraw.order | POST /api/withdraw/orders/{no}/reverse |
+| `withdraw.order.split` | 代付订单拆单（forward_failed 或 waiting_callback+无产品） | withdraw.order | POST /api/withdraw/orders/{no}/split |
+| `withdraw.order.split_mark_success` | 拆单父单标记成功（所有子单终态后运营手动触发商户通知） | withdraw.order | POST /api/withdraw/orders/{no}/split-mark-success |
+| `withdraw.order.split_mark_failed` | 拆单父单标记失败（所有子单终态后运营手动触发商户通知） | withdraw.order | POST /api/withdraw/orders/{no}/split-mark-failed |
 | `withdraw.order.notify_retry` | 手动重推代付回调 | withdraw.order | POST /api/withdraw/orders/{platformOrderNo}/notify-retry |
+| `withdraw.order.op_log` | 查看代付订单操作记录 | withdraw.order | GET /api/withdraw/orders/{platformOrderNo}/op-logs |
+| `withdraw.order.export` | 导出代付订单 Excel | withdraw.order | GET /api/withdraw/orders/export |
 | `withdraw.df_admin.view` | 查看代付管理员 | withdraw.df_admin | GET /api/withdraw/df-admins |
 | `withdraw.df_admin.create` | 添加代付管理员 | withdraw.df_admin | POST /api/withdraw/df-admins |
 | `withdraw.df_admin.delete` | 删除代付管理员 | withdraw.df_admin | DELETE /api/withdraw/df-admins |
@@ -144,6 +152,8 @@
 | `merchant.self.manage` | 修改商户自助字段 | PUT /api/merchant/self/ip-whitelist |
 | `merchant.self.secret_key` | 重置开放 API 密钥 | POST /api/merchant/self/secret-key |
 | `merchant.order.view` | 查看代收订单 | GET /api/merchant/orders/pay |
+| `merchant.order.export` | 导出代收订单 Excel | GET /api/merchant/orders/pay/export |
 | `merchant.withdraw.view` | 查看代付订单 | GET /api/merchant/orders/withdraw |
+| `merchant.withdraw.export` | 导出代付订单 Excel | GET /api/merchant/orders/withdraw/export |
 | `merchant.ledger.view` | 查看资金流水 | GET /api/merchant/ledger |
 | `merchant.bill.view` | 查看账单（预留） | — |
