@@ -89,6 +89,22 @@
       </el-form-item>
     </SearchBar>
 
+    <div v-loading="statsLoading" class="withdraw-order-stats">
+      <div
+        v-for="card in statCards"
+        :key="card.key"
+        class="withdraw-stat-card"
+        :class="`withdraw-stat-card--${card.key}`"
+      >
+        <div class="withdraw-stat-title">{{ card.title }}</div>
+        <div class="withdraw-stat-metrics">
+          <span><strong>{{ card.group.count }}</strong> 笔</span>
+          <span>金额 <em class="amount-text">¥{{ formatMoney(card.group.totalAmount) }}</em></span>
+          <span>手续费 <em class="fee-text">¥{{ formatMoney(card.group.totalFee) }}</em></span>
+        </div>
+      </div>
+    </div>
+
     <div class="table-card">
       <PageTable class="withdraw-order-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="订单号" min-width="300" show-overflow-tooltip>
@@ -390,7 +406,19 @@ import { withdrawSupplierApi } from '@/api/supplier'
 import { withdrawChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
-import type { WithdrawOrder, WithdrawOrderQuery, WithdrawOrderSplitItem, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
+import type {
+  WithdrawOrder,
+  WithdrawOrderQuery,
+  WithdrawOrderStats,
+  WithdrawOrderStatsQuery,
+  WithdrawOrderSplitItem,
+  MerchantOption,
+  ProductOption,
+  SupplierOption,
+  ChannelOption,
+  AgentOption,
+  AvailableChannel,
+} from '@/types'
 import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
 import { canShowWithdrawNotifyRetry } from '@/utils/order'
 
@@ -512,10 +540,37 @@ async function syncSplitBalance(idx: number) {
   }
 }
 
+const EMPTY_STATS: WithdrawOrderStats = {
+  pending: { count: 0, totalAmount: 0, totalFee: 0 },
+  waitingCallback: { count: 0, totalAmount: 0, totalFee: 0 },
+  success: { count: 0, totalAmount: 0, totalFee: 0 },
+  failed: { count: 0, totalAmount: 0, totalFee: 0 },
+}
+
 const list = ref<WithdrawOrder[]>([])
 const total = ref(0)
 const loading = ref(false)
+const statsLoading = ref(false)
+const stats = ref<WithdrawOrderStats>({ ...EMPTY_STATS })
 const dateRange = ref<[string, string] | null>(null)
+
+const statCards = computed(() => [
+  { key: 'pending', title: '待处理', group: stats.value.pending },
+  { key: 'waitingCallback', title: '待出款', group: stats.value.waitingCallback },
+  { key: 'success', title: '出款成功', group: stats.value.success },
+  { key: 'failed', title: '出款失败', group: stats.value.failed },
+])
+
+function formatMoney(n: number) {
+  return Number(n ?? 0).toFixed(2)
+}
+
+function buildStatsParams(): WithdrawOrderStatsQuery {
+  const params: WithdrawOrderStatsQuery = {}
+  if (query.startAt) params.startAt = query.startAt
+  if (query.endAt) params.endAt = query.endAt
+  return params
+}
 const merchantOptions = ref<MerchantOption[]>([])
 const productOptions = ref<ProductOption[]>([])
 const supplierOptions = ref<SupplierOption[]>([])
@@ -540,12 +595,18 @@ watch(dateRange, (v) => {
 
 async function loadData() {
   loading.value = true
+  statsLoading.value = true
   try {
-    const res = await withdrawApi.getOrders(query)
+    const [res, s] = await Promise.all([
+      withdrawApi.getOrders(query),
+      withdrawApi.getOrdersStats(buildStatsParams()),
+    ])
     list.value = res.records
     total.value = res.totalRow
+    stats.value = s
   } finally {
     loading.value = false
+    statsLoading.value = false
   }
 }
 
@@ -848,6 +909,38 @@ onMounted(() => { loadData(); loadOptions() })
 </script>
 
 <style scoped>
+.withdraw-order-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.withdraw-stat-card {
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  border-left-width: 4px;
+}
+.withdraw-stat-card--pending { border-left-color: #94a3b8; }
+.withdraw-stat-card--waitingCallback { border-left-color: #3b82f6; }
+.withdraw-stat-card--success { border-left-color: #10b981; }
+.withdraw-stat-card--failed { border-left-color: #f87171; }
+.withdraw-stat-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 8px;
+}
+.withdraw-stat-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #64748b;
+}
+.withdraw-stat-metrics em { font-style: normal; }
+
 .range-sep { padding: 0 6px; color: #6b7280; }
 .amount-text { color: #60a5fa; font-weight: 600; }
 .fee-text { color: #f59e0b; font-weight: 600; }

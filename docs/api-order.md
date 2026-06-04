@@ -478,7 +478,60 @@
 
 ---
 
-### 3.10 代付订单列表
+### 3.10 代付订单统计
+
+`GET /api/withdraw/orders/stats`  
+**权限**：`withdraw.order.view`（复用列表权限）
+
+搜索框与订单列表之间展示的汇总卡片接口，按 `created_at` 范围对 4 个业务状态分别统计笔数、总金额、总手续费。
+
+| 查询参数 | 类型 | 说明 |
+|---|---|---|
+| `startAt` | ISO datetime | 统计起始时间（含），**不传则默认今日 00:00:00** |
+| `endAt` | ISO datetime | 统计截止时间（含），**不传则默认今日 23:59:59** |
+
+> 前端搜索框选择了时间范围后，将相同的 `startAt` / `endAt` 同时传给本接口，实现"统计数据与列表保持同一时间范围"。
+
+**响应示例**：
+```json
+{
+  "pending": {
+    "count": 12,
+    "totalAmount": 6000.00,
+    "totalFee": 30.00
+  },
+  "waitingCallback": {
+    "count": 5,
+    "totalAmount": 2500.00,
+    "totalFee": 12.50
+  },
+  "success": {
+    "count": 98,
+    "totalAmount": 49000.00,
+    "totalFee": 245.00
+  },
+  "failed": {
+    "count": 3,
+    "totalAmount": 1500.00,
+    "totalFee": 7.50
+  }
+}
+```
+
+**字段说明**：
+
+| 字段 | 含义 | 对应订单状态 |
+|---|---|---|
+| `pending` | 待处理 | `pending` + `forward_failed` |
+| `waitingCallback` | 待出款 | `waiting_callback` |
+| `success` | 出款成功 | `success` |
+| `failed` | 出款失败 | `failed` |
+
+每组字段：`count`（笔数）、`totalAmount`（总金额，元）、`totalFee`（总手续费，元），空数据时均返回 `0`，不返回 `null`。
+
+---
+
+### 3.11 代付订单列表
 `GET /api/withdraw/orders`
 
 **查询参数**：

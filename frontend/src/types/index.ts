@@ -183,6 +183,25 @@ export interface WithdrawOrderQuery extends PayOrderQuery {
   parentOrderNo?: string
 }
 
+/** 代付订单统计分组 GET /api/withdraw/orders/stats */
+export interface WithdrawOrderStatsGroup {
+  count: number
+  totalAmount: number
+  totalFee: number
+}
+
+export interface WithdrawOrderStats {
+  pending: WithdrawOrderStatsGroup
+  waitingCallback: WithdrawOrderStatsGroup
+  success: WithdrawOrderStatsGroup
+  failed: WithdrawOrderStatsGroup
+}
+
+export interface WithdrawOrderStatsQuery {
+  startAt?: string
+  endAt?: string
+}
+
 /** 管理端收银台下单（POST /api/pay/cashier、/api/withdraw/cashier） */
 /** 支付收银台下单请求 POST /api/pay/cashier */
 export interface PayCashierCreateRequest {

@@ -4,6 +4,8 @@ import type {
   PageResp,
   WithdrawOrder,
   WithdrawOrderQuery,
+  WithdrawOrderStats,
+  WithdrawOrderStatsQuery,
   WithdrawOrderSplitRequest,
   WithdrawCashierCreateRequest,
   CashierCreateResponse,
@@ -19,6 +21,9 @@ export const withdrawApi = {
 
   getOrders: (params: WithdrawOrderQuery) =>
     http.get<PageResp<WithdrawOrder>, PageResp<WithdrawOrder>>('/api/withdraw/orders', { params }),
+
+  getOrdersStats: (params?: WithdrawOrderStatsQuery) =>
+    http.get<WithdrawOrderStats, WithdrawOrderStats>('/api/withdraw/orders/stats', { params }),
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<WithdrawOrder, WithdrawOrder>(`/api/withdraw/orders/${platformOrderNo}`),
