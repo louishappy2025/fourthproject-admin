@@ -88,7 +88,7 @@
 
     <div class="table-card">
       <PageTable class="withdraw-order-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
-        <el-table-column label="订单号" min-width="240">
+        <el-table-column label="订单号" min-width="300" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="order-nos">
               <div class="order-no-title-row">
@@ -101,7 +101,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="供应商/通道" min-width="130">
+        <el-table-column label="供应商/通道" min-width="200" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="supplier-channel">
               <span class="sc-supplier">{{ row.supplierName || '-' }}</span>
@@ -110,7 +110,7 @@
           </template>
         </el-table-column>
         <el-table-column label="商户" prop="merchantName" min-width="120" show-overflow-tooltip />
-        <el-table-column label="收款信息" min-width="150">
+        <el-table-column label="收款信息" min-width="240" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="payee-info">
               <span class="payee-name">{{ row.accountName || '-' }}</span>
@@ -156,7 +156,7 @@
             <el-tag :type="row.isTest ? 'warning' : 'success'" size="small">{{ row.isTest ? '测试' : '正式' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="时间" min-width="170">
+        <el-table-column label="时间" min-width="230" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="time-col">
               <span class="time-item"><span class="time-label">创建</span>{{ row.createdAt }}</span>
@@ -166,8 +166,9 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
+        <el-table-column label="操作" width="170" fixed="right" align="center">
           <template #default="{ row }">
+            <div class="table-actions">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
 
             <!-- 转发：内联 popover 选通道 -->
@@ -265,15 +266,16 @@
                     command="reverse"
                     class="dropdown-item-danger"
                   >冲正</el-dropdown-item>
-                  <!-- 重推回调：父单 split 时仅 failed 才显示；普通订单 != success 即显示 -->
+                  <!-- 重推回调：终态/父单已标记且 notifyStatus != success（见 docs 3.18） -->
                   <el-dropdown-item
-                    v-if="canNotifyRetry && row.parentOrderNo == null && (row.status === 'split' ? row.notifyStatus === 'failed' : row.notifyStatus !== 'success')"
+                    v-if="canNotifyRetry && canShowWithdrawNotifyRetry(row)"
                     command="notifyRetry"
                     class="dropdown-item-warning"
                   >重推回调</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
+            </div>
           </template>
         </el-table-column>
       </PageTable>
@@ -381,6 +383,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, WithdrawOrderQuery, WithdrawOrderSplitItem, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
+import { canShowWithdrawNotifyRetry } from '@/utils/order'
 
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
@@ -571,8 +574,7 @@ function hasMoreActions(row: WithdrawOrder): boolean {
   const canForwardRow = row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null)
   const isChild = row.parentOrderNo != null
   const isSplitParent = row.status === 'split' && !isChild
-  const notifyRetryVisible = canNotifyRetry.value && !isChild &&
-    (isSplitParent ? row.notifyStatus === 'failed' : row.notifyStatus !== 'success')
+  const notifyRetryVisible = canNotifyRetry.value && canShowWithdrawNotifyRetry(row)
   return (
     (canMarkSuccess.value && !isChild && row.status === 'forward_failed') ||
     (canMarkFailed.value && !isChild && row.status === 'forward_failed') ||
@@ -876,6 +878,4 @@ onMounted(() => { loadData(); loadOptions() })
 .ch-ok { color: #16a34a; font-weight: 600; }
 .ch-low { color: #dc2626; font-weight: 600; }
 
-/* 代付列表行高，让多行收款信息不过于拥挤 */
-.withdraw-order-table .el-table__row td { vertical-align: middle; }
 </style>

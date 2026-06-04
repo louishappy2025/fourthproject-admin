@@ -136,8 +136,9 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
+        <el-table-column label="操作" width="170" fixed="right" align="center">
           <template #default="{ row }">
+            <div class="table-actions">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
 
             <!-- 转发：内联 popover 选通道 -->
@@ -219,13 +220,14 @@
                     class="dropdown-item-danger"
                   >标记失败</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="canNotifyRetry && row.notifyStatus !== 'success'"
+                    v-if="canNotifyRetry && canShowPayNotifyRetry(row)"
                     command="notifyRetry"
                     class="dropdown-item-warning"
                   >重推回调</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
+            </div>
           </template>
         </el-table-column>
       </PageTable>
@@ -253,6 +255,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
+import { canShowPayNotifyRetry } from '@/utils/order'
 
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
@@ -370,7 +373,7 @@ function hasMoreActions(row: PayOrder): boolean {
   return (
     (canMarkSuccess.value && row.status === 'forward_failed') ||
     (canMarkFailed.value && row.status === 'forward_failed') ||
-    (canNotifyRetry.value && row.notifyStatus !== 'success')
+    (canNotifyRetry.value && canShowPayNotifyRetry(row))
   )
 }
 

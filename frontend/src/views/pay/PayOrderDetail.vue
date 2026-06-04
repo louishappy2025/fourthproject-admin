@@ -195,7 +195,7 @@
             @click="handleMarkFailed"
           >标记失败</el-button>
           <el-button
-            v-if="canNotifyRetry && order?.notifyStatus !== 'success'"
+            v-if="canNotifyRetry && order && canShowPayNotifyRetry(order)"
             type="warning"
             :loading="retrying"
             @click="handleNotifyRetry"
@@ -253,6 +253,7 @@ import { payApi } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
+import { canShowPayNotifyRetry } from '@/utils/order'
 
 const emit = defineEmits<{ refreshList: [] }>()
 

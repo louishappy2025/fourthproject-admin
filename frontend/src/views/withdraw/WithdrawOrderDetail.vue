@@ -228,9 +228,9 @@
             :loading="reversing"
             @click="handleReverse"
           >冲正</el-button>
-          <!-- 重推回调：父单 split 时仅 failed 才显示；普通订单 != success 即显示 -->
+          <!-- 重推回调：终态/父单已标记且 notifyStatus != success（见 docs 3.18） -->
           <el-button
-            v-if="canNotifyRetry && order?.parentOrderNo == null && (order?.status === 'split' ? order?.notifyStatus === 'failed' : order?.notifyStatus !== 'success')"
+            v-if="canNotifyRetry && order && canShowWithdrawNotifyRetry(order)"
             type="warning"
             :loading="retrying"
             @click="handleNotifyRetry"
@@ -358,6 +358,7 @@ import { withdrawApi } from '@/api/withdraw'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, WithdrawOrderSplitItem, AvailableChannel } from '@/types'
+import { canShowWithdrawNotifyRetry } from '@/utils/order'
 
 const emit = defineEmits<{ refreshList: [] }>()
 

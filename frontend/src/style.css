@@ -373,45 +373,98 @@ html, body {
    全局表格：单元格垂直间距 & 行高
 ───────────────────────────────────────── */
 .el-table .el-table__cell {
-  padding: 20px 16px !important;
+  padding: 14px 0 !important;
 }
 .el-table .el-table__header .el-table__cell {
-  padding: 14px 16px !important;
+  padding: 12px 0 !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   letter-spacing: 0.3px;
 }
 .el-table .el-table__body .el-table__cell {
   font-size: 13px;
-  line-height: 1.6;
+}
+.el-table .el-table__header colgroup col,
+.el-table .el-table__body colgroup col {
+  min-width: 60px;
+}
+.el-table .cell {
+  line-height: 1.5 !important;
+  padding: 0 16px !important;
+}
+.el-table .el-table__body td.el-table__cell {
+  vertical-align: top !important;
+}
+
+/* 表格操作列：多按钮横排，避免撑高行高 */
+.table-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+.table-actions .el-button.is-text {
+  margin: 0;
+  padding: 4px 6px;
+  height: 24px;
+}
+.table-actions .el-dropdown {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
 }
 
 /* ─────────────────────────────────────────
    堆叠列通用：!important 防止 Element Plus 覆盖
 ───────────────────────────────────────── */
 
+/* ── 堆叠列通用规则（统一间距，不再单点调） ── */
+.order-nos,
+.supplier-channel,
+.payee-info,
+.time-col {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px;
+}
+.order-nos > *,
+.supplier-channel > *,
+.payee-info > *,
+.time-col > * {
+  display: block;
+}
+.order-nos > * + *,
+.supplier-channel > * + *,
+.payee-info > * + *,
+.time-col > * + * {
+  margin-top: 3px;
+}
+
 /* ── 订单号合并列 ── */
-.order-nos { display: block; }
-.order-no-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
-.order-no-platform { font-size: 13px; color: #1e293b; font-weight: 500; word-break: break-all; line-height: 1.5; }
-.order-no-sub { display: block; font-size: 12px; color: #64748b; word-break: break-all; line-height: 1.5; margin-bottom: 4px; }
-.order-no-sub:last-child { margin-bottom: 0; }
+.order-no-title-row {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.order-no-title-row > * { display: inline-flex; }
+.order-no-title-row > * + * { margin-top: 0 !important; }
+.order-no-platform { font-size: 13px; color: #1e293b; font-weight: 500; word-break: break-all; line-height: 1.55; }
+.order-no-sub { font-size: 12px; color: #64748b; word-break: break-all; line-height: 1.55; }
 
 /* ── 供应商/通道合并列 ── */
-.supplier-channel { display: block; }
-.sc-supplier { display: block; font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.5; margin-bottom: 6px; }
-.sc-channel  { display: block; font-size: 12px; color: #64748b; line-height: 1.5; }
+.sc-supplier { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.55; }
+.sc-channel  { font-size: 12px; color: #64748b; line-height: 1.55; }
 
 /* ── 收款信息列（代付订单） ── */
-.payee-info { display: block; }
-.payee-name    { display: block; font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.5; margin-bottom: 6px; }
-.payee-bank    { display: block; font-size: 12px; color: #64748b; line-height: 1.5; margin-bottom: 6px; }
-.payee-account { display: block; font-size: 12px; color: #475569; font-family: 'Courier New', monospace; letter-spacing: 0.4px; line-height: 1.5; }
+.payee-name    { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.55; }
+.payee-bank    { font-size: 12px; color: #64748b; line-height: 1.55; }
+.payee-account { font-size: 12px; color: #334155; font-family: 'Courier New', monospace; letter-spacing: 0.4px; line-height: 1.55; }
 
 /* ── 时间合并列 ── */
-.time-col { display: block; }
-.time-item { display: block; font-size: 12px; color: #475569; white-space: nowrap; line-height: 1.5; margin-bottom: 5px; }
-.time-item:last-child { margin-bottom: 0; }
+.time-item { font-size: 12px; color: #475569; white-space: nowrap; line-height: 1.55; }
 .time-label { display: inline-block; width: 2.5em; color: #94a3b8; font-size: 11px; margin-right: 3px; }
 
 /* ── 通道选择下拉（ch-dropdown）：允许多行显示费率/余额 ── */
