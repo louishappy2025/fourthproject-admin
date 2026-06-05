@@ -415,7 +415,7 @@ POST /api/auth/login
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `username` | string | 登录用户名（全局唯一） |
+| `username` | string | 登录用户名（**租户内唯一**，同租户不可重名；不同租户可同名）。登录时配合 `X-Tenant-Code` 头定位租户。 |
 | `password` | string | 明文密码（后端 SHA-256 存储） |
 | `roleId` | long | 商户自定义角色 ID（必须属于当前商户） |
 

@@ -3,6 +3,7 @@
 > **Base URL**: `http://localhost:8080`  
 > **认证方式**: JWT Bearer Token  
 > **请求 Header**: `Authorization: Bearer <token>`  
+> **登录租户头**: `X-Tenant-Code: <租户码>`。用户名仅「租户内唯一」，登录（`POST /api/auth/login`）须带此头定位租户。前端在子域名（如 `a.xxx.com`）下由 `location.host` 解析出 `a` 自动填充；**平台超级管理员走主域名、不带此头**（后端按 `tenant_id IS NULL` 定位）。仅登录接口需要，登录后凭 JWT 通行，其余接口不必再带。  
 > **时区**: 所有日期时间字段均为 **东八区（Asia/Shanghai）**，ISO-8601 格式（如 `"2026-03-20T15:30:00"`）  
 > **时间范围查询约定**：所有列表接口均使用**闭区间** `startAt <= 时间字段 <= endAt`。`endAt` 建议传到毫秒级末尾（如 `T23:59:59.999`）。  
 > **分页响应通用结构**: `{ "pageNumber": 1, "pageSize": 20, "totalRow": 100, "records": [...] }`  

@@ -359,10 +359,18 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 ### 1.1 登录
 `POST /api/auth/login`
 
+**请求头**:
+
+| 头 | 必填 | 说明 |
+|---|---|---|
+| `X-Tenant-Code` | 租户用户必填；平台超管不传 | 租户码（对应 `tenant.tenant_code`）。**用户名仅租户内唯一**，登录须靠此头定位租户。前端在子域名（如 `a.xxx.com`）部署时由 `location.host` 解析出 `a` 自动填充；**平台超级管理员走主域名、不带此头**，后端按 `tenant_id IS NULL` 定位平台账号。 |
+
 **请求体**:
 ```json
-{ "username": "superadmin", "password": "super123" }
+{ "username": "admin", "password": "password123" }
 ```
+
+> 同一个用户名（如 `admin`）可同时存在于多个租户。`{username, password}` 相同但 `X-Tenant-Code` 不同会登录到不同租户的账号，互不串号。超管登录示例（不带 `X-Tenant-Code`）：`{ "username": "superadmin", "password": "super123" }`。
 
 **响应（租户管理员）**:
 ```json
@@ -405,6 +413,7 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 > |------|-----------|
 > | 用户名不存在或密码错误 | 用户名或密码错误 |
 > | 账号已禁用 | 账号已禁用，无法登录 |
+> | `X-Tenant-Code` 对应租户不存在 | 所属租户不存在，无法登录 |
 > | 所属租户已禁用 | **所属租户已禁用，无法登录** |
 > | 所属租户不存在 | 所属租户不存在，无法登录 |
 > | 所属角色已禁用 | 所属角色已禁用，无法登录 |

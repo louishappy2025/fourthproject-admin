@@ -49,7 +49,7 @@
     <el-dialog v-model="createVisible" title="新增子账号" width="440px" destroy-on-close>
       <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="90px">
         <el-form-item label="用户名" prop="username">
-          <el-input v-model="createForm.username" placeholder="登录用户名（全局唯一）" />
+          <el-input v-model="createForm.username" placeholder="登录用户名（租户内唯一）" />
         </el-form-item>
         <el-form-item label="密码" prop="password">
           <el-input v-model="createForm.password" type="password" placeholder="请输入密码" show-password />

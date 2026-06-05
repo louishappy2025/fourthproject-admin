@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { AdminUser, LoginResp, UserType } from '@/types'
 import { authApi } from '@/api/auth'
+import { resolveTenantCodeFromHost } from '@/utils/tenant'
 
 const STORAGE_TOKEN = 'token'
 const STORAGE_TENANT_ID = 'tenantId'
@@ -106,8 +107,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   // 登录：直接从响应读取 token / tenantId / userType，不 await fetchUserInfo（避免导航冲突导致空白页）
-  async function login(username: string, password: string) {
-    const resp = await authApi.login({ username, password })
+  async function login(username: string, password: string, tenantCode?: string | null) {
+    const code = tenantCode ?? resolveTenantCodeFromHost()
+    const resp = await authApi.login({ username, password }, code)
     setToken(resp.token)
     applyAuthIdentity(resp)
     // 异步加载用户详情，不阻塞导航
