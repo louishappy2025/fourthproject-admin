@@ -16,6 +16,7 @@
 |------|------|
 | [全局约定与权限体系](docs/api-overview.md) | 认证、多租户路由、RBAC 权限码、越权防护、费用模型、枚举规范、错误码、架构说明 |
 | [订单管理](docs/api-order.md) | 收银台下单（代收/代付）、订单列表详情（含三方单号/账号/收款人/银行名称筛选）、手动转发/标记成功/失败、手动重推回调 |
+| [代付超时与自动撤单](docs/withdraw-order-timeout-and-cancel.md) | 代付等待回调阶段的 Redis 延迟队列：超时提醒、自动撤单（按状态分支）、与代收过期的差异 |
 | [商户管理](docs/api-merchant.md) | 代收商户、代付商户的 CRUD、费率配置、余额调账 |
 | [供应链管理](docs/api-supply-chain.md) | 代收/代付供应商、通道、产品及代付管理员 |
 | [财务与统计](docs/api-finance.md) | 账单、账本流水、数据分析、实时监控 |
@@ -25,7 +26,7 @@
 
 ## 快速索引：权限码
 
-> 租户可授权权限共 **86 条**（`TENANT_ADMIN_GRANTABLE`），另有 3 条总台专属和 9 条商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
+> 租户可授权权限共 **89 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 9 条商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
 
 **系统管理（system）**
 
@@ -47,7 +48,7 @@
 | `system.monitor.view` | 查看监控日志 | system.monitor | GET /api/monitor/** |
 | `system.config.platform_manage` | 管理平台级配置 ⚠️**总台专属** | system.config | /api/system/config/platform/** |
 | `system.config.tenant_manage` | 管理租户级配置 | system.config | /api/system/config/tenant/** |
-| `system.robot.manage` | 管理机器人配置 ⚠️**总台专属** | system.robot | GET/POST/DELETE /api/system/robots/**、/api/robot-admins/** |
+| `system.robot.manage` | 管理机器人配置 | system.robot | GET/POST/DELETE /api/system/robots/**、/api/robot-admins/** |
 | `system.ip_lock.manage` | 管理IP封锁 ⚠️**总台专属** | system.ip_lock | GET/POST/DELETE /api/security/ip-lock/** |
 
 **代收（pay）**
@@ -152,9 +153,9 @@
 | `merchant.self.view` | 查看商户自身信息 | GET /api/merchant/self |
 | `merchant.self.manage` | 修改商户自助字段 | PUT /api/merchant/self/ip-whitelist |
 | `merchant.self.secret_key` | 重置开放 API 密钥 | POST /api/merchant/self/secret-key |
-| `merchant.order.view` | 查看代收订单 | GET /api/merchant/orders/pay、GET /api/merchant/orders/pay/stats |
+| `merchant.order.view` | 查看代收订单 | GET /api/merchant/orders/pay |
 | `merchant.order.export` | 导出代收订单 Excel | GET /api/merchant/orders/pay/export |
-| `merchant.withdraw.view` | 查看代付订单 | GET /api/merchant/orders/withdraw、GET /api/merchant/orders/withdraw/stats |
+| `merchant.withdraw.view` | 查看代付订单 | GET /api/merchant/orders/withdraw |
 | `merchant.withdraw.export` | 导出代付订单 Excel | GET /api/merchant/orders/withdraw/export |
 | `merchant.ledger.view` | 查看资金流水 | GET /api/merchant/ledger |
 | `merchant.ledger.export` | 导出资金流水 Excel | GET /api/merchant/ledger/export |

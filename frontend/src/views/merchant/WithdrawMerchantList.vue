@@ -107,7 +107,7 @@
           <el-input-number v-model="form.remindAmount" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
         <el-form-item label="飞机群ID">
-          <el-input-number v-model="form.airplaneGroupId" :min="0" style="width: 100%" />
+          <el-input-number v-model="form.airplaneGroupId" :controls="false" style="width: 100%" />
         </el-form-item>
         <el-form-item label="撤单超时(分)">
           <el-input-number v-model="form.cancelTimeoutMinutes" :min="0" :precision="0" style="width: 100%" placeholder="0 表示不启用自动撤单" />
@@ -151,7 +151,11 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
-const hasDfAdminAccess = computed(() => hasPermission('withdraw.df_admin.view') || hasPermission('withdraw.df_admin.manage'))
+const hasDfAdminAccess = computed(() =>
+  hasPermission('withdraw.df_admin.view') ||
+  hasPermission('withdraw.df_admin.create') ||
+  hasPermission('withdraw.df_admin.delete'),
+)
 /** 按钮权限见 frontend_integration.md §1.2 代收/代付商户 */
 const canCreate = computed(() => canWrite.value && hasPermission('withdraw.merchant.create'))
 const canUpdate = computed(() => canWrite.value && hasPermission('withdraw.merchant.update'))
@@ -203,7 +207,7 @@ function onPageChange(page: number, size: number) { query.pageNumber = page; que
 function openForm(row: Merchant | null) {
   isEdit.value = !!row
   if (row) {
-    Object.assign(form, { id: row.id, account: row.account, merchantName: row.merchantName, agentId: row.agentId || null, orderIpWhitelist: row.orderIpWhitelist || '', airplaneGroupId: row.airplaneGroupId || null, remindAmount: row.remindAmount || null, status: row.status, orderEnabled: row.orderEnabled, realtimeEnabled: row.realtimeEnabled, cancelTimeoutMinutes: row.cancelTimeoutMinutes ?? 0 })
+    Object.assign(form, { id: row.id, account: row.account, merchantName: row.merchantName, agentId: row.agentId || null, orderIpWhitelist: row.orderIpWhitelist || '', airplaneGroupId: row.airplaneGroupId ?? null, remindAmount: row.remindAmount || null, status: row.status, orderEnabled: row.orderEnabled, realtimeEnabled: row.realtimeEnabled, cancelTimeoutMinutes: row.cancelTimeoutMinutes ?? 0 })
   } else {
     Object.assign(form, { id: null, account: '', merchantName: '', agentId: null, orderIpWhitelist: '', airplaneGroupId: null, remindAmount: null, status: 1, orderEnabled: 1, realtimeEnabled: 1, cancelTimeoutMinutes: 0 })
   }

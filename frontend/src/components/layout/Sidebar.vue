@@ -241,7 +241,8 @@ const showWithdrawDfAdminMenu = computed(
   () =>
     authStore.isSuperAdmin ||
     authStore.hasPermission('withdraw.df_admin.view') ||
-    authStore.hasPermission('withdraw.df_admin.manage'),
+    authStore.hasPermission('withdraw.df_admin.create') ||
+    authStore.hasPermission('withdraw.df_admin.delete'),
 )
 
 // ─────────────────────────────────────────
@@ -271,7 +272,8 @@ const showWithdrawChannels  = computed(() => authStore.hasPermission('withdraw.c
 const showWithdrawProducts  = computed(() => authStore.hasPermission('withdraw.product.view'))
 const showWithdrawDfAdmin   = computed(() =>
   authStore.hasPermission('withdraw.df_admin.view') ||
-  authStore.hasPermission('withdraw.df_admin.manage'),
+  authStore.hasPermission('withdraw.df_admin.create') ||
+  authStore.hasPermission('withdraw.df_admin.delete'),
 )
 const showWithdrawMenu = computed(() =>
   showWithdrawOrders.value || showWithdrawCashier.value || showWithdrawMerchants.value ||
@@ -300,8 +302,7 @@ const showSystemConfig = computed(() =>
 )
 const showSystemRobot  = computed(() => authStore.hasPermission('system.robot.manage'))
 const showSystemMenu   = computed(() =>
-  showSystemRoles.value || showSystemUsers.value || showSystemAgents.value ||
-  showSystemConfig.value || showSystemRobot.value,
+  showSystemRoles.value || showSystemUsers.value || showSystemAgents.value,
 )
 
 // 系统监控

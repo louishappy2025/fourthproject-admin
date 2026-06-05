@@ -289,11 +289,12 @@ const router = createRouter({
 })
 
 async function getHomePathForRole(): Promise<string> {
-  const { useAuthStore } = await import('@/stores/auth')
+  const { useAuthStore, getPortalHomePath } = await import('@/stores/auth')
   const authStore = useAuthStore()
-  if (authStore.isMerchantUser) return '/merchant/home'
-  const raw = localStorage.getItem('tenantId')
-  return raw === 'null' ? '/platform/tenants' : '/dashboard'
+  if (!authStore.user && authStore.token) {
+    await authStore.fetchUserInfo()
+  }
+  return getPortalHomePath(authStore.userType)
 }
 
 router.beforeEach(async (to) => {
@@ -319,11 +320,8 @@ router.beforeEach(async (to) => {
     }
     const { useAppStore } = await import('@/stores/app')
     const appStore = useAppStore()
-    const expectedHome = authStore.isMerchantUser
-      ? '/merchant/home'
-      : authStore.isSuperAdmin
-        ? '/platform/tenants'
-        : '/dashboard'
+    const { getPortalHomePath } = await import('@/stores/auth')
+    const expectedHome = getPortalHomePath(authStore.userType)
     if (appStore.homeTab.path !== expectedHome) {
       appStore.resetHomeTab()
     }

@@ -88,6 +88,18 @@
         <el-form-item label="回调超时(分)">
           <el-input-number v-model="form.callbackTimeoutMinutes" :min="1" style="width: 100%" />
         </el-form-item>
+        <el-form-item label="回调IP白名单">
+          <el-input v-model="form.callbackIpWhitelist" placeholder="多个 IP 英文逗号分隔，留空不校验" />
+        </el-form-item>
+        <el-form-item label="回调监控">
+          <el-input v-model="form.callbackMonitor" type="textarea" :rows="2" placeholder="JSON 配置（可选）" />
+        </el-form-item>
+        <el-form-item label="飞机群ID">
+          <el-input-number v-model="form.airplaneGroupId" :controls="false" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="单号前缀">
+          <el-input v-model="form.singlePrefix" placeholder="可选" />
+        </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" />
         </el-form-item>
@@ -146,11 +158,14 @@ const secretKeyRules: FormRules = {
 const callbackTypes = ref<string[]>([])
 const loadingCallbackTypes = ref(false)
 
-const form = reactive<SupplierForm>({
+const EMPTY_FORM: SupplierForm = {
   supplierName: '', serviceName: '', merchantIdentifier: '',
   secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', callbackUrl: '',
-  callbackType: '', callbackTimeoutMinutes: 60, status: 1,
-})
+  callbackType: '', callbackIpWhitelist: '', callbackMonitor: '',
+  callbackTimeoutMinutes: 60, airplaneGroupId: null, singlePrefix: '', status: 1,
+}
+
+const form = reactive<SupplierForm>({ ...EMPTY_FORM })
 
 const rules: FormRules = { supplierName: [{ required: true, message: '请输入供应商名称' }] }
 
@@ -167,10 +182,18 @@ function onSearch() { query.pageNumber = 1; loadData() }
 function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, supplierName: '', status: undefined }); loadData() }
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
-function openForm(row: Supplier | null) {
+async function openForm(row: Supplier | null) {
   isEdit.value = !!row
-  if (row) Object.assign(form, { ...row, id: row.id })
-  else Object.assign(form, { id: null, supplierName: '', serviceName: '', merchantIdentifier: '', secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', callbackUrl: '', callbackType: callbackTypes.value[0] ?? 'default', callbackTimeoutMinutes: 60, status: 1 })
+  if (row) {
+    const detail = await paySupplierApi.getDetail(row.id)
+    Object.assign(form, { ...EMPTY_FORM, ...detail, id: detail.id, secretKey: '' })
+  } else {
+    Object.assign(form, {
+      ...EMPTY_FORM,
+      id: null,
+      callbackType: callbackTypes.value[0] ?? 'default',
+    })
+  }
   dialogVisible.value = true
 }
 

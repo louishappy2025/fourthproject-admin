@@ -7,6 +7,9 @@ export interface PageResp<T> {
 }
 
 // ===== 认证 =====
+/** 门户路由唯一判据，见 docs/api-overview.md */
+export type UserType = 'super_admin' | 'tenant_admin' | 'merchant_user'
+
 export interface LoginReq {
   username: string
   password: string
@@ -16,16 +19,19 @@ export interface LoginResp {
   token: string
   message?: string
   tenantId: number | null
+  userType: UserType
 }
 
 export interface AdminUser {
   adminUserId: number
   username: string
   roleCode: string
+  /** 门户路由唯一判据；禁止用 roleCode / tenantId / permissions 推断门户类型 */
+  userType: UserType
   tenantId: number | null
   /** 商户用户绑定的商户账号；非 merchant_user 为 null */
   merchantAccount?: string | null
-  /** 当前用户持有的权限码列表（由 GET /api/auth/me 返回，super_admin 时为空表示全量权限） */
+  /** 当前用户持有的权限码平铺数组，用于按钮级权限控制 */
   permissions?: string[]
 }
 
@@ -529,7 +535,10 @@ export interface Supplier {
   callbackMonitor?: string
   callbackUrl?: string
   callbackType?: string
+  callbackIpWhitelist?: string
   callbackTimeoutMinutes?: number
+  airplaneGroupId?: number | null
+  singlePrefix?: string
   balance?: number
   status: number
   createdAt?: string
@@ -547,7 +556,10 @@ export interface SupplierForm {
   callbackMonitor?: string
   callbackUrl?: string
   callbackType?: string
+  callbackIpWhitelist?: string
   callbackTimeoutMinutes?: number
+  airplaneGroupId?: number | null
+  singlePrefix?: string
   status: number
 }
 
@@ -571,7 +583,10 @@ export interface WithdrawSupplier {
   balance?: number | null
   callbackUrl?: string
   callbackType?: string
+  callbackIpWhitelist?: string
   callbackTimeoutMinutes?: number
+  airplaneGroupId?: number | null
+  singlePrefix?: string
   status: number
   createdAt?: string
 }
@@ -587,7 +602,10 @@ export interface WithdrawSupplierForm {
   balanceQueryUrl?: string
   callbackUrl?: string
   callbackType?: string
+  callbackIpWhitelist?: string
   callbackTimeoutMinutes?: number
+  airplaneGroupId?: number | null
+  singlePrefix?: string
   status: number
 }
 
@@ -659,6 +677,9 @@ export interface Product {
   status: number
   /** 1 表示测试产品；收银台可与测试商户联动 testOrder */
   isTest?: number
+  todaySuccessCount?: number
+  todaySuccessAmount?: number | string
+  successRate1h?: string
   createdAt?: string
 }
 

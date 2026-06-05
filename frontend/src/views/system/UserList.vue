@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>用户管理</h2>
-      <div style="display: flex; gap: 10px">
+      <div v-if="canCreate" style="display: flex; gap: 10px">
         <el-button type="success" :icon="Plus" @click="openMerchantUserForm">新增商户账号</el-button>
         <el-button type="primary" :icon="Plus" @click="openCreateForm">新增用户</el-button>
       </div>
@@ -38,14 +38,22 @@
         </el-table-column>
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
-            <el-switch v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+            <el-switch
+              v-if="canToggleStatus"
+              v-model="row.status"
+              :active-value="1"
+              :inactive-value="0"
+              @change="toggleStatus(row)"
+            />
+            <el-tag v-else :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="最后登录" prop="lastLoginAt" min-width="160" />
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="120" fixed="right">
           <template #default="{ row }">
-            <el-button text type="warning" size="small" @click="openResetPwd(row)">重置密码</el-button>
+            <el-button v-if="canResetPassword" text type="warning" size="small" @click="openResetPwd(row)">重置密码</el-button>
+            <span v-else class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -128,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -138,6 +146,10 @@ import { useAuthStore } from '@/stores/auth'
 import type { SystemUser, SystemUserForm, SystemUserQuery, MerchantUserForm, RoleOption } from '@/types'
 
 const authStore = useAuthStore()
+
+const canCreate = computed(() => authStore.hasPermission('system.user.create'))
+const canToggleStatus = computed(() => authStore.hasPermission('system.user.toggle_status'))
+const canResetPassword = computed(() => authStore.hasPermission('system.user.reset_password'))
 
 const list = ref<SystemUser[]>([])
 const total = ref(0)
@@ -167,11 +179,17 @@ const resetRules: FormRules = {
   newPassword: [{ required: true, min: 6, message: '密码至少6位' }],
 }
 
-const merchantUserRules: FormRules = {
-  username: [{ required: true, message: '请输入用户名' }],
-  password: [{ required: true, min: 6, message: '密码至少6位' }],
-  merchantAccount: [{ required: true, message: '请输入商户账号' }],
-}
+const merchantUserRules = computed<FormRules>(() => {
+  const rules: FormRules = {
+    username: [{ required: true, message: '请输入用户名' }],
+    password: [{ required: true, min: 6, message: '密码至少6位' }],
+    merchantAccount: [{ required: true, message: '请输入商户账号' }],
+  }
+  if (authStore.isSuperAdmin) {
+    rules.tenantId = [{ required: true, type: 'number', min: 1, message: '请填写目标租户 ID' }]
+  }
+  return rules
+})
 
 async function loadData() {
   loading.value = true
@@ -212,7 +230,7 @@ async function handleCreateMerchantUser() {
       password: merchantUserForm.password,
       merchantAccount: merchantUserForm.merchantAccount,
     }
-    if (authStore.isSuperAdmin && merchantUserForm.tenantId != null) {
+    if (authStore.isSuperAdmin) {
       payload.tenantId = merchantUserForm.tenantId
     }
     await merchantUserApi.create(payload)

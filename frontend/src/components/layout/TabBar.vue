@@ -52,9 +52,7 @@ import type { TabsPaneContext } from 'element-plus'
 const appStore = useAppStore()
 const authStore = useAuthStore()
 
-const homePath = computed(() =>
-  authStore.isMerchantUser ? '/merchant/home' : authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard',
-)
+const homePath = computed(() => authStore.getPortalHomePath())
 const router = useRouter()
 
 const activeTab = computed({

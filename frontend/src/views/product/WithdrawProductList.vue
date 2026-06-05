@@ -33,6 +33,18 @@
             <span v-else class="text-muted">不限</span>
           </template>
         </el-table-column>
+        <el-table-column label="今日成功" min-width="90" align="center">
+          <template #default="{ row }">{{ row.todaySuccessCount ?? 0 }}</template>
+        </el-table-column>
+        <el-table-column label="今日金额" min-width="110" align="right">
+          <template #default="{ row }">
+            <span v-if="row.todaySuccessAmount != null" class="amount-text">¥{{ Number(row.todaySuccessAmount).toFixed(2) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="近1h成功率" prop="successRate1h" min-width="100" align="center">
+          <template #default="{ row }">{{ row.successRate1h || '—' }}</template>
+        </el-table-column>
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
             <el-switch v-if="canWrite" v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
@@ -155,4 +167,5 @@ onMounted(loadData)
 <style scoped>
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
+.amount-text { color: #10b981; font-weight: 600; }
 </style>

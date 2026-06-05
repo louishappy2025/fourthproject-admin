@@ -10,7 +10,7 @@
       type="warning"
       :closable="false"
       show-icon
-      title="当前账号无「代付管理员」查看或管理权限，请联系管理员分配 withdraw.df_admin.view / withdraw.df_admin.manage。"
+      title="当前账号无「代付管理员」查看权限，请联系管理员分配 withdraw.df_admin.view。"
       class="perm-alert"
     />
 
@@ -41,7 +41,7 @@
       <div v-if="!selectedMerchantId" class="hint-muted">请先选择代付商户，再查看或维护该商户下的 Telegram 管理员。</div>
 
       <div v-else class="table-card">
-        <div v-if="canDfAdminManage" class="add-row">
+        <div v-if="canDfAdminCreate" class="add-row">
           <el-input
             v-model="newTelegramUsername"
             placeholder="Telegram 用户名，不含 @"
@@ -54,7 +54,7 @@
         <el-table v-loading="loading" :data="admins" size="small" style="width: 100%" :border="false">
           <el-table-column label="用户名" prop="telegramUsername" min-width="160" />
           <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-          <el-table-column v-if="canDfAdminManage" label="操作" width="88" fixed="right">
+          <el-table-column v-if="canDfAdminDelete" label="操作" width="88" fixed="right">
             <template #default="{ row }">
               <el-button text type="danger" size="small" @click="removeAdmin(row)">删除</el-button>
             </template>
@@ -78,8 +78,11 @@ import type { Merchant, MerchantOption, WithdrawDfAdmin } from '@/types'
 const route = useRoute()
 const { hasPermission } = useTenantBusinessWrite()
 
-const canSeePage = computed(() => hasPermission('withdraw.df_admin.view') || hasPermission('withdraw.df_admin.manage'))
-const canDfAdminManage = computed(() => hasPermission('withdraw.df_admin.manage'))
+const canDfAdminCreate = computed(() => hasPermission('withdraw.df_admin.create'))
+const canDfAdminDelete = computed(() => hasPermission('withdraw.df_admin.delete'))
+const canSeePage = computed(() =>
+  hasPermission('withdraw.df_admin.view') || canDfAdminCreate.value || canDfAdminDelete.value,
+)
 
 const merchantOptions = ref<MerchantOption[]>([])
 const loadingMerchants = ref(false)

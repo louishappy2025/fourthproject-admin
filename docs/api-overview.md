@@ -24,23 +24,41 @@
 
 #### 控制台路由决策树
 
-登录成功后，前端根据 `GET /api/auth/me` 返回的 `roleCode` / `tenantId` / `merchantAccount` 决定进入哪个控制台：
+登录成功后，前端根据 `GET /api/auth/me` 返回的 **`userType`** 字段决定进入哪个控制台：
+
+> ⚠️ **前端路由必须以 `userType` 为唯一判据**，不得用 `permissions` 列表推断用户类型（各门户有独立权限集，用权限判断类型会引发误判）。
 
 ```
 POST /api/auth/login  →  GET /api/auth/me
-  ├─ roleCode == "merchant_user"  →  进入【商户控制台】
+  ├─ userType == "merchant_user"  →  进入【商户控制台】
   │    可见模块：仅 /api/merchant/**（自身信息、代收/代付订单、资金流水、账户设置）
   │    禁止模块：所有 /api/pay/**、/api/withdraw/**、/api/system/**（403）
+  │    permissions 仅含 merchant.* 范围
   │    详见 §15
-  ├─ tenantId == null  →  进入【超级管理员总台】
+  ├─ userType == "super_admin"  →  进入【超级管理员总台】
   │    可见模块：
   │      · 租户管理（/api/platform/tenants，需 super_admin）
   │      · 业务数据只读：商户 / 产品 / 通道 / 供应商 / 代理 / 订单 / 账单 / 分析 / 账本等（列表跨租户）
   │      · 平台角色与用户：/api/system/roles、/api/system/users（仅可操作「系统级角色」与「平台账号」，规则见下文）
   │    禁止/受限：上述业务模块的 POST/PUT/DELETE（403）；系统配置写入（403）
-  └─ tenantId != null  →  进入【租户管理控制台】
+  │    permissions 含全部非商户门户权限（已剔除 merchant.* 专属集合）
+  └─ userType == "tenant_admin"  →  进入【租户管理控制台】
        可见模块：本租户全套业务（供应商 / 商户 / 订单 / 账单 / 机器人等，含读写）
        禁止模块：/api/platform/tenants（403）、所有 /api/merchant/**（403）
+       permissions 含 TENANT_ADMIN_GRANTABLE 范围内已授予的权限
+```
+
+`/api/auth/me` 响应新增 `userType` 字段示例：
+```json
+{
+  "adminUserId": 1,
+  "username": "admin",
+  "roleCode": "admin",
+  "userType": "tenant_admin",
+  "tenantId": 1001,
+  "merchantAccount": null,
+  "permissions": ["pay.order.view", "withdraw.order.view", "..."]
+}
 ```
 
 #### 接口权限矩阵（粗粒度）
@@ -351,7 +369,8 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 {
   "token": "eyJhbGciOiJIUzI1NiJ9...",
   "message": "ok",
-  "tenantId": 1
+  "tenantId": 1,
+  "userType": "tenant_admin"
 }
 ```
 
@@ -360,11 +379,23 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 {
   "token": "eyJhbGciOiJIUzI1NiJ9...",
   "message": "ok",
-  "tenantId": null
+  "tenantId": null,
+  "userType": "super_admin"
 }
 ```
 
-`tenantId`：当前账号所属租户 ID；**超级管理员**为 `null`，前端应据此跳转至总台视图（见上方控制台路由决策树）。
+**响应（商户用户）**:
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiJ9...",
+  "message": "ok",
+  "tenantId": 1,
+  "userType": "merchant_user"
+}
+```
+
+- **`userType`**（`super_admin` / `tenant_admin` / `merchant_user`）：**前端门户路由的唯一判据**，登录后可直接据此跳转，与 `GET /api/auth/me` 同源。
+- `tenantId`：当前账号所属租户 ID；**超级管理员**为 `null`。注意 `tenantId` **无法**区分租户管理员与商户用户（两者均非 null），路由请勿单独依赖 `tenantId`，一律以 `userType` 为准。
 
 > **登录状态校验**：登录时服务端会校验账号、角色、租户及（商户用户）绑定商户的启用状态。**用户名或密码错误**时统一返回「用户名或密码错误」；其余原因返回**明确中文**提示（见下表），便于运营排查。
 >
@@ -394,6 +425,7 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
   "adminUserId": 1,
   "username": "admin",
   "roleCode": "admin",
+  "userType": "tenant_admin",
   "tenantId": 1,
   "merchantAccount": null,
   "permissions": [
@@ -421,9 +453,11 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 
 | 字段 | 说明 |
 |------|------|
-| `tenantId` | 租户 ID；`null` 表示超级管理员 |
-| `merchantAccount` | 商户用户（`roleCode = merchant_user`）绑定的商户账号；其他角色为 `null`。前端据此路由到商户控制台，详见 [§15 商户端](api-merchant-portal.md) |
-| `permissions` | 当前用户拥有的全部权限码**平铺数组**（非树结构）。`super_admin` 返回全量权限码；普通角色返回 `role_permission` 表中已绑定的权限码。**前端必须以此数组为唯一依据控制所有 UI 元素的可见性** |
+| `userType` | **门户路由唯一判据**：`super_admin` / `tenant_admin` / `merchant_user`。由后端从 `roleCode/tenantId/merchantAccount` 统一派生，前端**禁止用 `permissions` 列表反推用户类型** |
+| `roleCode` | 角色编码（如 `admin`、`super_admin`、`merchant_user`，租户也可能自定义角色码）。仅用于展示，**不要用它做门户路由判断**，请用 `userType` |
+| `tenantId` | 租户 ID；`null` 表示超级管理员。**无法区分租户管理员与商户用户**（两者均非 null），不要单独用它路由 |
+| `merchantAccount` | 商户用户绑定的商户账号；其他类型为 `null`。详见 [§15 商户端](api-merchant-portal.md) |
+| `permissions` | 当前用户拥有的全部权限码**平铺数组**（非树结构）。`super_admin` 返回全量权限码（**已剔除 `merchant.*` 商户门户专属权限**，避免前端误判门户）；普通角色返回 `role_permission` 表中已绑定的权限码。**前端必须以此数组为唯一依据控制所有 UI 元素的可见性** |
 
 > **为什么 `permissions` 是平铺数组而不是树？**
 > 该字段用于运行时按钮级权限检查，前端应将其转为 `Set` 做 O(1) 查询：

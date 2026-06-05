@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>机器人管理员</h2>
-      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm">新增管理员</el-button>
+      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm">新增管理员</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -19,7 +19,7 @@
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="80" fixed="right">
           <template #default="{ row }">
-            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="canManage" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </PageTable>
@@ -43,16 +43,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { robotAdminApi } from '@/api/robot'
-import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
+import { useAuthStore } from '@/stores/auth'
 import type { RobotAdmin, RobotAdminForm, RobotAdminQuery } from '@/types'
 
-const { canWrite } = useTenantBusinessWrite()
+const authStore = useAuthStore()
+/** 文档：system.robot.manage 租户可授权；超管对租户业务只读 */
+const canManage = computed(() =>
+  authStore.hasPermission('system.robot.manage') && !authStore.isSuperAdmin,
+)
 const list = ref<RobotAdmin[]>([])
 const total = ref(0)
 const loading = ref(false)
