@@ -227,7 +227,16 @@ POST /api/auth/login
 `GET /api/merchant/orders/withdraw`  
 **权限**：`merchant.withdraw.view`。
 
-查询参数与 15.6 相同。
+| 查询参数 | 类型 | 说明 |
+|---|---|---|
+| `pageNumber` | long | 默认 1 |
+| `pageSize` | long | 默认 20 |
+| `platformOrderNo` | string | 精确匹配 |
+| `merchantOrderNo` | string | 精确匹配 |
+| `status` | string | `created` / `waiting_callback` / `forward_failed` / `success` / `failed` / `cancelled` / `expired` / `reversed` |
+| `amountMin` / `amountMax` | decimal | 金额区间（元，闭区间） |
+| `isReversed` | boolean | 冲正过滤：`true` 仅返回冲正订单，`false` 排除冲正订单，不传则不过滤 |
+| `startAt` / `endAt` | ISO datetime | `created_at` 闭区间范围（含两端） |
 
 **响应** `records` 单条：
 ```json
@@ -243,26 +252,33 @@ POST /api/auth/login
   "accountName": "张三",
   "accountNo": "6222****0123",
   "status": "success",
+  "statusName": "代付成功",
+  "notifyStatus": "success",
+  "notifyStatusName": "已通知",
   "isTest": 0,
+  "isReversed": false,
   "failReason": null,
   "callbackAt": "2026-04-01T15:01:00",
+  "finishedAt": "2026-04-01T15:01:00",
   "createdAt": "2026-04-01T14:59:30",
   "updatedAt": "2026-04-01T15:01:00"
 }
 ```
 
-> `accountNo` 做 **部分脱敏**：保留前 4 位 + 后 4 位，中间 `****`。若原账号长度 ≤ 8 位则原样返回。
+> `accountNo` 做 **部分脱敏**：保留前 4 位 + 后 4 位，中间 `****`。若原账号长度 ≤ 8 位则原样返回。  
+> `finishedAt`：订单进入终态（success / failed / expired / cancelled / reversed）的时间，进行中时为 `null`。  
+> `isReversed`：布尔值，等同于 `status == "reversed"`，便于前端直接判断是否已冲正。
 
-### 15.10 代付订单详情
+### 15.11 代付订单详情
 
 `GET /api/merchant/orders/withdraw/{platformOrderNo}` — 权限 `merchant.withdraw.view`，非本商户订单 `404 NOT_FOUND`。
 
-### 15.11 导出代付订单 Excel
+### 15.12 导出代付订单 Excel
 
 `GET /api/merchant/orders/withdraw/export`  
 **权限**：`merchant.withdraw.export`。
 
-查询参数与 15.9 列表接口完全相同（无需传分页参数），最多导出 **50000 条**。  
+查询参数与 15.10 列表接口完全相同（无需传分页参数），最多导出 **50000 条**。  
 响应为 `.xlsx` 二进制流，文件名 `代付订单.xlsx`。
 
 **导出列**：平台订单号、商户订单号、收款银行、收款账户名、收款账号（脱敏）、金额（元）、商户费率、手续费（元）、订单状态、回调状态、测试单、失败原因、创建时间。
@@ -271,7 +287,7 @@ POST /api/auth/login
 
 **按钮显示条件**：有 `merchant.withdraw.export` 权限时在代付订单列表顶部显示「导出 Excel」按钮。
 
-### 15.12 资金流水
+### 15.13 资金流水
 
 `GET /api/merchant/ledger`  
 **权限**：`merchant.ledger.view`。
@@ -303,12 +319,12 @@ POST /api/auth/login
 
 > 商户侧 **不透出** 操作人（operator）信息，避免暴露租户内部账号。
 
-### 15.13 导出资金流水 Excel
+### 15.14 导出资金流水 Excel
 
 `GET /api/merchant/ledger/export`  
 **权限**：`merchant.ledger.export`。
 
-查询参数与 15.12 相同（无需传分页参数），最多导出 **50000 条**。  
+查询参数与 15.13 相同（无需传分页参数），最多导出 **50000 条**。  
 响应为 `.xlsx` 二进制流，文件名 `资金流水.xlsx`。
 
 **导出列**：账户类型、流向、变动前余额（元）、变动金额（元）、变动后余额（元）、业务类型、关联单号、操作时间。
@@ -432,7 +448,7 @@ POST /api/auth/login
 
 ---
 
-### 15.14 常见错误
+### 15.15 常见错误
 
 | 场景 | HTTP | `code` | `message` |
 |---|---|---|---|

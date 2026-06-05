@@ -543,7 +543,7 @@
 | platformOrderNo | string | 平台订单号（模糊） |
 | merchantOrderNo | string | 商户订单号（模糊） |
 | supplierOrderNo | string | 三方订单号（精确匹配） |
-| status | string | 状态过滤：`created` / `waiting_callback` / `forward_failed` / `success` / `failed` / `cancelled` / `expired` |
+| status | string | 状态过滤：`created` / `waiting_callback` / `forward_failed` / `success` / `failed` / `cancelled` / `expired` / `reversed` |
 | notifyStatus | string | 商户通知状态：`pending` / `success` / `failed` |
 | isTest | int | 是否测试单（0 正式 / 1 测试） |
 | merchantId | long | 商户 ID |
@@ -557,6 +557,7 @@
 | accountName | string | 收款人姓名（模糊） |
 | bankName | string | 收款银行名称（模糊） |
 | parentOrderNo | string | 父单平台订单号（精确匹配），传入后仅返回该父单的子单列表；不传则返回所有订单（含子单） |
+| isReversed | boolean | 冲正过滤：`true` 仅返回冲正订单，`false` 排除冲正订单，不传则不过滤 |
 | startAt | datetime | 创建时间起（ISO 8601） |
 | endAt | datetime | 创建时间止（ISO 8601） |
 
@@ -592,6 +593,7 @@
   "notifyStatus": "success",
   "notifyStatusName": "已通知",
   "isTest": 0,
+  "isReversed": false,
   "failReason": null,
   "callbackAt": "2026-03-20T15:31:00",
   "forwardedAt": "2026-03-20T15:30:05",
@@ -663,6 +665,7 @@
   "notifyStatus": "pending",
   "notifyStatusName": "待通知",
   "isTest": 0,
+  "isReversed": false,
   "requestPayload": "{\"amount\":50000,...}",
   "callbackPayload": "{\"status\":\"FAILED\",...}",
   "failReason": "账户余额不足",

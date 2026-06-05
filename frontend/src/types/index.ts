@@ -181,6 +181,7 @@ export interface WithdrawOrderQuery extends PayOrderQuery {
   accountName?: string
   bankName?: string
   parentOrderNo?: string
+  isReversed?: boolean
 }
 
 /** 代付订单统计分组 GET /api/withdraw/orders/stats */
@@ -307,6 +308,7 @@ export interface WithdrawOrder {
   notifyStatus?: string | null
   notifyStatusName?: string | null
   isTest: number
+  isReversed?: boolean
   failReason?: string | null
   callbackAt?: string | null
   forwardedAt?: string | null
@@ -921,9 +923,14 @@ export interface MerchantWithdrawOrder {
   accountName?: string
   accountNo?: string
   status: OrderStatus
+  statusName?: string
+  notifyStatus?: string | null
+  notifyStatusName?: string | null
   isTest: number
+  isReversed?: boolean
   failReason?: string | null
   callbackAt?: string | null
+  finishedAt?: string | null
   createdAt: string
   updatedAt?: string
 }
@@ -958,6 +965,7 @@ export interface MerchantOrderQuery {
   status?: string
   amountMin?: number
   amountMax?: number
+  isReversed?: boolean
   startAt?: string
   endAt?: string
 }

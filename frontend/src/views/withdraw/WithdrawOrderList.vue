@@ -24,6 +24,13 @@
           <el-option label="失败" value="failed" />
           <el-option label="已过期" value="expired" />
           <el-option label="已撤销" value="cancelled" />
+          <el-option label="已冲正" value="reversed" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="冲正过滤">
+        <el-select v-model="query.isReversed" placeholder="全部" clearable style="width: 120px">
+          <el-option label="仅冲正" :value="true" />
+          <el-option label="排除冲正" :value="false" />
         </el-select>
       </el-form-item>
       <el-form-item label="是否测试">
@@ -643,6 +650,7 @@ function onReset() {
     accountName: undefined,
     bankName: undefined,
     parentOrderNo: undefined,
+    isReversed: undefined,
   })
   dateRange.value = null
   loadData()
