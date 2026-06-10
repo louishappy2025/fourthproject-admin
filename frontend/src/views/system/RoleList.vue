@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>角色管理</h2>
-      <el-button type="primary" :icon="Plus" @click="openForm(null)">新增角色</el-button>
+      <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增角色</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -23,21 +23,35 @@
     <div class="table-card">
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="70" />
+        <el-table-column v-if="authStore.isSuperAdmin" label="归属" min-width="100" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.tenantId == null" type="warning" size="small">系统级</el-tag>
+            <el-tag v-else type="info" size="small">租户 {{ row.tenantId }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="角色名称" prop="roleName" min-width="140" />
         <el-table-column label="角色代码" prop="roleCode" min-width="140">
           <template #default="{ row }"><span class="mono-text">{{ row.roleCode }}</span></template>
         </el-table-column>
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
-            <el-switch v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+            <el-switch
+              v-if="canToggleStatus(row)"
+              v-model="row.status"
+              :active-value="1"
+              :inactive-value="0"
+              @change="toggleStatus(row)"
+            />
+            <el-tag v-else :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="200" fixed="right">
           <template #default="{ row }">
-            <el-button text type="primary" size="small" @click="openPermissions(row)">配置权限</el-button>
-            <el-button text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="canSetPermissions(row)" text type="primary" size="small" @click="openPermissions(row)">配置权限</el-button>
+            <el-button v-if="canUpdate(row)" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canDelete(row)" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <span v-if="isReadOnlyRow(row)" class="text-muted">只读</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -142,9 +156,45 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { roleApi } from '@/api/system'
+import { useAuthStore } from '@/stores/auth'
 import type { Role, RoleForm, RoleQuery, Permission } from '@/types'
 
-// ─── 列表 ───
+const authStore = useAuthStore()
+
+const SEALED_ROLE_CODES = new Set(['super_admin', 'merchant_user'])
+
+const canCreate = computed(() => authStore.hasPermission('system.role.create'))
+
+function isSealedRole(row: Role) {
+  return SEALED_ROLE_CODES.has(row.roleCode)
+}
+
+/** 超管仅可写系统级角色；租户管理员可写本租户角色 */
+function isWritableRole(row: Role) {
+  if (isSealedRole(row)) return false
+  if (authStore.isSuperAdmin) return row.tenantId == null
+  return true
+}
+
+function isReadOnlyRow(row: Role) {
+  return !canUpdate(row) && !canDelete(row) && !canSetPermissions(row)
+}
+
+function canUpdate(row: Role) {
+  return authStore.hasPermission('system.role.update') && isWritableRole(row)
+}
+
+function canDelete(row: Role) {
+  return authStore.hasPermission('system.role.delete') && isWritableRole(row)
+}
+
+function canToggleStatus(row: Role) {
+  return authStore.hasPermission('system.role.update') && isWritableRole(row)
+}
+
+function canSetPermissions(row: Role) {
+  return authStore.hasPermission('system.role.set_permissions')
+}
 const list = ref<Role[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -175,6 +225,8 @@ const rules: FormRules = {
 }
 
 function openForm(row: Role | null) {
+  if (row && !canUpdate(row)) return
+  if (!row && !canCreate.value) return
   isEdit.value = !!row
   if (row) Object.assign(form, { id: row.id, roleName: row.roleName, roleCode: row.roleCode, status: row.status })
   else Object.assign(form, { id: null, roleName: '', roleCode: '', status: 1 })
@@ -186,7 +238,12 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
-    await roleApi.save(form)
+    const payload = { roleName: form.roleName, roleCode: form.roleCode, status: form.status }
+    if (isEdit.value && form.id) {
+      await roleApi.update(form.id, payload)
+    } else {
+      await roleApi.create(payload)
+    }
     ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()
@@ -410,6 +467,7 @@ onMounted(loadData)
 
 <style scoped>
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
+.text-muted { color: #94a3b8; font-size: 12px; }
 
 .perm-readonly-alert { margin-bottom: 12px; }
 

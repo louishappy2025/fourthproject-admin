@@ -311,7 +311,34 @@
 | PUT    | `/api/system/config/tenant/{configKey}/reset` | 恢复默认值 |
 | DELETE | `/api/system/config/tenant/{configKey}` | 删除 |
 
-### 上传请求体
+### 前端渲染约定
+
+系统配置采用 **Schema 驱动 UI** 设计：后端每条记录携带完整渲染元数据，前端无需硬编码 configKey，只需按 `uiWidget` 渲染对应控件：
+
+| `uiWidget` 值 | 渲染控件 | 说明 |
+|---|---|---|
+| `switch`   | 开关 | `configValue` 为 `"true"/"false"` |
+| `text`     | 单行文本框 | — |
+| `textarea` | 多行文本框 | `uiProps.maxlength` 限制长度 |
+| `number`   | 数字输入框 | 读 `uiProps.min/max/step/unit` |
+| `password` | 密码框 | 列表响应中脱敏为 `***` |
+| `radio`    | 单选 | 选项来自 `uiOptions`（JSON 数组） |
+| `select`   | 下拉 | 选项来自 `uiOptions`（JSON 数组） |
+| `json`     | JSON 编辑器 | 读 `uiProps.mode`（如 `array_number`） |
+
+**保存流程**（前端只传 `configValue`，无需重复传元数据）：
+
+```json
+POST /api/system/config/tenant
+{
+  "configKey": "usdt_wallet_address",
+  "configValue": "TRC20xxxxxx"
+}
+```
+
+> 已存在记录时仅 `configValue` 必传，元数据字段不传则保持原值。
+
+### 上传请求体（完整，首次手动创建时使用）
 
 ```json
 {
@@ -322,15 +349,13 @@
   "valueType": "boolean",
   "defaultValue": "true",
   "description": "关闭后机器人不再使用 Telegram 引用模式",
-   "uiWidget": "switch",
-   "uiOptions": null,
-   "uiProps": null,
+  "uiWidget": "switch",
+  "uiOptions": null,
+  "uiProps": null,
   "sensitive": 0,
   "sortOrder": 100
 }
 ```
-
-> 已存在记录时仅 `configValue` 必传，元数据字段（group/name/type/default/description/uiWidget/uiOptions/uiProps/sensitive/sortOrder）不传则保持原值。首次创建建议把元数据填全，方便其他管理员理解配置含义。
 
 ### 默认平台级配置（schema 自带 9 条）
 
@@ -345,6 +370,16 @@
 | notify   | `notify.callback_max_retries` | int | `5` | 商户回调最大重试次数 |
 | notify   | `notify.callback_retry_intervals` | json | `[60,180,600,1800,3600]` | 重试间隔秒数 |
 | notify   | `notify.supplier_callback_timeout_minutes` | int | `60` | 三方回调超时分钟 |
+
+### 租户默认配置（新建租户自动预置，3 条）
+
+> **前端说明**：调用 `GET /api/system/config/tenant?group=feature` 或 `?group=finance` 即可拿到，无需额外处理。
+
+| 分组 | configKey | uiWidget | 默认值 | 说明 |
+|---|---|---|---|---|
+| feature | `pay.order.auto_forward_enabled`      | switch   | `true` | 代收订单自动转发三方 |
+| feature | `withdraw.order.auto_forward_enabled` | switch   | `true` | 代付订单自动转发三方 |
+| finance | `usdt_wallet_address`                 | textarea | `null` | USDT 收款钱包地址（TRC20） |
 
 ---
 

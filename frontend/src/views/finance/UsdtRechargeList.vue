@@ -73,6 +73,12 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
+        <el-table-column label="代理利润" min-width="90" align="right">
+          <template #default="{ row }">
+            <span v-if="row.agentProfit != null">¥{{ row.agentProfit.toFixed(2) }}</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" min-width="120" align="center">
           <template #default="{ row }">
             <el-tag :type="statusTagType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
@@ -82,6 +88,9 @@
           <template #default="{ row }">{{ row.createdBy === 'tenant' ? '租户' : '商户' }}</template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
+        <el-table-column label="确认时间" prop="confirmedAt" min-width="160">
+          <template #default="{ row }">{{ row.confirmedAt || '-' }}</template>
+        </el-table-column>
         <el-table-column v-if="canManage" label="操作" min-width="200" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.status === 'pending_rate'" text type="primary" size="small" @click="openSetRate(row)">设汇率</el-button>

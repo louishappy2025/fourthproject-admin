@@ -481,6 +481,8 @@ POST /api/auth/login
 
 **说明**：仅返回当前登录商户自己的充值订单（按 `merchant_id` 严格过滤）。
 
+**说明**：商户接口仅返回 `effectiveRate`（实际汇率 = 底价 + 上浮），不暴露 `usdtBaseRate`、`usdtMarkup`、`agentUsdtMarkup`、`agentProfit` 等内部定价字段。
+
 **响应示例**：
 
 ```json
@@ -494,9 +496,8 @@ POST /api/auth/login
       "merchantType": "pay",
       "merchantAccount": "m001",
       "usdtAmount": 100.000000,
-      "usdtBaseRate": 7.10,
-      "effectiveRate": 7.10,
-      "cnyAmount": 710.00,
+      "effectiveRate": 7.30,
+      "cnyAmount": 730.00,
       "usdtWalletAddress": "TRC20xxxxx",
       "receiptUrl": null,
       "status": "pending_transfer",
@@ -506,6 +507,8 @@ POST /api/auth/login
   ]
 }
 ```
+
+> **注意**：`effectiveRate` 已包含所有上浮，是商户实际收到的汇率；内部底价及利润字段仅租户端 API（`/api/usdt-recharge`）可见。
 
 ### 15.9.2 提交 U 充值申请
 
@@ -535,7 +538,7 @@ POST /api/auth/login
 - `merchantType` 必填（`pay` 或 `withdraw`），决定上分到代收余额还是代付余额。
 - `usdtAmount` 与 `cnyAmount` 二选一。若填 `cnyAmount`，表示"希望上分这么多 CNY"，系统先以估算汇率（7.0）换算为 USDT 数量存储，租户 `set-rate` 后按实际汇率重算。
 - 订单初始状态：`pending_rate`（等待租户设置汇率）。
-- 上浮字段（`usdtMarkup`、`agentUsdtMarkup`）从商户配置自动快照，商户无需填写。
+- 上浮字段（`usdtMarkup`、`agentUsdtMarkup`）从商户配置自动快照，商户无需填写，**响应中也不会返回这些字段**。
 
 ### 15.9.3 提交转账凭证
 

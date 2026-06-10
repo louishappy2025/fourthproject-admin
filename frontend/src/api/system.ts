@@ -18,8 +18,11 @@ export const roleApi = {
   getList: (params: RoleQuery) =>
     http.get<PageResp<Role>, PageResp<Role>>('/api/system/roles', { params }),
 
-  save: (data: RoleForm) =>
+  create: (data: Omit<RoleForm, 'id'>) =>
     http.post<Role, Role>('/api/system/roles', data),
+
+  update: (id: number, data: Omit<RoleForm, 'id'>) =>
+    http.put<Role, Role>(`/api/system/roles/${id}`, data),
 
   updateStatus: (id: number, data: { status: number }) =>
     http.put(`/api/system/roles/${id}/status`, data),

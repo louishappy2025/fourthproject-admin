@@ -93,6 +93,10 @@
           <el-icon size="28" color="#f59e0b"><List /></el-icon>
           <span>资金流水</span>
         </router-link>
+        <router-link v-if="canUsdtRecharge" to="/merchant/usdt-recharge" class="shortcut-card">
+          <el-icon size="28" color="#eab308"><Coin /></el-icon>
+          <span>U 充值</span>
+        </router-link>
         <router-link to="/merchant/settings" class="shortcut-card">
           <el-icon size="28" color="#8b5cf6"><Setting /></el-icon>
           <span>账户设置</span>
@@ -103,11 +107,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Loading, CreditCard, Money, List, Setting, Wallet, Bell, CircleCheck } from '@element-plus/icons-vue'
+import { Loading, CreditCard, Money, List, Setting, Wallet, Bell, CircleCheck, Coin } from '@element-plus/icons-vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
+import { useAuthStore } from '@/stores/auth'
 import type { MerchantSelf } from '@/types'
+
+const authStore = useAuthStore()
+const canUsdtRecharge = computed(() => authStore.hasPermission('merchant.usdt_recharge.view'))
 
 const loading = ref(false)
 const self = ref<MerchantSelf | null>(null)

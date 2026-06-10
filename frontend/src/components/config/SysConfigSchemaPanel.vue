@@ -1,0 +1,288 @@
+<template>
+  <div v-loading="loading" class="schema-panel">
+    <el-empty v-if="!loading && items.length === 0" description="暂无配置项" />
+
+    <div v-for="item in sortedItems" :key="item.configKey" class="config-card">
+      <div class="config-header">
+        <div>
+          <div class="config-title">{{ item.configName || item.configKey }}</div>
+          <div v-if="item.description" class="config-desc">{{ item.description }}</div>
+          <div class="config-meta">
+            <span class="mono">{{ item.configKey }}</span>
+            <el-tag v-if="item.configGroup" size="small" type="info">{{ item.configGroup }}</el-tag>
+          </div>
+        </div>
+        <div v-if="canWrite" class="config-actions">
+          <el-button size="small" :loading="savingKey === item.configKey" @click="saveItem(item)">保存</el-button>
+          <el-button size="small" @click="resetItem(item)">恢复默认</el-button>
+        </div>
+      </div>
+
+      <div class="config-body">
+        <template v-if="item.sensitive === 1 && !canWrite">
+          <span class="text-muted">******</span>
+        </template>
+        <template v-else-if="widgetOf(item) === 'switch'">
+          <el-switch
+            :model-value="draft[item.configKey] === 'true'"
+            :disabled="!canWrite"
+            @update:model-value="(v: boolean) => setDraft(item.configKey, String(v))"
+          />
+          <span class="switch-hint">{{ draft[item.configKey] === 'true' ? '开启' : '关闭' }}</span>
+        </template>
+        <template v-else-if="widgetOf(item) === 'number'">
+          <el-input-number
+            :model-value="Number(draft[item.configKey]) || 0"
+            :disabled="!canWrite"
+            v-bind="numberProps(item)"
+            @update:model-value="(v: number | undefined) => setDraft(item.configKey, v != null ? String(v) : '')"
+          />
+          <span v-if="unitOf(item)" class="unit-hint">{{ unitOf(item) }}</span>
+        </template>
+        <template v-else-if="widgetOf(item) === 'radio'">
+          <el-radio-group
+            :model-value="draft[item.configKey]"
+            :disabled="!canWrite"
+            @update:model-value="(v: string | number | boolean | undefined) => setDraft(item.configKey, String(v ?? ''))"
+          >
+            <el-radio v-for="opt in optionsOf(item)" :key="String(opt.value)" :value="String(opt.value)">
+              {{ opt.label }}
+            </el-radio>
+          </el-radio-group>
+        </template>
+        <template v-else-if="widgetOf(item) === 'select'">
+          <el-select
+            :model-value="draft[item.configKey]"
+            :disabled="!canWrite"
+            style="width: 240px"
+            @update:model-value="(v: string) => setDraft(item.configKey, v)"
+          >
+            <el-option v-for="opt in optionsOf(item)" :key="String(opt.value)" :label="opt.label" :value="String(opt.value)" />
+          </el-select>
+        </template>
+        <template v-else-if="widgetOf(item) === 'textarea' || widgetOf(item) === 'json'">
+          <el-input
+            :model-value="draft[item.configKey]"
+            type="textarea"
+            :rows="widgetOf(item) === 'json' ? 6 : 3"
+            :disabled="!canWrite"
+            :maxlength="maxLengthOf(item)"
+            show-word-limit
+            :placeholder="placeholderOf(item)"
+            @update:model-value="(v: string) => setDraft(item.configKey, v)"
+          />
+        </template>
+        <template v-else-if="widgetOf(item) === 'password'">
+          <el-input
+            :model-value="draft[item.configKey]"
+            type="password"
+            show-password
+            :disabled="!canWrite"
+            style="max-width: 420px"
+            @update:model-value="(v: string) => setDraft(item.configKey, v)"
+          />
+        </template>
+        <template v-else>
+          <el-input
+            :model-value="draft[item.configKey]"
+            :disabled="!canWrite"
+            :placeholder="placeholderOf(item)"
+            style="max-width: 420px"
+            @update:model-value="(v: string) => setDraft(item.configKey, v)"
+          />
+        </template>
+      </div>
+
+      <div v-if="item.defaultValue != null && item.defaultValue !== ''" class="config-footer">
+        默认值：<span class="mono">{{ item.defaultValue }}</span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { sysConfigApi } from '@/api/config'
+import type { SysConfig } from '@/types'
+
+interface UiOption {
+  label: string
+  value: string | number | boolean
+}
+
+const props = defineProps<{
+  items: SysConfig[]
+  loading?: boolean
+  canWrite?: boolean
+  platform?: boolean
+}>()
+
+const emit = defineEmits<{
+  (e: 'saved'): void
+}>()
+
+const draft = reactive<Record<string, string>>({})
+const savingKey = ref('')
+
+const sortedItems = computed(() =>
+  [...props.items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.configKey.localeCompare(b.configKey)),
+)
+
+watch(
+  () => props.items,
+  (rows) => {
+    for (const row of rows) {
+      draft[row.configKey] = row.configValue ?? ''
+    }
+  },
+  { immediate: true, deep: true },
+)
+
+function parseJson<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    return fallback
+  }
+}
+
+function widgetOf(item: SysConfig) {
+  return item.uiWidget || 'text'
+}
+
+function optionsOf(item: SysConfig): UiOption[] {
+  return parseJson<UiOption[]>(item.uiOptions, [])
+}
+
+function propsOf(item: SysConfig): Record<string, unknown> {
+  return parseJson<Record<string, unknown>>(item.uiProps, {})
+}
+
+function numberProps(item: SysConfig) {
+  const p = propsOf(item)
+  return {
+    min: typeof p.min === 'number' ? p.min : undefined,
+    max: typeof p.max === 'number' ? p.max : undefined,
+    step: typeof p.step === 'number' ? p.step : 1,
+  }
+}
+
+function unitOf(item: SysConfig) {
+  const unit = propsOf(item).unit
+  return typeof unit === 'string' ? unit : ''
+}
+
+function maxLengthOf(item: SysConfig) {
+  const max = propsOf(item).maxlength
+  return typeof max === 'number' ? max : undefined
+}
+
+function placeholderOf(item: SysConfig) {
+  const ph = propsOf(item).placeholder
+  return typeof ph === 'string' ? ph : '请输入配置值'
+}
+
+function setDraft(key: string, value: string) {
+  draft[key] = value
+}
+
+async function saveItem(item: SysConfig) {
+  savingKey.value = item.configKey
+  try {
+    const payload = { configKey: item.configKey, configValue: draft[item.configKey] ?? '' }
+    if (props.platform) await sysConfigApi.savePlatform(payload)
+    else await sysConfigApi.saveTenant(payload)
+    ElMessage.success('保存成功')
+    emit('saved')
+  } finally {
+    savingKey.value = ''
+  }
+}
+
+async function resetItem(item: SysConfig) {
+  await ElMessageBox.confirm(`确认将「${item.configName || item.configKey}」恢复默认值？`, '重置确认', { type: 'warning' })
+  if (props.platform) await sysConfigApi.resetPlatform(item.configKey)
+  else await sysConfigApi.resetTenant(item.configKey)
+  ElMessage.success('已恢复默认值')
+  emit('saved')
+}
+</script>
+
+<style scoped>
+.schema-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.config-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px 24px;
+}
+
+.config-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.config-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.config-desc {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.config-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mono {
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  color: #2563eb;
+}
+
+.config-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.config-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.config-footer {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.switch-hint,
+.unit-hint {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.text-muted {
+  color: #94a3b8;
+}
+</style>

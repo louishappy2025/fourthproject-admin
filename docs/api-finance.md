@@ -474,14 +474,19 @@ pending_rate → pending_transfer → pending_confirm → completed
 
 ### USDT 收款地址配置
 
-通过系统配置接口维护租户级地址：
+> `usdt_wallet_address` 在新建租户时已自动预置到 `system_config`（`group=finance`，`uiWidget=textarea`）。
+> 前端无需手动创建配置项，直接按 Schema 驱动渲染即可。
+
+**读取**（前端渲染配置表单）：
+
+```
+GET /api/system/config/tenant?group=finance
+→ 返回含 uiWidget/uiProps/configName/configValue 等元数据的列表
+```
+
+**保存**（租户运营填入地址后提交）：
 
 ```
 POST /api/system/config/tenant
-{
-  "configKey": "usdt_wallet_address",
-  "configValue": "TRC20xxxxxx",
-  "configGroup": "finance",
-  "configName": "USDT收款地址"
-}
+{ "configKey": "usdt_wallet_address", "configValue": "TRC20xxxxxx" }
 ```

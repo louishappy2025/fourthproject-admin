@@ -18,6 +18,9 @@
           <el-option label="失败" value="fail" />
         </el-select>
       </el-form-item>
+      <el-form-item label="用户类型">
+        <el-input v-model="query.userType" placeholder="如 admin" clearable style="width: 120px" />
+      </el-form-item>
       <el-form-item label="时间范围">
         <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
       </el-form-item>
@@ -77,7 +80,7 @@ async function loadData() {
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, username: '', ip: '', loginType: '', startAt: undefined, endAt: undefined }); dateRange.value = null; loadData() }
+function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, username: '', ip: '', loginType: '', userType: '', startAt: undefined, endAt: undefined }); dateRange.value = null; loadData() }
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
 onMounted(loadData)

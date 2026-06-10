@@ -12,6 +12,11 @@
       <el-form-item label="用户名">
         <el-input v-model="query.username" placeholder="请输入" clearable style="width: 160px" />
       </el-form-item>
+      <el-form-item label="角色">
+        <el-select v-model="query.roleId" placeholder="全部" clearable filterable style="width: 160px">
+          <el-option v-for="r in roleOptions" :key="r.id" :label="r.roleName" :value="r.id" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="状态">
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 100px">
           <el-option label="启用" :value="1" />
@@ -207,7 +212,7 @@ async function loadRoleOptions() {
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, username: '', status: undefined }); loadData() }
+function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, username: '', roleId: undefined, status: undefined }); loadData() }
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
 function openCreateForm() {

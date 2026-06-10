@@ -72,7 +72,10 @@ const authStore = useAuthStore()
 const canPayOrders = computed(() => authStore.hasPermission('merchant.order.view'))
 const canWithdrawOrders = computed(() => authStore.hasPermission('merchant.withdraw.view'))
 const canLedger = computed(() => authStore.hasPermission('merchant.ledger.view'))
-const canUsdtRecharge = computed(() => authStore.hasPermission('merchant.usdt_recharge.view'))
+const canUsdtRecharge = computed(() =>
+  authStore.hasPermission('merchant.usdt_recharge.view') ||
+  authStore.hasPermission('merchant.usdt_recharge.submit'),
+)
 const canSettings = computed(() => authStore.hasPermission('merchant.self.view'))
 const canUserView = computed(() => authStore.hasPermission('merchant.system.user.view'))
 const canRoleView = computed(() => authStore.hasPermission('merchant.system.role.view'))

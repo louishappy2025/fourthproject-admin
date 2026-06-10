@@ -75,6 +75,10 @@
           <template #default="{ row }"><span class="mono-text">{{ row.ip }}</span></template>
         </el-table-column>
         <el-table-column label="锁定至" prop="lockedUntil" min-width="180" />
+        <el-table-column label="操作人ID" prop="operatorUserId" width="100" align="center">
+          <template #default="{ row }">{{ row.operatorUserId ?? '-' }}</template>
+        </el-table-column>
+        <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="80" fixed="right">
           <template #default="{ row }">
             <el-button text type="warning" size="small" @click="unlockIp(row.ip)">解锁</el-button>

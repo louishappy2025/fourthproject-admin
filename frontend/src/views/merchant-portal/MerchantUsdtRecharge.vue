@@ -54,7 +54,13 @@
         <el-table-column label="USDT" min-width="100" align="right">
           <template #default="{ row }">{{ row.usdtAmount?.toFixed(6) }}</template>
         </el-table-column>
-        <el-table-column label="汇率" min-width="80" align="right">
+        <el-table-column min-width="100" align="right">
+          <template #header>
+            <span>实际汇率</span>
+            <el-tooltip content="已含所有上浮，为商户实际成交汇率" placement="top">
+              <el-icon style="margin-left: 4px; vertical-align: middle; color: #94a3b8"><QuestionFilled /></el-icon>
+            </el-tooltip>
+          </template>
           <template #default="{ row }">{{ row.effectiveRate?.toFixed(4) ?? '-' }}</template>
         </el-table-column>
         <el-table-column label="上分CNY" min-width="100" align="right">
@@ -123,8 +129,13 @@
       <p v-if="currentOrder?.usdtWalletAddress" class="wallet-hint">
         收款地址：<code>{{ currentOrder.usdtWalletAddress }}</code>
       </p>
-      <p v-if="currentOrder?.cnyAmount" class="dialog-hint">
-        应转 USDT：{{ currentOrder.usdtAmount?.toFixed(6) }}，汇率 {{ currentOrder.effectiveRate?.toFixed(4) }}，到账 ¥{{ currentOrder.cnyAmount.toFixed(2) }}
+      <p v-if="currentOrder?.cnyAmount != null && currentOrder?.effectiveRate" class="dialog-hint">
+        应转 USDT：{{ currentOrder.usdtAmount?.toFixed(6) }}，
+        实际汇率 {{ currentOrder.effectiveRate.toFixed(4) }}（已含上浮），
+        预计到账 ¥{{ currentOrder.cnyAmount.toFixed(2) }}
+      </p>
+      <p v-else-if="currentOrder?.usdtAmount" class="dialog-hint">
+        应转 USDT：{{ currentOrder.usdtAmount.toFixed(6) }}
       </p>
       <el-form label-width="100px">
         <el-form-item label="回单链接">
@@ -142,15 +153,16 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, QuestionFilled } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
 import { dateRangeShortcuts } from '@/utils/date'
-import type { UsdtRechargeOrder, UsdtRechargeQuery, MerchantSelf } from '@/types'
+import type { MerchantUsdtRechargeOrder, MerchantUsdtRechargeQuery, MerchantSelf } from '@/types'
 
 const authStore = useAuthStore()
+const canView = computed(() => authStore.hasPermission('merchant.usdt_recharge.view'))
 const canSubmit = computed(() => authStore.hasPermission('merchant.usdt_recharge.submit'))
 
 const STATUS_MAP: Record<string, string> = {
@@ -171,13 +183,13 @@ function statusTagType(s: string) {
 
 const self = ref<MerchantSelf | null>(null)
 const loading = ref(false)
-const list = ref<UsdtRechargeOrder[]>([])
+const list = ref<MerchantUsdtRechargeOrder[]>([])
 const total = ref(0)
 const dateRange = ref<[string, string] | null>(null)
-const query = reactive<UsdtRechargeQuery>({ pageNumber: 1, pageSize: 20 })
+const query = reactive<MerchantUsdtRechargeQuery>({ pageNumber: 1, pageSize: 20 })
 
-function buildParams(): UsdtRechargeQuery {
-  const p: UsdtRechargeQuery = { ...query }
+function buildParams(): MerchantUsdtRechargeQuery {
+  const p: MerchantUsdtRechargeQuery = { ...query }
   if (!p.platformOrderNo) delete p.platformOrderNo
   if (!p.merchantType) delete p.merchantType
   if (!p.status) delete p.status
@@ -187,6 +199,7 @@ function buildParams(): UsdtRechargeQuery {
 }
 
 async function loadData() {
+  if (!canView.value) return
   loading.value = true
   try {
     const res = await merchantPortalApi.getUsdtRechargeList(buildParams())
@@ -248,10 +261,10 @@ async function submitApply() {
 // 提交凭证
 const transferVisible = ref(false)
 const transferSaving = ref(false)
-const currentOrder = ref<UsdtRechargeOrder | null>(null)
+const currentOrder = ref<MerchantUsdtRechargeOrder | null>(null)
 const transferForm = reactive({ receiptUrl: '' })
 
-function openTransfer(row: UsdtRechargeOrder) {
+function openTransfer(row: MerchantUsdtRechargeOrder) {
   currentOrder.value = row
   transferForm.receiptUrl = ''
   transferVisible.value = true

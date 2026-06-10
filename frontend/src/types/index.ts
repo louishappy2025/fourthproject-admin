@@ -743,7 +743,7 @@ export interface LedgerTransaction {
   ownerType: string
   /** 后端返回的中文展示字段，优先使用 */
   ownerTypeName?: string
-  ownerId: number
+  ownerId: number | null
   ownerName?: string
   bizType: string
   bizTypeName?: string
@@ -888,6 +888,34 @@ export interface MerchantUsdtSubmitTransferReq {
   receiptUrl?: string
 }
 
+/** 商户门户 U 充值订单（不含 usdtBaseRate / usdtMarkup / agentUsdtMarkup / agentProfit） */
+export interface MerchantUsdtRechargeOrder {
+  platformOrderNo: string
+  merchantType: 'pay' | 'withdraw'
+  merchantAccount: string
+  usdtAmount: number
+  /** 实际汇率（已含上浮），商户可见的唯一汇率字段 */
+  effectiveRate?: number | null
+  cnyAmount?: number | null
+  usdtWalletAddress?: string | null
+  receiptUrl?: string | null
+  status: string
+  createdBy: string
+  note?: string | null
+  createdAt: string
+  updatedAt?: string
+}
+
+export interface MerchantUsdtRechargeQuery {
+  pageNumber?: number
+  pageSize?: number
+  platformOrderNo?: string
+  merchantType?: string
+  status?: string
+  startAt?: string
+  endAt?: string
+}
+
 // ===== 数据分析 =====
 export interface AnalyticsItem {
   name: string
@@ -931,6 +959,8 @@ export interface Role {
   roleName: string
   roleCode: string
   status: number
+  /** null = 系统级角色；非 null = 租户侧角色（超管列表只读） */
+  tenantId?: number | null
   createdAt?: string
 }
 
@@ -1213,6 +1243,9 @@ export interface AgentQuery {
 
 // ===== 系统配置 =====
 export interface SysConfig {
+  id?: number
+  scope?: 'platform' | 'tenant'
+  tenantId?: number | null
   configKey: string
   configValue: string
   configGroup?: string
@@ -1230,7 +1263,9 @@ export interface SysConfig {
   sensitive?: number
   sortOrder?: number
   remark?: string
+  updatedByUsername?: string
   updatedAt?: string
+  createdAt?: string
 }
 
 export interface SysConfigForm {
@@ -1295,6 +1330,7 @@ export interface IpLockRecord {
   id: number
   ip: string
   lockedUntil: string
+  operatorUserId?: number
   remainingSeconds?: number
   createdAt?: string
 }
@@ -1316,6 +1352,7 @@ export interface LoginLog {
   userType?: string
   remark?: string
   loginAt: string
+  createdAt?: string
 }
 
 export interface LoginLogQuery {
