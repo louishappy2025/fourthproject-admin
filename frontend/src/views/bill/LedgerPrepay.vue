@@ -25,17 +25,33 @@
     <div class="table-card">
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="80" />
-        <el-table-column label="类型" prop="ownerType" min-width="80" align="center">
-          <template #default="{ row }"><el-tag size="small" type="info">{{ row.ownerType }}</el-tag></template>
+        <el-table-column label="账户类型" min-width="110" align="center">
+          <template #default="{ row }">
+            <el-tag size="small" type="info">{{ row.ownerTypeName || row.ownerType }}</el-tag>
+          </template>
         </el-table-column>
-        <el-table-column label="所有者" prop="ownerName" min-width="120" show-overflow-tooltip />
+        <el-table-column label="账户ID" width="90" align="center">
+          <template #default="{ row }">{{ row.ownerId ?? '-' }}</template>
+        </el-table-column>
         <el-table-column label="业务参考" prop="bizRef" min-width="160" show-overflow-tooltip />
-        <el-table-column label="预付金额" prop="amount" min-width="110" align="right">
-          <template #default="{ row }"><span class="amount-blue">¥{{ row.amount?.toFixed(2) }}</span></template>
+        <el-table-column label="流向" min-width="80" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.flowType" :type="isCredit(row.flowType) ? 'success' : 'danger'" size="small">
+              {{ row.flowTypeName || (isCredit(row.flowType) ? '入账' : '出账') }}
+            </el-tag>
+            <span v-else>-</span>
+          </template>
         </el-table-column>
-        <el-table-column label="操作人" prop="operatorName" min-width="100" />
-        <el-table-column label="备注" prop="remark" min-width="160" show-overflow-tooltip />
-        <el-table-column label="时间" prop="createdAt" min-width="160" />
+        <el-table-column label="变动金额" min-width="120" align="right">
+          <template #default="{ row }">
+            <span class="amount-blue">
+              ¥{{ Math.abs((row.amountChange ?? row.amount) || 0).toFixed(2) }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作时间" min-width="160">
+          <template #default="{ row }">{{ row.operatedAt || row.createdAt }}</template>
+        </el-table-column>
       </PageTable>
     </div>
   </div>
@@ -66,6 +82,10 @@ watch(dateRange, (v) => {
   query.startAt = v?.[0] || undefined
   query.endAt = toEndOfDay(v?.[1])
 })
+
+function isCredit(flowType: string) {
+  return flowType === 'credit' || flowType === 'in'
+}
 
 async function loadData() {
   loading.value = true

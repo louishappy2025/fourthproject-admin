@@ -33,7 +33,9 @@
             <el-tag size="small" type="info">{{ row.ownerTypeName || row.ownerType }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="所有者" prop="ownerName" min-width="120" show-overflow-tooltip />
+        <el-table-column label="账户ID" prop="ownerId" width="90" align="center">
+          <template #default="{ row }">{{ row.ownerId ?? '-' }}</template>
+        </el-table-column>
         <el-table-column label="业务类型" min-width="100">
           <template #default="{ row }">{{ row.bizTypeName || row.bizType }}</template>
         </el-table-column>

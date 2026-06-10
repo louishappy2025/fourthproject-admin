@@ -170,6 +170,7 @@
           <el-menu-item v-if="showLedgerView" index="/bill/ledger-tx">账本流水</el-menu-item>
           <el-menu-item v-if="showLedgerView" index="/bill/ledger-adjust">调账记录</el-menu-item>
           <el-menu-item v-if="showLedgerView" index="/bill/ledger-prepay">预付记录</el-menu-item>
+          <el-menu-item v-if="showUsdtRecharge" index="/finance/usdt-recharge">U 充值</el-menu-item>
         </el-sub-menu>
 
         <!-- 数据分析 -->
@@ -284,7 +285,11 @@ const showWithdrawMenu = computed(() =>
 // 账单管理
 const showBillView   = computed(() => authStore.hasPermission('bill.view'))
 const showLedgerView = computed(() => authStore.hasPermission('ledger.view'))
-const showBillMenu   = computed(() => showBillView.value || showLedgerView.value)
+const showUsdtRecharge = computed(() =>
+  authStore.hasPermission('finance.usdt_recharge.view') ||
+  authStore.hasPermission('finance.usdt_recharge.manage'),
+)
+const showBillMenu   = computed(() => showBillView.value || showLedgerView.value || showUsdtRecharge.value)
 
 // 数据分析 / 实时监控
 const showAnalytics = computed(() => authStore.hasPermission('analytics.view'))

@@ -1,21 +1,41 @@
 /**
- * 从当前访问域名解析租户码，见 docs/api-overview.md §1.1、frontend_integration.md
+ * 从 location.hostname 推导 X-Tenant-Code，见 docs/api-overview.md §1.1、frontend_integration.md
  *
- * - 子域名部署（如 a.example.com）→ 取首段 `a` 作为 X-Tenant-Code
- * - 主域名 / www / localhost → 不传头（平台超管或开发环境手动指定）
+ * - 总台（不发头）：huixinpay.com、www.huixinpay.com、localhost
+ * - 租户（发头）：子域名首段即 tenant_code，如 default.huixinpay.com → default
  */
 export function resolveTenantCodeFromHost(hostname = window.location.hostname): string | null {
-  if (hostname === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(hostname)) {
-    const fromEnv = import.meta.env.VITE_TENANT_CODE
-    if (fromEnv && String(fromEnv).trim()) return String(fromEnv).trim()
-    return null
+  const parts = hostname.split('.').filter(Boolean)
+
+  // 纯 localhost 或单段主机名 → 总台/本地超管入口
+  if (hostname === 'localhost' || parts.length <= 1) return null
+
+  // *.localhost 本地开发（如 default.localhost:5173）
+  if (parts.length === 2 && parts[1] === 'localhost') {
+    return parts[0] === 'www' ? null : parts[0]
   }
 
-  const parts = hostname.split('.').filter(Boolean)
-  if (parts.length <= 2) return null
+  // 总台 apex（如 huixinpay.com）
+  if (parts.length === 2) return null
 
-  const sub = parts[0]
-  if (!sub || sub === 'www') return null
+  // 总台 www（如 www.huixinpay.com）
+  if (parts[0] === 'www') return null
 
-  return sub
+  return parts[0]
+}
+
+/** 401 / 登录成功后跳转：剥离嵌套的 /login redirect，避免无限套娃 */
+export function sanitizeLoginRedirect(
+  redirect: string | undefined | null,
+  fallback = '/dashboard',
+): string {
+  if (!redirect) return fallback
+  try {
+    const path = redirect.startsWith('/') ? redirect : `/${redirect}`
+    if (path === '/login' || path.startsWith('/login?')) return fallback
+    if (path === '/agent/login' || path.startsWith('/agent/login?')) return fallback
+    return path
+  } catch {
+    return fallback
+  }
 }

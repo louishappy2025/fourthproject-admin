@@ -1,0 +1,55 @@
+<template>
+  <aside class="sidebar layout-sidebar" :class="{ collapsed: appStore.sidebarCollapsed }">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <el-icon size="24"><UserFilled /></el-icon>
+      </div>
+      <transition name="sidebar-fade">
+        <div v-show="!appStore.sidebarCollapsed" class="logo-brand">
+          <span class="logo-text">Huixinpay</span>
+          <span class="logo-sub">代理控制台</span>
+        </div>
+      </transition>
+    </div>
+
+    <el-menu
+      :default-active="activeMenu"
+      :collapse="appStore.sidebarCollapsed"
+      :collapse-transition="false"
+      background-color="transparent"
+      text-color="#475569"
+      active-text-color="#2563eb"
+      class="sidebar-menu"
+      router
+    >
+      <el-menu-item index="/agent/home">
+        <el-icon><DataLine /></el-icon>
+        <template #title>首页概览</template>
+      </el-menu-item>
+      <el-menu-item index="/agent/pay-merchants">
+        <el-icon><CreditCard /></el-icon>
+        <template #title>代收商户</template>
+      </el-menu-item>
+      <el-menu-item index="/agent/withdraw-merchants">
+        <el-icon><Money /></el-icon>
+        <template #title>代付商户</template>
+      </el-menu-item>
+      <el-menu-item index="/agent/ledger">
+        <el-icon><List /></el-icon>
+        <template #title>佣金流水</template>
+      </el-menu-item>
+    </el-menu>
+  </aside>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { UserFilled, DataLine, CreditCard, Money, List } from '@element-plus/icons-vue'
+import { useAppStore } from '@/stores/app'
+
+const route = useRoute()
+const appStore = useAppStore()
+
+const activeMenu = computed(() => route.path)
+</script>

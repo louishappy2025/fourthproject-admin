@@ -46,6 +46,15 @@
         <el-form-item label="账号" prop="account">
           <el-input v-model="form.account" placeholder="请输入账号" :disabled="isEdit" />
         </el-form-item>
+        <el-form-item :label="isEdit ? '新密码' : '密码'" :prop="isEdit ? undefined : 'password'">
+          <el-input
+            v-model="form.password"
+            type="password"
+            :placeholder="isEdit ? '不修改请留空' : '请输入初始密码'"
+            show-password
+            clearable
+          />
+        </el-form-item>
         <el-form-item label="余额">
           <el-input-number v-model="form.balance" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
@@ -80,8 +89,11 @@ const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<AgentQuery>({ pageNumber: 1, pageSize: 20 })
-const form = reactive<AgentForm>({ account: '', balance: 0, status: 1 })
-const rules: FormRules = { account: [{ required: true, message: '请输入账号' }] }
+const form = reactive<AgentForm>({ account: '', password: '', balance: 0, status: 1 })
+const rules: FormRules = {
+  account: [{ required: true, message: '请输入账号' }],
+  password: [{ required: true, message: '请输入密码' }],
+}
 
 async function loadData() {
   loading.value = true
@@ -98,8 +110,8 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 
 function openForm(row: Agent | null) {
   isEdit.value = !!row
-  if (row) Object.assign(form, { id: row.id, account: row.account, balance: row.balance, status: row.status })
-  else Object.assign(form, { id: null, account: '', balance: 0, status: 1 })
+  if (row) Object.assign(form, { id: row.id, account: row.account, password: '', balance: row.balance, status: row.status })
+  else Object.assign(form, { id: null, account: '', password: '', balance: 0, status: 1 })
   dialogVisible.value = true
 }
 
@@ -108,7 +120,9 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
-    await agentApi.save(form)
+    const payload: AgentForm = { ...form }
+    if (isEdit.value && !payload.password) delete payload.password
+    await agentApi.save(payload)
     ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()

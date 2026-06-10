@@ -3,7 +3,7 @@
 > **Base URL**: `http://localhost:8080`  
 > **认证方式**: JWT Bearer Token  
 > **请求 Header**: `Authorization: Bearer <token>`  
-> **登录租户头**: `X-Tenant-Code: <租户码>`。用户名仅「租户内唯一」，登录（`POST /api/auth/login`）须带此头定位租户。前端在子域名（如 `a.xxx.com`）下由 `location.host` 解析出 `a` 自动填充；**平台超级管理员走主域名、不带此头**（后端按 `tenant_id IS NULL` 定位）。仅登录接口需要，登录后凭 JWT 通行，其余接口不必再带。  
+> **登录租户头**: `X-Tenant-Code: <租户码>`。用户名仅「租户内唯一」，登录（`POST /api/auth/login`）须带此头定位租户。值是 `tenant.tenant_code`（如 `default`），**与用户名无关**。前端**自动从子域名解析**（`a.xxx.com` → `a`），**不要做成让用户手填的常驻输入框**。**平台超级管理员走主域名、不带此头**（后端按 `tenant_id IS NULL` 定位）。仅登录接口需要，登录后凭 JWT 通行，其余接口不必再带。详细前端实现约定见 [§1.1 登录](docs/api-overview.md#11-登录)。  
 > **时区**: 所有日期时间字段均为 **东八区（Asia/Shanghai）**，ISO-8601 格式（如 `"2026-03-20T15:30:00"`）  
 > **时间范围查询约定**：所有列表接口均使用**闭区间** `startAt <= 时间字段 <= endAt`。`endAt` 建议传到毫秒级末尾（如 `T23:59:59.999`）。  
 > **分页响应通用结构**: `{ "pageNumber": 1, "pageSize": 20, "totalRow": 100, "records": [...] }`  
@@ -24,6 +24,7 @@
 | [系统与配置](docs/api-system.md) | 系统管理（角色/用户/代理）、配置中心、机器人、安全、监控日志 |
 | [总台管理](docs/api-platform.md) | 租户管理（仅超级管理员） |
 | [商户控制台](docs/api-merchant-portal.md) | `merchant_user` 角色专用接口（自助查看订单、流水、账户设置） |
+| [代理控制台](docs/api-agent-portal.md) | 代理专用接口（统一登录入口，`userType=agent_user` 路由 / 名下商户 / 账本 / 统计） |
 
 ## 快速索引：权限码
 
@@ -146,6 +147,8 @@
 | `bill.manage` | 生成账单 | finance | bill | POST /api/bills/**/generate |
 | `log.view` | 查看API日志 | log | log | GET /api/logs/** |
 | `realtime.view` | 查看实时监控 | realtime | realtime | GET /api/realtime/** |
+| `finance.usdt_recharge.view` | U充值订单查看 | finance | finance.usdt_recharge | GET /api/usdt-recharge/** |
+| `finance.usdt_recharge.manage` | U充值订单管理 | finance | finance.usdt_recharge | POST/PUT /api/usdt-recharge/** |
 
 **商户控制台专属（merchant_user 角色）**
 
@@ -170,3 +173,5 @@
 | `merchant.system.role.update` | 编辑子角色 | PUT /api/merchant/system/roles/{id} |
 | `merchant.system.role.delete` | 删除子角色 | DELETE /api/merchant/system/roles/{id} |
 | `merchant.system.role.set_permissions` | 配置子角色权限 | PUT /api/merchant/system/roles/{id}/permissions |
+| `merchant.usdt_recharge.view` | 查看U充值订单 | GET /api/merchant/usdt-recharge |
+| `merchant.usdt_recharge.submit` | 提交U充值申请/凭证 | POST/PUT /api/merchant/usdt-recharge/** |

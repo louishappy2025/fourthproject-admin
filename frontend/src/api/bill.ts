@@ -31,8 +31,8 @@ export const billApi = {
     downloadExcelExport('/api/ledger/transactions/export', toExportParams(params), '账本流水.xlsx'),
 
   exportLedgerAdjustments: (params: LedgerQuery) =>
-    downloadExcelExport('/api/ledger/adjustments/export', toExportParams(params), '调账记录.xlsx'),
+    downloadExcelExport('/api/ledger/adjustments/export', toExportParams(params), '调账流水.xlsx'),
 
   exportLedgerPrepay: (params: LedgerQuery) =>
-    downloadExcelExport('/api/ledger/prepay/export', toExportParams(params), '预付记录.xlsx'),
+    downloadExcelExport('/api/ledger/prepay/export', toExportParams(params), '预付流水.xlsx'),
 }

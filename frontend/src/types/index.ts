@@ -8,7 +8,7 @@ export interface PageResp<T> {
 
 // ===== 认证 =====
 /** 门户路由唯一判据，见 docs/api-overview.md */
-export type UserType = 'super_admin' | 'tenant_admin' | 'merchant_user'
+export type UserType = 'super_admin' | 'tenant_admin' | 'merchant_user' | 'agent_user'
 
 export interface LoginReq {
   username: string
@@ -415,6 +415,8 @@ export interface Merchant {
   monitorAmount?: number
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
   cancelTimeoutMinutes?: number
+  usdtMarkup?: number | string | null
+  agentUsdtMarkup?: number | string | null
 }
 
 // ===== 下拉 Options 精简类型 =====
@@ -490,6 +492,8 @@ export interface MerchantForm {
   monitorAmount?: number | null
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
   cancelTimeoutMinutes?: number | null
+  usdtMarkup?: number | string | null
+  agentUsdtMarkup?: number | string | null
 }
 
 export interface MerchantQuery {
@@ -798,13 +802,90 @@ export interface LedgerAdjustment {
 export interface LedgerPrepay {
   id: number
   ownerType: string
-  ownerId: number
-  ownerName?: string
+  ownerTypeName?: string
+  ownerId: number | null
   bizRef?: string
-  amount: number
-  remark?: string
-  operatorName?: string
+  flowType?: string
+  flowTypeName?: string
+  amountBefore?: number
+  amountChange?: number
+  amountAfter?: number
+  /** 兼容旧结构 */
+  amount?: number
+  bizType?: string
+  bizTypeName?: string
+  operatorUsername?: string
+  operatedAt?: string
+  createdAt?: string
+}
+
+// ===== U 充值 =====
+export interface UsdtRechargeOrder {
+  platformOrderNo: string
+  merchantType: 'pay' | 'withdraw'
+  merchantAccount: string
+  usdtAmount: number
+  usdtBaseRate?: number | null
+  usdtMarkup?: number
+  agentUsdtMarkup?: number
+  effectiveRate?: number | null
+  cnyAmount?: number | null
+  agentProfit?: number
+  usdtWalletAddress?: string | null
+  receiptUrl?: string | null
+  status: string
+  createdBy: string
+  note?: string | null
+  confirmedAt?: string | null
   createdAt: string
+  updatedAt?: string
+}
+
+export interface UsdtRechargeQuery {
+  pageNumber?: number
+  pageSize?: number
+  platformOrderNo?: string
+  merchantAccount?: string
+  merchantType?: string
+  status?: string
+  createdBy?: string
+  startAt?: string
+  endAt?: string
+}
+
+export interface UsdtRechargeCreateReq {
+  merchantAccount: string
+  merchantType: 'pay' | 'withdraw'
+  usdtAmount: string
+  usdtBaseRate: string
+  note?: string
+}
+
+export interface UsdtRechargeSetRateReq {
+  usdtBaseRate: string
+}
+
+export interface UsdtRechargeCancelReq {
+  note?: string
+}
+
+export interface OkxRateItem {
+  nickname: string
+  price: string
+  availableAmount: string
+  minLimit: string
+  maxLimit: string
+}
+
+export interface MerchantUsdtRechargeCreateReq {
+  merchantType: 'pay' | 'withdraw'
+  usdtAmount?: string
+  cnyAmount?: string
+  note?: string
+}
+
+export interface MerchantUsdtSubmitTransferReq {
+  receiptUrl?: string
 }
 
 // ===== 数据分析 =====
@@ -1053,8 +1134,74 @@ export interface Agent {
 export interface AgentForm {
   id?: number | null
   account: string
+  /** 新建必填；编辑时传则改密，不传保留原密码 */
+  password?: string
   balance: number
   status: number
+}
+
+// ===== 代理控制台 =====
+export interface AgentLoginReq {
+  account: string
+  password: string
+}
+
+export interface AgentLoginResp {
+  token: string
+  userType: 'agent_user'
+  agentId: number
+  tenantId: number
+}
+
+export interface AgentProfile {
+  agentId: number
+  account: string
+  userType: 'agent_user'
+  tenantId: number
+  balance: number
+  status: number
+}
+
+export interface AgentPortalMerchant {
+  id: number
+  account: string
+  balance: number
+  status: number
+}
+
+export interface AgentPortalMerchantQuery {
+  pageNumber?: number
+  pageSize?: number
+  account?: string
+  status?: number
+}
+
+export interface AgentPortalLedgerEntry {
+  id: number
+  flowType: string
+  amountBefore: number | string
+  amountChange: number | string
+  amountAfter: number | string
+  bizType: string
+  bizRef?: string
+  operatedAt: string
+}
+
+export interface AgentPortalLedgerQuery {
+  pageNumber?: number
+  pageSize?: number
+  flowType?: string
+  bizType?: string
+  bizRef?: string
+  startAt?: string
+  endAt?: string
+}
+
+export interface AgentPortalStats {
+  balance: number
+  payMerchantCount: number
+  withdrawMerchantCount: number
+  totalCreditAmount: number
 }
 
 export interface AgentQuery {

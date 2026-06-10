@@ -25,7 +25,7 @@
           <el-avatar :size="32" class="user-avatar">
             {{ userInitial }}
           </el-avatar>
-          <span class="username">{{ authStore.user?.username || '用户' }}</span>
+          <span class="username">{{ displayName }}</span>
           <el-icon class="arrow-icon"><ArrowDown /></el-icon>
         </div>
         <template #dropdown>
@@ -35,7 +35,7 @@
                 {{ roleLabel }}
               </span>
             </el-dropdown-item>
-            <el-dropdown-item command="changePassword">
+            <el-dropdown-item v-if="!authStore.isAgentUser" command="changePassword">
               <el-icon><Key /></el-icon>
               修改密码
             </el-dropdown-item>
@@ -85,16 +85,21 @@ const router = useRouter()
 
 const currentTitle = computed(() => route.meta?.title as string | undefined)
 const homeRoute = computed(() => authStore.getPortalHomePath())
+const displayName = computed(() => {
+  if (authStore.isAgentUser) return authStore.agentProfile?.account || '代理'
+  return authStore.user?.username || '用户'
+})
 const roleLabel = computed(() => {
   switch (authStore.userType) {
     case 'super_admin': return '超级管理员'
     case 'merchant_user': return '商户用户'
+    case 'agent_user': return '代理用户'
     case 'tenant_admin': return authStore.user?.roleCode ?? '租户管理员'
     default: return authStore.user?.roleCode ?? ''
   }
 })
 const userInitial = computed(() => {
-  const name = authStore.user?.username || ''
+  const name = displayName.value
   return name.charAt(0).toUpperCase()
 })
 
@@ -160,8 +165,9 @@ async function handleCommand(command: string) {
       cancelButtonText: '取消',
       type: 'warning',
     })
+    const loginPath = authStore.isAgentUser ? '/agent/login' : '/login'
     authStore.logout()
-    router.push('/login')
+    router.push(loginPath)
   }
 }
 </script>

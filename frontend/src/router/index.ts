@@ -10,6 +10,12 @@ const router = createRouter({
       meta: { requiresAuth: false, title: '登录' },
     },
     {
+      path: '/agent/login',
+      name: 'AgentLogin',
+      component: () => import('@/views/login/AgentLoginView.vue'),
+      meta: { requiresAuth: false, title: '代理登录' },
+    },
+    {
       path: '/',
       component: () => import('@/components/layout/AppLayout.vue'),
       meta: { requiresAuth: true },
@@ -150,6 +156,12 @@ const router = createRouter({
           component: () => import('@/views/bill/LedgerPrepay.vue'),
           meta: { title: '预付记录', icon: 'Wallet', group: '账单管理' },
         },
+        {
+          path: 'finance/usdt-recharge',
+          name: 'UsdtRecharge',
+          component: () => import('@/views/finance/UsdtRechargeList.vue'),
+          meta: { title: 'U 充值', icon: 'Coin', group: '账单管理' },
+        },
         // 数据分析
         {
           path: 'analytics',
@@ -230,6 +242,39 @@ const router = createRouter({
         },
       ],
     },
+    // 代理控制台（独立 layout）
+    {
+      path: '/agent',
+      component: () => import('@/components/layout/AgentLayout.vue'),
+      meta: { requiresAuth: true, agentOnly: true },
+      children: [
+        { path: '', redirect: '/agent/home' },
+        {
+          path: 'home',
+          name: 'AgentHome',
+          component: () => import('@/views/agent-portal/AgentHome.vue'),
+          meta: { title: '首页概览' },
+        },
+        {
+          path: 'pay-merchants',
+          name: 'AgentPayMerchants',
+          component: () => import('@/views/agent-portal/AgentPayMerchants.vue'),
+          meta: { title: '代收商户' },
+        },
+        {
+          path: 'withdraw-merchants',
+          name: 'AgentWithdrawMerchants',
+          component: () => import('@/views/agent-portal/AgentWithdrawMerchants.vue'),
+          meta: { title: '代付商户' },
+        },
+        {
+          path: 'ledger',
+          name: 'AgentLedger',
+          component: () => import('@/views/agent-portal/AgentLedger.vue'),
+          meta: { title: '佣金流水' },
+        },
+      ],
+    },
     // 商户控制台（独立 layout）
     {
       path: '/merchant',
@@ -262,6 +307,12 @@ const router = createRouter({
           meta: { title: '资金流水' },
         },
         {
+          path: 'usdt-recharge',
+          name: 'MerchantUsdtRecharge',
+          component: () => import('@/views/merchant-portal/MerchantUsdtRecharge.vue'),
+          meta: { title: 'U 充值' },
+        },
+        {
           path: 'settings',
           name: 'MerchantSettings',
           component: () => import('@/views/merchant-portal/MerchantSettings.vue'),
@@ -291,7 +342,7 @@ const router = createRouter({
 async function getHomePathForRole(): Promise<string> {
   const { useAuthStore, getPortalHomePath } = await import('@/stores/auth')
   const authStore = useAuthStore()
-  if (!authStore.user && authStore.token) {
+  if (!authStore.isProfileLoaded() && authStore.token) {
     await authStore.fetchUserInfo()
   }
   return getPortalHomePath(authStore.userType)
@@ -300,23 +351,28 @@ async function getHomePathForRole(): Promise<string> {
 router.beforeEach(async (to) => {
   const token = localStorage.getItem('token')
 
-  if (to.name === 'Login' && token) {
+  if ((to.name === 'Login' || to.name === 'AgentLogin') && token) {
     return { path: await getHomePathForRole() }
   }
 
-  if (to.meta.requiresAuth !== false && !token) {
+  if (to.meta.agentOnly && !token) {
+    return { name: 'AgentLogin', query: { redirect: to.fullPath } }
+  }
+
+  if (to.meta.requiresAuth !== false && !to.meta.agentOnly && !token) {
     return { name: 'Login', query: { redirect: to.fullPath } }
   }
 
-  // 刷新后 Pinia 状态清空，需重新拉取 /api/auth/me（避免循环依赖：动态 import store）
+  // 刷新后 Pinia 状态清空，需重新拉取用户信息（避免循环依赖：动态 import store）
   if (to.meta.requiresAuth !== false && token) {
     const { useAuthStore } = await import('@/stores/auth')
     const authStore = useAuthStore()
-    if (!authStore.user) {
+    if (!authStore.isProfileLoaded()) {
       await authStore.fetchUserInfo()
     }
     if (!localStorage.getItem('token')) {
-      return { name: 'Login', query: { redirect: to.fullPath } }
+      const loginName = to.meta.agentOnly ? 'AgentLogin' : 'Login'
+      return { name: loginName, query: { redirect: to.fullPath } }
     }
     const { useAppStore } = await import('@/stores/app')
     const appStore = useAppStore()
@@ -325,16 +381,26 @@ router.beforeEach(async (to) => {
     if (appStore.homeTab.path !== expectedHome) {
       appStore.resetHomeTab()
     }
-    // 登录后预加载全量枚举（已加载则跳过）
-    import('@/stores/enums').then(({ useEnumsStore }) => {
-      useEnumsStore().load().catch(() => {})
-    })
+    // 登录后预加载全量枚举（已加载则跳过；代理门户不需要）
+    if (!authStore.isAgentUser) {
+      import('@/stores/enums').then(({ useEnumsStore }) => {
+        useEnumsStore().load().catch(() => {})
+      })
+    }
+    // 代理用户只能访问 /agent/** 路由
+    if (authStore.isAgentUser && !to.path.startsWith('/agent')) {
+      return { path: '/agent/home' }
+    }
     // 商户用户只能访问 /merchant/** 路由
     if (authStore.isMerchantUser && !to.path.startsWith('/merchant')) {
       return { path: '/merchant/home' }
     }
     // 非商户用户不能访问 /merchant/** 路由
     if (!authStore.isMerchantUser && to.meta.merchantOnly) {
+      return { path: authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard' }
+    }
+    // 非代理用户不能访问 /agent/** 路由
+    if (!authStore.isAgentUser && to.meta.agentOnly) {
       return { path: authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard' }
     }
   }

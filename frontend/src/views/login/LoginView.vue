@@ -20,9 +20,7 @@
       <div class="login-card">
         <div class="card-header">
           <h2>欢迎回来</h2>
-          <p v-if="resolvedTenantCode">租户：<span class="tenant-code">{{ resolvedTenantCode }}</span></p>
-          <p v-else-if="isLocalDev">请登录您的管理员账户（开发环境可填写租户码）</p>
-          <p v-else>请登录您的管理员账户</p>
+          <p>请登录您的管理员账户</p>
         </div>
 
         <el-form
@@ -32,13 +30,6 @@
           size="large"
           @keyup.enter="handleLogin"
         >
-          <el-form-item v-if="showTenantCodeInput" label="租户码" prop="tenantCode">
-            <el-input
-              v-model="form.tenantCode"
-              placeholder="对应 tenant.tenant_code"
-              clearable
-            />
-          </el-form-item>
           <el-form-item prop="username">
             <el-input
               v-model="form.username"
@@ -67,6 +58,10 @@
             </el-button>
           </el-form-item>
         </el-form>
+
+        <div class="login-switch">
+          <router-link to="/agent/login">代理登录</router-link>
+        </div>
       </div>
 
       <p class="login-footer">© 2026 FourSide Payment Platform</p>
@@ -75,14 +70,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { User, Lock, Money } from '@element-plus/icons-vue'
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
-import { resolveTenantCodeFromHost } from '@/utils/tenant'
+import { sanitizeLoginRedirect } from '@/utils/tenant'
 
 const router = useRouter()
 const route = useRoute()
@@ -91,25 +86,12 @@ const appStore = useAppStore()
 
 const formRef = ref<FormInstance>()
 const loading = ref(false)
-const form = reactive({ username: '', password: '', tenantCode: '' })
+const form = reactive({ username: '', password: '' })
 
-const resolvedTenantCode = computed(() => resolveTenantCodeFromHost())
-const isLocalDev = computed(() => {
-  const h = window.location.hostname
-  return h === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(h)
-})
-const showTenantCodeInput = computed(() => isLocalDev.value && !resolvedTenantCode.value)
-
-const rules = computed<FormRules>(() => {
-  const base: FormRules = {
-    username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
-    password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
-  }
-  if (showTenantCodeInput.value) {
-    base.tenantCode = [{ required: true, message: '请输入租户码', trigger: 'blur' }]
-  }
-  return base
-})
+const rules: FormRules = {
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+}
 
 async function handleLogin() {
   const valid = await formRef.value?.validate().catch(() => false)
@@ -117,13 +99,12 @@ async function handleLogin() {
 
   loading.value = true
   try {
-    const tenantCode = resolvedTenantCode.value || form.tenantCode.trim() || null
-    await authStore.login(form.username, form.password, tenantCode)
+    await authStore.login(form.username, form.password)
     await authStore.fetchUserInfo()
     appStore.resetHomeTab()
     ElMessage.success('登录成功')
     const defaultHome = authStore.getPortalHomePath()
-    const redirect = (route.query.redirect as string) || defaultHome
+    const redirect = sanitizeLoginRedirect(route.query.redirect as string, defaultHome)
     router.push(redirect)
   } catch (e: unknown) {
     const msg = axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message : undefined
@@ -250,12 +231,6 @@ async function handleLogin() {
   margin: 0;
 }
 
-.tenant-code {
-  font-family: 'Courier New', monospace;
-  color: #3b82f6;
-  font-weight: 600;
-}
-
 :deep(.el-input__wrapper) {
   background: #ffffff !important;
   box-shadow: 0 0 0 1px #d1d5db inset !important;
@@ -304,6 +279,21 @@ async function handleLogin() {
 
 .login-btn:active {
   transform: translateY(0);
+}
+
+.login-switch {
+  text-align: center;
+  margin-top: 4px;
+}
+
+.login-switch a {
+  font-size: 13px;
+  color: #64748b;
+  text-decoration: none;
+}
+
+.login-switch a:hover {
+  color: #3b82f6;
 }
 
 .login-footer {

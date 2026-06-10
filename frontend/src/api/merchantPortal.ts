@@ -10,6 +10,10 @@ import type {
   MerchantPayOrderStats,
   MerchantWithdrawOrderStats,
   MerchantOrderStatsQuery,
+  MerchantUsdtRechargeCreateReq,
+  MerchantUsdtSubmitTransferReq,
+  UsdtRechargeOrder,
+  UsdtRechargeQuery,
   PageResp,
 } from '@/types'
 
@@ -52,4 +56,16 @@ export const merchantPortalApi = {
 
   exportLedger: (params: MerchantLedgerQuery) =>
     downloadExcelExport('/api/merchant/ledger/export', toExportParams(params), '资金流水.xlsx'),
+
+  getUsdtRechargeList: (params: UsdtRechargeQuery) =>
+    http.get<PageResp<UsdtRechargeOrder>, PageResp<UsdtRechargeOrder>>('/api/merchant/usdt-recharge', { params }),
+
+  createUsdtRecharge: (data: MerchantUsdtRechargeCreateReq) =>
+    http.post<UsdtRechargeOrder, UsdtRechargeOrder>('/api/merchant/usdt-recharge', data),
+
+  submitUsdtTransfer: (platformOrderNo: string, data?: MerchantUsdtSubmitTransferReq) =>
+    http.put<UsdtRechargeOrder, UsdtRechargeOrder>(
+      `/api/merchant/usdt-recharge/${platformOrderNo}/submit-transfer`,
+      data ?? {},
+    ),
 }

@@ -2,6 +2,13 @@
 
 # 财务与统计
 
+## 目录
+
+- [7. 账单模块](#7-账单模块)
+- [8. 账本流水](#8-账本流水)
+- [9. 实时监控](#9-实时监控)
+- [10. U 充值模块](#10-u-充值模块)
+
 ## 7. 账单模块
 
 ### 7.1 系统账单
@@ -101,7 +108,25 @@
 > **`amountBefore` / `amountAfter`**：余额快照，`pay_merchant`、`withdraw_merchant`、`agent`、`pay_supplier`、`withdraw_supplier` 均有准确前后值；
 > `platform` 类型仅记录 `amountChange`，前后值为 0（平台不维护单一余额账户）。
 
-### 7.4 调账记录
+### 7.4 导出账本流水 Excel
+
+**权限**：`ledger.export`（3 个导出端点共用此权限）
+
+| 端点 | 说明 | 文件名 |
+|---|---|---|
+| `GET /api/ledger/transactions/export` | 导出全量流水（最多 50000 条） | 账本流水.xlsx |
+| `GET /api/ledger/adjustments/export` | 导出调账流水（最多 50000 条） | 调账流水.xlsx |
+| `GET /api/ledger/prepay/export` | 导出预付流水（最多 50000 条） | 预付流水.xlsx |
+
+查询参数与对应列表接口完全相同，**不需要** `pageNumber` / `pageSize`（忽略）。
+
+**导出列**：流水 ID、账户类型、账户 ID、流向、变动前余额（元）、变动金额（元）、变动后余额（元）、业务类型、关联单号、操作人、操作时间。
+
+**按钮显示条件**：有 `ledger.export` 权限时在各流水列表顶部显示「导出 Excel」按钮。
+
+---
+
+### 7.5 调账记录
 `GET /api/ledger/adjustments`
 
 **查询参数**:
@@ -117,7 +142,7 @@
 
 > `bizType` 固定为 `manual_adjust`，不作为查询参数透出。
 
-### 7.5 预付记录
+### 7.6 预付记录
 `GET /api/ledger/prepay`
 
 **查询参数**:
@@ -280,3 +305,183 @@
 ```
 
 字段说明同 9A.1，另增 `orderType` 字段（`pay`/`withdraw`）。
+
+---
+
+## 10. U 充值模块
+
+> 所需权限：`finance.usdt_recharge.view`（查询）、`finance.usdt_recharge.manage`（管理）
+
+### 订单状态流转
+
+```
+pending_rate → pending_transfer → pending_confirm → completed
+（待设置汇率）  （待商户转账）      （待租户确认）      （已完成上分）
+     ↓               ↓                   ↓
+                 cancelled（任意非终态均可取消）
+```
+
+### 汇率计算公式
+
+| 字段 | 说明 |
+|---|---|
+| `usdtBaseRate` | 租户设置的基础汇率（如欧易第一档），不含上浮 |
+| `usdtMarkup` | 商户上浮（租户在商户配置页设置），商户实际享受的加成 |
+| `agentUsdtMarkup` | 代理上浮（须 ≥ usdtMarkup），差值为代理利润来源 |
+| `effectiveRate` | 实际汇率 = usdtBaseRate + usdtMarkup |
+| `cnyAmount` | 上分 CNY = effectiveRate × usdtAmount |
+| `agentProfit` | 代理利润 = usdtBaseRate × (agentUsdtMarkup − usdtMarkup) × usdtAmount |
+
+### 10.1 查询 U 充值订单列表
+
+`GET /api/usdt-recharge`  **权限**：`finance.usdt_recharge.view`
+
+**查询参数**：
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| pageNumber | int | 默认 1 |
+| pageSize | int | 默认 20 |
+| platformOrderNo | string | 平台单号（模糊） |
+| merchantAccount | string | 商户账号（模糊） |
+| merchantType | string | `pay` / `withdraw` |
+| status | string | 状态过滤 |
+| createdBy | string | `merchant` / `tenant` |
+| startAt / endAt | ISO 8601 | 创建时间范围 |
+
+**响应示例**：
+
+```json
+{
+  "pageNumber": 1,
+  "pageSize": 20,
+  "totalRow": 1,
+  "records": [
+    {
+      "platformOrderNo": "UC2026060700000001",
+      "merchantType": "pay",
+      "merchantAccount": "m001",
+      "usdtAmount": 100.000000,
+      "usdtBaseRate": 7.10,
+      "usdtMarkup": 0.00,
+      "agentUsdtMarkup": 0.10,
+      "effectiveRate": 7.10,
+      "cnyAmount": 710.00,
+      "agentProfit": 0.00,
+      "usdtWalletAddress": "TRC20xxxxx",
+      "receiptUrl": null,
+      "status": "completed",
+      "createdBy": "merchant",
+      "note": null,
+      "confirmedAt": "2026-06-07T10:30:00",
+      "createdAt": "2026-06-07T10:00:00",
+      "updatedAt": "2026-06-07T10:30:00"
+    }
+  ]
+}
+```
+
+### 10.2 租户主动创建 U 充值订单
+
+`POST /api/usdt-recharge`  **权限**：`finance.usdt_recharge.manage`
+
+**请求体**：
+
+```json
+{
+  "merchantAccount": "m001",
+  "merchantType": "pay",
+  "usdtAmount": "100",
+  "usdtBaseRate": "7.10",
+  "note": "补充充值"
+}
+```
+
+**说明**：
+- 直接进入 `pending_transfer` 状态（跳过 pending_rate）。
+- 系统自动从 `system_config` 读取 USDT 收款地址并返回。
+- 同时发 Telegram 消息到商户对应群。
+
+### 10.3 设置汇率
+
+`PUT /api/usdt-recharge/{platformOrderNo}/set-rate`  **权限**：`finance.usdt_recharge.manage`
+
+**请求体**：
+
+```json
+{ "usdtBaseRate": "7.10" }
+```
+
+**说明**：
+- 仅适用于 `pending_rate` 状态的订单。
+- 设置汇率后，计算 `effectiveRate`、`cnyAmount`、`agentProfit`，从 `system_config` 读取 USDT 地址，状态转为 `pending_transfer`。
+- 自动发 Telegram 通知给商户群（通知内容：单号、USDT金额、汇率、到账CNY、收款地址）。
+
+### 10.4 确认上分
+
+`PUT /api/usdt-recharge/{platformOrderNo}/confirm`  **权限**：`finance.usdt_recharge.manage`
+
+**说明**：
+- 仅适用于 `pending_confirm` 状态。
+- 按三层防护（Redis 锁 + DB 事务 + SELECT FOR UPDATE）向对应商户账户增加 `cnyAmount` 余额。
+- 写入 `ledger_transaction`（bizType = `usdt_recharge`，flowType = `credit`）。
+- 状态变为 `completed`，记录 `confirmedAt`。
+
+### 10.5 取消订单
+
+`PUT /api/usdt-recharge/{platformOrderNo}/cancel`  **权限**：`finance.usdt_recharge.manage`
+
+**请求体**（可选）：
+
+```json
+{ "note": "取消原因" }
+```
+
+### 10.6 查询欧易实时汇率
+
+`GET /api/usdt-recharge/okx-rates`  **权限**：`finance.usdt_recharge.view`
+
+**查询参数**：`limit`（默认 5，最大 10）
+
+**响应示例**：
+
+```json
+[
+  {
+    "nickname": "张三",
+    "price": "7.1300",
+    "availableAmount": "50000.00",
+    "minLimit": "300.00",
+    "maxLimit": "50000.00"
+  }
+]
+```
+
+**说明**：调用欧易 P2P 公开 API，实时返回 USDT/CNY 买入前 N 档报价，供租户参考设置汇率。无需认证，网络不可达时返回空数组。
+
+### 10.7 商户上浮配置
+
+在 `POST /api/pay/merchants`（新建）或 `PUT /api/pay/merchants/{id}`（编辑）代收商户时，可一并传入：
+
+```json
+{
+  "usdtMarkup": "0.10",
+  "agentUsdtMarkup": "0.20"
+}
+```
+
+代付商户（`/api/withdraw/merchants`）同理。`agentUsdtMarkup` 须 ≥ `usdtMarkup`（由业务层自行验证）。
+
+### USDT 收款地址配置
+
+通过系统配置接口维护租户级地址：
+
+```
+POST /api/system/config/tenant
+{
+  "configKey": "usdt_wallet_address",
+  "configValue": "TRC20xxxxxx",
+  "configGroup": "finance",
+  "configName": "USDT收款地址"
+}
+```

@@ -363,7 +363,7 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 
 | 头 | 必填 | 说明 |
 |---|---|---|
-| `X-Tenant-Code` | 租户用户必填；平台超管不传 | 租户码（对应 `tenant.tenant_code`）。**用户名仅租户内唯一**，登录须靠此头定位租户。前端在子域名（如 `a.xxx.com`）部署时由 `location.host` 解析出 `a` 自动填充；**平台超级管理员走主域名、不带此头**，后端按 `tenant_id IS NULL` 定位平台账号。 |
+| `X-Tenant-Code` | 租户用户必填；平台超管不传 | 租户码（对应 `tenant.tenant_code`，如 `default`）。**用户名仅租户内唯一**，登录须靠此头定位租户。该值由前端**自动从子域名解析**得到，**与用户名无关**；**平台超级管理员走主域名、不带此头**，后端按 `tenant_id IS NULL` 定位平台账号。 |
 
 **请求体**:
 ```json
@@ -371,6 +371,43 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 ```
 
 > 同一个用户名（如 `admin`）可同时存在于多个租户。`{username, password}` 相同但 `X-Tenant-Code` 不同会登录到不同租户的账号，互不串号。超管登录示例（不带 `X-Tenant-Code`）：`{ "username": "superadmin", "password": "super123" }`。
+
+#### 前端实现约定（重要）
+
+`X-Tenant-Code` **由前端自动从访问域名推导**，登录表单只放「用户名 + 密码」两个输入框。**不要**把租户码做成生产环境让用户手填的常驻输入框——真实租户用户不知道自己的租户码，也容易把用户名误填进去。
+
+| 场景 | 访问地址 | `X-Tenant-Code` 取值 | 登录界面 |
+|---|---|---|---|
+| 租户（生产） | `a.xxx.com` | 从 `location.host` 取首段 `a` | 仅用户名+密码 |
+| 平台超管（生产） | `xxx.com` / `admin.xxx.com` | **不发此头** | 仅用户名+密码 |
+| 本地开发（推荐） | `default.localhost:5173` | 取首段 `default` | 仅用户名+密码 |
+| 本地开发超管 | `localhost:5173` | 无子域 → **不发此头** | 仅用户名+密码 |
+| 本地开发兜底 | `localhost:5173` | 极端情况下才显示一个「仅开发环境」的手填框，默认值填 `default`（**不是**用户名） | 用户名+密码+(临时)租户码 |
+
+> **本地开发首选 `*.localhost` 子域名**：现代浏览器默认把 `*.localhost` 解析到 `127.0.0.1`，**无需改 hosts**，直接访问 `default.localhost:5173` 即可走与生产完全一致的「子域名自动解析」路径；如需更贴近真实域名，也可改 hosts 映射 `127.0.0.1 a.test.local`。手填框仅作为最后兜底，不作默认方案。
+
+解析示例：
+
+```js
+// 从 location.host 推导租户码；无子域（主域名/localhost）则视为平台超管，返回 null（不发头）
+function resolveTenantCode() {
+  const host = location.hostname;               // 如 "a.xxx.com" / "default.localhost" / "localhost"
+  const parts = host.split(".");
+  // 主域名 xxx.com（2 段）或纯 localhost（1 段）→ 无租户码（平台超管入口）
+  if (host === "localhost" || parts.length <= 2) {
+    return null;
+  }
+  return parts[0];                              // 子域名首段即 tenant_code
+}
+
+// 登录请求：仅在拿到 tenantCode 时才带头
+const tenantCode = resolveTenantCode();
+const headers = { "Content-Type": "application/json" };
+if (tenantCode) {
+  headers["X-Tenant-Code"] = tenantCode;
+}
+await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({ username, password }) });
+```
 
 **响应（租户管理员）**:
 ```json

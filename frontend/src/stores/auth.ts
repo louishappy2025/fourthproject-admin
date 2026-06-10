@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { AdminUser, LoginResp, UserType } from '@/types'
+import type { AdminUser, AgentLoginResp, AgentProfile, LoginResp, UserType } from '@/types'
 import { authApi } from '@/api/auth'
+import { agentPortalApi } from '@/api/agentPortal'
 import { resolveTenantCodeFromHost } from '@/utils/tenant'
 
 const STORAGE_TOKEN = 'token'
@@ -17,7 +18,9 @@ function readStoredTenantId(): number | null {
 
 function readStoredUserType(): UserType | null {
   const raw = localStorage.getItem(STORAGE_USER_TYPE)
-  if (raw === 'super_admin' || raw === 'tenant_admin' || raw === 'merchant_user') return raw
+  if (raw === 'super_admin' || raw === 'tenant_admin' || raw === 'merchant_user' || raw === 'agent_user') {
+    return raw
+  }
   return null
 }
 
@@ -36,6 +39,7 @@ function resolveUserType(source: {
 
 export function getPortalHomePath(userType: UserType | null): string {
   if (userType === 'merchant_user') return '/merchant/home'
+  if (userType === 'agent_user') return '/agent/home'
   if (userType === 'super_admin') return '/platform/tenants'
   return '/dashboard'
 }
@@ -45,11 +49,13 @@ export const useAuthStore = defineStore('auth', () => {
   const tenantId = ref<number | null>(readStoredTenantId())
   const userType = ref<UserType | null>(readStoredUserType())
   const user = ref<AdminUser | null>(null)
+  const agentProfile = ref<AgentProfile | null>(null)
 
   const isLoggedIn = computed(() => !!token.value)
   const isSuperAdmin = computed(() => userType.value === 'super_admin')
   const isTenantAdmin = computed(() => userType.value === 'tenant_admin')
   const isMerchantUser = computed(() => userType.value === 'merchant_user')
+  const isAgentUser = computed(() => userType.value === 'agent_user')
 
   /** 当前用户的权限码集合（Set 提升查找性能）；super_admin 不受此限制 */
   const permissionSet = computed(() => new Set(user.value?.permissions ?? []))
@@ -79,7 +85,7 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.setItem(STORAGE_TENANT_ID, String(id))
   }
 
-  function applyAuthIdentity(source: LoginResp | AdminUser) {
+  function applyAuthIdentity(source: LoginResp | AdminUser | AgentLoginResp | AgentProfile) {
     if (source.tenantId !== undefined) setTenantId(source.tenantId)
     const resolved = resolveUserType(source)
     if (resolved) setUserType(resolved)
@@ -90,29 +96,45 @@ export const useAuthStore = defineStore('auth', () => {
     tenantId.value = null
     userType.value = null
     user.value = null
+    agentProfile.value = null
     localStorage.removeItem(STORAGE_TOKEN)
     localStorage.removeItem(STORAGE_TENANT_ID)
     localStorage.removeItem(STORAGE_USER_TYPE)
   }
 
-  // 仅在页面刷新时懒加载用户信息，不清除认证状态（由 HTTP 拦截器处理 401 跳转）
+  function isProfileLoaded(): boolean {
+    if (userType.value === 'agent_user') return !!agentProfile.value
+    return !!user.value
+  }
+
   async function fetchUserInfo() {
     if (!token.value) return
     try {
-      user.value = await authApi.me()
-      applyAuthIdentity(user.value)
+      if (userType.value === 'agent_user') {
+        agentProfile.value = await agentPortalApi.me()
+        applyAuthIdentity(agentProfile.value)
+      } else {
+        user.value = await authApi.me()
+        applyAuthIdentity(user.value)
+      }
     } catch {
       // 401 已由 HTTP 拦截器处理（跳转登录），这里静默忽略
     }
   }
 
-  // 登录：直接从响应读取 token / tenantId / userType，不 await fetchUserInfo（避免导航冲突导致空白页）
-  async function login(username: string, password: string, tenantCode?: string | null) {
-    const code = tenantCode ?? resolveTenantCodeFromHost()
-    const resp = await authApi.login({ username, password }, code)
+  async function login(username: string, password: string) {
+    const resp = await authApi.login({ username, password }, resolveTenantCodeFromHost())
     setToken(resp.token)
+    agentProfile.value = null
     applyAuthIdentity(resp)
-    // 异步加载用户详情，不阻塞导航
+    fetchUserInfo().catch(() => {})
+  }
+
+  async function loginAgent(account: string, password: string) {
+    const resp = await agentPortalApi.login({ account, password }, resolveTenantCodeFromHost())
+    setToken(resp.token)
+    user.value = null
+    applyAuthIdentity(resp)
     fetchUserInfo().catch(() => {})
   }
 
@@ -125,12 +147,15 @@ export const useAuthStore = defineStore('auth', () => {
     tenantId,
     userType,
     user,
+    agentProfile,
     isLoggedIn,
     isSuperAdmin,
     isTenantAdmin,
     isMerchantUser,
+    isAgentUser,
     permissionSet,
     hasPermission,
+    isProfileLoaded,
     getPortalHomePath: () => getPortalHomePath(userType.value),
     setToken,
     setTenantId,
@@ -138,6 +163,7 @@ export const useAuthStore = defineStore('auth', () => {
     clearAuth,
     fetchUserInfo,
     login,
+    loginAgent,
     logout,
   }
 })

@@ -22,6 +22,11 @@
           <el-option label="已过期" value="expired" />
         </el-select>
       </el-form-item>
+      <el-form-item label="金额">
+        <el-input-number v-model="query.amountMin" :min="0" :precision="2" placeholder="最小" controls-position="right" style="width: 120px" />
+        <span style="margin: 0 6px; color: #94a3b8">-</span>
+        <el-input-number v-model="query.amountMax" :min="0" :precision="2" placeholder="最大" controls-position="right" style="width: 120px" />
+      </el-form-item>
       <el-form-item label="创建时间">
         <el-date-picker
           v-model="dateRange"
@@ -188,6 +193,8 @@ function onReset() {
   query.platformOrderNo = ''
   query.merchantOrderNo = ''
   query.status = ''
+  query.amountMin = undefined
+  query.amountMax = undefined
   dateRange.value = null
   query.pageNumber = 1
   loadData()
@@ -208,6 +215,8 @@ function buildListParams(): MerchantOrderQuery {
   if (!params.platformOrderNo) delete params.platformOrderNo
   if (!params.merchantOrderNo) delete params.merchantOrderNo
   if (!params.status) delete params.status
+  if (params.amountMin == null) delete params.amountMin
+  if (params.amountMax == null) delete params.amountMax
   return params
 }
 

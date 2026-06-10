@@ -1,0 +1,289 @@
+<template>
+  <div class="page-container">
+    <div class="page-title-bar">
+      <h2>U 充值</h2>
+      <el-button v-if="canSubmit" type="primary" :icon="Plus" @click="openApply">提交申请</el-button>
+    </div>
+
+    <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
+      <el-form-item label="平台单号">
+        <el-input v-model="query.platformOrderNo" placeholder="模糊搜索" clearable style="width: 180px" />
+      </el-form-item>
+      <el-form-item label="商户类型">
+        <el-select v-model="query.merchantType" placeholder="全部" clearable style="width: 110px">
+          <el-option label="代收" value="pay" />
+          <el-option label="代付" value="withdraw" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="状态">
+        <el-select v-model="query.status" placeholder="全部" clearable style="width: 140px">
+          <el-option v-for="(label, code) in STATUS_MAP" :key="code" :label="label" :value="code" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="创建时间">
+        <el-date-picker
+          v-model="dateRange"
+          type="datetimerange"
+          :shortcuts="dateRangeShortcuts"
+          range-separator="至"
+          start-placeholder="开始"
+          end-placeholder="结束"
+          style="width: 360px"
+          value-format="YYYY-MM-DDTHH:mm:ss"
+        />
+      </el-form-item>
+    </SearchBar>
+
+    <div class="table-card">
+      <PageTable
+        :data="list"
+        :total="total"
+        :loading="loading"
+        :page="query.pageNumber"
+        :size="query.pageSize"
+        @page-change="onPageChange"
+      >
+        <el-table-column label="平台单号" prop="platformOrderNo" min-width="180" show-overflow-tooltip />
+        <el-table-column label="类型" width="80" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.merchantType === 'pay' ? 'primary' : 'success'" size="small">
+              {{ row.merchantType === 'pay' ? '代收' : '代付' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="USDT" min-width="100" align="right">
+          <template #default="{ row }">{{ row.usdtAmount?.toFixed(6) }}</template>
+        </el-table-column>
+        <el-table-column label="汇率" min-width="80" align="right">
+          <template #default="{ row }">{{ row.effectiveRate?.toFixed(4) ?? '-' }}</template>
+        </el-table-column>
+        <el-table-column label="上分CNY" min-width="100" align="right">
+          <template #default="{ row }">
+            <span v-if="row.cnyAmount != null" class="amount-green">¥{{ row.cnyAmount.toFixed(2) }}</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="收款地址" prop="usdtWalletAddress" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.usdtWalletAddress || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="状态" min-width="120" align="center">
+          <template #default="{ row }">
+            <el-tag :type="statusTagType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="创建时间" prop="createdAt" min-width="160" />
+        <el-table-column v-if="canSubmit" label="操作" width="120" fixed="right">
+          <template #default="{ row }">
+            <el-button
+              v-if="row.status === 'pending_transfer'"
+              text
+              type="primary"
+              size="small"
+              @click="openTransfer(row)"
+            >提交凭证</el-button>
+          </template>
+        </el-table-column>
+      </PageTable>
+    </div>
+
+    <!-- 提交申请 -->
+    <el-dialog v-model="applyVisible" title="提交 U 充值申请" width="460px" destroy-on-close>
+      <el-form ref="applyFormRef" :model="applyForm" :rules="applyRules" label-width="110px">
+        <el-form-item label="上分账户" prop="merchantType">
+          <el-select v-model="applyForm.merchantType" style="width: 100%">
+            <el-option v-if="self?.payMerchantId" label="代收余额" value="pay" />
+            <el-option v-if="self?.withdrawMerchantId" label="代付余额" value="withdraw" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="填写方式">
+          <el-radio-group v-model="applyMode">
+            <el-radio value="usdt">USDT 数量</el-radio>
+            <el-radio value="cny">期望上分 CNY</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="applyMode === 'usdt'" label="USDT 数量" prop="usdtAmount">
+          <el-input v-model="applyForm.usdtAmount" placeholder="如 100" />
+        </el-form-item>
+        <el-form-item v-else label="期望 CNY" prop="cnyAmount">
+          <el-input v-model="applyForm.cnyAmount" placeholder="如 710" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="applyForm.note" type="textarea" :rows="2" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="applyVisible = false">取消</el-button>
+        <el-button type="primary" :loading="applySaving" @click="submitApply">提交</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 提交转账凭证 -->
+    <el-dialog v-model="transferVisible" title="提交转账凭证" width="460px" destroy-on-close>
+      <p class="dialog-hint">单号：{{ currentOrder?.platformOrderNo }}</p>
+      <p v-if="currentOrder?.usdtWalletAddress" class="wallet-hint">
+        收款地址：<code>{{ currentOrder.usdtWalletAddress }}</code>
+      </p>
+      <p v-if="currentOrder?.cnyAmount" class="dialog-hint">
+        应转 USDT：{{ currentOrder.usdtAmount?.toFixed(6) }}，汇率 {{ currentOrder.effectiveRate?.toFixed(4) }}，到账 ¥{{ currentOrder.cnyAmount.toFixed(2) }}
+      </p>
+      <el-form label-width="100px">
+        <el-form-item label="回单链接">
+          <el-input v-model="transferForm.receiptUrl" placeholder="可选，转账截图 URL" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="transferVisible = false">取消</el-button>
+        <el-button type="primary" :loading="transferSaving" @click="submitTransfer">确认已转账</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, onMounted, computed } from 'vue'
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
+import SearchBar from '@/components/common/SearchBar.vue'
+import PageTable from '@/components/common/PageTable.vue'
+import { merchantPortalApi } from '@/api/merchantPortal'
+import { useAuthStore } from '@/stores/auth'
+import { dateRangeShortcuts } from '@/utils/date'
+import type { UsdtRechargeOrder, UsdtRechargeQuery, MerchantSelf } from '@/types'
+
+const authStore = useAuthStore()
+const canSubmit = computed(() => authStore.hasPermission('merchant.usdt_recharge.submit'))
+
+const STATUS_MAP: Record<string, string> = {
+  pending_rate: '待设置汇率',
+  pending_transfer: '待转账',
+  pending_confirm: '待确认上分',
+  completed: '已完成',
+  cancelled: '已取消',
+}
+
+function statusLabel(s: string) { return STATUS_MAP[s] ?? s }
+function statusTagType(s: string) {
+  if (s === 'completed') return 'success'
+  if (s === 'cancelled') return 'info'
+  if (s === 'pending_transfer') return 'warning'
+  return ''
+}
+
+const self = ref<MerchantSelf | null>(null)
+const loading = ref(false)
+const list = ref<UsdtRechargeOrder[]>([])
+const total = ref(0)
+const dateRange = ref<[string, string] | null>(null)
+const query = reactive<UsdtRechargeQuery>({ pageNumber: 1, pageSize: 20 })
+
+function buildParams(): UsdtRechargeQuery {
+  const p: UsdtRechargeQuery = { ...query }
+  if (!p.platformOrderNo) delete p.platformOrderNo
+  if (!p.merchantType) delete p.merchantType
+  if (!p.status) delete p.status
+  p.startAt = dateRange.value?.[0]
+  p.endAt = dateRange.value?.[1]
+  return p
+}
+
+async function loadData() {
+  loading.value = true
+  try {
+    const res = await merchantPortalApi.getUsdtRechargeList(buildParams())
+    list.value = res.records ?? []
+    total.value = res.totalRow ?? 0
+  } finally {
+    loading.value = false
+  }
+}
+
+function onSearch() { query.pageNumber = 1; loadData() }
+function onReset() {
+  Object.assign(query, { pageNumber: 1, pageSize: 20, platformOrderNo: '', merchantType: '', status: '' })
+  dateRange.value = null
+  loadData()
+}
+function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
+
+// 申请
+const applyVisible = ref(false)
+const applySaving = ref(false)
+const applyMode = ref<'usdt' | 'cny'>('usdt')
+const applyFormRef = ref<FormInstance>()
+const applyForm = reactive({ merchantType: 'pay' as 'pay' | 'withdraw', usdtAmount: '', cnyAmount: '', note: '' })
+const applyRules = computed<FormRules>(() => ({
+  merchantType: [{ required: true, message: '请选择上分账户' }],
+  usdtAmount: applyMode.value === 'usdt' ? [{ required: true, message: '请输入 USDT 数量' }] : [],
+  cnyAmount: applyMode.value === 'cny' ? [{ required: true, message: '请输入期望 CNY 金额' }] : [],
+}))
+
+function openApply() {
+  applyMode.value = 'usdt'
+  const defaultType = self.value?.payMerchantId ? 'pay' : 'withdraw'
+  Object.assign(applyForm, { merchantType: defaultType, usdtAmount: '', cnyAmount: '', note: '' })
+  applyVisible.value = true
+}
+
+async function submitApply() {
+  const valid = await applyFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  applySaving.value = true
+  try {
+    const payload = {
+      merchantType: applyForm.merchantType,
+      note: applyForm.note || undefined,
+      ...(applyMode.value === 'usdt'
+        ? { usdtAmount: applyForm.usdtAmount }
+        : { cnyAmount: applyForm.cnyAmount }),
+    }
+    await merchantPortalApi.createUsdtRecharge(payload)
+    ElMessage.success('申请已提交，等待租户设置汇率')
+    applyVisible.value = false
+    loadData()
+  } finally {
+    applySaving.value = false
+  }
+}
+
+// 提交凭证
+const transferVisible = ref(false)
+const transferSaving = ref(false)
+const currentOrder = ref<UsdtRechargeOrder | null>(null)
+const transferForm = reactive({ receiptUrl: '' })
+
+function openTransfer(row: UsdtRechargeOrder) {
+  currentOrder.value = row
+  transferForm.receiptUrl = ''
+  transferVisible.value = true
+}
+
+async function submitTransfer() {
+  if (!currentOrder.value) return
+  transferSaving.value = true
+  try {
+    await merchantPortalApi.submitUsdtTransfer(
+      currentOrder.value.platformOrderNo,
+      transferForm.receiptUrl ? { receiptUrl: transferForm.receiptUrl } : {},
+    )
+    ElMessage.success('已提交，等待租户确认上分')
+    transferVisible.value = false
+    loadData()
+  } finally {
+    transferSaving.value = false
+  }
+}
+
+onMounted(async () => {
+  try {
+    self.value = await merchantPortalApi.getSelf()
+  } catch { /* ignore */ }
+  loadData()
+})
+</script>
+
+<style scoped>
+.amount-green { color: #059669; font-weight: 600; }
+.dialog-hint { font-size: 13px; color: #64748b; margin: 0 0 12px; }
+.wallet-hint { font-size: 13px; margin: 0 0 12px; word-break: break-all; }
+.wallet-hint code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+</style>

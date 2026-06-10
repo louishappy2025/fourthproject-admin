@@ -44,6 +44,8 @@ http.interceptors.response.use(
       if (isHandling401) return Promise.reject(error)
       isHandling401 = true
 
+      const loginPath = localStorage.getItem('userType') === 'agent_user' ? '/agent/login' : '/login'
+
       // 清除本地凭证
       localStorage.removeItem('token')
       localStorage.removeItem('tenantId')
@@ -59,8 +61,13 @@ http.interceptors.response.use(
       // 用 window.location 硬跳转，绕开 Vue Router 导航守卫竞态
       setTimeout(() => {
         isHandling401 = false
-        const redirect = encodeURIComponent(window.location.pathname + window.location.search)
-        window.location.replace(`/login?redirect=${redirect}`)
+        const pathname = window.location.pathname
+        if (pathname === '/login' || pathname === '/agent/login') {
+          window.location.replace(loginPath)
+          return
+        }
+        const redirect = encodeURIComponent(pathname + window.location.search)
+        window.location.replace(`${loginPath}?redirect=${redirect}`)
       }, 1500)
     } else if (status === 403) {
       ElMessage.error('无权限执行此操作')

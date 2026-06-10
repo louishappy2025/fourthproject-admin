@@ -21,6 +21,7 @@
           <el-option label="代付退款" value="withdraw_refund" />
           <el-option label="人工调账" value="manual_adjust" />
           <el-option label="充值" value="prepay" />
+          <el-option label="U充值上分" value="usdt_recharge" />
         </el-select>
       </el-form-item>
       <el-form-item label="业务单号">
@@ -116,10 +117,12 @@ const query = reactive<MerchantLedgerQuery>({
 
 const bizTypeMap: Record<string, string> = {
   pay_credit: '代收入账',
+  pay_income: '代收入账',
   withdraw_deduct: '代付扣款',
   withdraw_refund: '代付退款',
   manual_adjust: '人工调账',
   prepay: '充值',
+  usdt_recharge: 'U充值上分',
 }
 
 function bizTypeLabel(t: string) { return bizTypeMap[t] ?? t }

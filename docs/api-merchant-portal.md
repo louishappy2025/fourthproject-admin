@@ -457,3 +457,99 @@ POST /api/auth/login
 | 访问未绑定一侧的 `side`（如仅绑定 pay，却操作 withdraw） | 403 | FORBIDDEN | merchant not bound |
 | 商户订单不属于当前登录商户 | 404 | NOT_FOUND | pay/withdraw order not found |
 | 绑定商户被禁用后携旧 JWT 访问 | 401 | UNAUTHORIZED | merchant disabled |
+
+---
+
+## 15.9 U 充值（Merchant Portal）
+
+> 所需权限：`merchant.usdt_recharge.view`（查看列表）、`merchant.usdt_recharge.submit`（提交申请/转账凭证）
+
+### 15.9.1 查看 U 充值订单列表
+
+`GET /api/merchant/usdt-recharge`  **权限**：`merchant.usdt_recharge.view`
+
+**查询参数**：
+
+| 参数 | 说明 |
+|---|---|
+| pageNumber | 默认 1 |
+| pageSize | 默认 20 |
+| platformOrderNo | 平台单号（模糊） |
+| merchantType | `pay` / `withdraw`（可选，不传则返回两者） |
+| status | 状态过滤 |
+| startAt / endAt | 创建时间范围（ISO 8601） |
+
+**说明**：仅返回当前登录商户自己的充值订单（按 `merchant_id` 严格过滤）。
+
+**响应示例**：
+
+```json
+{
+  "pageNumber": 1,
+  "pageSize": 20,
+  "totalRow": 1,
+  "records": [
+    {
+      "platformOrderNo": "UC2026060700000001",
+      "merchantType": "pay",
+      "merchantAccount": "m001",
+      "usdtAmount": 100.000000,
+      "usdtBaseRate": 7.10,
+      "effectiveRate": 7.10,
+      "cnyAmount": 710.00,
+      "usdtWalletAddress": "TRC20xxxxx",
+      "receiptUrl": null,
+      "status": "pending_transfer",
+      "createdBy": "merchant",
+      "createdAt": "2026-06-07T10:00:00"
+    }
+  ]
+}
+```
+
+### 15.9.2 提交 U 充值申请
+
+`POST /api/merchant/usdt-recharge`  **权限**：`merchant.usdt_recharge.submit`
+
+**请求体（填 USDT 金额）**：
+
+```json
+{
+  "merchantType": "pay",
+  "usdtAmount": "100",
+  "note": "备注（可选）"
+}
+```
+
+**请求体（填 CNY 期望上分金额）**：
+
+```json
+{
+  "merchantType": "withdraw",
+  "cnyAmount": "710",
+  "note": "备注（可选）"
+}
+```
+
+**说明**：
+- `merchantType` 必填（`pay` 或 `withdraw`），决定上分到代收余额还是代付余额。
+- `usdtAmount` 与 `cnyAmount` 二选一。若填 `cnyAmount`，表示"希望上分这么多 CNY"，系统先以估算汇率（7.0）换算为 USDT 数量存储，租户 `set-rate` 后按实际汇率重算。
+- 订单初始状态：`pending_rate`（等待租户设置汇率）。
+- 上浮字段（`usdtMarkup`、`agentUsdtMarkup`）从商户配置自动快照，商户无需填写。
+
+### 15.9.3 提交转账凭证
+
+`PUT /api/merchant/usdt-recharge/{platformOrderNo}/submit-transfer`  **权限**：`merchant.usdt_recharge.submit`
+
+**前置条件**：订单状态为 `pending_transfer`（租户已设置汇率并提供收款地址）。
+
+**请求体**：
+
+```json
+{ "receiptUrl": "https://example.com/receipt.png" }
+```
+
+**说明**：
+- `receiptUrl` 可为空（不强制要求上传回单）。
+- 状态变为 `pending_confirm`，等待租户确认上分。
+- 只有订单所属商户可以操作（跨商户操作返回 403）。

@@ -100,6 +100,12 @@
         <el-form-item label="飞机群ID">
           <el-input-number v-model="form.airplaneGroupId" :controls="false" style="width: 100%" />
         </el-form-item>
+        <el-form-item label="U充值上浮">
+          <el-input v-model="form.usdtMarkup" placeholder="如 0.10" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="代理U上浮">
+          <el-input v-model="form.agentUsdtMarkup" placeholder="须 ≥ U充值上浮，如 0.20" style="width: 100%" />
+        </el-form-item>
         <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="状态">
@@ -157,7 +163,8 @@ const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 
 const form = reactive<MerchantForm>({
   account: '', merchantName: '', agentId: null, orderIpWhitelist: '',
-  airplaneGroupId: null, remindAmount: null, status: 1, orderEnabled: 1, realtimeEnabled: 1,
+  airplaneGroupId: null, remindAmount: null, usdtMarkup: '', agentUsdtMarkup: '',
+  status: 1, orderEnabled: 1, realtimeEnabled: 1,
 })
 
 const rules: FormRules = {
@@ -189,9 +196,9 @@ function onPageChange(page: number, size: number) { query.pageNumber = page; que
 function openForm(row: Merchant | null) {
   isEdit.value = !!row
   if (row) {
-    Object.assign(form, { id: row.id, account: row.account, merchantName: row.merchantName, agentId: row.agentId || null, orderIpWhitelist: row.orderIpWhitelist || '', airplaneGroupId: row.airplaneGroupId ?? null, remindAmount: row.remindAmount || null, status: row.status, orderEnabled: row.orderEnabled, realtimeEnabled: row.realtimeEnabled })
+    Object.assign(form, { id: row.id, account: row.account, merchantName: row.merchantName, agentId: row.agentId || null, orderIpWhitelist: row.orderIpWhitelist || '', airplaneGroupId: row.airplaneGroupId ?? null, remindAmount: row.remindAmount || null, usdtMarkup: row.usdtMarkup ?? '', agentUsdtMarkup: row.agentUsdtMarkup ?? '', status: row.status, orderEnabled: row.orderEnabled, realtimeEnabled: row.realtimeEnabled })
   } else {
-    Object.assign(form, { id: null, account: '', merchantName: '', agentId: null, orderIpWhitelist: '', airplaneGroupId: null, remindAmount: null, status: 1, orderEnabled: 1, realtimeEnabled: 1 })
+    Object.assign(form, { id: null, account: '', merchantName: '', agentId: null, orderIpWhitelist: '', airplaneGroupId: null, remindAmount: null, usdtMarkup: '', agentUsdtMarkup: '', status: 1, orderEnabled: 1, realtimeEnabled: 1 })
   }
   dialogVisible.value = true
 }
