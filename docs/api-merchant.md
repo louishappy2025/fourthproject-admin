@@ -115,21 +115,22 @@
     "payProductId": 2,
     "productName": "快捷支付",
     "merchantRate": 0.006,
-    "agentRate": 0.004,
     "protectEnable": 0,
     "createdAt": "2026-03-20T10:00:00"
   }
 ]
 ```
 
+> **注**：`agentRate` 已移至代理实体（`agent.payRate`），费率表不再包含该字段。代理佣金在下单时从所属代理快照。
+
 #### 4.A.7 设置代收商户费率
 `POST /api/pay/merchants/{id}/rate`
 
 ```json
-{ "productId": 2, "merchantRate": 0.006, "agentRate": 0.004, "protectEnable": 0 }
+{ "productId": 2, "merchantRate": 0.006, "protectEnable": 0 }
 ```
 
-> 该接口为 **upsert**：若商户下该产品费率已存在则更新，否则新增。
+> 该接口为 **upsert**：若商户下该产品费率已存在则更新，否则新增。校验规则：`merchantRate > 0` 且 > 产品已绑定通道的最低费率。
 
 #### 4.A.8 删除代收商户费率
 `DELETE /api/pay/merchants/{id}/rates/{rateId}`
@@ -259,21 +260,22 @@
     "withdrawProductId": 2,
     "productName": "银行卡代付",
     "merchantRate": 0.006,
-    "agentRate": 0.004,
     "protectEnable": 0,
     "createdAt": "2026-03-20T10:00:00"
   }
 ]
 ```
 
+> **注**：`agentRate` 已移至代理实体（`agent.withdrawRate`），费率表不再包含该字段。
+
 #### 4.B.7 设置代付商户费率
 `POST /api/withdraw/merchants/{id}/rate`
 
 ```json
-{ "productId": 2, "merchantRate": 0.006, "agentRate": 0.004, "protectEnable": 0 }
+{ "productId": 2, "merchantRate": 0.006, "protectEnable": 0 }
 ```
 
-> 该接口为 **upsert**：若商户下该产品费率已存在则更新，否则新增。
+> 该接口为 **upsert**：若商户下该产品费率已存在则更新，否则新增。校验规则：`merchantRate > 0` 且 > 产品已绑定通道的最低费率。
 
 #### 4.B.8 删除代付商户费率
 `DELETE /api/withdraw/merchants/{id}/rates/{rateId}`

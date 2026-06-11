@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>代理管理</h2>
-      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增代理</el-button>
+      <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增代理</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -20,29 +20,38 @@
     <div class="table-card">
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="70" />
-        <el-table-column label="账号" prop="account" min-width="160" />
-        <el-table-column label="余额" prop="balance" min-width="120" align="right">
+        <el-table-column label="账号" prop="account" min-width="140" />
+        <el-table-column label="余额" prop="balance" min-width="110" align="right">
           <template #default="{ row }"><span class="amount-blue">¥{{ row.balance?.toFixed(2) }}</span></template>
+        </el-table-column>
+        <el-table-column label="代收费率" min-width="90" align="right">
+          <template #default="{ row }">{{ formatRate(row.payRate) }}</template>
+        </el-table-column>
+        <el-table-column label="代付费率" min-width="90" align="right">
+          <template #default="{ row }">{{ formatRate(row.withdrawRate) }}</template>
+        </el-table-column>
+        <el-table-column label="U充值上浮" min-width="100" align="right">
+          <template #default="{ row }">{{ row.usdtMarkup != null ? row.usdtMarkup : '-' }}</template>
         </el-table-column>
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
-            <el-switch v-if="canWrite" v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
+            <el-switch v-if="canToggleStatus" v-model="row.status" :active-value="1" :inactive-value="0" @change="toggleStatus(row)" />
             <el-tag v-else :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="120" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
-            <span v-if="!canWrite" class="text-muted">—</span>
+            <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <span v-if="!canUpdate && !canDelete" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑代理' : '新增代理'" width="420px">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑代理' : '新增代理'" width="520px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
         <el-form-item label="账号" prop="account">
           <el-input v-model="form.account" placeholder="请输入账号" :disabled="isEdit" />
         </el-form-item>
@@ -58,6 +67,16 @@
         <el-form-item label="余额">
           <el-input-number v-model="form.balance" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
+        <el-form-item label="代收费率">
+          <el-input-number v-model="form.payRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" placeholder="如 0.003 = 0.3%" />
+        </el-form-item>
+        <el-form-item label="代付费率">
+          <el-input-number v-model="form.withdrawRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" placeholder="如 0.004 = 0.4%" />
+        </el-form-item>
+        <el-form-item label="U充值上浮">
+          <el-input-number v-model="form.usdtMarkup" :min="0" :step="0.01" :precision="2" style="width: 100%" placeholder="如 0.20 元/USDT" />
+          <div class="form-hint">在商户 U 充值上浮之上的代理加价，差值即代理利润</div>
+        </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" />
         </el-form-item>
@@ -71,28 +90,50 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { agentApi } from '@/api/system'
+import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Agent, AgentForm, AgentQuery } from '@/types'
 
+const authStore = useAuthStore()
 const { canWrite } = useTenantBusinessWrite()
+
+const canCreate = computed(() => canWrite.value && authStore.hasPermission('system.agent.create'))
+const canUpdate = computed(() => canWrite.value && authStore.hasPermission('system.agent.update'))
+const canDelete = computed(() => canWrite.value && authStore.hasPermission('system.agent.delete'))
+const canToggleStatus = computed(() => canWrite.value && authStore.hasPermission('system.agent.toggle_status'))
+
 const list = ref<Agent[]>([])
 const total = ref(0)
 const loading = ref(false)
 const dialogVisible = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
+const editId = ref(0)
 const formRef = ref<FormInstance>()
 const query = reactive<AgentQuery>({ pageNumber: 1, pageSize: 20 })
-const form = reactive<AgentForm>({ account: '', password: '', balance: 0, status: 1 })
+const form = reactive({
+  account: '',
+  password: '',
+  balance: 0,
+  payRate: undefined as number | undefined,
+  withdrawRate: undefined as number | undefined,
+  usdtMarkup: undefined as number | undefined,
+  status: 1,
+})
 const rules: FormRules = {
   account: [{ required: true, message: '请输入账号' }],
   password: [{ required: true, message: '请输入密码' }],
+}
+
+function formatRate(rate?: number | null) {
+  if (rate == null) return '-'
+  return `${(rate * 100).toFixed(2)}%`
 }
 
 async function loadData() {
@@ -110,9 +151,43 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 
 function openForm(row: Agent | null) {
   isEdit.value = !!row
-  if (row) Object.assign(form, { id: row.id, account: row.account, password: '', balance: row.balance, status: row.status })
-  else Object.assign(form, { id: null, account: '', password: '', balance: 0, status: 1 })
+  if (row) {
+    editId.value = row.id
+    Object.assign(form, {
+      account: row.account,
+      password: '',
+      balance: row.balance,
+      payRate: row.payRate ?? undefined,
+      withdrawRate: row.withdrawRate ?? undefined,
+      usdtMarkup: row.usdtMarkup ?? undefined,
+      status: row.status,
+    })
+  } else {
+    editId.value = 0
+    Object.assign(form, {
+      account: '',
+      password: '',
+      balance: 0,
+      payRate: undefined,
+      withdrawRate: undefined,
+      usdtMarkup: undefined,
+      status: 1,
+    })
+  }
   dialogVisible.value = true
+}
+
+function buildPayload(): AgentForm {
+  const payload: AgentForm = {
+    account: form.account,
+    balance: form.balance,
+    status: form.status,
+  }
+  if (form.password) payload.password = form.password
+  if (form.payRate != null) payload.payRate = form.payRate
+  if (form.withdrawRate != null) payload.withdrawRate = form.withdrawRate
+  if (form.usdtMarkup != null) payload.usdtMarkup = form.usdtMarkup
+  return payload
 }
 
 async function handleSave() {
@@ -120,9 +195,12 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
-    const payload: AgentForm = { ...form }
-    if (isEdit.value && !payload.password) delete payload.password
-    await agentApi.save(payload)
+    const payload = buildPayload()
+    if (isEdit.value && editId.value) {
+      await agentApi.update(editId.value, payload)
+    } else {
+      await agentApi.create(payload)
+    }
     ElMessage.success('保存成功')
     dialogVisible.value = false
     loadData()
@@ -147,4 +225,5 @@ onMounted(loadData)
 <style scoped>
 .amount-blue { color: #60a5fa; font-weight: 600; }
 .text-muted { color: #6b7280; font-size: 13px; }
+.form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
 </style>

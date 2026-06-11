@@ -42,9 +42,6 @@
             <el-table-column label="商户费率" prop="merchantRate" min-width="90">
               <template #default="{ row }">{{ (row.merchantRate * 100).toFixed(2) }}%</template>
             </el-table-column>
-            <el-table-column label="代理费率" prop="agentRate" min-width="90">
-              <template #default="{ row }">{{ (row.agentRate * 100).toFixed(2) }}%</template>
-            </el-table-column>
             <el-table-column label="保护" min-width="70" align="center">
               <template #default="{ row }">
                 <el-tag :type="row.protectEnable ? 'success' : 'info'" size="small">{{ row.protectEnable ? '是' : '否' }}</el-tag>
@@ -87,9 +84,6 @@
         </el-form-item>
         <el-form-item label="商户费率">
           <el-input-number v-model="rateForm.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
-        </el-form-item>
-        <el-form-item label="代理费率">
-          <el-input-number v-model="rateForm.agentRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
         </el-form-item>
         <el-form-item label="保护启用">
           <el-switch v-model="rateForm.protectEnable" :active-value="1" :inactive-value="0" />
@@ -134,7 +128,7 @@ const rateDialogVisible = ref(false)
 const rateSaving = ref(false)
 const editingRate = ref<MerchantRate | null>(null)
 const rateFormRef = ref()
-const rateForm = reactive<MerchantRateForm>({ productId: 0, merchantRate: 0, agentRate: 0, protectEnable: 0 })
+const rateForm = reactive<MerchantRateForm>({ productId: 0, merchantRate: 0, protectEnable: 0 })
 const productOptions = ref<ProductOption[]>([])
 
 function rateLineProductId(rate: MerchantRate): number {
@@ -172,9 +166,9 @@ async function handleAdjust() {
 function openRateForm(rate: MerchantRate | null) {
   editingRate.value = rate
   if (rate) {
-    Object.assign(rateForm, { productId: rateLineProductId(rate), merchantRate: rate.merchantRate, agentRate: rate.agentRate, protectEnable: rate.protectEnable })
+    Object.assign(rateForm, { productId: rateLineProductId(rate), merchantRate: rate.merchantRate, protectEnable: rate.protectEnable })
   } else {
-    Object.assign(rateForm, { productId: 0, merchantRate: 0, agentRate: 0, protectEnable: 0 })
+    Object.assign(rateForm, { productId: 0, merchantRate: 0, protectEnable: 0 })
   }
   rateDialogVisible.value = true
 }

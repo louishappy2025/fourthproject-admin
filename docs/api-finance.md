@@ -326,11 +326,13 @@ pending_rate → pending_transfer → pending_confirm → completed
 | 字段 | 说明 |
 |---|---|
 | `usdtBaseRate` | 租户设置的基础汇率（如欧易第一档），不含上浮 |
-| `usdtMarkup` | 商户上浮（租户在商户配置页设置），商户实际享受的加成 |
-| `agentUsdtMarkup` | 代理上浮（须 ≥ usdtMarkup），差值为代理利润来源 |
+| `usdtMarkup` | 商户上浮（在商户配置页设置），商户实际享受的加成 |
+| `agentUsdtMarkup` | 代理上浮快照（来源：`agent.usdtMarkup`），下单时从所属代理读取并快照到订单 |
 | `effectiveRate` | 实际汇率 = usdtBaseRate + usdtMarkup |
 | `cnyAmount` | 上分 CNY = effectiveRate × usdtAmount |
-| `agentProfit` | 代理利润 = usdtBaseRate × (agentUsdtMarkup − usdtMarkup) × usdtAmount |
+| `agentProfit` | 代理利润 = (agentUsdtMarkup − usdtMarkup) × usdtAmount |
+
+> **说明**：代理 U 充值上浮统一在**代理编辑页**（`agent.usdtMarkup`）配置，不再在商户配置页设置。
 
 ### 10.1 查询 U 充值订单列表
 
@@ -461,16 +463,17 @@ pending_rate → pending_transfer → pending_confirm → completed
 
 ### 10.7 商户上浮配置
 
-在 `POST /api/pay/merchants`（新建）或 `PUT /api/pay/merchants/{id}`（编辑）代收商户时，可一并传入：
+在 `POST /api/pay/merchants`（新建）或 `PUT /api/pay/merchants/{id}`（编辑）代收商户时，可传入商户上浮：
 
 ```json
 {
-  "usdtMarkup": "0.10",
-  "agentUsdtMarkup": "0.20"
+  "usdtMarkup": "0.10"
 }
 ```
 
-代付商户（`/api/withdraw/merchants`）同理。`agentUsdtMarkup` 须 ≥ `usdtMarkup`（由业务层自行验证）。
+代付商户（`/api/withdraw/merchants`）同理。
+
+> **代理上浮**（原 `agentUsdtMarkup`）已统一移至**代理配置**（`PUT /api/system/agents/{id}`，字段 `usdtMarkup`），不再在商户页面设置。
 
 ### USDT 收款地址配置
 

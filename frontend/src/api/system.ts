@@ -68,8 +68,11 @@ export const agentApi = {
   getList: (params: AgentQuery) =>
     http.get<PageResp<Agent>, PageResp<Agent>>('/api/system/agents', { params }),
 
-  save: (data: AgentForm) =>
+  create: (data: Omit<AgentForm, 'id'>) =>
     http.post<Agent, Agent>('/api/system/agents', data),
+
+  update: (id: number, data: Omit<AgentForm, 'id'>) =>
+    http.put<Agent, Agent>(`/api/system/agents/${id}`, data),
 
   updateStatus: (id: number, data: { status: number }) =>
     http.put(`/api/system/agents/${id}/status`, data),

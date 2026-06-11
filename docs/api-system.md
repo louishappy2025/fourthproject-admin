@@ -224,16 +224,35 @@
   "id": 1,
   "account": "agent001",
   "balance": 5000.00,
+  "payRate": 0.003,
+  "withdrawRate": 0.004,
+  "usdtMarkup": 0.20,
   "status": 1,
   "createdAt": "2026-03-20T10:00:00"
 }
 ```
 
-### 10.10 新增代理
-`POST /api/system/agents`（权限 `system.agent.create`）
+> **费率字段说明**
+> | 字段 | 含义 |
+> |---|---|
+> | `payRate` | 代收代理佣金费率（小数，如 `0.003` = 0.3%）；下单时快照到订单的 `agentRate` |
+> | `withdrawRate` | 代付代理佣金费率（小数）；逻辑同上 |
+> | `usdtMarkup` | U充值汇率上浮（如 `0.20` 表示代理在商户上浮之上再加 0.2 元/USDT）；差值即代理利润 |
+
+### 10.10 新增/编辑代理
+`POST /api/system/agents`（新增，权限 `system.agent.create`）
+`PUT /api/system/agents/{id}`（编辑，权限 `system.agent.update`）
 
 ```json
-{ "account": "agent001", "balance": 0, "status": 1 }
+{
+  "account": "agent001",
+  "password": "初始密码（编辑时可不传）",
+  "balance": 0,
+  "payRate": 0.003,
+  "withdrawRate": 0.004,
+  "usdtMarkup": 0.20,
+  "status": 1
+}
 ```
 
 ### 10.11 代理启停
@@ -377,9 +396,22 @@ POST /api/system/config/tenant
 
 | 分组 | configKey | uiWidget | 默认值 | 说明 |
 |---|---|---|---|---|
-| feature | `pay.order.auto_forward_enabled`      | switch   | `true` | 代收订单自动转发三方 |
-| feature | `withdraw.order.auto_forward_enabled` | switch   | `true` | 代付订单自动转发三方 |
-| finance | `usdt_wallet_address`                 | textarea | `null` | USDT 收款钱包地址（TRC20） |
+| feature | `pay.order.auto_forward_enabled`        | switch   | `true` | 代收订单自动转发三方 |
+| feature | `withdraw.order.auto_forward_enabled`   | switch   | `true` | 代付订单自动转发三方 |
+| finance | `usdt_wallet_address`                   | textarea | `null` | USDT 收款钱包地址（TRC20） |
+| finance | `usdt_recharge_notify_template`         | textarea | `null` | U充值通知机器人消息模板，支持占位符（见下表） |
+
+**`usdt_recharge_notify_template` 占位符说明**：
+
+| 占位符 | 替换内容 |
+|---|---|
+| `{orderNo}` | 平台订单号 |
+| `{usdtAmount}` | USDT 金额 |
+| `{effectiveRate}` | 实际汇率（含上浮） |
+| `{cnyAmount}` | 到账 CNY 金额 |
+| `{walletAddress}` | 自动填入 `usdt_wallet_address` 配置值 |
+
+> 未配置模板时使用系统内置默认格式（单号 / USDT 金额 / 汇率 / 到账 CNY / 收款地址）。
 
 ---
 

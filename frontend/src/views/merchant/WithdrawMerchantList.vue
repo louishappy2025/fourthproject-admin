@@ -111,9 +111,7 @@
         </el-form-item>
         <el-form-item label="U充值上浮">
           <el-input v-model="form.usdtMarkup" placeholder="如 0.10" style="width: 100%" />
-        </el-form-item>
-        <el-form-item label="代理U上浮">
-          <el-input v-model="form.agentUsdtMarkup" placeholder="须 ≥ U充值上浮，如 0.20" style="width: 100%" />
+          <div class="form-hint">商户 U 充值实际汇率 = 租户底价 + 此上浮；代理加价在代理配置中维护</div>
         </el-form-item>
         <el-form-item label="撤单超时(分)">
           <el-input-number v-model="form.cancelTimeoutMinutes" :min="0" :precision="0" style="width: 100%" placeholder="0 表示不启用自动撤单" />
@@ -180,7 +178,7 @@ const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 
 const form = reactive<MerchantForm>({
   account: '', merchantName: '', agentId: null, orderIpWhitelist: '',
-  airplaneGroupId: null, remindAmount: null, usdtMarkup: '', agentUsdtMarkup: '',
+  airplaneGroupId: null, remindAmount: null, usdtMarkup: '',
   status: 1, orderEnabled: 1, realtimeEnabled: 1,
   cancelTimeoutMinutes: 0,
 })
@@ -214,9 +212,9 @@ function onPageChange(page: number, size: number) { query.pageNumber = page; que
 function openForm(row: Merchant | null) {
   isEdit.value = !!row
   if (row) {
-    Object.assign(form, { id: row.id, account: row.account, merchantName: row.merchantName, agentId: row.agentId || null, orderIpWhitelist: row.orderIpWhitelist || '', airplaneGroupId: row.airplaneGroupId ?? null, remindAmount: row.remindAmount || null, usdtMarkup: row.usdtMarkup ?? '', agentUsdtMarkup: row.agentUsdtMarkup ?? '', status: row.status, orderEnabled: row.orderEnabled, realtimeEnabled: row.realtimeEnabled, cancelTimeoutMinutes: row.cancelTimeoutMinutes ?? 0 })
+    Object.assign(form, { id: row.id, account: row.account, merchantName: row.merchantName, agentId: row.agentId || null, orderIpWhitelist: row.orderIpWhitelist || '', airplaneGroupId: row.airplaneGroupId ?? null, remindAmount: row.remindAmount || null, usdtMarkup: row.usdtMarkup ?? '', status: row.status, orderEnabled: row.orderEnabled, realtimeEnabled: row.realtimeEnabled, cancelTimeoutMinutes: row.cancelTimeoutMinutes ?? 0 })
   } else {
-    Object.assign(form, { id: null, account: '', merchantName: '', agentId: null, orderIpWhitelist: '', airplaneGroupId: null, remindAmount: null, usdtMarkup: '', agentUsdtMarkup: '', status: 1, orderEnabled: 1, realtimeEnabled: 1, cancelTimeoutMinutes: 0 })
+    Object.assign(form, { id: null, account: '', merchantName: '', agentId: null, orderIpWhitelist: '', airplaneGroupId: null, remindAmount: null, usdtMarkup: '', status: 1, orderEnabled: 1, realtimeEnabled: 1, cancelTimeoutMinutes: 0 })
   }
   dialogVisible.value = true
 }

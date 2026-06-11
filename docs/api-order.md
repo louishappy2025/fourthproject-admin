@@ -247,7 +247,7 @@
 | `merchantRate` | 商户费率快照（下单时锁定） |
 | `fee` | 商户被收取的手续费 = `amount × merchantRate` |
 | `cost` | 平台付给供应商的成本 = `amount × channelRate + singleFee` |
-| `agentRate` | 代理费率快照 |
+| `agentRate` | 代理费率快照（来源：下单时从 `agent.payRate` / `agent.withdrawRate` 读取并锁定） |
 | `agentCommission` | 代理佣金 = `amount × agentRate`，成功时打入代理余额 |
 | `income` | 平台净收益 = `fee − cost − agentCommission` |
 

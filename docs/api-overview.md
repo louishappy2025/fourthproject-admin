@@ -721,11 +721,11 @@ await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({
 | `merchant_rate` | 商户费率（小数，0.006 = 0.6%） | `pay_order`，快照自费率配置 |
 | `fee` | 商户手续费 = `amount × merchant_rate`，四舍五入保留 2 位 | `pay_order` / `withdraw_order` |
 | `cost` | 通道成本 = `amount × channel_rate + single_fee` | `pay_order` / `withdraw_order` |
-| `agent_rate` | 代理费率（小数），快照自费率配置 | `pay_order` / `withdraw_order` |
+| `agent_rate` | 代理费率快照（下单时从 `agent.payRate` / `agent.withdrawRate` 读取并锁定） | `pay_order` / `withdraw_order` |
 | `agent_commission` | 代理佣金 = `amount × agent_rate`，成功回调时打入代理余额 | `pay_order` / `withdraw_order` |
 | `income` | **平台净收益** = `fee − cost − agent_commission`，下单时快照 | `pay_order` / `withdraw_order` |
 
-> **费率关系**：代理费率 = 商户费率 − 平台自留数值。例如商户费率 0.8%，代理拿 0.3%，平台在通道成本之外净赚 0.5% 左右。
+> **费率来源（重要）**：代理费率统一在**代理实体**（`agent.payRate` / `agent.withdrawRate`）配置，不再在商户产品费率表中维护。下单时从商户所绑定的代理动态读取并快照到订单，之后修改代理费率不影响历史订单。
 
 ### 0.2 代收（pay）完整资金流
 

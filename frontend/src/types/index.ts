@@ -416,7 +416,6 @@ export interface Merchant {
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
   cancelTimeoutMinutes?: number
   usdtMarkup?: number | string | null
-  agentUsdtMarkup?: number | string | null
 }
 
 // ===== 下拉 Options 精简类型 =====
@@ -493,7 +492,6 @@ export interface MerchantForm {
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
   cancelTimeoutMinutes?: number | null
   usdtMarkup?: number | string | null
-  agentUsdtMarkup?: number | string | null
 }
 
 export interface MerchantQuery {
@@ -514,7 +512,6 @@ export interface MerchantRate {
   withdrawProductId?: number
   productName?: string
   merchantRate: number
-  agentRate: number
   protectEnable: number
   createdAt?: string
 }
@@ -522,7 +519,6 @@ export interface MerchantRate {
 export interface MerchantRateForm {
   productId: number
   merchantRate: number
-  agentRate: number
   protectEnable: number
 }
 
@@ -1157,6 +1153,12 @@ export interface Agent {
   id: number
   account: string
   balance: number
+  /** 代收代理佣金费率（小数，如 0.003 = 0.3%） */
+  payRate?: number | null
+  /** 代付代理佣金费率（小数） */
+  withdrawRate?: number | null
+  /** U 充值汇率上浮（元/USDT，在商户上浮之上的代理加价） */
+  usdtMarkup?: number | null
   status: number
   createdAt?: string
 }
@@ -1167,6 +1169,9 @@ export interface AgentForm {
   /** 新建必填；编辑时传则改密，不传保留原密码 */
   password?: string
   balance: number
+  payRate?: number | string | null
+  withdrawRate?: number | string | null
+  usdtMarkup?: number | string | null
   status: number
 }
 
