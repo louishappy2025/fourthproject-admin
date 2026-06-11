@@ -117,6 +117,11 @@
 - 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
 - 可选字段：`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`callbackMonitor`、`airplaneGroupId`、`singlePrefix`
 
+> ⚠️ **`airplaneGroupId` 字段注意事项**（与商户易混淆）：
+> - 供应商使用 **`airplaneGroupId`**（**单数**，类型 `number`/Long），值为单个整数，如 `100`
+> - 商户（代收/代付）使用 **`airplaneGroupIds`**（**复数**，类型 `string`），值为字符串，如 `"100"`
+> - 两者字段名、类型均不同，请务必区分
+
 > **`callbackType` 枚举值说明**（代收）：
 >
 > | 值 | 对应三方 | 回调端点示例 | 回调方式 | 说明 |
@@ -475,6 +480,11 @@
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
 - 可选字段：`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`airplaneGroupId`、`singlePrefix`
+
+> ⚠️ **`airplaneGroupId` 字段注意事项**（与商户易混淆）：
+> - 供应商使用 **`airplaneGroupId`**（**单数**，类型 `number`/Long），值为单个整数，如 `100`
+> - 商户（代收/代付）使用 **`airplaneGroupIds`**（**复数**，类型 `string`），值为字符串，如 `"100"`
+> - 两者字段名、类型均不同，请务必区分
 
 > **`callbackType` 枚举值说明**（代付）：
 >

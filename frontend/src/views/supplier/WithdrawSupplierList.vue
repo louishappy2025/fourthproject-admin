@@ -201,7 +201,8 @@ async function handleSave() {
   saving.value = true
   try {
     if (isEdit.value && form.id) {
-      await withdrawSupplierApi.update(form.id, form)
+      const { secretKey: _sk, ...payload } = form
+      await withdrawSupplierApi.update(form.id, payload)
     } else {
       await withdrawSupplierApi.create(form)
     }

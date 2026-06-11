@@ -38,14 +38,22 @@
   "merchantName": "代收测试商户",
   "agentId": 2,
   "agentName": "代理A",
+  "orderIpWhitelist": "1.2.3.4,5.6.7.8",
+  "airplaneGroupIds": "100,101",
+  "notifyPersons": "张三,李四",
   "remindAmount": 1000.00,
   "balance": 5000.00,
   "settlementAmount": 5000.00,
   "status": 1,
+  "statusName": "启用",
   "orderEnabled": 1,
+  "orderEnabledName": "开启",
   "realtimeEnabled": 1,
-  "notifyUrl": "https://merchant.com/pay-notify",
+  "realtimeEnabledName": "开启",
+  "usdtMarkup": 0.20,
+  "secretKey": "a1b2c3d4e5f6...",
   "createdAt": "2026-03-20T10:00:00",
+  "updatedAt": "2026-03-20T10:00:00",
   "todaySuccessCount": 12,
   "todaySuccessAmount": 3600.00,
   "todayPlatformIncome": 36.00,
@@ -63,35 +71,44 @@
 | `todayPlatformIncome` | decimal | 今日平台记账金额（fee − cost − agent_commission） |
 | `last1hSuccessRate` | decimal | 近 1 小时成功率（百分比，如 85.00 表示 85%） |
 
-#### 4.A.2 代收商户详情
-`GET /api/pay/merchants/{id}`
+#### 4.A.2 代收商户详情（编辑前必调）
+`GET /api/pay/merchants/{id}`（权限 `pay.merchant.view`）
 
-响应结构同列表单条记录。
+> **前端编辑前必须调用此接口**获取最新数据，不要依赖列表缓存。响应字段与列表单条记录相同。
 
 #### 4.A.3 新增代收商户
 `POST /api/pay/merchants`（权限 `pay.merchant.create`）
 
 **更新代收商户**请使用 `PUT /api/pay/merchants/{id}`（权限 `pay.merchant.update`）。
 
-**请求体** (新增时不传 id；PUT 时 id 在路径中，不要在 body 中传):
+> PUT 时 id 在路径中，body 中不传 id。未传的字段（如 `secretKey`）数据库保持原值不变。
+
+**请求体**:
 ```json
 {
-  "id": null,
   "account": "pm001",
   "merchantName": "代收测试商户",
   "agentId": 1,
   "orderIpWhitelist": "1.2.3.4,5.6.7.8",
+  "airplaneGroupIds": "100,101",
+  "notifyPersons": "张三,李四",
   "remindAmount": 1000.00,
-  "notifyUrl": "https://merchant.com/pay-notify",
+  "usdtMarkup": 0.20,
   "status": 1,
   "orderEnabled": 1,
-  "realtimeEnabled": 1
+  "realtimeEnabled": 1,
+  "secretKey": "自定义密钥（可选，不传时新增自动生成，更新时保持原值）"
 }
 ```
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupId`、`notifyPersons`、`remindAmount`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`
+
+> ⚠️ **`airplaneGroupIds` 字段注意事项**（与供应商易混淆）：
+> - 商户（代收/代付）使用 **`airplaneGroupIds`**（**复数**，类型 `string`），值为逗号分隔的群组 ID，如 `"100"` 或 `"-100123456789,-100987654321"`
+> - 供应商（代收/代付）使用 **`airplaneGroupId`**（**单数**，类型 `number`），值为单个整数
+> - 两者字段名不同、类型不同，**前端发请求时必须确认字段名带/不带 `s`**
 
 #### 4.A.4 代收商户启停
 `PUT /api/pay/merchants/{id}/status`
@@ -178,16 +195,25 @@
   "merchantName": "代付测试商户",
   "agentId": 2,
   "agentName": "代理A",
+  "orderIpWhitelist": "1.2.3.4",
+  "airplaneGroupIds": "100",
+  "notifyPersons": "张三",
   "remindAmount": 1000.00,
   "balance": 5000.00,
   "settlementAmount": 5000.00,
   "status": 1,
+  "statusName": "启用",
   "orderEnabled": 1,
+  "orderEnabledName": "开启",
+  "realtimeEnabled": 1,
+  "realtimeEnabledName": "开启",
   "extendMode": "normal",
   "monitorAmount": -1,
   "cancelTimeoutMinutes": 0,
-  "notifyUrl": "https://merchant.com/withdraw-notify",
+  "usdtMarkup": 0.10,
+  "secretKey": "a1b2c3d4e5f6...",
   "createdAt": "2026-03-20T10:00:00",
+  "updatedAt": "2026-03-20T10:00:00",
   "todaySuccessCount": 5,
   "todaySuccessAmount": 10000.00,
   "todayPlatformIncome": 50.00,
@@ -205,36 +231,47 @@
 | `todayPlatformIncome` | decimal | 今日平台记账金额（fee − cost − agent_commission） |
 | `last1hSuccessRate` | decimal | 近 1 小时成功率（百分比，如 100.00 表示 100%） |
 
-#### 4.B.2 代付商户详情
-`GET /api/withdraw/merchants/{id}`
+#### 4.B.2 代付商户详情（编辑前必调）
+`GET /api/withdraw/merchants/{id}`（权限 `withdraw.merchant.view`）
 
-响应结构同列表单条记录。
+> **前端编辑前必须调用此接口**获取最新数据，不要依赖列表缓存。响应字段与列表单条记录相同。
 
 #### 4.B.3 新增代付商户
 `POST /api/withdraw/merchants`（权限 `withdraw.merchant.create`）
 
 **更新代付商户**请使用 `PUT /api/withdraw/merchants/{id}`（权限 `withdraw.merchant.update`）。
 
-**请求体** (新增时不传 id；PUT 时 id 在路径中，不要在 body 中传):
+> PUT 时 id 在路径中，body 中不传 id。未传的字段（如 `secretKey`）数据库保持原值不变。
+
+**请求体**:
 ```json
 {
-  "id": null,
   "account": "wm001",
   "merchantName": "代付测试商户",
   "agentId": 1,
+  "orderIpWhitelist": "1.2.3.4",
+  "airplaneGroupIds": "100",
+  "notifyPersons": "张三",
   "remindAmount": 1000.00,
-  "notifyUrl": "https://merchant.com/withdraw-notify",
+  "usdtMarkup": 0.10,
   "extendMode": "normal",
   "monitorAmount": -1,
   "cancelTimeoutMinutes": 0,
   "status": 1,
-  "orderEnabled": 1
+  "orderEnabled": 1,
+  "realtimeEnabled": 1,
+  "secretKey": "自定义密钥（可选，不传时新增自动生成，更新时保持原值）"
 }
 ```
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupId`、`notifyPersons`、`remindAmount`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`
+
+> ⚠️ **`airplaneGroupIds` 字段注意事项**（与供应商易混淆）：
+> - 商户（代收/代付）使用 **`airplaneGroupIds`**（**复数**，类型 `string`），值为逗号分隔的群组 ID，如 `"100"` 或 `"-100123456789"`
+> - 供应商（代收/代付）使用 **`airplaneGroupId`**（**单数**，类型 `number`），值为单个整数
+> - 两者字段名不同、类型不同，**前端发请求时必须确认字段名带/不带 `s`**
 
 > **`cancelTimeoutMinutes`**：自动撤单超时（分钟），`0` 表示不启用。设置后，代付订单在指定时间内未处理完成时平台自动撤单并通知商户群。
 

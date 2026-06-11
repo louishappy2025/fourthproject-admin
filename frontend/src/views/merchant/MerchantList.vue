@@ -79,7 +79,7 @@
       width="560px"
       :close-on-click-modal="false"
     >
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
+      <el-form ref="formRef" v-loading="formLoading" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="账号" prop="account">
           <el-input v-model="form.account" placeholder="请输入账号" :disabled="isEdit" />
         </el-form-item>
@@ -152,6 +152,7 @@ const list = ref<Merchant[]>([])
 const total = ref(0)
 const loading = ref(false)
 const dialogVisible = ref(false)
+const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
@@ -159,11 +160,29 @@ const agentOptions = ref<AgentOption[]>([])
 
 const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 
-const form = reactive<MerchantForm>({
+const EMPTY_FORM: MerchantForm = {
   account: '', merchantName: '', agentId: null, orderIpWhitelist: '',
   airplaneGroupId: null, remindAmount: null, usdtMarkup: '',
   status: 1, orderEnabled: 1, realtimeEnabled: 1,
-})
+}
+
+const form = reactive<MerchantForm>({ ...EMPTY_FORM })
+
+function assignFormFromDetail(detail: Merchant) {
+  Object.assign(form, {
+    id: detail.id,
+    account: detail.account,
+    merchantName: detail.merchantName,
+    agentId: detail.agentId ?? null,
+    orderIpWhitelist: detail.orderIpWhitelist || '',
+    airplaneGroupId: detail.airplaneGroupId ?? null,
+    remindAmount: detail.remindAmount ?? null,
+    usdtMarkup: detail.usdtMarkup ?? '',
+    status: detail.status,
+    orderEnabled: detail.orderEnabled,
+    realtimeEnabled: detail.realtimeEnabled,
+  })
+}
 
 const rules: FormRules = {
   account: [{ required: true, message: '请输入账号' }],
@@ -191,14 +210,20 @@ function onSearch() { query.pageNumber = 1; loadData() }
 function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, account: '', status: undefined }); loadData() }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
 
-function openForm(row: Merchant | null) {
+async function openForm(row: Merchant | null) {
   isEdit.value = !!row
-  if (row) {
-    Object.assign(form, { id: row.id, account: row.account, merchantName: row.merchantName, agentId: row.agentId || null, orderIpWhitelist: row.orderIpWhitelist || '', airplaneGroupId: row.airplaneGroupId ?? null, remindAmount: row.remindAmount || null, usdtMarkup: row.usdtMarkup ?? '', status: row.status, orderEnabled: row.orderEnabled, realtimeEnabled: row.realtimeEnabled })
-  } else {
-    Object.assign(form, { id: null, account: '', merchantName: '', agentId: null, orderIpWhitelist: '', airplaneGroupId: null, remindAmount: null, usdtMarkup: '', status: 1, orderEnabled: 1, realtimeEnabled: 1 })
-  }
   dialogVisible.value = true
+  if (row) {
+    formLoading.value = true
+    try {
+      const detail = await payMerchantApi.getDetail(row.id)
+      assignFormFromDetail(detail)
+    } finally {
+      formLoading.value = false
+    }
+  } else {
+    Object.assign(form, { ...EMPTY_FORM, id: null })
+  }
 }
 
 async function handleSave() {

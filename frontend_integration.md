@@ -11,6 +11,45 @@
 > **认证失败**: 返回 `401`，`message` 为中文提示，前端应清除 Token 并跳转登录页。  
 > **权限不足**: 返回 `403`，前端应主动刷新 `GET /api/auth/me` 以同步最新权限状态。
 
+## 全局交互约定
+
+### 编辑弹窗 — 数据来源规范
+
+> **凡带 `GET /{id}` 详情接口的实体，编辑弹窗打开前必须先调用该接口获取最新数据，不得直接使用列表行中的缓存数据。**
+
+**原因**：
+- 列表部分字段脱敏（如供应商 `secretKey` 在列表为 `"***"`，直接提交会把密钥覆写为 `***`）
+- 部分字段只在详情中返回（如商户 `secretKey`、供应商完整配置）
+- 并发修改场景下列表数据可能已过期
+
+**各资源编辑数据来源一览**：
+
+| 资源 | 详情接口 | 编辑数据来源 |
+|---|---|---|
+| 代收/代付供应商 | `GET /api/pay\|withdraw/suppliers/{id}` | **调详情**（完整 `secretKey`） |
+| 代收/代付通道 | `GET /api/pay\|withdraw/channels/{id}` | **调详情** |
+| 代收/代付产品 | `GET /api/pay\|withdraw/products/{id}` | **调详情**（不含今日统计字段） |
+| 代收/代付商户 | `GET /api/pay\|withdraw/merchants/{id}` | **调详情**（完整 `secretKey`） |
+| 机器人配置 | `GET /api/system/robots/{id}` | **调详情** |
+| 代理 | **无详情接口** | 列表行数据（全量字段，可直接用） |
+| 角色 | **无详情接口** | 列表行数据 |
+| 管理员用户 | **无详情接口** | 列表行数据 |
+
+> 各子文档对应详情章节标题含「**编辑前必调**」字样，可快速定位。
+
+### 飞机群 ID 字段 — 供应商 vs 商户
+
+> ⚠️ **两类资源的飞机群字段名和类型完全不同，前端必须区分：**
+
+| 资源类型 | 字段名 | JSON 类型 | 示例值 | 说明 |
+|---|---|---|---|---|
+| 代收/代付**供应商** | `airplaneGroupId` | `number`（Long） | `100` | 单个群组，整数 |
+| 代收/代付**商户** | `airplaneGroupIds` | `string` | `"100"` 或 `"-100123456789,-100987654321"` | 逗号分隔多个群组，字符串 |
+
+> 如果商户表单提交时误用了 `airplaneGroupId`（无 `s`），后端接收不到该字段，`airplaneGroupIds` 保持原值不变（数据库列不会更新）。
+
+---
+
 ## 子文档导航
 
 | 文档 | 内容 |
@@ -28,7 +67,7 @@
 
 ## 快速索引：权限码
 
-> 租户可授权权限共 **89 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 9 条商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
+> 租户可授权权限共 **99 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 9 条商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
 
 **系统管理（system）**
 
@@ -45,6 +84,7 @@
 | `system.role.set_permissions` | 配置角色权限 | system.role | GET+PUT /api/system/roles/{id}/permissions |
 | `system.agent.view` | 查看代理列表 | system.agent | GET /api/system/agents |
 | `system.agent.create` | 新增代理 | system.agent | POST /api/system/agents |
+| `system.agent.update` | 编辑代理 | system.agent | PUT /api/system/agents/{id} |
 | `system.agent.toggle_status` | 启停代理 | system.agent | PUT /api/system/agents/{id}/status |
 | `system.agent.delete` | 删除代理 | system.agent | DELETE /api/system/agents/{id} |
 | `system.monitor.view` | 查看监控日志 | system.monitor | GET /api/monitor/** |
