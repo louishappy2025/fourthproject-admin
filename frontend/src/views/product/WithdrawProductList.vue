@@ -62,7 +62,7 @@
       </PageTable>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑代付产品' : '新增代付产品'" width="460px" :close-on-click-modal="false">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑代付产品' : '新增代付产品'" width="560px" :close-on-click-modal="false">
       <el-form ref="formRef" v-loading="formLoading" :model="form" :rules="rules" label-width="90px">
         <el-form-item label="产品名称" prop="productName">
           <el-input v-model="form.productName" placeholder="如: 银行卡提现" />
@@ -75,6 +75,15 @@
         </el-form-item>
         <el-form-item label="最高限额">
           <el-input v-model="form.maxAmount" placeholder="如: 50000.00（留空不限）" />
+        </el-form-item>
+        <el-form-item label="图标代码">
+          <el-input v-model="form.iconCodes" placeholder="可选" />
+        </el-form-item>
+        <el-form-item label="限额规则">
+          <el-input v-model="formLimitRules" type="textarea" :rows="2" placeholder="JSON（可选）" />
+        </el-form-item>
+        <el-form-item label="开放时间">
+          <el-input v-model="formOpenTimeRules" type="textarea" :rows="2" placeholder="JSON（可选）" />
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" />
@@ -108,7 +117,48 @@ const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<ProductQuery>({ pageNumber: 1, pageSize: 20 })
-const form = reactive<ProductForm>({ productName: '', productIdentifier: '', minAmount: null, maxAmount: null, status: 1 })
+const form = reactive<ProductForm>({
+  productName: '', productIdentifier: '', minAmount: null, maxAmount: null,
+  iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
+})
+const formLimitRules = ref('')
+const formOpenTimeRules = ref('')
+
+function jsonToText(val: unknown): string {
+  if (val == null || val === '') return ''
+  return typeof val === 'string' ? val : JSON.stringify(val, null, 2)
+}
+
+function textToJson(val: string): unknown | null {
+  const t = val.trim()
+  if (!t) return null
+  try { return JSON.parse(t) } catch { return t }
+}
+
+function assignFormFromDetail(detail: Product) {
+  Object.assign(form, {
+    id: detail.id,
+    productName: detail.productName,
+    productIdentifier: detail.productIdentifier,
+    minAmount: detail.minAmount ?? null,
+    maxAmount: detail.maxAmount ?? null,
+    iconCodes: detail.iconCodes ?? '',
+    limitRules: detail.limitRules ?? null,
+    openTimeRules: detail.openTimeRules ?? null,
+    status: detail.status,
+  })
+  formLimitRules.value = jsonToText(detail.limitRules)
+  formOpenTimeRules.value = jsonToText(detail.openTimeRules)
+}
+
+function resetForm() {
+  Object.assign(form, {
+    id: null, productName: '', productIdentifier: '', minAmount: null, maxAmount: null,
+    iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
+  })
+  formLimitRules.value = ''
+  formOpenTimeRules.value = ''
+}
 const rules: FormRules = {
   productName: [{ required: true, message: '请输入产品名称' }],
   productIdentifier: [{ required: true, message: '请输入产品标识' }],
@@ -133,29 +183,27 @@ function openForm(row: Product | null) {
   if (row) {
     formLoading.value = true
     withdrawProductApi.getDetail(row.id).then((detail) => {
-      Object.assign(form, {
-        id: detail.id,
-        productName: detail.productName,
-        productIdentifier: detail.productIdentifier,
-        minAmount: detail.minAmount ?? null,
-        maxAmount: detail.maxAmount ?? null,
-        status: detail.status,
-      })
+      assignFormFromDetail(detail)
     }).finally(() => { formLoading.value = false })
   } else {
-    Object.assign(form, { id: null, productName: '', productIdentifier: '', minAmount: null, maxAmount: null, status: 1 })
+    resetForm()
   }
 }
 
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
+  form.limitRules = textToJson(formLimitRules.value)
+  form.openTimeRules = textToJson(formOpenTimeRules.value)
+  if (!form.iconCodes) form.iconCodes = null
   saving.value = true
   try {
+    const payload = { ...form }
+    delete payload.id
     if (isEdit.value && form.id) {
-      await withdrawProductApi.update(form.id, form)
+      await withdrawProductApi.update(form.id, payload)
     } else {
-      await withdrawProductApi.create(form)
+      await withdrawProductApi.create(payload)
     }
     ElMessage.success('保存成功')
     dialogVisible.value = false

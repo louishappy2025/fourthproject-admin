@@ -106,12 +106,19 @@
         <el-form-item label="提醒金额">
           <el-input-number v-model="form.remindAmount" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
+        <el-form-item label="通知人员">
+          <el-input v-model="form.notifyPersons" placeholder="逗号分隔，如 张三,李四" />
+        </el-form-item>
         <el-form-item label="飞机群ID">
-          <el-input-number v-model="form.airplaneGroupId" :controls="false" style="width: 100%" />
+          <el-input v-model="form.airplaneGroupIds" placeholder="逗号分隔，如 100 或 -100123456789" />
+          <div class="form-hint">商户用 airplaneGroupIds（字符串）；供应商用 airplaneGroupId（整数），勿混淆</div>
         </el-form-item>
         <el-form-item label="U充值上浮">
           <el-input v-model="form.usdtMarkup" placeholder="如 0.10" style="width: 100%" />
           <div class="form-hint">商户 U 充值实际汇率 = 租户底价 + 此上浮；代理加价在代理配置中维护</div>
+        </el-form-item>
+        <el-form-item v-if="!isEdit" label="API密钥">
+          <el-input v-model="form.secretKey" placeholder="留空则后端自动生成" show-password />
         </el-form-item>
         <el-form-item label="撤单超时(分)">
           <el-input-number v-model="form.cancelTimeoutMinutes" :min="0" :precision="0" style="width: 100%" placeholder="0 表示不启用自动撤单" />
@@ -179,7 +186,7 @@ const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 
 const EMPTY_FORM: MerchantForm = {
   account: '', merchantName: '', agentId: null, orderIpWhitelist: '',
-  airplaneGroupId: null, remindAmount: null, usdtMarkup: '',
+  airplaneGroupIds: '', notifyPersons: '', remindAmount: null, usdtMarkup: '',
   status: 1, orderEnabled: 1, realtimeEnabled: 1,
   cancelTimeoutMinutes: 0,
 }
@@ -193,14 +200,24 @@ function assignFormFromDetail(detail: Merchant) {
     merchantName: detail.merchantName,
     agentId: detail.agentId ?? null,
     orderIpWhitelist: detail.orderIpWhitelist || '',
-    airplaneGroupId: detail.airplaneGroupId ?? null,
+    airplaneGroupIds: detail.airplaneGroupIds ?? '',
+    notifyPersons: detail.notifyPersons ?? '',
     remindAmount: detail.remindAmount ?? null,
     usdtMarkup: detail.usdtMarkup ?? '',
     status: detail.status,
     orderEnabled: detail.orderEnabled,
     realtimeEnabled: detail.realtimeEnabled,
     cancelTimeoutMinutes: detail.cancelTimeoutMinutes ?? 0,
+    extendMode: detail.extendMode,
+    monitorAmount: detail.monitorAmount ?? null,
   })
+}
+
+function buildSavePayload(): MerchantForm {
+  const payload: MerchantForm = { ...form }
+  delete payload.id
+  if (isEdit.value) delete payload.secretKey
+  return payload
 }
 
 const rules: FormRules = {
@@ -250,10 +267,12 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
+    const payload = buildSavePayload()
     if (isEdit.value && form.id) {
-      await withdrawMerchantApi.update(form.id, form)
+      await withdrawMerchantApi.update(form.id, payload)
     } else {
-      await withdrawMerchantApi.create(form)
+      if (!payload.secretKey) delete payload.secretKey
+      await withdrawMerchantApi.create(payload)
     }
     ElMessage.success('保存成功')
     dialogVisible.value = false
@@ -280,6 +299,7 @@ onMounted(() => { loadData(); loadAgentOptions() })
 .rate-warn { color: #f59e0b; font-weight: 600; }
 .rate-bad { color: #ef4444; font-weight: 600; }
 .text-muted { color: #6b7280; }
+.form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
 .op-actions {
   display: flex;
   flex-wrap: nowrap;

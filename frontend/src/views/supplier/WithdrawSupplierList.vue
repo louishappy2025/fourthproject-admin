@@ -63,7 +63,7 @@
         <el-form-item label="商户标识">
           <el-input v-model="form.merchantIdentifier" placeholder="请输入" />
         </el-form-item>
-        <el-form-item v-if="!isEdit" label="密钥">
+        <el-form-item v-if="!isEdit" label="密钥" prop="secretKey">
           <el-input v-model="form.secretKey" placeholder="请输入" show-password />
         </el-form-item>
         <el-form-item v-else label="密钥">
@@ -165,7 +165,10 @@ const EMPTY_FORM: WithdrawSupplierForm = {
 
 const form = reactive<WithdrawSupplierForm>({ ...EMPTY_FORM })
 
-const rules: FormRules = { supplierName: [{ required: true, message: '请输入供应商名称' }] }
+const rules: FormRules = {
+  supplierName: [{ required: true, message: '请输入供应商名称' }],
+  secretKey: [{ required: true, message: '请输入密钥', trigger: 'blur' }],
+}
 
 async function loadData() {
   loading.value = true

@@ -396,14 +396,20 @@ export interface Merchant {
   agentId?: number
   agentName?: string
   orderIpWhitelist?: string
-  airplaneGroupId?: number
+  /** 逗号分隔多个飞机群 ID（字符串，与供应商 airplaneGroupId 不同） */
+  airplaneGroupIds?: string | null
+  notifyPersons?: string | null
   remindAmount?: number
   balance?: number
   settlementAmount?: number
   status: number
+  statusName?: string
   orderEnabled: number
+  orderEnabledName?: string
   realtimeEnabled: number
+  realtimeEnabledName?: string
   notifyUrl?: string
+  secretKey?: string
   /** 1 表示测试商户；收银台可与测试产品联动 testOrder */
   isTest?: number
   createdAt?: string
@@ -481,12 +487,16 @@ export interface MerchantForm {
   merchantName: string
   agentId?: number | null
   orderIpWhitelist?: string
-  airplaneGroupId?: number | null
+  /** 逗号分隔多个飞机群 ID（字符串） */
+  airplaneGroupIds?: string | null
+  notifyPersons?: string | null
   remindAmount?: number | null
   status: number
   orderEnabled: number
   realtimeEnabled: number
   notifyUrl?: string
+  /** 新建可选（不传则后端自动生成）；编辑时不提交 */
+  secretKey?: string
   extendMode?: string
   monitorAmount?: number | null
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
@@ -689,6 +699,9 @@ export interface Product {
   minAmount?: string | null
   /** 最高限额（元），null 表示不限制 */
   maxAmount?: string | null
+  iconCodes?: string | null
+  limitRules?: unknown | null
+  openTimeRules?: unknown | null
   status: number
   /** 1 表示测试产品；收银台可与测试商户联动 testOrder */
   isTest?: number
@@ -706,6 +719,9 @@ export interface ProductForm {
   minAmount?: string | null
   /** 最高限额（元），null 表示不限制 */
   maxAmount?: string | null
+  iconCodes?: string | null
+  limitRules?: unknown | null
+  openTimeRules?: unknown | null
   status: number
 }
 

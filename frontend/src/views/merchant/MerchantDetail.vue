@@ -24,7 +24,7 @@
               <el-button v-if="canAdjustBalance" type="primary" size="small" plain style="margin-left: 8px" @click="openAdjustDialog">调账</el-button>
             </div>
             <div class="detail-row"><span class="label">提醒金额</span><span class="value">{{ merchant.remindAmount != null ? `¥${merchant.remindAmount.toFixed(2)}` : '-' }}</span></div>
-            <div class="detail-row"><span class="label">飞机群ID</span><span class="value mono">{{ merchant.airplaneGroupId ?? '-' }}</span></div>
+            <div class="detail-row"><span class="label">飞机群ID</span><span class="value mono">{{ merchant.airplaneGroupIds || '-' }}</span></div>
             <div class="detail-row"><span class="label">IP 白名单</span><span class="value small">{{ merchant.orderIpWhitelist || '-' }}</span></div>
             <div class="detail-row"><span class="label">创建时间</span><span class="value">{{ merchant.createdAt }}</span></div>
           </div>
