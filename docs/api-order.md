@@ -341,7 +341,7 @@
 ]
 ```
 
-> 仅返回当前**已启用（status=enabled）**的通道；列表为空时前端应提示"暂无可用通道"并禁用转发按钮。
+> 仅返回当前**已启用（`status=1`）**的通道；列表为空时前端应提示"暂无可用通道"并禁用转发按钮。
 
 ### 3.4 手动转发代收订单
 
@@ -585,7 +585,7 @@
   "income": 0.00,
   "bankName": "工商银行",
   "accountName": "张三",
-  "accountNo": "6222****1234",
+  "accountNo": "6222880012341234",
   "supplierOrderNo": "SUP20260101000001",
   "parentOrderNo": null,
   "status": "success",
@@ -657,7 +657,7 @@
   "income": 0.00,
   "bankName": "工商银行",
   "accountName": "张三",
-  "accountNo": "6222****1234",
+  "accountNo": "6222880012341234",
   "supplierOrderNo": null,
   "parentOrderNo": null,
   "status": "forward_failed",

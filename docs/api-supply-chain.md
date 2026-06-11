@@ -49,8 +49,37 @@
 | `balance` | 平台侧记账余额（元，2位小数）。每笔代收订单**回调成功**时自动 `+= order.amount`，代表平台通过该供应商累计代收的资金。可通过 `sync-balance` 接口用三方实时余额覆盖校正。 |
 | `status` | 状态（1=启用，0=停用） |
 
-### 5.2 支付供应商详情
-`GET /api/pay/suppliers/{id}`
+### 5.2 代收供应商详情（编辑前必调）
+`GET /api/pay/suppliers/{id}`（权限 `pay.supplier.view`）
+
+> **前端编辑前必须调用此接口**获取最新数据。与列表不同，**详情返回完整 `secretKey` 明文**（列表为 `"***"`），便于管理员核查配置。
+
+**响应示例**:
+```json
+{
+  "id": 1,
+  "supplierName": "AB支付-代收",
+  "serviceName": "代收",
+  "merchantIdentifier": "M17066050245",
+  "secretKey": "your_actual_secret_key",
+  "callbackIpWhitelist": "1.2.3.4,5.6.7.8",
+  "orderSubmitUrl": "http://mch-api.ab-pay.net/api/pay/unifiedOrder",
+  "queryStatusUrl": "http://mch-api.ab-pay.net/api/pay/query",
+  "balanceQueryUrl": "http://mch-api.ab-pay.net/api/mch/queryBalance",
+  "callbackUrl": "https://yourdomain.com/api/thirdparty/pay/abpay/callback",
+  "callbackType": "abpay",
+  "callbackTypeName": "AB支付（代收）",
+  "callbackTimeoutMinutes": 60,
+  "callbackMonitor": null,
+  "airplaneGroupId": 100,
+  "singlePrefix": null,
+  "status": 1,
+  "statusName": "启用",
+  "balance": 12345.67,
+  "createdAt": "2026-03-20T10:00:00",
+  "updatedAt": "2026-03-20T10:00:00"
+}
+```
 
 ### 5.3 新增支付供应商
 `POST /api/pay/suppliers`（权限 `pay.supplier.create`）
@@ -174,14 +203,22 @@
   "rate": 0.006,
   "weight": 100,
   "priorityStatus": 0,
+  "priorityStatusName": "停用",
   "singleFee": 0,
+  "limitRules": null,
+  "openTimeRules": null,
+  "testAmount": null,
   "status": 1,
-  "createdAt": "2026-03-20T10:00:00"
+  "statusName": "启用",
+  "createdAt": "2026-03-20T10:00:00",
+  "updatedAt": "2026-03-20T10:00:00"
 }
 ```
 
-### 5.7 支付通道详情
-`GET /api/pay/channels/{id}`
+### 5.7 代收通道详情（编辑前必调）
+`GET /api/pay/channels/{id}`（权限 `pay.channel.view`）
+
+> **前端编辑前必须调用此接口**获取最新数据。响应结构同列表单条记录（含 `limitRules`、`openTimeRules`、`testAmount` 等可编辑字段）。
 
 ### 5.8 新增支付通道
 `POST /api/pay/channels`（权限 `pay.channel.create`）
@@ -292,8 +329,10 @@
 | `todaySuccessAmount` | decimal | 今日成功金额（元） |
 | `successRate1h` | string | 近1小时成功率，如 `"75%"` |
 
-### 5.17 支付产品详情
-`GET /api/pay/products/{id}`
+### 5.17 代收产品详情（编辑前必调）
+`GET /api/pay/products/{id}`（权限 `pay.product.view`）
+
+> **前端编辑前必须调用此接口**获取最新数据。**注意：详情接口不含今日统计字段**（`todaySuccessCount`/`todaySuccessAmount`/`successRate1h` 均为默认值 0），这些字段只在列表分页中实时聚合填充。
 
 ### 5.17 新增支付产品
 `POST /api/pay/products`（权限 `pay.product.create`）
@@ -371,8 +410,36 @@
 | `balance` | 平台侧记账余额（元，2位小数）。每笔代付订单**回调成功**时自动 `-= order.amount`，代表供应商为平台垫付后剩余的可用资金。可通过 `sync-balance` 接口用三方实时余额覆盖校正。 |
 | `status` | 状态（1=启用，0=停用） |
 
-### 6.2 代付供应商详情
-`GET /api/withdraw/suppliers/{id}`
+### 6.2 代付供应商详情（编辑前必调）
+`GET /api/withdraw/suppliers/{id}`（权限 `withdraw.supplier.view`）
+
+> **前端编辑前必须调用此接口**获取最新数据。与列表不同，**详情返回完整 `secretKey` 明文**（列表为 `"***"`）。
+
+**响应示例**:
+```json
+{
+  "id": 1,
+  "supplierName": "汇盈代付",
+  "serviceName": "代付",
+  "merchantIdentifier": "your_mch_id",
+  "secretKey": "your_actual_secret_key",
+  "callbackIpWhitelist": null,
+  "orderSubmitUrl": "https://sh.huiyingpay8899.top/api/order/create",
+  "queryStatusUrl": "https://sh.huiyingpay8899.top/api/order/query",
+  "balanceQueryUrl": "",
+  "callbackUrl": "https://yourdomain.com/api/thirdparty/withdraw/huiying_df/callback",
+  "callbackType": "huiying_df",
+  "callbackTypeName": "汇盈代付",
+  "callbackTimeoutMinutes": 60,
+  "airplaneGroupId": null,
+  "singlePrefix": null,
+  "status": 1,
+  "statusName": "启用",
+  "balance": 8888.00,
+  "createdAt": "2026-03-20T10:00:00",
+  "updatedAt": "2026-03-20T10:00:00"
+}
+```
 
 ### 6.3 新增代付供应商
 `POST /api/withdraw/suppliers`（权限 `withdraw.supplier.create`）
@@ -485,8 +552,10 @@
 
 **响应字段** 同支付通道（无 `orderType` 字段，数据来自独立的 `withdraw_channel` 表）。
 
-### 6.7 代付通道详情
-`GET /api/withdraw/channels/{id}`
+### 6.7 代付通道详情（编辑前必调）
+`GET /api/withdraw/channels/{id}`（权限 `withdraw.channel.view`）
+
+> **前端编辑前必须调用此接口**获取最新数据。响应结构同代付通道列表单条记录（含 `limitRules`、`openTimeRules`、`testAmount`、`statusName`、`priorityStatusName` 等完整字段）。
 
 ### 6.8 新增代付通道
 `POST /api/withdraw/channels`（权限 `withdraw.channel.create`）
@@ -578,8 +647,10 @@
 | `todaySuccessAmount` | decimal | 今日成功金额（元） |
 | `successRate1h` | string | 近1小时成功率，如 `"75%"` |
 
-### 6.17 代付产品详情
-`GET /api/withdraw/products/{id}`
+### 6.17 代付产品详情（编辑前必调）
+`GET /api/withdraw/products/{id}`（权限 `withdraw.product.view`）
+
+> **前端编辑前必须调用此接口**获取最新数据。**注意：详情接口不含今日统计字段**（`todaySuccessCount`/`todaySuccessAmount`/`successRate1h` 均为默认值 0），这些字段只在列表分页中实时聚合填充。
 
 ### 6.17 新增代付产品
 `POST /api/withdraw/products`（权限 `withdraw.product.create`）

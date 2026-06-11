@@ -9,7 +9,7 @@
 > **角色**：`role_code = merchant_user`（新增）。此角色**只能**访问 `/api/merchant/**` 下的接口，**无法** 访问 `/api/pay/**`、`/api/withdraw/**`、`/api/system/**` 等后台接口（访问返回 **403**）。
 >
 > **账号与商户的绑定**：
-> - `merchant_user` 是 **系统级封印角色**（`tenant_id = NULL` 单例，权限固定为 9 条 `merchant.*`），租户侧的角色列表 / 下拉 **不返回** 该角色。
+> - `merchant_user` 是 **系统级封印角色**（`tenant_id = NULL` 单例，权限固定为 **21 条 `merchant.*`**），租户侧的角色列表 / 下拉 **不返回** 该角色。
 > - 创建商户登录账号的唯一入口是 [§10.6.1 新增商户登录账号](api-system.md#1061-新增商户登录账号) `POST /api/system/merchant-users`（不要尝试通过 `/api/system/users` 创建；那条路径会拒绝 `merchant_user` roleId）。
 > - 创建时后端校验 **目标租户下** 存在 `account = merchantAccount` 且 `status = 1` 的 `pay_merchant` 或 `withdraw_merchant`（至少一个）。
 > - 同一租户下，若 `pay_merchant.account` 与 `withdraw_merchant.account` 同名，则视为同一商业实体，该商户用户将 **同时** 看到其代收 / 代付数据。
@@ -144,7 +144,7 @@ POST /api/auth/login
 | `pageSize` | long | 默认 20 |
 | `platformOrderNo` | string | 精确匹配 |
 | `merchantOrderNo` | string | 精确匹配 |
-| `status` | string | `pending` / `success` / `failed` / `expired` |
+| `status` | string | `created` / `waiting_callback` / `forward_failed` / `success` / `failed` / `expired` |
 | `amountMin` / `amountMax` | decimal | 金额区间（闭区间） |
 | `startAt` / `endAt` | ISO datetime | `created_at` 闭区间范围（含两端） |
 
@@ -311,7 +311,7 @@ POST /api/auth/login
   "amountBefore": 10000.00,
   "amountChange": 99.00,
   "amountAfter": 10099.00,
-  "bizType": "pay_income",
+  "bizType": "pay_credit",
   "bizRef": "P20260401001",
   "operatedAt": "2026-04-01T15:00:00"
 }
@@ -383,7 +383,7 @@ POST /api/auth/login
 
 请求体：权限码数组，例如 `["merchant.order.view","merchant.withdraw.view"]`。
 
-- 仅允许分配 `merchant.*` 范围内的 19 条权限，超出范围返回 `403`。
+- 仅允许分配 `merchant.*` 范围内的 **21 条**权限，超出范围返回 `403`。
 - 为防止自锁，使用固定天花板 `MERCHANT_ONLY_PERMISSIONS`，而非操作人当前持有的权限集合。
 
 #### 16.1.6 获取可配置权限列表
@@ -391,7 +391,7 @@ POST /api/auth/login
 `GET /api/merchant/system/permissions`  
 **权限**：`merchant.system.role.view`
 
-返回所有 `merchant.*` 范围内的权限定义（共 19 条），供前端渲染权限勾选树。
+返回所有 `merchant.*` 范围内的权限定义（共 **21 条**），供前端渲染权限勾选树。
 
 ---
 
@@ -444,7 +444,7 @@ POST /api/auth/login
 | **主账号** | 由租户管理员创建，`admin_user.role_id` 指向全局封印角色 `merchant_user`（`tenant_id=NULL`），拥有所有 `merchant.*` 权限 |
 | **子账号** | 由主账号创建，`admin_user.role_id` 指向商户自定义角色，权限由角色决定 |
 | **商户自定义角色** | `role.tenant_id=X` + `role.merchant_account='acc'`，仅当前商户可见；管理端角色列表不可见 |
-| **权限天花板** | 商户角色只能持有 `merchant.*` 范围的 19 条权限，无法访问后台资源 |
+| **权限天花板** | 商户角色只能持有 `merchant.*` 范围的 **21 条**权限，无法访问后台资源 |
 
 ---
 

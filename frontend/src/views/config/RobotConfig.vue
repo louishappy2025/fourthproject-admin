@@ -36,7 +36,7 @@
     </div>
 
     <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑机器人' : '新增机器人'" width="560px" :close-on-click-modal="false">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
+      <el-form ref="formRef" v-loading="formLoading" :model="form" :rules="rules" label-width="110px">
         <el-form-item label="机器人名称" prop="robotName">
           <el-input v-model="form.robotName" placeholder="请输入" />
         </el-form-item>
@@ -80,6 +80,9 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-form-item label="其他规则">
+          <el-input v-model="formOtherRules" type="textarea" :rows="3" placeholder="JSON（可选）" />
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -105,6 +108,7 @@ const canManage = computed(() =>
 const list = ref<RobotConfig[]>([])
 const loading = ref(false)
 const dialogVisible = ref(false)
+const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
@@ -113,7 +117,27 @@ const form = reactive<RobotConfigForm>({
   robotName: '', token: '', internalGroupId: null, status: 'running',
   dailyCutTime: '00:00:00', reminderIntervalHours: 1,
   sendFeeRateChange: 0, enableAdSending: 0, enableRepair: 1, forwardSupplierReplyToMerchant: 0,
+  otherRules: null,
 })
+const formOtherRules = ref('')
+
+function jsonToText(val: unknown): string {
+  if (val == null || val === '') return ''
+  return typeof val === 'string' ? val : JSON.stringify(val, null, 2)
+}
+
+function textToJson(val: string): unknown | null {
+  const t = val.trim()
+  if (!t) return null
+  try { return JSON.parse(t) } catch { return t }
+}
+
+const EMPTY_FORM: RobotConfigForm = {
+  robotName: '', token: '', internalGroupId: null, status: 'running',
+  dailyCutTime: '00:00:00', reminderIntervalHours: 1,
+  sendFeeRateChange: 0, enableAdSending: 0, enableRepair: 1, forwardSupplierReplyToMerchant: 0,
+  otherRules: null,
+}
 
 const rules: FormRules = {
   robotName: [{ required: true, message: '请输入机器人名称' }],
@@ -125,16 +149,26 @@ async function loadData() {
   try { list.value = await robotConfigApi.getList() } finally { loading.value = false }
 }
 
-function openForm(row: RobotConfig | null) {
+async function openForm(row: RobotConfig | null) {
   isEdit.value = !!row
-  if (row) Object.assign(form, { ...row })
-  else Object.assign(form, { id: null, robotName: '', token: '', internalGroupId: null, status: 'running', dailyCutTime: '00:00:00', reminderIntervalHours: 1, sendFeeRateChange: 0, enableAdSending: 0, enableRepair: 1, forwardSupplierReplyToMerchant: 0 })
   dialogVisible.value = true
+  if (row) {
+    formLoading.value = true
+    try {
+      const detail = await robotConfigApi.getDetail(row.id)
+      Object.assign(form, { ...detail })
+      formOtherRules.value = jsonToText(detail.otherRules)
+    } finally { formLoading.value = false }
+  } else {
+    Object.assign(form, { ...EMPTY_FORM, id: null })
+    formOtherRules.value = ''
+  }
 }
 
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
+  form.otherRules = textToJson(formOtherRules.value)
   saving.value = true
   try {
     await robotConfigApi.save(form)

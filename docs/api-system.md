@@ -166,7 +166,7 @@
 
 **为什么单独拉一个接口**：
 
-- `merchant_user` 是 **系统级封印角色**（`tenant_id = NULL` 全局单例，类似 `super_admin`），权限固定为 9 条 `merchant.*`，不接受修改。
+- `merchant_user` 是 **系统级封印角色**（`tenant_id = NULL` 全局单例，类似 `super_admin`），权限固定为 **21 条 `merchant.*`**（含 `merchant.self.*`、`merchant.order.*`、`merchant.withdraw.*`、`merchant.ledger.*`、`merchant.bill.*`、`merchant.system.*`、`merchant.usdt_recharge.*`），不接受修改。
 - 租户侧的角色列表 / 下拉中不返回该角色，避免租户管理员误选、误改、误删；创建商户登录账号走此独立端点，后端自动绑定到固定角色。
 - 若前端同时拥有 `system.user.manage` 权限，建议在"用户管理"模块下单独列一个"商户登录账号"入口调用此接口。
 
@@ -239,14 +239,19 @@
 > | `withdrawRate` | 代付代理佣金费率（小数）；逻辑同上 |
 > | `usdtMarkup` | U充值汇率上浮（如 `0.20` 表示代理在商户上浮之上再加 0.2 元/USDT）；差值即代理利润 |
 
-### 10.10 新增/编辑代理
-`POST /api/system/agents`（新增，权限 `system.agent.create`）
-`PUT /api/system/agents/{id}`（编辑，权限 `system.agent.update`）
+### 10.10 新增代理
+`POST /api/system/agents`（权限 `system.agent.create`）
+
+### 10.10b 编辑代理
+`PUT /api/system/agents/{id}`（权限 `system.agent.update`）
+
+> **代理无独立详情接口（无 `GET /{id}`）**，编辑前所需数据直接取自 `GET /api/system/agents` 列表中的对应记录。列表已返回全部可编辑字段（`payRate`、`withdrawRate`、`usdtMarkup`、`balance`、`status`）。
+>
+> PUT 时仅传需要修改的字段即可，未传字段保留数据库原值（MyBatis-Flex 默认忽略 null）。`password` 不传时密码不变。
 
 ```json
 {
   "account": "agent001",
-  "password": "初始密码（编辑时可不传）",
   "balance": 0,
   "payRate": 0.003,
   "withdrawRate": 0.004,
@@ -432,20 +437,28 @@ POST /api/system/config/tenant
   "status": "running",
   "dailyCutTime": "00:00:00",
   "reminderIntervalHours": 1,
+  "sendFeeRateChange": 1,
+  "enableAdSending": 0,
   "enableRepair": 1,
-  "createdAt": "2026-03-20T10:00:00"
+  "forwardSupplierReplyToMerchant": 0,
+  "otherRules": null,
+  "createdAt": "2026-03-20T10:00:00",
+  "updatedAt": "2026-03-20T10:00:00"
 }
 ```
 
-### 12.2 配置详情
-`GET /api/system/robots/{id}`
+### 12.2 机器人配置详情（编辑前必调）
+`GET /api/system/robots/{id}`（权限 `system.robot.manage`）
+
+> **前端编辑前必须调用此接口**获取最新数据，响应结构与列表单条记录相同（含全部字段）。
 
 ### 12.3 新增 / 更新配置
 `POST /api/system/robots`
 
+> PUT 时 id 在路径中；POST 新建时 body 中不传 id。
+
 ```json
 {
-  "id": null,
   "robotName": "主群机器人",
   "token": "bot:token_xxx",
   "internalGroupId": 12345678,
@@ -455,7 +468,8 @@ POST /api/system/config/tenant
   "sendFeeRateChange": 1,
   "enableAdSending": 0,
   "enableRepair": 1,
-  "forwardSupplierReplyToMerchant": 0
+  "forwardSupplierReplyToMerchant": 0,
+  "otherRules": null
 }
 ```
 

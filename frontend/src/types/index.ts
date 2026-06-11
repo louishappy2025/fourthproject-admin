@@ -535,13 +535,16 @@ export interface Supplier {
   callbackMonitor?: string
   callbackUrl?: string
   callbackType?: string
+  callbackTypeName?: string
   callbackIpWhitelist?: string
   callbackTimeoutMinutes?: number
   airplaneGroupId?: number | null
   singlePrefix?: string
   balance?: number
   status: number
+  statusName?: string
   createdAt?: string
+  updatedAt?: string
 }
 
 export interface SupplierForm {
@@ -583,12 +586,15 @@ export interface WithdrawSupplier {
   balance?: number | null
   callbackUrl?: string
   callbackType?: string
+  callbackTypeName?: string
   callbackIpWhitelist?: string
   callbackTimeoutMinutes?: number
   airplaneGroupId?: number | null
   singlePrefix?: string
   status: number
+  statusName?: string
   createdAt?: string
+  updatedAt?: string
 }
 
 export interface WithdrawSupplierForm {
@@ -629,9 +635,15 @@ export interface Channel {
   rate: number
   weight: number
   priorityStatus: number
+  priorityStatusName?: string
   singleFee: number
+  limitRules?: unknown | null
+  openTimeRules?: unknown | null
+  testAmount?: number | null
   status: number
+  statusName?: string
   createdAt?: string
+  updatedAt?: string
 }
 
 export interface ChannelForm {
@@ -643,6 +655,9 @@ export interface ChannelForm {
   weight: number
   priorityStatus: number
   singleFee: number
+  limitRules?: unknown | null
+  openTimeRules?: unknown | null
+  testAmount?: number | null
   status: number
 }
 
@@ -1301,7 +1316,9 @@ export interface RobotConfig {
   enableAdSending: number
   enableRepair: number
   forwardSupplierReplyToMerchant: number
+  otherRules?: unknown | null
   createdAt?: string
+  updatedAt?: string
 }
 
 export interface RobotConfigForm {
@@ -1316,6 +1333,7 @@ export interface RobotConfigForm {
   enableAdSending: number
   enableRepair: number
   forwardSupplierReplyToMerchant: number
+  otherRules?: unknown | null
 }
 
 // ===== 系统安全 =====
@@ -1416,7 +1434,6 @@ export interface RealtimeMerchant {
 export interface RealtimeSupplier {
   supplierId: number
   supplierName: string
-  orderType: string
   balance: number
   status: number
   todaySuccessCount: number

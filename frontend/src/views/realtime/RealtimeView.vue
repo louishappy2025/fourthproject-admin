@@ -53,13 +53,6 @@
           <el-table :data="suppliers" stripe style="width: 100%">
             <el-table-column label="供应商ID" prop="supplierId" width="90" />
             <el-table-column label="供应商名称" prop="supplierName" min-width="140" show-overflow-tooltip />
-            <el-table-column label="类型" prop="orderType" min-width="80" align="center">
-              <template #default="{ row }">
-                <el-tag :type="row.orderType === 'pay' ? 'success' : 'warning'" size="small">
-                  {{ row.orderType === 'pay' ? '支付' : '代付' }}
-                </el-tag>
-              </template>
-            </el-table-column>
             <el-table-column label="余额" prop="balance" min-width="110" align="right">
               <template #default="{ row }"><span class="amount-green">¥{{ row.balance?.toFixed(2) }}</span></template>
             </el-table-column>

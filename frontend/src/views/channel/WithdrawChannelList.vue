@@ -70,8 +70,8 @@
       </PageTable>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑代付通道' : '新增代付通道'" width="500px" :close-on-click-modal="false">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑代付通道' : '新增代付通道'" width="560px" :close-on-click-modal="false">
+      <el-form ref="formRef" v-loading="formLoading" :model="form" :rules="rules" label-width="110px">
         <el-form-item label="供应商" prop="supplierId">
           <el-select v-model="form.supplierId" filterable placeholder="请选择" style="width: 100%">
             <el-option v-for="s in supplierOptions" :key="s.id" :label="s.supplierName" :value="s.id" />
@@ -91,6 +91,15 @@
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="form.singleFee" :min="0" :precision="2" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="限额规则">
+          <el-input v-model="formLimitRules" type="textarea" :rows="2" placeholder="JSON（可选）" />
+        </el-form-item>
+        <el-form-item label="开放时间">
+          <el-input v-model="formOpenTimeRules" type="textarea" :rows="2" placeholder="JSON（可选）" />
+        </el-form-item>
+        <el-form-item label="测试金额">
+          <el-input-number v-model="form.testAmount" :min="0" :precision="2" :controls="false" style="width: 100%" placeholder="留空表示不限制" />
         </el-form-item>
         <el-row :gutter="16">
           <el-col :span="12">
@@ -161,6 +170,7 @@ const list = ref<Channel[]>([])
 const total = ref(0)
 const loading = ref(false)
 const dialogVisible = ref(false)
+const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
@@ -168,7 +178,51 @@ const query = reactive<ChannelQuery>({ pageNumber: 1, pageSize: 20 })
 const supplierOptions = ref<SupplierOption[]>([])
 const productOptions = ref<ProductOption[]>([])
 
-const form = reactive<ChannelForm>({ supplierId: 0, channelName: '', supplierProductId: '', rate: 0, weight: 100, priorityStatus: 0, singleFee: 0, status: 1 })
+const form = reactive<ChannelForm>({
+  supplierId: 0, channelName: '', supplierProductId: '', rate: 0, weight: 100,
+  priorityStatus: 0, singleFee: 0, limitRules: null, openTimeRules: null, testAmount: null, status: 1,
+})
+const formLimitRules = ref('')
+const formOpenTimeRules = ref('')
+
+function jsonToText(val: unknown): string {
+  if (val == null || val === '') return ''
+  return typeof val === 'string' ? val : JSON.stringify(val, null, 2)
+}
+
+function textToJson(val: string): unknown | null {
+  const t = val.trim()
+  if (!t) return null
+  try { return JSON.parse(t) } catch { return t }
+}
+
+function assignChannelForm(detail: Channel) {
+  Object.assign(form, {
+    id: detail.id,
+    supplierId: detail.supplierId,
+    channelName: detail.channelName,
+    supplierProductId: detail.supplierProductId ?? detail.channelCode ?? '',
+    rate: detail.rate,
+    weight: detail.weight,
+    priorityStatus: detail.priorityStatus,
+    singleFee: detail.singleFee,
+    limitRules: detail.limitRules ?? null,
+    openTimeRules: detail.openTimeRules ?? null,
+    testAmount: detail.testAmount ?? null,
+    status: detail.status,
+  })
+  formLimitRules.value = jsonToText(detail.limitRules)
+  formOpenTimeRules.value = jsonToText(detail.openTimeRules)
+}
+
+function resetChannelForm() {
+  Object.assign(form, {
+    id: null, supplierId: 0, channelName: '', supplierProductId: '', rate: 0, weight: 100,
+    priorityStatus: 0, singleFee: 0, limitRules: null, openTimeRules: null, testAmount: null, status: 1,
+  })
+  formLimitRules.value = ''
+  formOpenTimeRules.value = ''
+}
 
 const rules: FormRules = {
   supplierId: [{ required: true, type: 'number', min: 1, message: '请输入供应商ID' }],
@@ -206,12 +260,18 @@ function onSearch() { query.pageNumber = 1; loadData() }
 function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, channelName: '', supplierProductId: '', supplierId: undefined, status: undefined, priorityStatus: undefined }); loadData() }
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
-function openForm(row: Channel | null) {
+async function openForm(row: Channel | null) {
   isEdit.value = !!row
-  const sid = row ? (row.supplierProductId ?? row.channelCode ?? '') : ''
-  if (row) Object.assign(form, { id: row.id, supplierId: row.supplierId, channelName: row.channelName, supplierProductId: sid, rate: row.rate, weight: row.weight, priorityStatus: row.priorityStatus, singleFee: row.singleFee, status: row.status })
-  else Object.assign(form, { id: null, supplierId: 0, channelName: '', supplierProductId: '', rate: 0, weight: 100, priorityStatus: 0, singleFee: 0, status: 1 })
   dialogVisible.value = true
+  if (row) {
+    formLoading.value = true
+    try {
+      const detail = await withdrawChannelApi.getDetail(row.id)
+      assignChannelForm(detail)
+    } finally { formLoading.value = false }
+  } else {
+    resetChannelForm()
+  }
 }
 
 async function openProducts(row: Channel) {
@@ -249,6 +309,8 @@ async function handleUnlink(cp: ChannelProduct) {
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
+  form.limitRules = textToJson(formLimitRules.value)
+  form.openTimeRules = textToJson(formOpenTimeRules.value)
   saving.value = true
   try {
     if (isEdit.value && form.id) {

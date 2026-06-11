@@ -63,7 +63,7 @@
     </div>
 
     <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑代付产品' : '新增代付产品'" width="460px" :close-on-click-modal="false">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
+      <el-form ref="formRef" v-loading="formLoading" :model="form" :rules="rules" label-width="90px">
         <el-form-item label="产品名称" prop="productName">
           <el-input v-model="form.productName" placeholder="如: 银行卡提现" />
         </el-form-item>
@@ -103,6 +103,7 @@ const list = ref<Product[]>([])
 const total = ref(0)
 const loading = ref(false)
 const dialogVisible = ref(false)
+const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
@@ -128,9 +129,22 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 
 function openForm(row: Product | null) {
   isEdit.value = !!row
-  if (row) Object.assign(form, { id: row.id, productName: row.productName, productIdentifier: row.productIdentifier, minAmount: row.minAmount ?? null, maxAmount: row.maxAmount ?? null, status: row.status })
-  else Object.assign(form, { id: null, productName: '', productIdentifier: '', minAmount: null, maxAmount: null, status: 1 })
   dialogVisible.value = true
+  if (row) {
+    formLoading.value = true
+    withdrawProductApi.getDetail(row.id).then((detail) => {
+      Object.assign(form, {
+        id: detail.id,
+        productName: detail.productName,
+        productIdentifier: detail.productIdentifier,
+        minAmount: detail.minAmount ?? null,
+        maxAmount: detail.maxAmount ?? null,
+        status: detail.status,
+      })
+    }).finally(() => { formLoading.value = false })
+  } else {
+    Object.assign(form, { id: null, productName: '', productIdentifier: '', minAmount: null, maxAmount: null, status: 1 })
+  }
 }
 
 async function handleSave() {

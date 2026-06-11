@@ -291,7 +291,6 @@
   {
     "supplierId": 2,
     "supplierName": "汇盈代付",
-    "orderType": "withdraw",
     "balance": 200000.00,
     "status": 1,
     "todaySuccessCount": 45,
@@ -304,7 +303,7 @@
 ]
 ```
 
-字段说明同 9A.1，另增 `orderType` 字段（`pay`/`withdraw`）。
+字段说明同 9A.1（代付监控不含 `orderType` 字段，代收/代付各用独立接口区分）。
 
 ---
 
