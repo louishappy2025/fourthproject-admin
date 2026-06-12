@@ -104,6 +104,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { sysConfigApi } from '@/api/config'
+import { validateTrc20Address } from '@/utils/financeValidation'
 import type { SysConfig } from '@/types'
 
 interface UiOption {
@@ -189,6 +190,14 @@ function setDraft(key: string, value: string) {
 }
 
 async function saveItem(item: SysConfig) {
+  const value = draft[item.configKey] ?? ''
+  if (item.configKey === 'usdt_wallet_address') {
+    const err = validateTrc20Address(value)
+    if (err) {
+      ElMessage.warning(err)
+      return
+    }
+  }
   savingKey.value = item.configKey
   try {
     const payload = { configKey: item.configKey, configValue: draft[item.configKey] ?? '' }

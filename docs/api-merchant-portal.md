@@ -466,20 +466,31 @@ POST /api/auth/login
 
 > 所需权限：`merchant.usdt_recharge.view`（查看列表）、`merchant.usdt_recharge.submit`（提交申请/转账凭证）
 
+### 订单状态与前端控制
+
+状态码与租户端一致（见 `docs/api-finance.md` §10「状态码一览」）。商户门户**仅**在下列状态提供写操作：
+
+| 当前 `status` | 可展示操作 | 对应接口 | 成功后 `status` |
+|---|---|---|---|
+| `pending_rate` | 无（等待租户设汇率） | — | — |
+| `pending_transfer` | 完成转账 | `PUT .../submit-transfer` | `pending_confirm` |
+| `pending_confirm` | 无（等待租户确认上分） | — | — |
+| `completed` / `cancelled` | 无 | — | — |
+
 ### 15.9.1 查看 U 充值订单列表
 
 `GET /api/merchant/usdt-recharge`  **权限**：`merchant.usdt_recharge.view`
 
 **查询参数**：
 
-| 参数 | 说明 |
-|---|---|
-| pageNumber | 默认 1 |
-| pageSize | 默认 20 |
-| platformOrderNo | 平台单号（模糊） |
-| merchantType | `pay` / `withdraw`（可选，不传则返回两者） |
-| status | 状态过滤 |
-| startAt / endAt | 创建时间范围（ISO 8601） |
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| pageNumber | int | 否 | 默认 1 |
+| pageSize | int | 否 | 默认 20 |
+| platformOrderNo | string | 否 | 平台单号（模糊） |
+| merchantType | string | 否 | `pay` / `withdraw`；不传则返回两者 |
+| status | string | 否 | 状态过滤，取值见 `api-finance.md` §10 |
+| startAt / endAt | ISO 8601 | 否 | 创建时间范围 |
 
 **说明**：仅返回当前登录商户自己的充值订单（按 `merchant_id` 严格过滤）。
 
@@ -516,6 +527,19 @@ POST /api/auth/login
 
 `POST /api/merchant/usdt-recharge`  **权限**：`merchant.usdt_recharge.submit`
 
+**前置状态**：无（新建）。
+
+**成功后状态**：`pending_rate`。
+
+**请求体**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `merchantType` | string | 是 | `pay` 或 `withdraw` |
+| `usdtAmount` | decimal | 二选一 | USDT 数量，须 **> 0**；与 `cnyAmount` 互斥 |
+| `cnyAmount` | decimal | 二选一 | 期望上分 CNY，须 **> 0**；租户设汇率后按实际汇率重算 |
+| `note` | string | 否 | 备注 |
+
 **请求体（填 USDT 金额）**：
 
 ```json
@@ -537,27 +561,49 @@ POST /api/auth/login
 ```
 
 **说明**：
-- `merchantType` 必填（`pay` 或 `withdraw`），决定上分到代收余额还是代付余额。
-- `usdtAmount` 与 `cnyAmount` 二选一。若填 `cnyAmount`，表示"希望上分这么多 CNY"，系统先以估算汇率（7.0）换算为 USDT 数量存储，租户 `set-rate` 后按实际汇率重算。
-- 订单初始状态：`pending_rate`（等待租户设置汇率）。
-- 上浮字段（`usdtMarkup` 来自商户配置，`agentUsdtMarkup` 来自所属代理配置）均在下单时由系统自动快照，商户无需填写，**响应中也不会返回这些字段**。
+- 决定上分到代收或代付余额；`usdtAmount` / `cnyAmount` 至少填一项且大于 0。
+- 填 `cnyAmount` 时系统先用估算汇率 7.0 换算 USDT，租户 `set-rate` 后重算。
+- 上浮字段下单时自动快照，**响应不返回**内部定价字段。
+
+**常见错误**：
+
+| HTTP | message 示例 |
+|---|---|
+| 400 | `merchantType 必须为 pay 或 withdraw` |
+| 400 | `usdtAmount 或 cnyAmount 必须填写一个且大于0` |
+| 400 | `当前商户未绑定代收账户` / `当前商户未绑定代付账户` |
 
 ### 15.9.3 提交转账凭证
 
 `PUT /api/merchant/usdt-recharge/{platformOrderNo}/submit-transfer`  **权限**：`merchant.usdt_recharge.submit`
 
-**前置条件**：订单状态为 `pending_transfer`（租户已设置汇率并提供收款地址）。
+**路径参数**：`platformOrderNo` — 平台单号（必填）。
 
-**请求体**：
+**前置状态**：`pending_transfer`（须为本商户订单；其他状态或跨商户返回 `400`/`403`）。
+
+**成功后状态**：`pending_confirm`。
+
+**请求体**（整个 body 可省略）：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `receiptUrl` | string | 否 | 转账回单 URL |
 
 ```json
 { "receiptUrl": "https://example.com/receipt.png" }
 ```
 
 **说明**：
-- `receiptUrl` 可为空（不强制要求上传回单）。
-- 状态变为 `pending_confirm`，等待租户确认上分。
-- 只有订单所属商户可以操作（跨商户操作返回 403）。
+- 前端仅在 `pending_transfer` 行展示「完成转账」。
+- 仅订单所属商户可操作。
+
+**常见错误**：
+
+| HTTP | message 示例 |
+|---|---|
+| 404 | `U充值订单不存在` |
+| 403 | `无权操作该订单` |
+| 400 | `订单当前状态为 xxx，不允许该操作` |
 
 ---
 

@@ -41,6 +41,7 @@ import FinanceReportTable from '@/components/finance/FinanceReportTable.vue'
 import { financeReportApi } from '@/api/financeReport'
 import { useAuthStore } from '@/stores/auth'
 import { dateRangeShortcuts, toEndOfDay } from '@/utils/date'
+import { buildReportDateParams } from '@/utils/financeValidation'
 import type { FinanceReportQuery, FinanceReportRow } from '@/types'
 
 type ReportTab = 'channels' | 'merchants' | 'agents'
@@ -75,14 +76,21 @@ const canExportActive = computed(() => {
 })
 
 function buildParams(): FinanceReportQuery | undefined {
-  if (!dateRange.value) return undefined
-  return {
-    startAt: dateRange.value[0],
-    endAt: toEndOfDay(dateRange.value[1]),
+  const r = buildReportDateParams(dateRange.value)
+  return r.ok ? r.params : undefined
+}
+
+function validateBeforeQuery(): boolean {
+  const r = buildReportDateParams(dateRange.value)
+  if (!r.ok) {
+    ElMessage.warning(r.message)
+    return false
   }
+  return true
 }
 
 async function loadData() {
+  if (!validateBeforeQuery()) return
   loading.value = true
   try {
     const params = buildParams()
@@ -102,6 +110,7 @@ async function loadData() {
 }
 
 async function onExport() {
+  if (!validateBeforeQuery()) return
   exporting.value = true
   try {
     const params = buildParams()

@@ -896,6 +896,10 @@ export interface UsdtRechargeCancelReq {
   note?: string
 }
 
+export interface UsdtRechargeSubmitTransferReq {
+  receiptUrl?: string
+}
+
 export interface OkxRateItem {
   nickname: string
   price: string

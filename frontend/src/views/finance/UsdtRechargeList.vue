@@ -91,9 +91,10 @@
         <el-table-column label="确认时间" prop="confirmedAt" min-width="160">
           <template #default="{ row }">{{ row.confirmedAt || '-' }}</template>
         </el-table-column>
-        <el-table-column v-if="canManage" label="操作" min-width="200" fixed="right">
+        <el-table-column v-if="canManage" label="操作" min-width="260" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.status === 'pending_rate'" text type="primary" size="small" @click="openSetRate(row)">设汇率</el-button>
+            <el-button v-if="row.status === 'pending_transfer'" text type="primary" size="small" @click="openTransfer(row)">完成转账</el-button>
             <el-button v-if="row.status === 'pending_confirm'" text type="success" size="small" @click="handleConfirm(row)">确认上分</el-button>
             <el-button v-if="canCancel(row.status)" text type="danger" size="small" @click="handleCancel(row)">取消</el-button>
           </template>
@@ -143,8 +144,8 @@
     <!-- 设置汇率 -->
     <el-dialog v-model="rateVisible" title="设置汇率" width="420px" destroy-on-close>
       <p class="dialog-hint">单号：{{ currentOrder?.platformOrderNo }}</p>
-      <el-form label-width="100px">
-        <el-form-item label="基础汇率" required>
+      <el-form ref="rateFormRef" :model="rateForm" :rules="rateRules" label-width="100px">
+        <el-form-item label="基础汇率" prop="usdtBaseRate">
           <div class="rate-row">
             <el-input v-model="rateForm.usdtBaseRate" placeholder="如 7.10" />
             <el-button text type="primary" :loading="okxLoading" @click="loadOkxRates">参考欧易</el-button>
@@ -162,6 +163,23 @@
         <el-button type="primary" :loading="rateSaving" @click="submitSetRate">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 完成转账（租户代商户确认） -->
+    <el-dialog v-model="transferVisible" title="完成转账" width="460px" destroy-on-close>
+      <p class="dialog-hint">单号：{{ currentOrder?.platformOrderNo }}</p>
+      <p v-if="currentOrder?.usdtWalletAddress" class="wallet-hint">
+        收款地址：<code>{{ currentOrder.usdtWalletAddress }}</code>
+      </p>
+      <el-form ref="transferFormRef" :model="transferForm" :rules="transferRules" label-width="100px">
+        <el-form-item label="回单链接" prop="receiptUrl">
+          <el-input v-model="transferForm.receiptUrl" placeholder="可选，转账截图 URL" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="transferVisible = false">取消</el-button>
+        <el-button type="primary" :loading="transferSaving" @click="submitTransfer">确认已转账</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -173,7 +191,13 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { usdtRechargeApi } from '@/api/usdtRecharge'
 import { useAuthStore } from '@/stores/auth'
-import { dateRangeShortcuts } from '@/utils/date'
+import { dateRangeShortcuts, toEndOfDay } from '@/utils/date'
+import {
+  parsePositiveDecimal,
+  validateOptionalHttpUrl,
+  warnUnexpectedUsdtStatus,
+  isUsdtRechargeStatus,
+} from '@/utils/financeValidation'
 import type { UsdtRechargeOrder, UsdtRechargeQuery, OkxRateItem } from '@/types'
 
 const authStore = useAuthStore()
@@ -195,7 +219,15 @@ function statusTagType(s: string) {
   return ''
 }
 function canCancel(status: string) {
-  return status === 'pending_rate' || status === 'pending_transfer' || status === 'pending_confirm'
+  return status === 'pending_rate' || status === 'pending_transfer' || status === 'pending_confirm' || status === 'completed'
+}
+
+function positiveDecimalRule(label: string) {
+  return (_rule: unknown, value: string, callback: (err?: Error) => void) => {
+    const r = parsePositiveDecimal(value ?? '', label)
+    if (!r.ok) callback(new Error(r.message))
+    else callback()
+  }
 }
 
 const loading = ref(false)
@@ -210,10 +242,27 @@ function buildParams(): UsdtRechargeQuery {
   if (!p.merchantAccount) delete p.merchantAccount
   if (!p.merchantType) delete p.merchantType
   if (!p.status) delete p.status
+  else if (!isUsdtRechargeStatus(p.status)) delete p.status
   if (!p.createdBy) delete p.createdBy
-  p.startAt = dateRange.value?.[0]
-  p.endAt = dateRange.value?.[1]
+  if (dateRange.value?.[0] && dateRange.value?.[1]) {
+    p.startAt = dateRange.value[0]
+    p.endAt = toEndOfDay(dateRange.value[1])
+  }
   return p
+}
+
+function validateListDateRange(): boolean {
+  if (!dateRange.value) return true
+  if (!dateRange.value[0] || !dateRange.value[1]) {
+    ElMessage.warning('请同时选择开始与结束时间')
+    return false
+  }
+  const endAt = toEndOfDay(dateRange.value[1])!
+  if (dateRange.value[0] > endAt) {
+    ElMessage.warning('开始时间不能晚于结束时间')
+    return false
+  }
+  return true
 }
 
 async function loadData() {
@@ -227,7 +276,11 @@ async function loadData() {
   }
 }
 
-function onSearch() { query.pageNumber = 1; loadData() }
+function onSearch() {
+  if (!validateListDateRange()) return
+  query.pageNumber = 1
+  loadData()
+}
 function onReset() {
   Object.assign(query, { pageNumber: 1, pageSize: 20, platformOrderNo: '', merchantAccount: '', merchantType: '', status: '', createdBy: '' })
   dateRange.value = null
@@ -241,10 +294,10 @@ const createSaving = ref(false)
 const createFormRef = ref<FormInstance>()
 const createForm = reactive({ merchantAccount: '', merchantType: 'pay' as 'pay' | 'withdraw', usdtAmount: '', usdtBaseRate: '', note: '' })
 const createRules: FormRules = {
-  merchantAccount: [{ required: true, message: '请输入商户账号' }],
-  merchantType: [{ required: true, message: '请选择商户类型' }],
-  usdtAmount: [{ required: true, message: '请输入 USDT 数量' }],
-  usdtBaseRate: [{ required: true, message: '请输入基础汇率' }],
+  merchantAccount: [{ required: true, message: '请输入商户账号', trigger: 'blur' }],
+  merchantType: [{ required: true, message: '请选择商户类型', trigger: 'change' }],
+  usdtAmount: [{ required: true, validator: positiveDecimalRule('USDT 数量'), trigger: 'blur' }],
+  usdtBaseRate: [{ required: true, validator: positiveDecimalRule('基础汇率'), trigger: 'blur' }],
 }
 
 function openCreate() {
@@ -256,9 +309,19 @@ function openCreate() {
 async function submitCreate() {
   const valid = await createFormRef.value?.validate().catch(() => false)
   if (!valid) return
+  const usdt = parsePositiveDecimal(createForm.usdtAmount, 'USDT 数量')
+  const rate = parsePositiveDecimal(createForm.usdtBaseRate, '基础汇率')
+  if (!usdt.ok || !rate.ok) return
   createSaving.value = true
   try {
-    await usdtRechargeApi.create({ ...createForm })
+    const order = await usdtRechargeApi.create({
+      merchantAccount: createForm.merchantAccount.trim(),
+      merchantType: createForm.merchantType,
+      usdtAmount: usdt.value,
+      usdtBaseRate: rate.value,
+      note: createForm.note.trim() || undefined,
+    })
+    warnUnexpectedUsdtStatus(order.status, 'pending_transfer', '创建订单')
     ElMessage.success('订单已创建')
     createVisible.value = false
     loadData()
@@ -270,10 +333,18 @@ async function submitCreate() {
 // 设汇率
 const rateVisible = ref(false)
 const rateSaving = ref(false)
+const rateFormRef = ref<FormInstance>()
 const currentOrder = ref<UsdtRechargeOrder | null>(null)
 const rateForm = reactive({ usdtBaseRate: '' })
+const rateRules: FormRules = {
+  usdtBaseRate: [{ required: true, validator: positiveDecimalRule('基础汇率'), trigger: 'blur' }],
+}
 
 function openSetRate(row: UsdtRechargeOrder) {
+  if (row.status !== 'pending_rate') {
+    ElMessage.warning('仅待设置汇率状态的订单可设汇率')
+    return
+  }
   currentOrder.value = row
   rateForm.usdtBaseRate = ''
   okxRates.value = []
@@ -281,13 +352,15 @@ function openSetRate(row: UsdtRechargeOrder) {
 }
 
 async function submitSetRate() {
-  if (!rateForm.usdtBaseRate || !currentOrder.value) {
-    ElMessage.warning('请输入基础汇率')
-    return
-  }
+  if (!currentOrder.value) return
+  const valid = await rateFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  const rate = parsePositiveDecimal(rateForm.usdtBaseRate, '基础汇率')
+  if (!rate.ok) return
   rateSaving.value = true
   try {
-    await usdtRechargeApi.setRate(currentOrder.value.platformOrderNo, { usdtBaseRate: rateForm.usdtBaseRate })
+    const order = await usdtRechargeApi.setRate(currentOrder.value.platformOrderNo, { usdtBaseRate: rate.value })
+    warnUnexpectedUsdtStatus(order.status, 'pending_transfer', '设置汇率')
     ElMessage.success('汇率已设置')
     rateVisible.value = false
     loadData()
@@ -296,17 +369,75 @@ async function submitSetRate() {
   }
 }
 
+// 完成转账
+const transferVisible = ref(false)
+const transferSaving = ref(false)
+const transferFormRef = ref<FormInstance>()
+const transferForm = reactive({ receiptUrl: '' })
+const transferRules: FormRules = {
+  receiptUrl: [{
+    validator: (_r, v: string, cb) => {
+      const err = validateOptionalHttpUrl(v ?? '')
+      cb(err ? new Error(err) : undefined)
+    },
+    trigger: 'blur',
+  }],
+}
+
+function openTransfer(row: UsdtRechargeOrder) {
+  if (row.status !== 'pending_transfer') {
+    ElMessage.warning('仅待商户转账状态的订单可确认转账')
+    return
+  }
+  currentOrder.value = row
+  transferForm.receiptUrl = ''
+  transferVisible.value = true
+}
+
+async function submitTransfer() {
+  if (!currentOrder.value || currentOrder.value.status !== 'pending_transfer') return
+  const valid = await transferFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  transferSaving.value = true
+  try {
+    const payload = transferForm.receiptUrl.trim()
+      ? { receiptUrl: transferForm.receiptUrl.trim() }
+      : undefined
+    const order = await usdtRechargeApi.submitTransfer(currentOrder.value.platformOrderNo, payload)
+    warnUnexpectedUsdtStatus(order.status, 'pending_confirm', '完成转账')
+    ElMessage.success('已确认转账')
+    transferVisible.value = false
+    loadData()
+  } finally {
+    transferSaving.value = false
+  }
+}
+
 async function handleConfirm(row: UsdtRechargeOrder) {
+  if (row.status !== 'pending_confirm') {
+    ElMessage.warning('仅待确认上分状态的订单可确认上分')
+    return
+  }
   await ElMessageBox.confirm(`确认向商户 ${row.merchantAccount} 上分 ¥${row.cnyAmount?.toFixed(2)}？`, '确认上分', { type: 'warning' })
-  await usdtRechargeApi.confirm(row.platformOrderNo)
+  const order = await usdtRechargeApi.confirm(row.platformOrderNo)
+  warnUnexpectedUsdtStatus(order.status, 'completed', '确认上分')
   ElMessage.success('已确认上分')
   loadData()
 }
 
 async function handleCancel(row: UsdtRechargeOrder) {
+  if (!canCancel(row.status)) return
+  if (row.status === 'completed') {
+    await ElMessageBox.confirm(
+      `该订单已完成上分（¥${row.cnyAmount?.toFixed(2) ?? '-'}），取消将冲回商户余额，确认继续？`,
+      '冲回上分',
+      { type: 'warning' },
+    )
+  }
   const { value } = await ElMessageBox.prompt('取消原因（可选）', '取消订单', { inputPlaceholder: '备注', confirmButtonText: '取消订单', cancelButtonText: '返回' }).catch(() => ({ value: null }))
   if (value === null) return
-  await usdtRechargeApi.cancel(row.platformOrderNo, value ? { note: value } : undefined)
+  const order = await usdtRechargeApi.cancel(row.platformOrderNo, value ? { note: String(value) } : undefined)
+  warnUnexpectedUsdtStatus(order.status, 'cancelled', '取消订单')
   ElMessage.success('订单已取消')
   loadData()
 }
@@ -342,4 +473,6 @@ onMounted(loadData)
 .okx-price { color: #059669; font-weight: 600; }
 .okx-limit { color: #94a3b8; font-size: 12px; margin-left: auto; }
 .dialog-hint { font-size: 13px; color: #64748b; margin: 0 0 16px; }
+.wallet-hint { font-size: 13px; margin: 0 0 12px; word-break: break-all; }
+.wallet-hint code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
 </style>

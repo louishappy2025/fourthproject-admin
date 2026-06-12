@@ -157,6 +157,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SysConfigSchemaPanel from '@/components/config/SysConfigSchemaPanel.vue'
 import { sysConfigApi } from '@/api/config'
+import { validateTrc20Address } from '@/utils/financeValidation'
 import { useAuthStore } from '@/stores/auth'
 import type { SysConfig, SysConfigForm } from '@/types'
 
@@ -267,6 +268,13 @@ function openForm(row: SysConfig | null) {
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
+  if (form.configKey === 'usdt_wallet_address') {
+    const err = validateTrc20Address(form.configValue)
+    if (err) {
+      ElMessage.warning(err)
+      return
+    }
+  }
   saving.value = true
   try {
     const payload: SysConfigForm = isEdit.value

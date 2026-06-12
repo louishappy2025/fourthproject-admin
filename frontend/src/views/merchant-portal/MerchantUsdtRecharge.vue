@@ -86,7 +86,7 @@
               type="primary"
               size="small"
               @click="openTransfer(row)"
-            >提交凭证</el-button>
+            >完成转账</el-button>
           </template>
         </el-table-column>
       </PageTable>
@@ -124,7 +124,7 @@
     </el-dialog>
 
     <!-- 提交转账凭证 -->
-    <el-dialog v-model="transferVisible" title="提交转账凭证" width="460px" destroy-on-close>
+    <el-dialog v-model="transferVisible" title="完成转账" width="460px" destroy-on-close>
       <p class="dialog-hint">单号：{{ currentOrder?.platformOrderNo }}</p>
       <p v-if="currentOrder?.usdtWalletAddress" class="wallet-hint">
         收款地址：<code>{{ currentOrder.usdtWalletAddress }}</code>
@@ -137,8 +137,8 @@
       <p v-else-if="currentOrder?.usdtAmount" class="dialog-hint">
         应转 USDT：{{ currentOrder.usdtAmount.toFixed(6) }}
       </p>
-      <el-form label-width="100px">
-        <el-form-item label="回单链接">
+      <el-form ref="transferFormRef" :model="transferForm" :rules="transferRules" label-width="100px">
+        <el-form-item label="回单链接" prop="receiptUrl">
           <el-input v-model="transferForm.receiptUrl" placeholder="可选，转账截图 URL" />
         </el-form-item>
       </el-form>
@@ -151,14 +151,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Plus, QuestionFilled } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
-import { dateRangeShortcuts } from '@/utils/date'
+import { dateRangeShortcuts, toEndOfDay } from '@/utils/date'
+import {
+  parsePositiveDecimal,
+  validateOptionalHttpUrl,
+  warnUnexpectedUsdtStatus,
+  isUsdtRechargeStatus,
+  isMerchantType,
+} from '@/utils/financeValidation'
 import type { MerchantUsdtRechargeOrder, MerchantUsdtRechargeQuery, MerchantSelf } from '@/types'
 
 const authStore = useAuthStore()
@@ -193,9 +200,26 @@ function buildParams(): MerchantUsdtRechargeQuery {
   if (!p.platformOrderNo) delete p.platformOrderNo
   if (!p.merchantType) delete p.merchantType
   if (!p.status) delete p.status
-  p.startAt = dateRange.value?.[0]
-  p.endAt = dateRange.value?.[1]
+  else if (!isUsdtRechargeStatus(p.status)) delete p.status
+  if (dateRange.value?.[0] && dateRange.value?.[1]) {
+    p.startAt = dateRange.value[0]
+    p.endAt = toEndOfDay(dateRange.value[1])
+  }
   return p
+}
+
+function validateListDateRange(): boolean {
+  if (!dateRange.value) return true
+  if (!dateRange.value[0] || !dateRange.value[1]) {
+    ElMessage.warning('请同时选择开始与结束时间')
+    return false
+  }
+  const endAt = toEndOfDay(dateRange.value[1])!
+  if (dateRange.value[0] > endAt) {
+    ElMessage.warning('开始时间不能晚于结束时间')
+    return false
+  }
+  return true
 }
 
 async function loadData() {
@@ -210,7 +234,11 @@ async function loadData() {
   }
 }
 
-function onSearch() { query.pageNumber = 1; loadData() }
+function onSearch() {
+  if (!validateListDateRange()) return
+  query.pageNumber = 1
+  loadData()
+}
 function onReset() {
   Object.assign(query, { pageNumber: 1, pageSize: 20, platformOrderNo: '', merchantType: '', status: '' })
   dateRange.value = null
@@ -224,13 +252,47 @@ const applySaving = ref(false)
 const applyMode = ref<'usdt' | 'cny'>('usdt')
 const applyFormRef = ref<FormInstance>()
 const applyForm = reactive({ merchantType: 'pay' as 'pay' | 'withdraw', usdtAmount: '', cnyAmount: '', note: '' })
+
+watch(applyMode, (mode) => {
+  if (mode === 'usdt') applyForm.cnyAmount = ''
+  else applyForm.usdtAmount = ''
+  applyFormRef.value?.clearValidate(['usdtAmount', 'cnyAmount'])
+})
+
 const applyRules = computed<FormRules>(() => ({
-  merchantType: [{ required: true, message: '请选择上分账户' }],
-  usdtAmount: applyMode.value === 'usdt' ? [{ required: true, message: '请输入 USDT 数量' }] : [],
-  cnyAmount: applyMode.value === 'cny' ? [{ required: true, message: '请输入期望 CNY 金额' }] : [],
+  merchantType: [{
+    required: true,
+    validator: (_r, v: string, cb) => {
+      if (!isMerchantType(v)) { cb(new Error('请选择上分账户')); return }
+      if (v === 'pay' && !self.value?.payMerchantId) { cb(new Error('当前商户未绑定代收账户')); return }
+      if (v === 'withdraw' && !self.value?.withdrawMerchantId) { cb(new Error('当前商户未绑定代付账户')); return }
+      cb()
+    },
+    trigger: 'change',
+  }],
+  usdtAmount: applyMode.value === 'usdt' ? [{
+    validator: (_r, v: string, cb) => {
+      if (applyForm.cnyAmount.trim()) { cb(new Error('USDT 与 CNY 金额只能填写一项')); return }
+      const r = parsePositiveDecimal(v ?? '', 'USDT 数量')
+      cb(r.ok ? undefined : new Error(r.message))
+    },
+    trigger: 'blur',
+  }] : [],
+  cnyAmount: applyMode.value === 'cny' ? [{
+    validator: (_r, v: string, cb) => {
+      if (applyForm.usdtAmount.trim()) { cb(new Error('USDT 与 CNY 金额只能填写一项')); return }
+      const r = parsePositiveDecimal(v ?? '', '期望 CNY 金额')
+      cb(r.ok ? undefined : new Error(r.message))
+    },
+    trigger: 'blur',
+  }] : [],
 }))
 
 function openApply() {
+  if (!self.value?.payMerchantId && !self.value?.withdrawMerchantId) {
+    ElMessage.warning('当前账号未绑定代收或代付商户')
+    return
+  }
   applyMode.value = 'usdt'
   const defaultType = self.value?.payMerchantId ? 'pay' : 'withdraw'
   Object.assign(applyForm, { merchantType: defaultType, usdtAmount: '', cnyAmount: '', note: '' })
@@ -240,16 +302,32 @@ function openApply() {
 async function submitApply() {
   const valid = await applyFormRef.value?.validate().catch(() => false)
   if (!valid) return
+  const amountField = applyMode.value === 'usdt' ? 'usdtAmount' : 'cnyAmount'
+  const amountLabel = applyMode.value === 'usdt' ? 'USDT 数量' : '期望 CNY 金额'
+  const parsed = parsePositiveDecimal(applyForm[amountField], amountLabel)
+  if (!parsed.ok) {
+    ElMessage.warning(parsed.message)
+    return
+  }
+  if (applyMode.value === 'usdt' && applyForm.cnyAmount.trim()) {
+    ElMessage.warning('USDT 与 CNY 金额只能填写一项')
+    return
+  }
+  if (applyMode.value === 'cny' && applyForm.usdtAmount.trim()) {
+    ElMessage.warning('USDT 与 CNY 金额只能填写一项')
+    return
+  }
   applySaving.value = true
   try {
     const payload = {
       merchantType: applyForm.merchantType,
-      note: applyForm.note || undefined,
+      note: applyForm.note.trim() || undefined,
       ...(applyMode.value === 'usdt'
-        ? { usdtAmount: applyForm.usdtAmount }
-        : { cnyAmount: applyForm.cnyAmount }),
+        ? { usdtAmount: parsed.value }
+        : { cnyAmount: parsed.value }),
     }
-    await merchantPortalApi.createUsdtRecharge(payload)
+    const order = await merchantPortalApi.createUsdtRecharge(payload)
+    warnUnexpectedUsdtStatus(order.status, 'pending_rate', '提交申请')
     ElMessage.success('申请已提交，等待租户设置汇率')
     applyVisible.value = false
     loadData()
@@ -262,22 +340,39 @@ async function submitApply() {
 const transferVisible = ref(false)
 const transferSaving = ref(false)
 const currentOrder = ref<MerchantUsdtRechargeOrder | null>(null)
+const transferFormRef = ref<FormInstance>()
 const transferForm = reactive({ receiptUrl: '' })
+const transferRules: FormRules = {
+  receiptUrl: [{
+    validator: (_r, v: string, cb) => {
+      const err = validateOptionalHttpUrl(v ?? '')
+      cb(err ? new Error(err) : undefined)
+    },
+    trigger: 'blur',
+  }],
+}
 
 function openTransfer(row: MerchantUsdtRechargeOrder) {
+  if (row.status !== 'pending_transfer') {
+    ElMessage.warning('仅待转账状态的订单可确认转账')
+    return
+  }
   currentOrder.value = row
   transferForm.receiptUrl = ''
   transferVisible.value = true
 }
 
 async function submitTransfer() {
-  if (!currentOrder.value) return
+  if (!currentOrder.value || currentOrder.value.status !== 'pending_transfer') return
+  const valid = await transferFormRef.value?.validate().catch(() => false)
+  if (!valid) return
   transferSaving.value = true
   try {
-    await merchantPortalApi.submitUsdtTransfer(
-      currentOrder.value.platformOrderNo,
-      transferForm.receiptUrl ? { receiptUrl: transferForm.receiptUrl } : {},
-    )
+    const payload = transferForm.receiptUrl.trim()
+      ? { receiptUrl: transferForm.receiptUrl.trim() }
+      : undefined
+    const order = await merchantPortalApi.submitUsdtTransfer(currentOrder.value.platformOrderNo, payload)
+    warnUnexpectedUsdtStatus(order.status, 'pending_confirm', '完成转账')
     ElMessage.success('已提交，等待租户确认上分')
     transferVisible.value = false
     loadData()

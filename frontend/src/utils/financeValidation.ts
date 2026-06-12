@@ -1,0 +1,87 @@
+import { ElMessage } from 'element-plus'
+import { toEndOfDay } from '@/utils/date'
+import type { FinanceReportQuery } from '@/types'
+
+/** U 充值订单状态（与 docs/api-finance.md §10 一致） */
+export const USDT_RECHARGE_STATUSES = [
+  'pending_rate',
+  'pending_transfer',
+  'pending_confirm',
+  'completed',
+  'cancelled',
+] as const
+
+export type UsdtRechargeStatus = (typeof USDT_RECHARGE_STATUSES)[number]
+
+const USDT_STATUS_SET = new Set<string>(USDT_RECHARGE_STATUSES)
+
+/** TRC20 地址：T 开头、34 位 Base58（不含 0/O/I/l） */
+const TRC20_ADDRESS_RE = /^T[1-9A-HJ-NP-Za-km-z]{33}$/
+
+export function isUsdtRechargeStatus(value: string): value is UsdtRechargeStatus {
+  return USDT_STATUS_SET.has(value)
+}
+
+export function isMerchantType(value: string): value is 'pay' | 'withdraw' {
+  return value === 'pay' || value === 'withdraw'
+}
+
+/** 解析为正数 decimal 字符串；空/非法/非正数返回错误信息 */
+export function parsePositiveDecimal(raw: string, label: string): { ok: true; value: string } | { ok: false; message: string } {
+  const trimmed = raw.trim()
+  if (!trimmed) return { ok: false, message: `请输入${label}` }
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) return { ok: false, message: `${label}格式不正确` }
+  const n = Number(trimmed)
+  if (!Number.isFinite(n) || n <= 0) return { ok: false, message: `${label}必须大于 0` }
+  return { ok: true, value: trimmed }
+}
+
+export function validateTrc20Address(address: string): string | undefined {
+  const trimmed = address.trim()
+  if (!trimmed) return undefined
+  if (!TRC20_ADDRESS_RE.test(trimmed)) {
+    return 'TRC20 钱包地址格式不正确，须为 T 开头的 34 位 Base58 地址'
+  }
+  return undefined
+}
+
+/** 可选 http(s) URL；空字符串视为合法 */
+export function validateOptionalHttpUrl(url: string): string | undefined {
+  const trimmed = url.trim()
+  if (!trimmed) return undefined
+  try {
+    const u = new URL(trimmed)
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+      return '回单链接须为 http 或 https 地址'
+    }
+  } catch {
+    return '回单链接格式不正确'
+  }
+  return undefined
+}
+
+/** 报表 / 列表时间范围：选填；若选择则 startAt <= endAt */
+export function buildReportDateParams(
+  dateRange: [string, string] | null,
+): { ok: true; params?: FinanceReportQuery } | { ok: false; message: string } {
+  if (!dateRange?.[0] && !dateRange?.[1]) return { ok: true, params: undefined }
+  if (!dateRange[0] || !dateRange[1]) {
+    return { ok: false, message: '请同时选择开始与结束时间' }
+  }
+  const endAt = toEndOfDay(dateRange[1])!
+  if (dateRange[0] > endAt) {
+    return { ok: false, message: '开始时间不能晚于结束时间' }
+  }
+  return { ok: true, params: { startAt: dateRange[0], endAt } }
+}
+
+/** 接口返回状态与文档约定不一致时提示（仍刷新列表） */
+export function warnUnexpectedUsdtStatus(
+  actual: string | undefined,
+  expected: UsdtRechargeStatus | UsdtRechargeStatus[],
+  actionLabel: string,
+) {
+  const expectedList = Array.isArray(expected) ? expected : [expected]
+  if (!actual || expectedList.includes(actual as UsdtRechargeStatus)) return
+  ElMessage.warning(`${actionLabel}成功，但订单状态为「${actual}」，与预期不符，请刷新确认`)
+}

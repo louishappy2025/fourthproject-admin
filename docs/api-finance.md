@@ -317,9 +317,33 @@
 ```
 pending_rate → pending_transfer → pending_confirm → completed
 （待设置汇率）  （待商户转账）      （待租户确认）      （已完成上分）
-     ↓               ↓                   ↓
-                 cancelled（任意非终态均可取消）
+     ↓               ↓                   ↓               ↓
+              cancelled（除 cancelled 外均可取消；completed 取消会冲回上分）
 ```
+
+**状态码一览**（列表/筛选用 `status` 字段，与库中值一致）：
+
+| status | 中文展示 | 终态 | 说明 |
+|---|---|---|---|
+| `pending_rate` | 待设置汇率 | 否 | 商户提交申请后的初始状态 |
+| `pending_transfer` | 待商户转账 | 否 | 租户已设汇率并下发收款地址；商户或租户可确认已转账 |
+| `pending_confirm` | 待确认上分 | 否 | 已确认转账，等待租户核实并上分 |
+| `completed` | 已完成 | 否* | 已上分；租户仍可取消并冲回余额 |
+| `cancelled` | 已取消 | 是 | 不可再操作 |
+
+> \*`completed` 业务上视为成功终态，但租户后台仍允许「取消」冲回。
+
+**前端状态控制（租户后台）**：按当前行 `status` 控制按钮显隐，勿对所有订单展示全部操作；后端仍会校验状态，错状态返回 `400`。
+
+| 当前 `status` | 可展示操作 | 对应接口 | 成功后 `status` |
+|---|---|---|---|
+| `pending_rate` | 设置汇率、取消 | `PUT .../set-rate`、`PUT .../cancel` | `pending_transfer` / `cancelled` |
+| `pending_transfer` | 完成转账、取消 | `PUT .../submit-transfer`、`PUT .../cancel` | `pending_confirm` / `cancelled` |
+| `pending_confirm` | 确认上分、取消 | `PUT .../confirm`、`PUT .../cancel` | `completed` / `cancelled` |
+| `completed` | 取消 | `PUT .../cancel` | `cancelled` |
+| `cancelled` | （无写操作） | — | — |
+
+租户创建订单（`POST /api/usdt-recharge`）跳过 `pending_rate`，直接进入 `pending_transfer`。
 
 ### 汇率计算公式
 
@@ -340,16 +364,16 @@ pending_rate → pending_transfer → pending_confirm → completed
 
 **查询参数**：
 
-| 参数 | 类型 | 说明 |
-|---|---|---|
-| pageNumber | int | 默认 1 |
-| pageSize | int | 默认 20 |
-| platformOrderNo | string | 平台单号（模糊） |
-| merchantAccount | string | 商户账号（模糊） |
-| merchantType | string | `pay` / `withdraw` |
-| status | string | 状态过滤 |
-| createdBy | string | `merchant` / `tenant` |
-| startAt / endAt | ISO 8601 | 创建时间范围 |
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| pageNumber | int | 否 | 默认 1 |
+| pageSize | int | 否 | 默认 20 |
+| platformOrderNo | string | 否 | 平台单号（模糊） |
+| merchantAccount | string | 否 | 商户账号（模糊） |
+| merchantType | string | 否 | `pay` / `withdraw` |
+| status | string | 否 | 状态过滤，取值见上文「状态码一览」 |
+| createdBy | string | 否 | `merchant` / `tenant` |
+| startAt / endAt | ISO 8601 | 否 | 创建时间范围 |
 
 **响应示例**：
 
@@ -387,7 +411,19 @@ pending_rate → pending_transfer → pending_confirm → completed
 
 `POST /api/usdt-recharge`  **权限**：`finance.usdt_recharge.manage`
 
+**前置状态**：无（新建）。
+
+**成功后状态**：`pending_transfer`。
+
 **请求体**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `merchantAccount` | string | 是 | 本租户下商户账号 |
+| `merchantType` | string | 是 | `pay`（上分到代收余额）或 `withdraw`（上分到代付余额） |
+| `usdtAmount` | decimal | 是 | USDT 数量，须 **> 0** |
+| `usdtBaseRate` | decimal | 是 | 基础汇率（不含上浮），须 **> 0** |
+| `note` | string | 否 | 备注 |
 
 ```json
 {
@@ -400,50 +436,148 @@ pending_rate → pending_transfer → pending_confirm → completed
 ```
 
 **说明**：
-- 直接进入 `pending_transfer` 状态（跳过 pending_rate）。
-- 系统自动从 `system_config` 读取 USDT 收款地址并返回。
-- 同时发 Telegram 消息到商户对应群。
+- 直接进入 `pending_transfer`（跳过 `pending_rate`）。
+- 系统从 `system_config.usdt_wallet_address` 读取收款地址；未配置或地址非法时返回 `400`。
+- 同时发 Telegram 通知到商户群。
+
+**常见错误**：
+
+| HTTP | message 示例 |
+|---|---|
+| 400 | `USDT金额必须大于0` / `汇率必须大于0` / `merchantType 必须为 pay 或 withdraw` |
+| 400 | `代收商户不存在：xxx` / `代付商户不存在：xxx` |
+| 400 | `租户尚未配置 USDT 收款地址，请先在系统配置中添加` |
 
 ### 10.3 设置汇率
 
 `PUT /api/usdt-recharge/{platformOrderNo}/set-rate`  **权限**：`finance.usdt_recharge.manage`
 
+**路径参数**：`platformOrderNo` — 平台单号（必填）。
+
+**前置状态**：`pending_rate`（其他状态返回 `400`）。
+
+**成功后状态**：`pending_transfer`。
+
 **请求体**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `usdtBaseRate` | decimal | 是 | 基础汇率，须 **> 0** |
 
 ```json
 { "usdtBaseRate": "7.10" }
 ```
 
 **说明**：
-- 仅适用于 `pending_rate` 状态的订单。
-- 设置汇率后，计算 `effectiveRate`、`cnyAmount`、`agentProfit`，从 `system_config` 读取 USDT 地址，状态转为 `pending_transfer`。
-- 自动发 Telegram 通知给商户群（通知内容：单号、USDT金额、汇率、到账CNY、收款地址）。
+- 重算 `effectiveRate`、`cnyAmount`、`agentProfit`，写入 `usdt_wallet_address`。
+- 自动发 Telegram 通知商户群。
 
-### 10.4 确认上分
+**常见错误**：
+
+| HTTP | message 示例 |
+|---|---|
+| 404 | `U充值订单不存在` |
+| 400 | `订单当前状态为 pending_transfer，不允许该操作` |
+| 400 | `汇率必须大于0` / 收款地址相关错误（同 10.2） |
+
+### 10.4 租户代商户确认已转账
+
+`PUT /api/usdt-recharge/{platformOrderNo}/submit-transfer`  **权限**：`finance.usdt_recharge.manage`
+
+**路径参数**：`platformOrderNo` — 平台单号（必填）。
+
+**前置状态**：`pending_transfer`（其他状态返回 `400`）。
+
+**成功后状态**：`pending_confirm`。
+
+**请求体**（整个 body 可省略）：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `receiptUrl` | string | 否 | 转账回单 URL；可不传或传空 |
+
+```json
+{ "receiptUrl": "https://example.com/receipt.png" }
+```
+
+**说明**：
+- 与商户门户 `PUT /api/merchant/usdt-recharge/{platformOrderNo}/submit-transfer` 效果相同。
+- 前端仅在 `pending_transfer` 行展示「完成转账」按钮。
+
+**常见错误**：
+
+| HTTP | message 示例 |
+|---|---|
+| 404 | `U充值订单不存在` |
+| 400 | `订单当前状态为 xxx，不允许该操作` |
+
+### 10.5 确认上分
 
 `PUT /api/usdt-recharge/{platformOrderNo}/confirm`  **权限**：`finance.usdt_recharge.manage`
 
-**说明**：
-- 仅适用于 `pending_confirm` 状态。
-- 按三层防护（Redis 锁 + DB 事务 + SELECT FOR UPDATE）向对应商户账户增加 `cnyAmount` 余额。
-- 写入 `ledger_transaction`（bizType = `usdt_recharge`，flowType = `credit`）。
-- 状态变为 `completed`，记录 `confirmedAt`。
+**路径参数**：`platformOrderNo` — 平台单号（必填）。
 
-### 10.5 取消订单
+**请求体**：无。
+
+**前置状态**：`pending_confirm`（其他状态返回 `400`）。
+
+**成功后状态**：`completed`（响应含 `confirmedAt`）。
+
+**说明**：
+- 向对应商户（代收/代付）增加 `cnyAmount` 余额，代理利润（若有）同事务入账。
+- 写入 `ledger_transaction`（`bizType=usdt_recharge`，`flowType=credit`）。
+
+**常见错误**：
+
+| HTTP | message 示例 |
+|---|---|
+| 404 | `U充值订单不存在` |
+| 400 | `订单当前状态为 xxx，不允许该操作` |
+| 400 | `上分金额异常，请检查汇率配置` |
+
+### 10.6 取消订单
 
 `PUT /api/usdt-recharge/{platformOrderNo}/cancel`  **权限**：`finance.usdt_recharge.manage`
 
-**请求体**（可选）：
+**路径参数**：`platformOrderNo` — 平台单号（必填）。
+
+**前置状态**：`pending_rate` / `pending_transfer` / `pending_confirm` / `completed`（`cancelled` 不可再取消）。
+
+**成功后状态**：`cancelled`。
+
+**请求体**（整个 body 可省略）：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `note` | string | 否 | 取消原因，写入订单 `note` |
 
 ```json
 { "note": "取消原因" }
 ```
 
-### 10.6 查询欧易实时汇率
+**说明**：
+- `pending_rate` / `pending_transfer` / `pending_confirm`：仅改状态，不涉及余额。
+- `completed`：冲回商户 `cnyAmount` 及代理利润（若有），写冲回账本；**建议前端二次确认**。
+- `cancelled`：返回 `400` `订单已取消`。
+
+**常见错误**：
+
+| HTTP | message 示例 |
+|---|---|
+| 404 | `U充值订单不存在` |
+| 400 | `订单已取消` |
+| 400 | `余额不足`（已完成订单冲回时商户余额不足） |
+| 400 | `上分金额异常，无法取消` |
+
+### 10.7 查询欧易实时汇率
 
 `GET /api/usdt-recharge/okx-rates`  **权限**：`finance.usdt_recharge.view`
 
-**查询参数**：`limit`（默认 5，最大 10）
+**查询参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `limit` | int | 否 | 返回档位数，默认 5，最大 10 |
 
 **响应示例**：
 
@@ -461,7 +595,7 @@ pending_rate → pending_transfer → pending_confirm → completed
 
 **说明**：调用欧易 P2P 公开 API，实时返回 USDT/CNY 买入前 N 档报价，供租户参考设置汇率。无需认证，网络不可达时返回空数组。
 
-### 10.7 商户上浮配置
+### 10.8 商户上浮配置
 
 在 `POST /api/pay/merchants`（新建）或 `PUT /api/pay/merchants/{id}`（编辑）代收商户时，可传入商户上浮：
 
@@ -491,8 +625,16 @@ GET /api/system/config/tenant?group=finance
 
 ```
 POST /api/system/config/tenant
-{ "configKey": "usdt_wallet_address", "configValue": "TRC20xxxxxx" }
+{ "configKey": "usdt_wallet_address", "configValue": "TTrRWTYLgkGwsnxWuDnzSc9iE2BCs4ihRY" }
 ```
+
+> 地址须为合法 TRC20 格式（`T` 开头、34 位 Base58），非法值返回 `400`：`TRC20 钱包地址格式不正确，须为 T 开头的 34 位 Base58 地址`。
+
+**机器人 `/usdt` 命令回复模板**（`usdt_bot_reply_template`，同 `group=finance`）：
+
+- 租户在系统配置中编辑模板文案，`{walletAddress}` 自动填入上方 `usdt_wallet_address`
+- 另支持 `{walletPrefix}`（地址前 8 位）、`{walletSuffix}`（地址后 8 位）用于核对提示
+- 未配置模板时使用系统内置默认格式
 
 ---
 

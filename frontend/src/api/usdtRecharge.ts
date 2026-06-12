@@ -6,6 +6,7 @@ import type {
   UsdtRechargeCreateReq,
   UsdtRechargeSetRateReq,
   UsdtRechargeCancelReq,
+  UsdtRechargeSubmitTransferReq,
   OkxRateItem,
 } from '@/types'
 
@@ -18,6 +19,12 @@ export const usdtRechargeApi = {
 
   setRate: (platformOrderNo: string, data: UsdtRechargeSetRateReq) =>
     http.put<UsdtRechargeOrder, UsdtRechargeOrder>(`/api/usdt-recharge/${platformOrderNo}/set-rate`, data),
+
+  submitTransfer: (platformOrderNo: string, data?: UsdtRechargeSubmitTransferReq) =>
+    http.put<UsdtRechargeOrder, UsdtRechargeOrder>(
+      `/api/usdt-recharge/${platformOrderNo}/submit-transfer`,
+      data ?? {},
+    ),
 
   confirm: (platformOrderNo: string) =>
     http.put<UsdtRechargeOrder, UsdtRechargeOrder>(`/api/usdt-recharge/${platformOrderNo}/confirm`),

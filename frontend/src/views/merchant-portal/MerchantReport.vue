@@ -35,7 +35,8 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import FinanceReportTable from '@/components/finance/FinanceReportTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
-import { dateRangeShortcuts, toEndOfDay } from '@/utils/date'
+import { dateRangeShortcuts } from '@/utils/date'
+import { buildReportDateParams } from '@/utils/financeValidation'
 import type { FinanceReportQuery, FinanceReportRow } from '@/types'
 
 const authStore = useAuthStore()
@@ -48,14 +49,21 @@ const dateRange = ref<[string, string] | null>(null)
 const searchModel = {} as Record<string, unknown>
 
 function buildParams(): FinanceReportQuery | undefined {
-  if (!dateRange.value) return undefined
-  return {
-    startAt: dateRange.value[0],
-    endAt: toEndOfDay(dateRange.value[1]),
+  const r = buildReportDateParams(dateRange.value)
+  return r.ok ? r.params : undefined
+}
+
+function validateBeforeQuery(): boolean {
+  const r = buildReportDateParams(dateRange.value)
+  if (!r.ok) {
+    ElMessage.warning(r.message)
+    return false
   }
+  return true
 }
 
 async function loadData() {
+  if (!validateBeforeQuery()) return
   loading.value = true
   try {
     list.value = await merchantPortalApi.getReports(buildParams())
@@ -68,6 +76,7 @@ async function loadData() {
 }
 
 async function onExport() {
+  if (!validateBeforeQuery()) return
   exporting.value = true
   try {
     await merchantPortalApi.exportReports(buildParams())
