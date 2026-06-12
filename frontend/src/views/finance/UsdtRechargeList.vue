@@ -115,14 +115,20 @@
           </el-select>
         </el-form-item>
         <el-form-item label="USDT 数量" prop="usdtAmount">
-          <el-input v-model="createForm.usdtAmount" placeholder="如 100" />
+          <el-input v-model="createForm.usdtAmount" placeholder="如 100" @input="onCreateUsdtInput" />
         </el-form-item>
         <el-form-item label="基础汇率" prop="usdtBaseRate">
           <div class="rate-row">
-            <el-input v-model="createForm.usdtBaseRate" placeholder="如 7.10" />
+            <el-input v-model="createForm.usdtBaseRate" placeholder="如 7.10" @input="onCreateRateInput" />
             <el-button text type="primary" :loading="okxLoading" @click="loadOkxRates">参考欧易</el-button>
           </div>
         </el-form-item>
+        <el-form-item label="上分 CNY" prop="cnyAmount">
+          <el-input v-model="createForm.cnyAmount" placeholder="如 710" @input="onCreateCnyInput">
+            <template #prefix>¥</template>
+          </el-input>
+        </el-form-item>
+        <p class="calc-hint">填写 USDT、汇率、CNY 任意两项，第三项将自动换算（CNY = USDT × 汇率）</p>
         <el-form-item label="备注">
           <el-input v-model="createForm.note" type="textarea" :rows="2" />
         </el-form-item>
@@ -145,11 +151,17 @@
     <el-dialog v-model="rateVisible" title="设置汇率" width="420px" destroy-on-close>
       <p class="dialog-hint">单号：{{ currentOrder?.platformOrderNo }}</p>
       <el-form ref="rateFormRef" :model="rateForm" :rules="rateRules" label-width="100px">
+        <el-form-item v-if="currentOrder?.usdtAmount" label="USDT 数量">
+          <span>{{ currentOrder.usdtAmount.toFixed(6) }}</span>
+        </el-form-item>
         <el-form-item label="基础汇率" prop="usdtBaseRate">
           <div class="rate-row">
             <el-input v-model="rateForm.usdtBaseRate" placeholder="如 7.10" />
             <el-button text type="primary" :loading="okxLoading" @click="loadOkxRates">参考欧易</el-button>
           </div>
+        </el-form-item>
+        <el-form-item v-if="rateFormPreviewCny" label="预计上分">
+          <span class="amount-green">¥{{ rateFormPreviewCny }}</span>
         </el-form-item>
       </el-form>
       <div v-if="okxRates.length" class="okx-rates">
@@ -198,6 +210,12 @@ import {
   warnUnexpectedUsdtStatus,
   isUsdtRechargeStatus,
 } from '@/utils/financeValidation'
+import {
+  calcCnyFromUsdt,
+  calcUsdtFromCny,
+  recalcOnRateChange,
+  type AmountCalcDriver,
+} from '@/utils/usdtAmountCalc'
 import type { UsdtRechargeOrder, UsdtRechargeQuery, OkxRateItem } from '@/types'
 
 const authStore = useAuthStore()
@@ -292,16 +310,62 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 const createVisible = ref(false)
 const createSaving = ref(false)
 const createFormRef = ref<FormInstance>()
-const createForm = reactive({ merchantAccount: '', merchantType: 'pay' as 'pay' | 'withdraw', usdtAmount: '', usdtBaseRate: '', note: '' })
+const createForm = reactive({
+  merchantAccount: '',
+  merchantType: 'pay' as 'pay' | 'withdraw',
+  usdtAmount: '',
+  usdtBaseRate: '',
+  cnyAmount: '',
+  note: '',
+})
+const createAmountDriver = ref<AmountCalcDriver>('usdt')
+
+function onCreateUsdtInput() {
+  createAmountDriver.value = 'usdt'
+  createForm.cnyAmount = calcCnyFromUsdt(createForm.usdtAmount, createForm.usdtBaseRate)
+}
+
+function onCreateCnyInput() {
+  createAmountDriver.value = 'cny'
+  createForm.usdtAmount = calcUsdtFromCny(createForm.cnyAmount, createForm.usdtBaseRate)
+}
+
+function onCreateRateInput() {
+  const synced = recalcOnRateChange(
+    createForm.usdtAmount,
+    createForm.cnyAmount,
+    createForm.usdtBaseRate,
+    createAmountDriver.value,
+  )
+  createForm.usdtAmount = synced.usdt
+  createForm.cnyAmount = synced.cny
+}
+
 const createRules: FormRules = {
   merchantAccount: [{ required: true, message: '请输入商户账号', trigger: 'blur' }],
   merchantType: [{ required: true, message: '请选择商户类型', trigger: 'change' }],
   usdtAmount: [{ required: true, validator: positiveDecimalRule('USDT 数量'), trigger: 'blur' }],
   usdtBaseRate: [{ required: true, validator: positiveDecimalRule('基础汇率'), trigger: 'blur' }],
+  cnyAmount: [{
+    validator: (_r, v: string, cb) => {
+      if (!v?.trim()) { cb(); return }
+      const r = parsePositiveDecimal(v, '上分 CNY')
+      cb(r.ok ? undefined : new Error(r.message))
+    },
+    trigger: 'blur',
+  }],
 }
 
 function openCreate() {
-  Object.assign(createForm, { merchantAccount: '', merchantType: 'pay', usdtAmount: '', usdtBaseRate: '', note: '' })
+  createAmountDriver.value = 'usdt'
+  Object.assign(createForm, {
+    merchantAccount: '',
+    merchantType: 'pay',
+    usdtAmount: '',
+    usdtBaseRate: '',
+    cnyAmount: '',
+    note: '',
+  })
   okxRates.value = []
   createVisible.value = true
 }
@@ -339,6 +403,11 @@ const rateForm = reactive({ usdtBaseRate: '' })
 const rateRules: FormRules = {
   usdtBaseRate: [{ required: true, validator: positiveDecimalRule('基础汇率'), trigger: 'blur' }],
 }
+
+const rateFormPreviewCny = computed(() => {
+  if (!currentOrder.value?.usdtAmount) return ''
+  return calcCnyFromUsdt(String(currentOrder.value.usdtAmount), rateForm.usdtBaseRate)
+})
 
 function openSetRate(row: UsdtRechargeOrder) {
   if (row.status !== 'pending_rate') {
@@ -456,8 +525,13 @@ async function loadOkxRates() {
   }
 }
 
-function pickOkxRate(price: string) { createForm.usdtBaseRate = price }
-function pickRatePrice(price: string) { rateForm.usdtBaseRate = price }
+function pickOkxRate(price: string) {
+  createForm.usdtBaseRate = price
+  onCreateRateInput()
+}
+function pickRatePrice(price: string) {
+  rateForm.usdtBaseRate = price
+}
 
 onMounted(loadData)
 </script>
@@ -475,4 +549,5 @@ onMounted(loadData)
 .dialog-hint { font-size: 13px; color: #64748b; margin: 0 0 16px; }
 .wallet-hint { font-size: 13px; margin: 0 0 12px; word-break: break-all; }
 .wallet-hint code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+.calc-hint { margin: -4px 0 8px; font-size: 12px; color: #94a3b8; line-height: 1.5; }
 </style>

@@ -101,18 +101,18 @@
             <el-option v-if="self?.withdrawMerchantId" label="代付余额" value="withdraw" />
           </el-select>
         </el-form-item>
-        <el-form-item label="填写方式">
-          <el-radio-group v-model="applyMode">
-            <el-radio value="usdt">USDT 数量</el-radio>
-            <el-radio value="cny">期望上分 CNY</el-radio>
-          </el-radio-group>
+        <el-form-item label="USDT 数量" prop="usdtAmount">
+          <el-input v-model="applyForm.usdtAmount" placeholder="如 100" @input="onApplyUsdtInput" />
         </el-form-item>
-        <el-form-item v-if="applyMode === 'usdt'" label="USDT 数量" prop="usdtAmount">
-          <el-input v-model="applyForm.usdtAmount" placeholder="如 100" />
+        <el-form-item label="参考汇率" prop="referenceRate">
+          <el-input v-model="applyForm.referenceRate" placeholder="如 7.10，用于换算" @input="onApplyRateInput" />
         </el-form-item>
-        <el-form-item v-else label="期望 CNY" prop="cnyAmount">
-          <el-input v-model="applyForm.cnyAmount" placeholder="如 710" />
+        <el-form-item label="期望 CNY" prop="cnyAmount">
+          <el-input v-model="applyForm.cnyAmount" placeholder="如 710" @input="onApplyCnyInput">
+            <template #prefix>¥</template>
+          </el-input>
         </el-form-item>
+        <p class="calc-hint">填写 USDT、参考汇率、CNY 任意两项可自动换算；提交时以您最后修改的金额类型为准</p>
         <el-form-item label="备注">
           <el-input v-model="applyForm.note" type="textarea" :rows="2" />
         </el-form-item>
@@ -151,7 +151,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Plus, QuestionFilled } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -166,6 +166,12 @@ import {
   isUsdtRechargeStatus,
   isMerchantType,
 } from '@/utils/financeValidation'
+import {
+  calcCnyFromUsdt,
+  calcUsdtFromCny,
+  recalcOnRateChange,
+  type AmountCalcDriver,
+} from '@/utils/usdtAmountCalc'
 import type { MerchantUsdtRechargeOrder, MerchantUsdtRechargeQuery, MerchantSelf } from '@/types'
 
 const authStore = useAuthStore()
@@ -249,15 +255,36 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 // 申请
 const applyVisible = ref(false)
 const applySaving = ref(false)
-const applyMode = ref<'usdt' | 'cny'>('usdt')
+const applyAmountDriver = ref<AmountCalcDriver>('usdt')
 const applyFormRef = ref<FormInstance>()
-const applyForm = reactive({ merchantType: 'pay' as 'pay' | 'withdraw', usdtAmount: '', cnyAmount: '', note: '' })
-
-watch(applyMode, (mode) => {
-  if (mode === 'usdt') applyForm.cnyAmount = ''
-  else applyForm.usdtAmount = ''
-  applyFormRef.value?.clearValidate(['usdtAmount', 'cnyAmount'])
+const applyForm = reactive({
+  merchantType: 'pay' as 'pay' | 'withdraw',
+  usdtAmount: '',
+  referenceRate: '',
+  cnyAmount: '',
+  note: '',
 })
+
+function onApplyUsdtInput() {
+  applyAmountDriver.value = 'usdt'
+  applyForm.cnyAmount = calcCnyFromUsdt(applyForm.usdtAmount, applyForm.referenceRate)
+}
+
+function onApplyCnyInput() {
+  applyAmountDriver.value = 'cny'
+  applyForm.usdtAmount = calcUsdtFromCny(applyForm.cnyAmount, applyForm.referenceRate)
+}
+
+function onApplyRateInput() {
+  const synced = recalcOnRateChange(
+    applyForm.usdtAmount,
+    applyForm.cnyAmount,
+    applyForm.referenceRate,
+    applyAmountDriver.value,
+  )
+  applyForm.usdtAmount = synced.usdt
+  applyForm.cnyAmount = synced.cny
+}
 
 const applyRules = computed<FormRules>(() => ({
   merchantType: [{
@@ -270,22 +297,28 @@ const applyRules = computed<FormRules>(() => ({
     },
     trigger: 'change',
   }],
-  usdtAmount: applyMode.value === 'usdt' ? [{
+  usdtAmount: applyAmountDriver.value === 'usdt' ? [{
     validator: (_r, v: string, cb) => {
-      if (applyForm.cnyAmount.trim()) { cb(new Error('USDT 与 CNY 金额只能填写一项')); return }
       const r = parsePositiveDecimal(v ?? '', 'USDT 数量')
       cb(r.ok ? undefined : new Error(r.message))
     },
     trigger: 'blur',
   }] : [],
-  cnyAmount: applyMode.value === 'cny' ? [{
+  cnyAmount: applyAmountDriver.value === 'cny' ? [{
     validator: (_r, v: string, cb) => {
-      if (applyForm.usdtAmount.trim()) { cb(new Error('USDT 与 CNY 金额只能填写一项')); return }
       const r = parsePositiveDecimal(v ?? '', '期望 CNY 金额')
       cb(r.ok ? undefined : new Error(r.message))
     },
     trigger: 'blur',
   }] : [],
+  referenceRate: [{
+    validator: (_r, v: string, cb) => {
+      if (!v?.trim()) { cb(); return }
+      const r = parsePositiveDecimal(v, '参考汇率')
+      cb(r.ok ? undefined : new Error(r.message))
+    },
+    trigger: 'blur',
+  }],
 }))
 
 function openApply() {
@@ -293,28 +326,27 @@ function openApply() {
     ElMessage.warning('当前账号未绑定代收或代付商户')
     return
   }
-  applyMode.value = 'usdt'
+  applyAmountDriver.value = 'usdt'
   const defaultType = self.value?.payMerchantId ? 'pay' : 'withdraw'
-  Object.assign(applyForm, { merchantType: defaultType, usdtAmount: '', cnyAmount: '', note: '' })
+  Object.assign(applyForm, {
+    merchantType: defaultType,
+    usdtAmount: '',
+    referenceRate: '',
+    cnyAmount: '',
+    note: '',
+  })
   applyVisible.value = true
 }
 
 async function submitApply() {
   const valid = await applyFormRef.value?.validate().catch(() => false)
   if (!valid) return
-  const amountField = applyMode.value === 'usdt' ? 'usdtAmount' : 'cnyAmount'
-  const amountLabel = applyMode.value === 'usdt' ? 'USDT 数量' : '期望 CNY 金额'
-  const parsed = parsePositiveDecimal(applyForm[amountField], amountLabel)
+  const isCny = applyAmountDriver.value === 'cny'
+  const field = isCny ? 'cnyAmount' : 'usdtAmount'
+  const label = isCny ? '期望 CNY 金额' : 'USDT 数量'
+  const parsed = parsePositiveDecimal(applyForm[field], label)
   if (!parsed.ok) {
     ElMessage.warning(parsed.message)
-    return
-  }
-  if (applyMode.value === 'usdt' && applyForm.cnyAmount.trim()) {
-    ElMessage.warning('USDT 与 CNY 金额只能填写一项')
-    return
-  }
-  if (applyMode.value === 'cny' && applyForm.usdtAmount.trim()) {
-    ElMessage.warning('USDT 与 CNY 金额只能填写一项')
     return
   }
   applySaving.value = true
@@ -322,9 +354,7 @@ async function submitApply() {
     const payload = {
       merchantType: applyForm.merchantType,
       note: applyForm.note.trim() || undefined,
-      ...(applyMode.value === 'usdt'
-        ? { usdtAmount: parsed.value }
-        : { cnyAmount: parsed.value }),
+      ...(isCny ? { cnyAmount: parsed.value } : { usdtAmount: parsed.value }),
     }
     const order = await merchantPortalApi.createUsdtRecharge(payload)
     warnUnexpectedUsdtStatus(order.status, 'pending_rate', '提交申请')
@@ -394,4 +424,5 @@ onMounted(async () => {
 .dialog-hint { font-size: 13px; color: #64748b; margin: 0 0 12px; }
 .wallet-hint { font-size: 13px; margin: 0 0 12px; word-break: break-all; }
 .wallet-hint code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+.calc-hint { margin: -4px 0 8px; font-size: 12px; color: #94a3b8; line-height: 1.5; }
 </style>
