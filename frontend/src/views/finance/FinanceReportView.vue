@@ -1,0 +1,137 @@
+<template>
+  <div class="page-container">
+    <div class="page-title-bar">
+      <h2>财务报表</h2>
+      <div v-if="canExportActive" class="page-title-bar-actions">
+        <el-button :loading="exporting" @click="onExport">导出 Excel</el-button>
+      </div>
+    </div>
+
+    <SearchBar :model="searchModel" @search="onSearch" @reset="onReset">
+      <el-form-item label="统计时间">
+        <el-date-picker
+          v-model="dateRange"
+          type="datetimerange"
+          :shortcuts="dateRangeShortcuts"
+          range-separator="至"
+          start-placeholder="开始时间"
+          end-placeholder="结束时间"
+          style="width: 360px"
+          value-format="YYYY-MM-DDTHH:mm:ss"
+        />
+      </el-form-item>
+    </SearchBar>
+
+    <div class="table-card">
+      <el-tabs v-model="activeTab" @tab-change="onTabChange">
+        <el-tab-pane v-if="canChannelView" label="通道报表" name="channels" />
+        <el-tab-pane v-if="canMerchantView" label="商户报表" name="merchants" />
+        <el-tab-pane v-if="canAgentView" label="代理报表" name="agents" />
+      </el-tabs>
+      <FinanceReportTable :data="list" :loading="loading" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import SearchBar from '@/components/common/SearchBar.vue'
+import FinanceReportTable from '@/components/finance/FinanceReportTable.vue'
+import { financeReportApi } from '@/api/financeReport'
+import { useAuthStore } from '@/stores/auth'
+import { dateRangeShortcuts, toEndOfDay } from '@/utils/date'
+import type { FinanceReportQuery, FinanceReportRow } from '@/types'
+
+type ReportTab = 'channels' | 'merchants' | 'agents'
+
+const authStore = useAuthStore()
+
+const canChannelView = computed(() => authStore.hasPermission('finance.channel_report.view'))
+const canMerchantView = computed(() => authStore.hasPermission('finance.merchant_report.view'))
+const canAgentView = computed(() => authStore.hasPermission('finance.agent_report.view'))
+
+const canChannelExport = computed(() => authStore.hasPermission('finance.channel_report.export'))
+const canMerchantExport = computed(() => authStore.hasPermission('finance.merchant_report.export'))
+const canAgentExport = computed(() => authStore.hasPermission('finance.agent_report.export'))
+
+const defaultTab = (): ReportTab => {
+  if (canChannelView.value) return 'channels'
+  if (canMerchantView.value) return 'merchants'
+  return 'agents'
+}
+
+const activeTab = ref<ReportTab>(defaultTab())
+const loading = ref(false)
+const exporting = ref(false)
+const list = ref<FinanceReportRow[]>([])
+const dateRange = ref<[string, string] | null>(null)
+const searchModel = {} as Record<string, unknown>
+
+const canExportActive = computed(() => {
+  if (activeTab.value === 'channels') return canChannelExport.value
+  if (activeTab.value === 'merchants') return canMerchantExport.value
+  return canAgentExport.value
+})
+
+function buildParams(): FinanceReportQuery | undefined {
+  if (!dateRange.value) return undefined
+  return {
+    startAt: dateRange.value[0],
+    endAt: toEndOfDay(dateRange.value[1]),
+  }
+}
+
+async function loadData() {
+  loading.value = true
+  try {
+    const params = buildParams()
+    if (activeTab.value === 'channels') {
+      list.value = await financeReportApi.getChannelReport(params)
+    } else if (activeTab.value === 'merchants') {
+      list.value = await financeReportApi.getMerchantReport(params)
+    } else {
+      list.value = await financeReportApi.getAgentReport(params)
+    }
+  } catch {
+    ElMessage.error('加载失败')
+    list.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+async function onExport() {
+  exporting.value = true
+  try {
+    const params = buildParams()
+    if (activeTab.value === 'channels') {
+      await financeReportApi.exportChannelReport(params)
+    } else if (activeTab.value === 'merchants') {
+      await financeReportApi.exportMerchantReport(params)
+    } else {
+      await financeReportApi.exportAgentReport(params)
+    }
+  } finally {
+    exporting.value = false
+  }
+}
+
+function onSearch() {
+  loadData()
+}
+
+function onReset() {
+  dateRange.value = null
+  loadData()
+}
+
+function onTabChange() {
+  loadData()
+}
+
+onMounted(() => {
+  activeTab.value = defaultTab()
+  loadData()
+})
+</script>

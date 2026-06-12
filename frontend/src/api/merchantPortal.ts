@@ -14,6 +14,8 @@ import type {
   MerchantUsdtSubmitTransferReq,
   MerchantUsdtRechargeOrder,
   MerchantUsdtRechargeQuery,
+  FinanceReportQuery,
+  FinanceReportRow,
   PageResp,
 } from '@/types'
 
@@ -68,4 +70,10 @@ export const merchantPortalApi = {
       `/api/merchant/usdt-recharge/${platformOrderNo}/submit-transfer`,
       data ?? {},
     ),
+
+  getReports: (params?: FinanceReportQuery) =>
+    http.get<FinanceReportRow[], FinanceReportRow[]>('/api/merchant/reports', { params }),
+
+  exportReports: (params?: FinanceReportQuery) =>
+    downloadExcelExport('/api/merchant/reports/export', toExportParams(params ?? {}), '商户报表.xlsx'),
 }

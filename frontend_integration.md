@@ -189,6 +189,12 @@
 | `realtime.view` | 查看实时监控 | realtime | realtime | GET /api/realtime/** |
 | `finance.usdt_recharge.view` | U充值订单查看 | finance | finance.usdt_recharge | GET /api/usdt-recharge/** |
 | `finance.usdt_recharge.manage` | U充值订单管理 | finance | finance.usdt_recharge | POST/PUT /api/usdt-recharge/** |
+| `finance.channel_report.view` | 通道报表查看 | finance | finance.report | GET /api/finance/reports/channels |
+| `finance.channel_report.export` | 通道报表导出 | finance | finance.report | GET /api/finance/reports/channels/export |
+| `finance.merchant_report.view` | 商户报表查看 | finance | finance.report | GET /api/finance/reports/merchants |
+| `finance.merchant_report.export` | 商户报表导出 | finance | finance.report | GET /api/finance/reports/merchants/export |
+| `finance.agent_report.view` | 代理报表查看 | finance | finance.report | GET /api/finance/reports/agents |
+| `finance.agent_report.export` | 代理报表导出 | finance | finance.report | GET /api/finance/reports/agents/export |
 
 **商户控制台专属（merchant_user 角色）**
 
@@ -215,3 +221,5 @@
 | `merchant.system.role.set_permissions` | 配置子角色权限 | PUT /api/merchant/system/roles/{id}/permissions |
 | `merchant.usdt_recharge.view` | 查看U充值订单 | GET /api/merchant/usdt-recharge |
 | `merchant.usdt_recharge.submit` | 提交U充值申请/凭证 | POST/PUT /api/merchant/usdt-recharge/** |
+| `merchant.report.view` | 查看商户报表 | GET /api/merchant/reports |
+| `merchant.report.export` | 导出商户报表 Excel | GET /api/merchant/reports/export |

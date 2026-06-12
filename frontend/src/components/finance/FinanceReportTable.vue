@@ -1,0 +1,42 @@
+<template>
+  <el-table :data="data" v-loading="loading" stripe style="width: 100%">
+    <el-table-column label="名称" prop="name" min-width="140" show-overflow-tooltip />
+    <el-table-column label="类型" prop="orderType" width="80" align="center" />
+    <el-table-column label="总笔数" prop="totalCount" width="90" align="right" />
+    <el-table-column label="总金额" min-width="110" align="right">
+      <template #default="{ row }"><span class="amount-text">¥{{ formatMoney(row.totalAmount) }}</span></template>
+    </el-table-column>
+    <el-table-column label="总手续费" min-width="110" align="right">
+      <template #default="{ row }"><span class="fee-text">¥{{ formatMoney(row.totalFee) }}</span></template>
+    </el-table-column>
+    <el-table-column label="单笔手续费" min-width="110" align="right">
+      <template #default="{ row }">{{ formatMoney(row.avgFee, 4) }}</template>
+    </el-table-column>
+    <el-table-column label="入款金额" min-width="110" align="right">
+      <template #default="{ row }"><span class="amount-green">¥{{ formatMoney(row.creditAmount) }}</span></template>
+    </el-table-column>
+    <el-table-column label="扣款金额" min-width="110" align="right">
+      <template #default="{ row }"><span class="amount-orange">¥{{ formatMoney(row.debitAmount) }}</span></template>
+    </el-table-column>
+  </el-table>
+</template>
+
+<script setup lang="ts">
+import type { FinanceReportRow } from '@/types'
+
+defineProps<{
+  data: FinanceReportRow[]
+  loading?: boolean
+}>()
+
+function formatMoney(n: number | string | null | undefined, digits = 2) {
+  return Number(n ?? 0).toFixed(digits)
+}
+</script>
+
+<style scoped>
+.amount-text { color: #2563eb; font-weight: 600; }
+.fee-text { color: #64748b; font-weight: 600; }
+.amount-green { color: #059669; font-weight: 600; }
+.amount-orange { color: #d97706; font-weight: 600; }
+</style>

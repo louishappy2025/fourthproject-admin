@@ -162,6 +162,12 @@ const router = createRouter({
           component: () => import('@/views/finance/UsdtRechargeList.vue'),
           meta: { title: 'U 充值', icon: 'Coin', group: '账单管理' },
         },
+        {
+          path: 'finance/reports',
+          name: 'FinanceReports',
+          component: () => import('@/views/finance/FinanceReportView.vue'),
+          meta: { title: '财务报表', icon: 'DataAnalysis', group: '账单管理' },
+        },
         // 数据分析
         {
           path: 'analytics',
@@ -311,6 +317,12 @@ const router = createRouter({
           name: 'MerchantUsdtRecharge',
           component: () => import('@/views/merchant-portal/MerchantUsdtRecharge.vue'),
           meta: { title: 'U 充值' },
+        },
+        {
+          path: 'report',
+          name: 'MerchantReport',
+          component: () => import('@/views/merchant-portal/MerchantReport.vue'),
+          meta: { title: '商户报表' },
         },
         {
           path: 'settings',

@@ -9,7 +9,7 @@
 > **角色**：`role_code = merchant_user`（新增）。此角色**只能**访问 `/api/merchant/**` 下的接口，**无法** 访问 `/api/pay/**`、`/api/withdraw/**`、`/api/system/**` 等后台接口（访问返回 **403**）。
 >
 > **账号与商户的绑定**：
-> - `merchant_user` 是 **系统级封印角色**（`tenant_id = NULL` 单例，权限固定为 **21 条 `merchant.*`**），租户侧的角色列表 / 下拉 **不返回** 该角色。
+> - `merchant_user` 是 **系统级封印角色**（`tenant_id = NULL` 单例，权限固定为 **23 条 `merchant.*`**），租户侧的角色列表 / 下拉 **不返回** 该角色。
 > - 创建商户登录账号的唯一入口是 [§10.6.1 新增商户登录账号](api-system.md#1061-新增商户登录账号) `POST /api/system/merchant-users`（不要尝试通过 `/api/system/users` 创建；那条路径会拒绝 `merchant_user` roleId）。
 > - 创建时后端校验 **目标租户下** 存在 `account = merchantAccount` 且 `status = 1` 的 `pay_merchant` 或 `withdraw_merchant`（至少一个）。
 > - 同一租户下，若 `pay_merchant.account` 与 `withdraw_merchant.account` 同名，则视为同一商业实体，该商户用户将 **同时** 看到其代收 / 代付数据。
@@ -44,6 +44,8 @@ POST /api/auth/login
 | `merchant.ledger.view` | 查看资金流水 | GET /api/merchant/ledger |
 | `merchant.ledger.export` | 导出资金流水 Excel | GET /api/merchant/ledger/export |
 | `merchant.bill.view` | 查看账单 | 预留，暂未实现 |
+| `merchant.report.view` | 查看商户报表 | GET /api/merchant/reports |
+| `merchant.report.export` | 导出商户报表 Excel | GET /api/merchant/reports/export |
 
 ### 15.2 查看商户自身信息与余额
 
@@ -556,3 +558,59 @@ POST /api/auth/login
 - `receiptUrl` 可为空（不强制要求上传回单）。
 - 状态变为 `pending_confirm`，等待租户确认上分。
 - 只有订单所属商户可以操作（跨商户操作返回 403）。
+
+---
+
+## 15.10 商户报表
+
+> **权限要求**：查看 `merchant.report.view`，导出 `merchant.report.export`。
+
+商户报表显示当前商户自身的代收/代付汇总统计（仅计成功订单），按类型分行展示。
+
+### 15.10.1 查询商户报表
+
+`GET /api/merchant/reports`
+
+**查询参数**
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `startAt` | ISO-8601 datetime | 否 | 开始时间，默认今日 00:00 |
+| `endAt` | ISO-8601 datetime | 否 | 结束时间，默认明日 00:00 |
+
+**响应示例**
+
+```json
+[
+  {
+    "name": "代收汇总",
+    "orderType": "代收",
+    "totalCount": 80,
+    "totalAmount": 40000.00,
+    "totalFee": 400.00,
+    "avgFee": 5.0000,
+    "creditAmount": 40000.00,
+    "debitAmount": 0.00
+  },
+  {
+    "name": "代付汇总",
+    "orderType": "代付",
+    "totalCount": 20,
+    "totalAmount": 10000.00,
+    "totalFee": 100.00,
+    "avgFee": 5.0000,
+    "creditAmount": 0.00,
+    "debitAmount": 10000.00
+  }
+]
+```
+
+**说明**：
+- 仅关联代收商户时，只返回「代收」行；仅关联代付商户时，只返回「代付」行；两者均有则返回两行。
+- `creditAmount`：商户代收成功金额（后台入款）；`debitAmount`：商户代付成功金额（后台扣款）。
+
+### 15.10.2 导出商户报表
+
+`GET /api/merchant/reports/export`
+
+查询参数同 15.10.1，返回 Excel 文件（`Content-Disposition: attachment;filename*=UTF-8''商户报表.xlsx`）。

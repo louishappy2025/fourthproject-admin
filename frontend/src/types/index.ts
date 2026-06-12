@@ -904,6 +904,24 @@ export interface OkxRateItem {
   maxLimit: string
 }
 
+// ===== 财务报表（租户 /api/finance/reports/**、商户 /api/merchant/reports）=====
+export interface FinanceReportQuery {
+  startAt?: string
+  endAt?: string
+}
+
+export interface FinanceReportRow {
+  name: string
+  /** 「代收」/「代付」/「合计」 */
+  orderType: string
+  totalCount: number
+  totalAmount: number | string
+  totalFee: number | string
+  avgFee: number | string
+  creditAmount: number | string
+  debitAmount: number | string
+}
+
 export interface MerchantUsdtRechargeCreateReq {
   merchantType: 'pay' | 'withdraw'
   usdtAmount?: string

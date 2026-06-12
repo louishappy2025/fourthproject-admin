@@ -312,6 +312,7 @@ const GROUP_LABELS: Record<string, string> = {
   'analytics': '数据统计',
   'ledger': '账本流水',
   'bill': '账单管理',
+  'finance.report': '财务报表',
   'log': 'API 日志',
   'realtime': '实时监控',
 }

@@ -8,6 +8,7 @@
 - [8. 账本流水](#8-账本流水)
 - [9. 实时监控](#9-实时监控)
 - [10. U 充值模块](#10-u-充值模块)
+- [11. 报表模块](#11-报表模块)
 
 ## 7. 账单模块
 
@@ -492,3 +493,140 @@ GET /api/system/config/tenant?group=finance
 POST /api/system/config/tenant
 { "configKey": "usdt_wallet_address", "configValue": "TRC20xxxxxx" }
 ```
+
+---
+
+## 11. 报表模块
+
+> **权限要求**：通道报表 `finance.channel_report.view`，商户报表 `finance.merchant_report.view`，代理报表 `finance.agent_report.view`；对应导出权限分别为 `finance.channel_report.export`、`finance.merchant_report.export`、`finance.agent_report.export`。
+
+所有报表均以**成功订单**（`status=success`）统计，默认时间区间为**当日**。
+
+### 通用响应字段（每行）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `name` | String | 维度名称（通道名 / 商户名 / 代理账号） |
+| `orderType` | String | 「代收」/「代付」/「合计」 |
+| `totalCount` | long | 总笔数 |
+| `totalAmount` | BigDecimal | 总金额（元） |
+| `totalFee` | BigDecimal | 总手续费（元） |
+| `avgFee` | BigDecimal | 总单笔手续费 = totalFee/totalCount，精度 4 位 |
+| `creditAmount` | BigDecimal | 后台入款金额（代收成功金额，元） |
+| `debitAmount` | BigDecimal | 后台扣款金额（代付成功金额，元） |
+
+---
+
+### 11.1 通道报表
+
+`GET /api/finance/reports/channels`
+
+**查询参数**
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `startAt` | ISO-8601 datetime | 否 | 开始时间，默认今日 00:00 |
+| `endAt` | ISO-8601 datetime | 否 | 结束时间，默认明日 00:00 |
+
+**说明**：代收通道与代付通道各出一行，`orderType` 分别为 「代收」/ 「代付」。代收通道的 `creditAmount` = 成功订单金额，`debitAmount` = 0；代付通道反之。
+
+**响应示例**
+
+```json
+[
+  {
+    "name": "快捷支付通道A",
+    "orderType": "代收",
+    "totalCount": 120,
+    "totalAmount": 60000.00,
+    "totalFee": 600.00,
+    "avgFee": 5.0000,
+    "creditAmount": 60000.00,
+    "debitAmount": 0.00
+  },
+  {
+    "name": "银行卡代付通道B",
+    "orderType": "代付",
+    "totalCount": 30,
+    "totalAmount": 15000.00,
+    "totalFee": 150.00,
+    "avgFee": 5.0000,
+    "creditAmount": 0.00,
+    "debitAmount": 15000.00
+  }
+]
+```
+
+### 11.2 通道报表导出
+
+`GET /api/finance/reports/channels/export`
+
+查询参数同 11.1，返回 Excel 文件（`Content-Disposition: attachment`）。
+
+---
+
+### 11.3 商户报表
+
+`GET /api/finance/reports/merchants`
+
+**查询参数**同 11.1。
+
+**说明**：代收商户与代付商户各出一行（因系统中代收商户与代付商户为独立实体），`orderType` 分别为「代收」/「代付」。
+
+**响应示例**
+
+```json
+[
+  {
+    "name": "测试商户",
+    "orderType": "代收",
+    "totalCount": 120,
+    "totalAmount": 60000.00,
+    "totalFee": 600.00,
+    "avgFee": 5.0000,
+    "creditAmount": 60000.00,
+    "debitAmount": 0.00
+  }
+]
+```
+
+### 11.4 商户报表导出
+
+`GET /api/finance/reports/merchants/export`
+
+查询参数同 11.1，返回 Excel 文件。
+
+---
+
+### 11.5 代理报表
+
+`GET /api/finance/reports/agents`
+
+**查询参数**同 11.1。
+
+**说明**：按代理合并代收 + 代付数据，每个代理一行，`orderType` = 「合计」。
+- `creditAmount` = 该代理名下所有商户的代收成功金额
+- `debitAmount` = 该代理名下所有商户的代付成功金额
+
+**响应示例**
+
+```json
+[
+  {
+    "name": "agent001",
+    "orderType": "合计",
+    "totalCount": 150,
+    "totalAmount": 75000.00,
+    "totalFee": 750.00,
+    "avgFee": 5.0000,
+    "creditAmount": 60000.00,
+    "debitAmount": 15000.00
+  }
+]
+```
+
+### 11.6 代理报表导出
+
+`GET /api/finance/reports/agents/export`
+
+查询参数同 11.1，返回 Excel 文件。

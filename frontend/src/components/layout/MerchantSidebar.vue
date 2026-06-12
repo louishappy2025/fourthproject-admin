@@ -42,6 +42,10 @@
         <el-icon><Coin /></el-icon>
         <template #title>U 充值</template>
       </el-menu-item>
+      <el-menu-item v-if="canReport" index="/merchant/report">
+        <el-icon><TrendCharts /></el-icon>
+        <template #title>商户报表</template>
+      </el-menu-item>
       <el-menu-item v-if="canSettings" index="/merchant/settings">
         <el-icon><Setting /></el-icon>
         <template #title>账户设置</template>
@@ -61,7 +65,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { Money, DataLine, CreditCard, List, Setting, UserFilled, Coin } from '@element-plus/icons-vue'
+import { Money, DataLine, CreditCard, List, Setting, UserFilled, Coin, TrendCharts } from '@element-plus/icons-vue'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 
@@ -76,6 +80,7 @@ const canUsdtRecharge = computed(() =>
   authStore.hasPermission('merchant.usdt_recharge.view') ||
   authStore.hasPermission('merchant.usdt_recharge.submit'),
 )
+const canReport = computed(() => authStore.hasPermission('merchant.report.view'))
 const canSettings = computed(() => authStore.hasPermission('merchant.self.view'))
 const canUserView = computed(() => authStore.hasPermission('merchant.system.user.view'))
 const canRoleView = computed(() => authStore.hasPermission('merchant.system.role.view'))
