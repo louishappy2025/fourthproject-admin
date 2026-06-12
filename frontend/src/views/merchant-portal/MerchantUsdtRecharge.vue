@@ -69,8 +69,14 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column label="收款地址" prop="usdtWalletAddress" min-width="140" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.usdtWalletAddress || '-' }}</template>
+        <el-table-column label="收款地址" min-width="300">
+          <template #default="{ row }">
+            <div v-if="row.usdtWalletAddress" class="wallet-cell">
+              <span class="wallet-text">{{ row.usdtWalletAddress }}</span>
+              <el-button text type="primary" size="small" @click="copyAddress(row.usdtWalletAddress)">复制</el-button>
+            </div>
+            <span v-else>-</span>
+          </template>
         </el-table-column>
         <el-table-column label="状态" min-width="120" align="center">
           <template #default="{ row }">
@@ -381,6 +387,15 @@ async function submitTransfer() {
   }
 }
 
+async function copyAddress(address: string) {
+  try {
+    await navigator.clipboard.writeText(address)
+    ElMessage.success('地址已复制')
+  } catch {
+    ElMessage.error('复制失败')
+  }
+}
+
 onMounted(async () => {
   try {
     self.value = await merchantPortalApi.getSelf()
@@ -394,4 +409,18 @@ onMounted(async () => {
 .dialog-hint { font-size: 13px; color: #64748b; margin: 0 0 12px; }
 .wallet-hint { font-size: 13px; margin: 0 0 12px; word-break: break-all; }
 .wallet-hint code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+.wallet-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.wallet-text {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-all;
+  white-space: normal;
+}
 </style>
