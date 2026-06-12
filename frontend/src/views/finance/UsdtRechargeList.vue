@@ -151,18 +151,20 @@
     <el-dialog v-model="rateVisible" title="设置汇率" width="420px" destroy-on-close>
       <p class="dialog-hint">单号：{{ currentOrder?.platformOrderNo }}</p>
       <el-form ref="rateFormRef" :model="rateForm" :rules="rateRules" label-width="100px">
-        <el-form-item v-if="currentOrder?.usdtAmount" label="USDT 数量">
-          <span>{{ currentOrder.usdtAmount.toFixed(6) }}</span>
-        </el-form-item>
         <el-form-item label="基础汇率" prop="usdtBaseRate">
           <div class="rate-row">
             <el-input v-model="rateForm.usdtBaseRate" placeholder="如 7.10" />
             <el-button text type="primary" :loading="okxLoading" @click="loadOkxRates">参考欧易</el-button>
           </div>
         </el-form-item>
-        <el-form-item v-if="rateFormPreviewCny" label="预计上分">
-          <span class="amount-green">¥{{ rateFormPreviewCny }}</span>
-        </el-form-item>
+        <template v-if="rateFormPreviewCny">
+          <el-form-item label="U 金额">
+            <span class="preview-amount">{{ rateFormUsdtDisplay }}</span>
+          </el-form-item>
+          <el-form-item label="上分金额">
+            <span class="amount-green">¥{{ rateFormPreviewCny }}</span>
+          </el-form-item>
+        </template>
       </el-form>
       <div v-if="okxRates.length" class="okx-rates">
         <div v-for="(r, i) in okxRates" :key="i" class="okx-item" @click="pickRatePrice(r.price)">
@@ -409,6 +411,12 @@ const rateFormPreviewCny = computed(() => {
   return calcCnyFromUsdt(String(currentOrder.value.usdtAmount), rateForm.usdtBaseRate)
 })
 
+const rateFormUsdtDisplay = computed(() => {
+  const n = currentOrder.value?.usdtAmount
+  if (n == null) return ''
+  return n.toFixed(6).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '')
+})
+
 function openSetRate(row: UsdtRechargeOrder) {
   if (row.status !== 'pending_rate') {
     ElMessage.warning('仅待设置汇率状态的订单可设汇率')
@@ -538,6 +546,7 @@ onMounted(loadData)
 
 <style scoped>
 .amount-green { color: #059669; font-weight: 600; }
+.preview-amount { font-weight: 600; color: #1e293b; }
 .rate-row { display: flex; gap: 8px; width: 100%; }
 .rate-row .el-input { flex: 1; }
 .okx-rates { margin-top: 8px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
