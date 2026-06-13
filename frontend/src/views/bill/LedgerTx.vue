@@ -62,23 +62,30 @@
         <el-table-column label="变动维度" min-width="100" align="center">
           <template #default="{ row }">{{ row.changeScopeName || row.changeScope || '-' }}</template>
         </el-table-column>
-        <el-table-column label="变动金额" min-width="120" align="right">
+        <el-table-column label="变动金额" min-width="130" align="right">
           <template #default="{ row }">
-            <span :class="cnyChangeClass(row.flowType)">
-              {{ formatCnyChange(row.flowType, row.amountChange) }}
-            </span>
+            <div>
+              <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
+              <div v-if="showPrepaySubRow(row)" :class="['sub-amount', prepaySubChangeClass(row)]">
+                {{ formatPrepaySubChange(row) }}
+              </div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="变前余额" min-width="110" align="right">
+        <el-table-column label="变前余额" min-width="130" align="right">
           <template #default="{ row }">
-            <span v-if="row.amountBefore != null">¥{{ row.amountBefore?.toFixed(2) }}</span>
-            <span v-else class="text-muted">-</span>
+            <div>
+              <span>{{ formatDisplayBefore(row) }}</span>
+              <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubBefore(row) }}</div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="变后余额" min-width="110" align="right">
+        <el-table-column label="变后余额" min-width="130" align="right">
           <template #default="{ row }">
-            <span v-if="row.amountAfter != null">¥{{ row.amountAfter?.toFixed(2) }}</span>
-            <span v-else class="text-muted">-</span>
+            <div>
+              <span>{{ formatDisplayAfter(row) }}</span>
+              <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubAfter(row) }}</div>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="操作人" prop="operatorUsername" min-width="120" />
@@ -97,7 +104,19 @@ import { useEnumsStore } from '@/stores/enums'
 import { useAuthStore } from '@/stores/auth'
 import type { LedgerTransaction, LedgerQuery } from '@/types'
 import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
-import { flowTypeTagType, flowTypeLabel, cnyChangeClass, formatCnyChange } from '@/utils/ledgerDisplay'
+import {
+  flowTypeTagType,
+  flowTypeLabel,
+  displayAmountChangeClass,
+  formatDisplayChange,
+  formatDisplayBefore,
+  formatDisplayAfter,
+  showPrepaySubRow,
+  formatPrepaySubChange,
+  formatPrepaySubBefore,
+  formatPrepaySubAfter,
+  prepaySubChangeClass,
+} from '@/utils/ledgerDisplay'
 
 const enumsStore = useEnumsStore()
 const authStore = useAuthStore()
@@ -149,4 +168,6 @@ onMounted(loadData)
 .amount-green { color: #10b981; font-weight: 600; }
 .amount-red { color: #ef4444; font-weight: 600; }
 .amount-neutral { color: #64748b; font-weight: 600; }
+.sub-amount { font-size: 12px; margin-top: 2px; color: #64748b; }
+.amount-warn { color: #d97706; font-weight: 600; }
 </style>

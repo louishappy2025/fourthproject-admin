@@ -16,14 +16,27 @@
 #### 4.A.0 代收商户选项列表（下拉专用）
 `GET /api/pay/merchants/options`
 
-**无需参数**，返回所有 **status=1（启用中）** 的代收商户（含 agentName），不含 today 统计，用于**订单列表、统计页面**的商户筛选下拉。
+**无需参数**，返回所有 **status=1（启用中）** 的代收商户（含 `agentName`、`prepayUsdt`、`balance`、`usdtMarkup` 等，不含 today 统计），用于：
+
+- 订单列表、统计页面的商户筛选下拉
+- **租户代建 U 充值 / 还预付款**、**代建预付借款**弹窗的商户选择（提交时取 `account` 作为 `merchantAccount`）
 
 **响应示例**:
 ```json
 [
-  { "id": 1, "account": "pm001", "merchantName": "代收测试商户", "agentName": "代理A", "status": 1 }
+  {
+    "id": 1,
+    "account": "pm001",
+    "merchantName": "代收测试商户",
+    "agentName": "代理A",
+    "prepayUsdt": 100.000000,
+    "balance": 5000.00,
+    "status": 1
+  }
 ]
 ```
+
+> 前端交互约定（切换代收/代付、远程搜索）见 [frontend_integration.md · 代建弹窗商户选择](../frontend_integration.md#租户后台--页面建议)。
 
 #### 4.A.1 代收商户列表（分页）
 `GET /api/pay/merchants`
@@ -175,14 +188,27 @@
 #### 4.B.0 代付商户选项列表（下拉专用）
 `GET /api/withdraw/merchants/options`
 
-**无需参数**，返回所有 **status=1（启用中）** 的代付商户（含 agentName），不含 today 统计，用于**订单列表、统计页面**的商户筛选下拉。
+**无需参数**，返回所有 **status=1（启用中）** 的代付商户（含 `agentName`、`prepayUsdt`、`balance`、`usdtMarkup` 等，不含 today 统计），用于：
+
+- 订单列表、统计页面的商户筛选下拉
+- **租户代建 U 充值 / 还预付款**、**代建预付借款**弹窗的商户选择（提交时取 `account` 作为 `merchantAccount`）
 
 **响应示例**:
 ```json
 [
-  { "id": 1, "account": "wm001", "merchantName": "代付测试商户", "agentName": "代理A", "status": 1 }
+  {
+    "id": 1,
+    "account": "wm001",
+    "merchantName": "代付测试商户",
+    "agentName": "代理A",
+    "prepayUsdt": 0.000000,
+    "balance": 10000.00,
+    "status": 1
+  }
 ]
 ```
+
+> 前端交互约定见 [frontend_integration.md · 代建弹窗商户选择](../frontend_integration.md#租户后台--页面建议)。
 
 #### 4.B.1 代付商户列表（分页）
 `GET /api/withdraw/merchants`

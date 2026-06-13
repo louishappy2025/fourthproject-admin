@@ -83,6 +83,13 @@
   "amountBefore": 0,
   "amountChange": 100.00,
   "amountAfter": 100.00,
+  "prepayUsdtBefore": null,
+  "prepayUsdtChange": null,
+  "prepayUsdtAfter": null,
+  "displayAmountBefore": 0,
+  "displayAmountChange": 100.00,
+  "displayAmountAfter": 100.00,
+  "displayAmountUnit": "CNY",
   "bizType": "pay",
   "bizTypeName": "代收平台收益",
   "bizRef": "P2026-...",
@@ -92,7 +99,8 @@
 ```
 
 > **流向说明**：`flowType` 为 `credit`（入账）/ `debit`（出账）/ `neutral`（余额不变，如还预付款·还 U）。  
-> **变动维度**：`changeScope` 标明本条流水主要变动的是 CNY 余额还是 USDT 欠款（`balance` / `prepay_usdt` / `both`），前端据此决定主展示列。  
+> **变动维度**：`changeScope` 标明本条流水主要变动的是 CNY 余额还是 USDT 欠款（`balance` / `prepay_usdt` / `both`）。  
+> **列表金额三列**：勿固定用 `amount*`。`prepay_usdt` 时必须展示 `prepayUsdt*`（还 U 还款时 `amountChange=0` 属正常）。推荐直接绑定 `displayAmountBefore` / `displayAmountChange` / `displayAmountAfter`，按 `displayAmountUnit`（`CNY` 或 `USDT`）格式化。完整规则见 [frontend_integration.md §账本流水列表](frontend_integration.md#账本流水列表--变动金额三列展示必读)。  
 > 枚举见 `GET /api/enums?types=ledger_flow_type,ledger_change_scope,ledger_prepay_flow_type`。
 >
 > **`bizType` 与 `ownerType` 对应关系**：
@@ -114,6 +122,38 @@
 >
 > **`amountBefore` / `amountAfter`**：余额快照，`pay_merchant`、`withdraw_merchant`、`agent`、`pay_supplier`、`withdraw_supplier` 均有准确前后值；
 > `platform` 类型仅记录 `amountChange`，前后值为 0（平台不维护单一余额账户）。
+
+**还 U 预付还款单条示例**（`GET /api/ledger/transactions` 或 `/api/ledger/prepay`）：
+
+```json
+{
+  "flowType": "neutral",
+  "flowTypeName": "余额不变",
+  "changeScope": "prepay_usdt",
+  "changeScopeName": "USDT欠款",
+  "prepayFlowType": "decrease",
+  "prepayFlowTypeName": "欠款减少",
+  "amountBefore": 109766.87,
+  "amountChange": 0.00,
+  "amountAfter": 109766.87,
+  "prepayUsdtBefore": 1284.000000,
+  "prepayUsdtChange": -284.000000,
+  "prepayUsdtAfter": 1000.000000,
+  "displayAmountBefore": 1284.000000,
+  "displayAmountChange": -284.000000,
+  "displayAmountAfter": 1000.000000,
+  "displayAmountUnit": "USDT",
+  "bizType": "prepay_repay",
+  "bizTypeName": "预付还款"
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `displayAmountBefore/Change/After` | 列表三列推荐字段，已按 `changeScope` 选好 CNY 或 USDT 来源 |
+| `displayAmountUnit` | `CNY`（前缀 ¥）或 `USDT`（后缀 USDT，勿加 ¥） |
+| `amount*` | 原始 CNY 余额快照；还 U 时 `amountChange` 恒为 0 |
+| `prepayUsdt*` | 原始 USDT 欠款快照；还 U 还款时看这里 |
 
 ### 7.4 导出账本流水 Excel
 
@@ -184,6 +224,10 @@
   "prepayUsdtBefore": 0.000000,
   "prepayUsdtChange": 100.000000,
   "prepayUsdtAfter": 100.000000,
+  "displayAmountBefore": 1000.00,
+  "displayAmountChange": 710.00,
+  "displayAmountAfter": 1710.00,
+  "displayAmountUnit": "CNY",
   "bizType": "prepay_borrow",
   "bizTypeName": "预付借款",
   "bizRef": "PP2026061300000001",
@@ -484,7 +528,7 @@ pending_rate → pending_confirm → completed
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `merchantAccount` | string | 是 | 本租户下商户账号 |
+| `merchantAccount` | string | 是 | 本租户下商户账号；**须从** [商户选项列表](docs/api-merchant.md#4a0-代收商户选项列表下拉专用) **选择**（`account` 字段），勿手填 |
 | `merchantType` | string | 是 | `pay`（上分到代收余额）或 `withdraw`（上分到代付余额） |
 | `usdtAmount` | decimal | 是 | USDT 数量，须 **> 0** |
 | `usdtBaseRate` | decimal | 是 | 基础汇率（不含上浮），须 **> 0** |
@@ -533,6 +577,7 @@ pending_rate → pending_confirm → completed
 
 **说明**：
 - 跳过 `pending_rate`，创建时已算好 `effectiveRate`、`cnyAmount`（含商户 `usdtMarkup` 快照）。
+- `merchantAccount` 获取方式见 [前端对接指南 · 代建弹窗商户选择](../frontend_integration.md#租户后台--页面建议)。
 - `recharge` / 还 U：须配置 `usdt_wallet_address`，并发 Telegram 通知；**还预付款时 `agentProfit=0`**。
 - 还 CNY：不要求收款地址，不发转账通知，可直接 `confirm`。
 
@@ -794,7 +839,7 @@ pending_rate → pending_confirm → completed
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `merchantAccount` | string | 是 | 本租户下商户账号 |
+| `merchantAccount` | string | 是 | 本租户下商户账号；**须从** [商户选项列表](docs/api-merchant.md#4a0-代收商户选项列表下拉专用) **选择**（`account` 字段），勿手填 |
 | `merchantType` | string | 是 | `pay` / `withdraw` |
 | `usdtAmount` | decimal | 二选一 | 借款 USDT 数量 |
 | `cnyAmount` | decimal | 二选一 | 期望到账 CNY（按汇率重算 USDT） |
@@ -812,6 +857,7 @@ pending_rate → pending_confirm → completed
 ```
 
 - `effectiveRate = usdtBaseRate + 商户 usdtMarkup`（下单快照）
+- `merchantAccount` 获取方式见 [前端对接指南 · 代建弹窗商户选择](../frontend_integration.md#租户后台--页面建议)。
 - 后续租户 `PUT .../confirm` 放款即可
 
 **响应 `records` 单条**（列表接口）：

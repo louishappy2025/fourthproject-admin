@@ -48,6 +48,47 @@
 
 > 如果商户表单提交时误用了 `airplaneGroupId`（无 `s`），后端接收不到该字段，`airplaneGroupIds` 保持原值不变（数据库列不会更新）。
 
+### 账本流水列表 — 变动金额三列展示（必读）
+
+全量流水 `GET /api/ledger/transactions`、预付流水 `GET /api/ledger/prepay`、商户流水 `GET /api/merchant/ledger` **共用同一套规则**。
+
+**禁止**在列表「变动金额 / 变前余额 / 变后余额」三列固定绑定 `amountChange` / `amountBefore` / `amountAfter`。还 U 还预付款时这三项为 **0**，真实还款额在 `prepayUsdt*`。
+
+| `changeScope` | 三列数据源 | 金额格式 |
+|---|---|---|
+| `balance` | `amountBefore` / `amountChange` / `amountAfter` | 前缀 `¥`，2 位小数 |
+| `prepay_usdt` | `prepayUsdtBefore` / `prepayUsdtChange` / `prepayUsdtAfter` | **勿加 ¥**；展示为 `-284.00 USDT` 或 `284.00 USDT`（符号取自 `prepayUsdtChange` 或 `prepayFlowTypeName`） |
+| `both` | 主行用 `amount*`（CNY）；**另起副行**展示 `prepayUsdt*`（USDT） | 借款入账等同时动余额与欠款 |
+
+**推荐实现（后端已算好）**：直接绑定 `displayAmountBefore` / `displayAmountChange` / `displayAmountAfter`，按 `displayAmountUnit` 格式化（`CNY`→`¥`，`USDT`→后缀 `USDT`）。
+
+**还 U 预付还款示例**（`changeScope=prepay_usdt`，勿显示 ¥0.00）：
+
+```json
+{
+  "flowType": "neutral",
+  "flowTypeName": "余额不变",
+  "changeScope": "prepay_usdt",
+  "changeScopeName": "USDT欠款",
+  "prepayFlowType": "decrease",
+  "prepayFlowTypeName": "欠款减少",
+  "amountBefore": 109766.87,
+  "amountChange": 0.00,
+  "amountAfter": 109766.87,
+  "prepayUsdtBefore": 1284.000000,
+  "prepayUsdtChange": -284.000000,
+  "prepayUsdtAfter": 1000.000000,
+  "displayAmountBefore": 1284.000000,
+  "displayAmountChange": -284.000000,
+  "displayAmountAfter": 1000.000000,
+  "displayAmountUnit": "USDT",
+  "bizType": "prepay_repay",
+  "bizTypeName": "预付还款"
+}
+```
+
+「流向」列仍用 `flowTypeName`；「变动维度」列用 `changeScopeName`（你截图里已正确）。**仅金额三列需切换数据源。**
+
 ---
 
 ## 子文档导航

@@ -120,8 +120,9 @@ async function remoteSearch(query: string) {
 
 async function resolveSelected(account: string): Promise<MerchantSelectInfo | null> {
   const cached = merchantOptions.value.find(m => m.account === account)
-  if (cached && (cached.usdtMarkup != null || !props.showFinanceInfo)) {
-    return toSelectInfo(cached)
+  if (cached) {
+    const hasFinance = !props.showFinanceInfo || cached.prepayUsdt != null || cached.balance != null
+    if (cached.usdtMarkup != null || hasFinance) return toSelectInfo(cached)
   }
   try {
     const api = props.merchantType === 'pay' ? payMerchantApi : withdrawMerchantApi

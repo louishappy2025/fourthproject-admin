@@ -317,14 +317,21 @@ POST /api/auth/login
   "id": 5001,
   "ownerType": "pay_merchant",
   "flowType": "credit",
+  "changeScope": "balance",
   "amountBefore": 10000.00,
   "amountChange": 99.00,
   "amountAfter": 10099.00,
+  "displayAmountBefore": 10000.00,
+  "displayAmountChange": 99.00,
+  "displayAmountAfter": 10099.00,
+  "displayAmountUnit": "CNY",
   "bizType": "pay_credit",
   "bizRef": "P20260401001",
   "operatedAt": "2026-04-01T15:00:00"
 }
 ```
+
+> 列表「变动金额」三列请用 `displayAmount*` + `displayAmountUnit`，勿在 `changeScope=prepay_usdt` 时仍绑 `amount*`（还 U 还预付款时 `amountChange=0`）。规则见 [frontend_integration.md §账本流水列表](../frontend_integration.md#账本流水列表--变动金额三列展示必读)。
 
 > 商户侧 **不透出** 操作人（operator）信息，避免暴露租户内部账号。
 

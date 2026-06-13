@@ -48,30 +48,30 @@
             <el-table-column label="变动维度" min-width="110" align="center">
               <template #default="{ row }">{{ row.changeScopeName || row.changeScope || '-' }}</template>
             </el-table-column>
-            <el-table-column label="CNY 变动" min-width="110" align="right">
+            <el-table-column label="变动金额" min-width="130" align="right">
               <template #default="{ row }">
-                <span v-if="showsCnyChange(row.changeScope, row.amountChange)" :class="cnyChangeClass(row.flowType)">
-                  {{ formatCnyChange(row.flowType, row.amountChange ?? row.amount) }}
-                </span>
-                <span v-else class="text-muted">-</span>
+                <div>
+                  <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
+                  <div v-if="showPrepaySubRow(row)" :class="['sub-amount', prepaySubChangeClass(row)]">
+                    {{ formatPrepaySubChange(row) }}
+                  </div>
+                </div>
               </template>
             </el-table-column>
-            <el-table-column label="USDT 欠款方向" min-width="110" align="center">
-              <template #default="{ row }">{{ row.prepayFlowTypeName || row.prepayFlowType || '-' }}</template>
-            </el-table-column>
-            <el-table-column label="USDT 欠款变动" min-width="120" align="right">
+            <el-table-column label="变前余额" min-width="130" align="right">
               <template #default="{ row }">
-                <span
-                  v-if="row.prepayUsdtChange != null"
-                  :class="prepayUsdtChangeClass(row.prepayFlowType, row.prepayUsdtChange)"
-                >{{ formatPrepayUsdtChange(row.prepayUsdtChange) }}</span>
-                <span v-else>-</span>
+                <div>
+                  <span>{{ formatDisplayBefore(row) }}</span>
+                  <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubBefore(row) }}</div>
+                </div>
               </template>
             </el-table-column>
-            <el-table-column label="USDT 欠款后" min-width="110" align="right">
+            <el-table-column label="变后余额" min-width="130" align="right">
               <template #default="{ row }">
-                <span v-if="row.prepayUsdtAfter != null">{{ row.prepayUsdtAfter.toFixed(6) }}</span>
-                <span v-else>-</span>
+                <div>
+                  <span>{{ formatDisplayAfter(row) }}</span>
+                  <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubAfter(row) }}</div>
+                </div>
               </template>
             </el-table-column>
             <el-table-column label="业务参考" prop="bizRef" min-width="160" show-overflow-tooltip />
@@ -98,11 +98,15 @@ import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
 import {
   flowTypeTagType,
   flowTypeLabel,
-  cnyChangeClass,
-  formatCnyChange,
-  showsCnyChange,
-  prepayUsdtChangeClass,
-  formatPrepayUsdtChange,
+  displayAmountChangeClass,
+  formatDisplayChange,
+  formatDisplayBefore,
+  formatDisplayAfter,
+  showPrepaySubRow,
+  formatPrepaySubChange,
+  formatPrepaySubBefore,
+  formatPrepaySubAfter,
+  prepaySubChangeClass,
 } from '@/utils/ledgerDisplay'
 
 const enumsStore = useEnumsStore()
@@ -165,5 +169,5 @@ onMounted(() => {
 .amount-green { color: #10b981; font-weight: 600; }
 .amount-warn { color: #d97706; font-weight: 600; }
 .amount-neutral { color: #64748b; font-weight: 600; }
-.text-muted { color: #94a3b8; }
+.sub-amount { font-size: 12px; margin-top: 2px; color: #64748b; }
 </style>

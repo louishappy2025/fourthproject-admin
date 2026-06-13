@@ -47,24 +47,16 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="变动金额" min-width="120" align="right">
+        <el-table-column label="变动金额" min-width="130" align="right">
           <template #default="{ row }">
-            <span :class="cnyChangeClass(row.flowType)">
-              {{ formatCnyChange(row.flowType, row.amountChange ?? row.amount) }}
-            </span>
+            <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="变前余额" min-width="110" align="right">
-          <template #default="{ row }">
-            <span v-if="row.amountBefore != null">¥{{ row.amountBefore.toFixed(2) }}</span>
-            <span v-else class="text-muted">-</span>
-          </template>
+        <el-table-column label="变前余额" min-width="130" align="right">
+          <template #default="{ row }">{{ formatDisplayBefore(row) }}</template>
         </el-table-column>
-        <el-table-column label="变后余额" min-width="110" align="right">
-          <template #default="{ row }">
-            <span v-if="row.amountAfter != null">¥{{ row.amountAfter.toFixed(2) }}</span>
-            <span v-else class="text-muted">-</span>
-          </template>
+        <el-table-column label="变后余额" min-width="130" align="right">
+          <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
         </el-table-column>
         <el-table-column label="操作人" min-width="100">
           <template #default="{ row }">{{ row.operatorUsername || row.operatorName }}</template>
@@ -87,7 +79,14 @@ import { useEnumsStore } from '@/stores/enums'
 import { useAuthStore } from '@/stores/auth'
 import type { LedgerAdjustment, LedgerQuery } from '@/types'
 import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
-import { flowTypeTagType, flowTypeLabel, cnyChangeClass, formatCnyChange } from '@/utils/ledgerDisplay'
+import {
+  flowTypeTagType,
+  flowTypeLabel,
+  displayAmountChangeClass,
+  formatDisplayChange,
+  formatDisplayBefore,
+  formatDisplayAfter,
+} from '@/utils/ledgerDisplay'
 
 const enumsStore = useEnumsStore()
 const authStore = useAuthStore()

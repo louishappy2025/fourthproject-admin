@@ -801,6 +801,10 @@ export interface LedgerTransaction {
   prepayUsdtBefore?: number
   prepayUsdtChange?: number
   prepayUsdtAfter?: number
+  displayAmountBefore?: number
+  displayAmountChange?: number
+  displayAmountAfter?: number
+  displayAmountUnit?: string
   operatorUsername?: string
   operatorName?: string
   operatedAt: string
@@ -837,6 +841,10 @@ export interface LedgerAdjustment {
   amountBefore?: number
   amountChange?: number
   amountAfter?: number
+  displayAmountBefore?: number
+  displayAmountChange?: number
+  displayAmountAfter?: number
+  displayAmountUnit?: string
   /** 兼容旧结构：部分环境仍返回 amount 字段 */
   amount?: number
   remark?: string
@@ -868,6 +876,10 @@ export interface LedgerPrepay {
   prepayUsdtBefore?: number
   prepayUsdtChange?: number
   prepayUsdtAfter?: number
+  displayAmountBefore?: number
+  displayAmountChange?: number
+  displayAmountAfter?: number
+  displayAmountUnit?: string
   operatorUsername?: string
   operatedAt?: string
   createdAt?: string
@@ -1223,9 +1235,19 @@ export interface MerchantLedgerEntry {
   ownerType: string
   flowType: string
   flowTypeName?: string
+  changeScope?: string
+  changeScopeName?: string
   amountBefore: number
   amountChange: number
   amountAfter: number
+  displayAmountBefore?: number
+  displayAmountChange?: number
+  displayAmountAfter?: number
+  displayAmountUnit?: string
+  prepayUsdtBefore?: number
+  prepayUsdtChange?: number
+  prepayUsdtAfter?: number
+  prepayFlowType?: string
   bizType: string
   bizRef?: string
   operatedAt: string

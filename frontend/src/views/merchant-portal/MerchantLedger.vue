@@ -66,18 +66,34 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="变动金额" min-width="120" align="right">
+        <el-table-column label="变动维度" min-width="100" align="center">
+          <template #default="{ row }">{{ row.changeScopeName || row.changeScope || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="变动金额" min-width="130" align="right">
           <template #default="{ row }">
-            <span :class="cnyChangeClass(row.flowType)">
-              {{ formatCnyChange(row.flowType, row.amountChange) }}
-            </span>
+            <div>
+              <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
+              <div v-if="showPrepaySubRow(row)" :class="['sub-amount', prepaySubChangeClass(row)]">
+                {{ formatPrepaySubChange(row) }}
+              </div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="变动前余额" prop="amountBefore" min-width="120" align="right">
-          <template #default="{ row }">{{ row.amountBefore?.toFixed(2) }}</template>
+        <el-table-column label="变动前余额" min-width="130" align="right">
+          <template #default="{ row }">
+            <div>
+              <span>{{ formatDisplayBefore(row) }}</span>
+              <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubBefore(row) }}</div>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column label="变动后余额" prop="amountAfter" min-width="120" align="right">
-          <template #default="{ row }">{{ row.amountAfter?.toFixed(2) }}</template>
+        <el-table-column label="变动后余额" min-width="130" align="right">
+          <template #default="{ row }">
+            <div>
+              <span>{{ formatDisplayAfter(row) }}</span>
+              <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubAfter(row) }}</div>
+            </div>
+          </template>
         </el-table-column>
         <el-table-column label="业务类型" prop="bizType" min-width="120">
           <template #default="{ row }">{{ bizTypeLabel(row.bizType) }}</template>
@@ -97,7 +113,19 @@ import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
 import { dateRangeShortcuts } from '@/utils/date'
-import { flowTypeTagType, flowTypeLabel, cnyChangeClass, formatCnyChange } from '@/utils/ledgerDisplay'
+import {
+  flowTypeTagType,
+  flowTypeLabel,
+  displayAmountChangeClass,
+  formatDisplayChange,
+  formatDisplayBefore,
+  formatDisplayAfter,
+  showPrepaySubRow,
+  formatPrepaySubChange,
+  formatPrepaySubBefore,
+  formatPrepaySubAfter,
+  prepaySubChangeClass,
+} from '@/utils/ledgerDisplay'
 import type { MerchantLedgerEntry, MerchantLedgerQuery } from '@/types'
 
 const authStore = useAuthStore()
@@ -190,4 +218,7 @@ onMounted(loadData)
 <style scoped>
 .amount-green { color: #059669; font-weight: 600; }
 .amount-red { color: #dc2626; font-weight: 600; }
+.amount-warn { color: #d97706; font-weight: 600; }
+.amount-neutral { color: #64748b; font-weight: 600; }
+.sub-amount { font-size: 12px; margin-top: 2px; color: #64748b; }
 </style>
