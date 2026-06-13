@@ -42,6 +42,16 @@
             <div class="stat-label">代收订单状态</div>
           </div>
         </div>
+        <div v-if="(self.payPrepayUsdt ?? 0) > 0" class="stat-card stat-card-warn">
+          <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #fbbf24)">
+            <el-icon size="22" color="#fff"><Coin /></el-icon>
+          </div>
+          <div class="stat-body">
+            <div class="stat-value amount-warn">{{ formatPrepayUsdt(self.payPrepayUsdt) }}</div>
+            <div class="stat-label">代收 USDT 欠款</div>
+            <router-link v-if="canUsdtRecharge" to="/merchant/usdt-recharge" class="repay-link">去还预付款 →</router-link>
+          </div>
+        </div>
       </div>
 
       <div v-if="self.withdrawMerchantId" class="section-title section-gap">代付商户：{{ self.withdrawMerchantName }}</div>
@@ -77,6 +87,16 @@
             <div class="stat-label">代付订单状态</div>
           </div>
         </div>
+        <div v-if="(self.withdrawPrepayUsdt ?? 0) > 0" class="stat-card stat-card-warn">
+          <div class="stat-icon" style="background: linear-gradient(135deg, #f59e0b, #fbbf24)">
+            <el-icon size="22" color="#fff"><Coin /></el-icon>
+          </div>
+          <div class="stat-body">
+            <div class="stat-value amount-warn">{{ formatPrepayUsdt(self.withdrawPrepayUsdt) }}</div>
+            <div class="stat-label">代付 USDT 欠款</div>
+            <router-link v-if="canUsdtRecharge" to="/merchant/usdt-recharge" class="repay-link">去还预付款 →</router-link>
+          </div>
+        </div>
       </div>
 
       <div class="section-title section-gap">快捷入口</div>
@@ -97,6 +117,10 @@
           <el-icon size="28" color="#eab308"><Coin /></el-icon>
           <span>U 充值</span>
         </router-link>
+        <router-link v-if="canPrepay" to="/merchant/prepay" class="shortcut-card">
+          <el-icon size="28" color="#f97316"><Wallet /></el-icon>
+          <span>预付借款</span>
+        </router-link>
         <router-link to="/merchant/settings" class="shortcut-card">
           <el-icon size="28" color="#8b5cf6"><Setting /></el-icon>
           <span>账户设置</span>
@@ -116,6 +140,10 @@ import type { MerchantSelf } from '@/types'
 
 const authStore = useAuthStore()
 const canUsdtRecharge = computed(() => authStore.hasPermission('merchant.usdt_recharge.view'))
+const canPrepay = computed(() =>
+  authStore.hasPermission('merchant.prepay.view') ||
+  authStore.hasPermission('merchant.prepay.submit'),
+)
 
 const loading = ref(false)
 const self = ref<MerchantSelf | null>(null)
@@ -123,6 +151,11 @@ const self = ref<MerchantSelf | null>(null)
 function formatMoney(val?: number | null) {
   if (val == null) return '-'
   return `¥${val.toFixed(2)}`
+}
+
+function formatPrepayUsdt(val?: number | null) {
+  if (val == null) return '-'
+  return `${val.toFixed(6)} U`
 }
 
 onMounted(async () => {
@@ -207,6 +240,26 @@ onMounted(async () => {
 
 .stat-value.amount-green {
   color: #059669;
+}
+
+.stat-value.amount-warn {
+  color: #d97706;
+}
+
+.repay-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.repay-link:hover {
+  text-decoration: underline;
+}
+
+.stat-card-warn {
+  border-color: rgba(245, 158, 11, 0.35);
 }
 
 .stat-label {

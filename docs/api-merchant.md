@@ -43,6 +43,7 @@
   "notifyPersons": "张三,李四",
   "remindAmount": 1000.00,
   "balance": 5000.00,
+  "prepayUsdt": 100.000000,
   "settlementAmount": 5000.00,
   "status": 1,
   "statusName": "启用",
@@ -66,6 +67,7 @@
 | 字段 | 类型 | 含义 |
 |---|---|---|
 | `settlementAmount` | decimal | 结算金额（与 balance 同源，待结算余额） |
+| `prepayUsdt` | decimal(18,6) | USDT 预付款欠款 |
 | `todaySuccessCount` | long | 今日成功单数 |
 | `todaySuccessAmount` | decimal | 今日成功金额（商户实收） |
 | `todayPlatformIncome` | decimal | 今日平台记账金额（fee − cost − agent_commission） |
@@ -200,6 +202,7 @@
   "notifyPersons": "张三",
   "remindAmount": 1000.00,
   "balance": 5000.00,
+  "prepayUsdt": 0.000000,
   "settlementAmount": 5000.00,
   "status": 1,
   "statusName": "启用",
@@ -226,6 +229,7 @@
 | 字段 | 类型 | 含义 |
 |---|---|---|
 | `settlementAmount` | decimal | 结算金额（与 balance 同源，待结算余额） |
+| `prepayUsdt` | decimal(18,6) | USDT 预付款欠款 |
 | `todaySuccessCount` | long | 今日成功单数 |
 | `todaySuccessAmount` | decimal | 今日成功金额（商户实付） |
 | `todayPlatformIncome` | decimal | 今日平台记账金额（fee − cost − agent_commission） |

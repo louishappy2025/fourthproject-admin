@@ -313,6 +313,8 @@ const GROUP_LABELS: Record<string, string> = {
   'ledger': '账本流水',
   'bill': '账单管理',
   'finance.report': '财务报表',
+  'finance.prepay': '预付借款',
+  'finance.usdt_recharge': 'U 充值',
   'log': 'API 日志',
   'realtime': '实时监控',
 }

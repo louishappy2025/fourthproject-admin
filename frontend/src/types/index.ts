@@ -401,6 +401,7 @@ export interface Merchant {
   notifyPersons?: string | null
   remindAmount?: number
   balance?: number
+  prepayUsdt?: number
   settlementAmount?: number
   status: number
   statusName?: string
@@ -431,6 +432,18 @@ export interface MerchantOption {
   merchantName: string
   agentName?: string
   status: number
+  balance?: number
+  prepayUsdt?: number
+  usdtMarkup?: number | string | null
+}
+
+/** 代建弹窗商户选择结果（U 充值 / 预付借款共用） */
+export interface MerchantSelectInfo {
+  account: string
+  merchantName: string
+  balance?: number
+  prepayUsdt?: number
+  usdtMarkup?: number
 }
 
 export interface SupplierOption {
@@ -778,9 +791,16 @@ export interface LedgerTransaction {
   bizPayload?: string
   flowType: string
   flowTypeName?: string
+  changeScope?: string
+  changeScopeName?: string
+  prepayFlowType?: string
+  prepayFlowTypeName?: string
   amountBefore: number
   amountChange: number
   amountAfter: number
+  prepayUsdtBefore?: number
+  prepayUsdtChange?: number
+  prepayUsdtAfter?: number
   operatorUsername?: string
   operatorName?: string
   operatedAt: string
@@ -834,6 +854,10 @@ export interface LedgerPrepay {
   bizRef?: string
   flowType?: string
   flowTypeName?: string
+  changeScope?: string
+  changeScopeName?: string
+  prepayFlowType?: string
+  prepayFlowTypeName?: string
   amountBefore?: number
   amountChange?: number
   amountAfter?: number
@@ -841,6 +865,9 @@ export interface LedgerPrepay {
   amount?: number
   bizType?: string
   bizTypeName?: string
+  prepayUsdtBefore?: number
+  prepayUsdtChange?: number
+  prepayUsdtAfter?: number
   operatorUsername?: string
   operatedAt?: string
   createdAt?: string
@@ -861,6 +888,8 @@ export interface UsdtRechargeOrder {
   usdtWalletAddress?: string | null
   receiptUrl?: string | null
   status: string
+  purpose?: 'recharge' | 'repay_prepay'
+  repayMethod?: 'usdt' | 'cny' | null
   createdBy: string
   note?: string | null
   confirmedAt?: string | null
@@ -875,6 +904,7 @@ export interface UsdtRechargeQuery {
   merchantAccount?: string
   merchantType?: string
   status?: string
+  purpose?: string
   createdBy?: string
   startAt?: string
   endAt?: string
@@ -885,6 +915,8 @@ export interface UsdtRechargeCreateReq {
   merchantType: 'pay' | 'withdraw'
   usdtAmount: string
   usdtBaseRate: string
+  purpose?: 'recharge' | 'repay_prepay'
+  repayMethod?: 'usdt' | 'cny'
   note?: string
 }
 
@@ -930,6 +962,8 @@ export interface MerchantUsdtRechargeCreateReq {
   merchantType: 'pay' | 'withdraw'
   usdtAmount?: string
   cnyAmount?: string
+  purpose?: 'recharge' | 'repay_prepay'
+  repayMethod?: 'usdt' | 'cny'
   note?: string
 }
 
@@ -949,6 +983,8 @@ export interface MerchantUsdtRechargeOrder {
   usdtWalletAddress?: string | null
   receiptUrl?: string | null
   status: string
+  purpose?: 'recharge' | 'repay_prepay'
+  repayMethod?: 'usdt' | 'cny' | null
   createdBy: string
   note?: string | null
   createdAt: string
@@ -956,6 +992,70 @@ export interface MerchantUsdtRechargeOrder {
 }
 
 export interface MerchantUsdtRechargeQuery {
+  pageNumber?: number
+  pageSize?: number
+  platformOrderNo?: string
+  merchantType?: string
+  status?: string
+  purpose?: string
+  startAt?: string
+  endAt?: string
+}
+
+// ===== 预付借款 =====
+export interface PrepayOrder {
+  platformOrderNo: string
+  merchantType: 'pay' | 'withdraw'
+  merchantAccount: string
+  usdtAmount: number
+  usdtBaseRate?: number | null
+  usdtMarkup?: number
+  effectiveRate?: number | null
+  cnyAmount?: number | null
+  status: string
+  createdBy: string
+  note?: string | null
+  confirmedAt?: string | null
+  createdAt: string
+  updatedAt?: string
+}
+
+export interface PrepayOrderQuery {
+  pageNumber?: number
+  pageSize?: number
+  platformOrderNo?: string
+  merchantAccount?: string
+  merchantType?: string
+  status?: string
+  startAt?: string
+  endAt?: string
+}
+
+export interface PrepaySetRateReq {
+  usdtBaseRate: string
+}
+
+export interface PrepayCancelReq {
+  note?: string
+}
+
+export interface PrepayOrderCreateReq {
+  merchantAccount: string
+  merchantType: 'pay' | 'withdraw'
+  usdtBaseRate: string
+  usdtAmount?: string
+  cnyAmount?: string
+  note?: string
+}
+
+export interface MerchantPrepayCreateReq {
+  merchantType: 'pay' | 'withdraw'
+  usdtAmount?: string
+  cnyAmount?: string
+  note?: string
+}
+
+export interface MerchantPrepayQuery {
   pageNumber?: number
   pageSize?: number
   platformOrderNo?: string
@@ -1065,12 +1165,14 @@ export interface MerchantSelf {
   payMerchantId?: number | null
   payMerchantName?: string | null
   payBalance?: number | null
+  payPrepayUsdt?: number | null
   payRemindAmount?: number | null
   payOrderEnabled?: number | null
   payOrderIpWhitelist?: string | null
   withdrawMerchantId?: number | null
   withdrawMerchantName?: string | null
   withdrawBalance?: number | null
+  withdrawPrepayUsdt?: number | null
   withdrawRemindAmount?: number | null
   withdrawOrderEnabled?: number | null
   withdrawOrderIpWhitelist?: string | null
@@ -1120,6 +1222,7 @@ export interface MerchantLedgerEntry {
   id: number
   ownerType: string
   flowType: string
+  flowTypeName?: string
   amountBefore: number
   amountChange: number
   amountAfter: number

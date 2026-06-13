@@ -171,6 +171,7 @@ const GROUP_LABELS: Record<string, string> = {
   'merchant.withdraw': '代付订单',
   'merchant.ledger': '资金流水',
   'merchant.usdt_recharge': 'U充值',
+  'merchant.prepay': '预付借款',
   'merchant.report': '商户报表',
   'merchant.bill': '账单',
   'merchant.system.user': '子账号',

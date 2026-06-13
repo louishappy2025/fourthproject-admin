@@ -57,7 +57,7 @@
 | `pageSize` | int | 每页条数，默认 20 |
 | `ownerType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_owner_type` |
 | `ownerId` | bigint | 精确匹配所有者 ID（商户/供应商/代理 ID） |
-| `flowType` | string | 精确匹配，`credit`（入账）/ `debit`（出账），枚举值见 `GET /api/enums?types=ledger_flow_type` |
+| `flowType` | string | 精确匹配，`credit`（入账）/ `debit`（出账）/ `neutral`（余额不变），枚举见 `ledger_flow_type` |
 | `bizType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_biz_type` |
 | `bizRef` | string | 业务单号模糊搜索 |
 | `operatorUsername` | string | 操作人用户名模糊搜索（如 `admin`、`system`） |
@@ -76,6 +76,10 @@
   "ownerId": null,
   "flowType": "credit",
   "flowTypeName": "入账",
+  "changeScope": "balance",
+  "changeScopeName": "余额",
+  "prepayFlowType": "none",
+  "prepayFlowTypeName": "欠款不变",
   "amountBefore": 0,
   "amountChange": 100.00,
   "amountAfter": 100.00,
@@ -87,7 +91,9 @@
 }
 ```
 
-> **流向说明**：所有账本记录的 `flowType` 统一使用 `credit`（入账）/ `debit`（出账），前端根据此字段决定正负号展示。
+> **流向说明**：`flowType` 为 `credit`（入账）/ `debit`（出账）/ `neutral`（余额不变，如还预付款·还 U）。  
+> **变动维度**：`changeScope` 标明本条流水主要变动的是 CNY 余额还是 USDT 欠款（`balance` / `prepay_usdt` / `both`），前端据此决定主展示列。  
+> 枚举见 `GET /api/enums?types=ledger_flow_type,ledger_change_scope,ledger_prepay_flow_type`。
 >
 > **`bizType` 与 `ownerType` 对应关系**：
 >
@@ -156,7 +162,44 @@
 | `bizRef` | string | 业务单号模糊搜索 |
 | `startAt` / `endAt` | ISO DateTime | 时间范围 |
 
-> `bizType` 固定为 `prepay`，不作为查询参数透出。
+> `bizType` 固定为 `prepay_borrow` / `prepay_repay`（兼容历史 `prepay`），不作为查询参数透出。
+
+**响应 `records` 单条**（在通用流水字段基础上，预付类额外带 USDT 欠款快照）：
+
+```json
+{
+  "id": 9001,
+  "ownerType": "pay_merchant",
+  "ownerTypeName": "代收商户",
+  "ownerId": 1,
+  "flowType": "credit",
+  "flowTypeName": "入账",
+  "changeScope": "both",
+  "changeScopeName": "余额与USDT欠款",
+  "prepayFlowType": "increase",
+  "prepayFlowTypeName": "欠款增加",
+  "amountBefore": 1000.00,
+  "amountChange": 710.00,
+  "amountAfter": 1710.00,
+  "prepayUsdtBefore": 0.000000,
+  "prepayUsdtChange": 100.000000,
+  "prepayUsdtAfter": 100.000000,
+  "bizType": "prepay_borrow",
+  "bizTypeName": "预付借款",
+  "bizRef": "PP2026061300000001",
+  "operatedAt": "2026-06-13T10:00:00"
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `amountBefore/Change/After` | **CNY 余额**变动（还 U 时为 0，`flowType=neutral`） |
+| `prepayUsdtBefore/Change/After` | **USDT 预付款欠款**变动；借款为正、还款为负 |
+| `changeScope` | 本条流水变动维度：`balance` / `prepay_usdt` / `both` |
+| `prepayFlowType` | USDT 欠款方向：`increase` / `decrease` / `none` |
+| `bizType` | `prepay_borrow`=借款入账；`prepay_repay`=还款扣减欠款 |
+
+> **前端「预付记录」页建议双 Tab**：① **借款申请** `GET /api/prepay/orders`；② **流水明细** `GET /api/ledger/prepay`（本接口）。
 
 ---
 
@@ -314,12 +357,25 @@
 
 ### 订单状态流转
 
+**充值上分（`purpose=recharge`，默认）**：
+
 ```
 pending_rate → pending_transfer → pending_confirm → completed
 （待设置汇率）  （待商户转账）      （待租户确认）      （已完成上分）
-     ↓               ↓                   ↓               ↓
-              cancelled（除 cancelled 外均可取消；completed 取消会冲回上分）
 ```
+
+**还预付款 · 还 U（`purpose=repay_prepay` + `repayMethod=usdt`）**：与充值相同，须商户向平台 USDT 地址转账；确认后**只减 `prepay_usdt`，不加 CNY 余额**。
+
+**还预付款 · 还人民币（`purpose=repay_prepay` + `repayMethod=cny`）**：
+
+```
+pending_rate → pending_confirm → completed
+（待设置汇率）  （待租户确认）    （已完成还款）
+```
+
+设汇率后**跳过 `pending_transfer`**；确认时从商户 **CNY 余额扣款**并扣减等额 USDT 欠款。
+
+**取消**：除 `cancelled` 外均可取消；`completed` 的充值订单取消会冲回上分（还预付款订单已完成暂不支持冲回，前端勿展示取消按钮）。
 
 **状态码一览**（列表/筛选用 `status` 字段，与库中值一致）：
 
@@ -339,8 +395,8 @@ pending_rate → pending_transfer → pending_confirm → completed
 |---|---|---|---|
 | `pending_rate` | 设置汇率、取消 | `PUT .../set-rate`、`PUT .../cancel` | `pending_transfer` / `cancelled` |
 | `pending_transfer` | 完成转账、取消 | `PUT .../submit-transfer`、`PUT .../cancel` | `pending_confirm` / `cancelled` |
-| `pending_confirm` | 确认上分、取消 | `PUT .../confirm`、`PUT .../cancel` | `completed` / `cancelled` |
-| `completed` | 取消 | `PUT .../cancel` | `cancelled` |
+| `pending_confirm` | 确认上分/确认还款、取消 | `PUT .../confirm`、`PUT .../cancel` | `completed` / `cancelled` |
+| `completed` | 取消（仅 `purpose=recharge`） | `PUT .../cancel` | `cancelled` |
 | `cancelled` | （无写操作） | — | — |
 
 租户创建订单（`POST /api/usdt-recharge`）跳过 `pending_rate`，直接进入 `pending_transfer`。
@@ -372,6 +428,7 @@ pending_rate → pending_transfer → pending_confirm → completed
 | merchantAccount | string | 否 | 商户账号（模糊） |
 | merchantType | string | 否 | `pay` / `withdraw` |
 | status | string | 否 | 状态过滤，取值见上文「状态码一览」 |
+| purpose | string | 否 | `recharge` / `repay_prepay` |
 | createdBy | string | 否 | `merchant` / `tenant` |
 | startAt / endAt | ISO 8601 | 否 | 创建时间范围 |
 
@@ -397,6 +454,8 @@ pending_rate → pending_transfer → pending_confirm → completed
       "usdtWalletAddress": "TRC20xxxxx",
       "receiptUrl": null,
       "status": "completed",
+      "purpose": "recharge",
+      "repayMethod": null,
       "createdBy": "merchant",
       "note": null,
       "confirmedAt": "2026-06-07T10:30:00",
@@ -407,13 +466,19 @@ pending_rate → pending_transfer → pending_confirm → completed
 }
 ```
 
-### 10.2 租户主动创建 U 充值订单
+### 10.2 租户主动创建 U 充值 / 还预付款订单
 
 `POST /api/usdt-recharge`  **权限**：`finance.usdt_recharge.manage`
 
 **前置状态**：无（新建）。
 
-**成功后状态**：`pending_transfer`。
+**成功后状态**：
+
+| `purpose` | `repayMethod` | 下一状态 |
+|---|---|---|
+| `recharge`（默认） | — | `pending_transfer` |
+| `repay_prepay` | `usdt` | `pending_transfer` |
+| `repay_prepay` | `cny` | `pending_confirm` |
 
 **请求体**：
 
@@ -423,7 +488,11 @@ pending_rate → pending_transfer → pending_confirm → completed
 | `merchantType` | string | 是 | `pay`（上分到代收余额）或 `withdraw`（上分到代付余额） |
 | `usdtAmount` | decimal | 是 | USDT 数量，须 **> 0** |
 | `usdtBaseRate` | decimal | 是 | 基础汇率（不含上浮），须 **> 0** |
+| `purpose` | string | 否 | `recharge`（默认）或 `repay_prepay` |
+| `repayMethod` | string | 条件 | `purpose=repay_prepay` 时**必填**：`usdt` 或 `cny` |
 | `note` | string | 否 | 备注 |
+
+**充值示例**：
 
 ```json
 {
@@ -435,10 +504,37 @@ pending_rate → pending_transfer → pending_confirm → completed
 }
 ```
 
+**还预付款 · 还 U 示例**：
+
+```json
+{
+  "merchantAccount": "m001",
+  "merchantType": "pay",
+  "usdtAmount": "50",
+  "usdtBaseRate": "7.10",
+  "purpose": "repay_prepay",
+  "repayMethod": "usdt",
+  "note": "代商户还预付"
+}
+```
+
+**还预付款 · 还 CNY 示例**：
+
+```json
+{
+  "merchantAccount": "m001",
+  "merchantType": "pay",
+  "usdtAmount": "50",
+  "usdtBaseRate": "7.10",
+  "purpose": "repay_prepay",
+  "repayMethod": "cny"
+}
+```
+
 **说明**：
-- 直接进入 `pending_transfer`（跳过 `pending_rate`）。
-- 系统从 `system_config.usdt_wallet_address` 读取收款地址；未配置或地址非法时返回 `400`。
-- 同时发 Telegram 通知到商户群。
+- 跳过 `pending_rate`，创建时已算好 `effectiveRate`、`cnyAmount`（含商户 `usdtMarkup` 快照）。
+- `recharge` / 还 U：须配置 `usdt_wallet_address`，并发 Telegram 通知；**还预付款时 `agentProfit=0`**。
+- 还 CNY：不要求收款地址，不发转账通知，可直接 `confirm`。
 
 **常见错误**：
 
@@ -456,8 +552,6 @@ pending_rate → pending_transfer → pending_confirm → completed
 
 **前置状态**：`pending_rate`（其他状态返回 `400`）。
 
-**成功后状态**：`pending_transfer`。
-
 **请求体**：
 
 | 字段 | 类型 | 必填 | 说明 |
@@ -468,9 +562,18 @@ pending_rate → pending_transfer → pending_confirm → completed
 { "usdtBaseRate": "7.10" }
 ```
 
+**成功后状态**：
+
+| `purpose` | `repayMethod` | 下一状态 |
+|---|---|---|
+| `recharge`（默认） | — | `pending_transfer` |
+| `repay_prepay` | `usdt` | `pending_transfer` |
+| `repay_prepay` | `cny` | `pending_confirm` |
+
 **说明**：
-- 重算 `effectiveRate`、`cnyAmount`、`agentProfit`，写入 `usdt_wallet_address`。
-- 自动发 Telegram 通知商户群。
+- 重算 `effectiveRate`、`cnyAmount`；**还预付款时 `agentProfit` 固定为 0**（无代理参与）。
+- `recharge` / 还 U：写入 `usdt_wallet_address` 并 Telegram 通知商户群。
+- 还 CNY：**不要求**配置收款地址，不发转账通知。
 
 **常见错误**：
 
@@ -478,7 +581,7 @@ pending_rate → pending_transfer → pending_confirm → completed
 |---|---|
 | 404 | `U充值订单不存在` |
 | 400 | `订单当前状态为 pending_transfer，不允许该操作` |
-| 400 | `汇率必须大于0` / 收款地址相关错误（同 10.2） |
+| 400 | `汇率必须大于0` / 收款地址相关错误（充值/还 U 时） |
 
 ### 10.4 租户代商户确认已转账
 
@@ -523,9 +626,13 @@ pending_rate → pending_transfer → pending_confirm → completed
 
 **成功后状态**：`completed`（响应含 `confirmedAt`）。
 
-**说明**：
-- 向对应商户（代收/代付）增加 `cnyAmount` 余额，代理利润（若有）同事务入账。
-- 写入 `ledger_transaction`（`bizType=usdt_recharge`，`flowType=credit`）。
+**说明**（按 `purpose` 分支）：
+
+| `purpose` | `repayMethod` | 确认后账务 |
+|---|---|---|
+| `recharge` | — | `balance += cnyAmount`；代理利润入账；流水 `usdt_recharge` |
+| `repay_prepay` | `usdt` | **仅** `prepay_usdt -= usdtAmount`；余额不变；流水 `prepay_repay` |
+| `repay_prepay` | `cny` | `balance -= cnyAmount` 且 `prepay_usdt -= usdtAmount`；流水 `prepay_repay` |
 
 **常见错误**：
 
@@ -534,6 +641,8 @@ pending_rate → pending_transfer → pending_confirm → completed
 | 404 | `U充值订单不存在` |
 | 400 | `订单当前状态为 xxx，不允许该操作` |
 | 400 | `上分金额异常，请检查汇率配置` |
+| 400 | `预付款欠款不足，无法完成还款` |
+| 400 | `余额不足`（还 CNY 时） |
 
 ### 10.6 取消订单
 
@@ -593,7 +702,7 @@ pending_rate → pending_transfer → pending_confirm → completed
 ]
 ```
 
-**说明**：调用欧易 P2P 公开 API，实时返回 USDT/CNY 买入前 N 档报价，供租户参考设置汇率。无需认证，网络不可达时返回空数组。
+**说明**：调用欧易 P2P 公开 API，实时返回 USDT/CNY 买入前 N 档报价，按单价**升序**排列（与 Telegram `/okxs` 一致），供租户参考设置汇率。无需认证，网络不可达时返回空数组。
 
 ### 10.8 商户上浮配置
 
@@ -635,6 +744,136 @@ POST /api/system/config/tenant
 - 租户在系统配置中编辑模板文案，`{walletAddress}` 自动填入上方 `usdt_wallet_address`
 - 另支持 `{walletPrefix}`（地址前 8 位）、`{walletSuffix}`（地址后 8 位）用于核对提示
 - 未配置模板时使用系统内置默认格式
+
+---
+
+## 10.A 预付借款申请
+
+> 所需权限：`finance.prepay.view`（查询）、`finance.prepay.manage`（审核确认）  
+> 单号前缀 **`PP`**。商户向平台「借 U」：确认后 **CNY 余额增加** + **`prepay_usdt` 欠款增加**（代收/代付各自独立）。
+
+### 状态流转
+
+```
+pending_rate → pending_confirm → completed
+（待设汇率）    （待确认放款）    （已完成）
+     ↓              ↓
+  cancelled      cancelled
+```
+
+> 借款**无需商户转 U**，无 `pending_transfer` 状态。
+
+### 前端状态控制（租户后台）
+
+| 当前 `status` | 可展示操作 | 接口 | 成功后 `status` |
+|---|---|---|---|
+| `pending_rate` | 设置汇率、取消 | `PUT .../set-rate`、`PUT .../cancel` | `pending_confirm` / `cancelled` |
+| `pending_confirm` | 确认放款、取消 | `PUT .../confirm`、`PUT .../cancel` | `completed` / `cancelled` |
+| `completed` / `cancelled` | 无 | — | — |
+
+### 10.A.1 查询借款申请列表
+
+`GET /api/prepay/orders`  **权限**：`finance.prepay.view`
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| pageNumber / pageSize | int | 分页 |
+| platformOrderNo | string | 单号模糊 |
+| merchantAccount | string | 商户账号模糊 |
+| merchantType | string | `pay` / `withdraw` |
+| status | string | `pending_rate` / `pending_confirm` / `completed` / `cancelled` |
+| startAt / endAt | ISO 8601 | 创建时间 |
+
+### 10.A.1A 租户主动创建预付借款
+
+`POST /api/prepay/orders`  **权限**：`finance.prepay.manage`
+
+**前置状态**：无（新建）。
+
+**成功后状态**：`pending_confirm`（跳过 `pending_rate`，创建时已设汇率）。
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `merchantAccount` | string | 是 | 本租户下商户账号 |
+| `merchantType` | string | 是 | `pay` / `withdraw` |
+| `usdtAmount` | decimal | 二选一 | 借款 USDT 数量 |
+| `cnyAmount` | decimal | 二选一 | 期望到账 CNY（按汇率重算 USDT） |
+| `usdtBaseRate` | decimal | 是 | 基础汇率（不含上浮） |
+| `note` | string | 否 | 备注 |
+
+```json
+{
+  "merchantAccount": "m001",
+  "merchantType": "pay",
+  "usdtAmount": "100",
+  "usdtBaseRate": "7.10",
+  "note": "代商户发起借款"
+}
+```
+
+- `effectiveRate = usdtBaseRate + 商户 usdtMarkup`（下单快照）
+- 后续租户 `PUT .../confirm` 放款即可
+
+**响应 `records` 单条**（列表接口）：
+
+```json
+{
+  "platformOrderNo": "PP2026061300000001",
+  "merchantType": "pay",
+  "merchantAccount": "m001",
+  "usdtAmount": 100.000000,
+  "usdtBaseRate": 7.00,
+  "usdtMarkup": 0.10,
+  "effectiveRate": 7.10,
+  "cnyAmount": 710.00,
+  "status": "pending_confirm",
+  "createdBy": "merchant",
+  "note": "借款",
+  "confirmedAt": null,
+  "createdAt": "2026-06-13T10:00:00"
+}
+```
+
+### 10.A.2 设置汇率
+
+`PUT /api/prepay/orders/{platformOrderNo}/set-rate`  **权限**：`finance.prepay.manage`
+
+**前置状态**：`pending_rate` → **成功后** `pending_confirm`
+
+```json
+{ "usdtBaseRate": "7.10" }
+```
+
+- `effectiveRate = usdtBaseRate + 订单 usdtMarkup`（下单时从商户配置快照，与 U 充值一致）
+- `cnyAmount = effectiveRate × usdtAmount`
+
+### 10.A.3 确认放款
+
+`PUT /api/prepay/orders/{platformOrderNo}/confirm`  **权限**：`finance.prepay.manage`
+
+**前置状态**：`pending_confirm` → **成功后** `completed`
+
+- `balance += cnyAmount`
+- `prepay_usdt += usdtAmount`
+- 写入 `ledger_transaction`（`bizType=prepay_borrow`）
+
+### 10.A.4 取消
+
+`PUT /api/prepay/orders/{platformOrderNo}/cancel`  **权限**：`finance.prepay.manage`
+
+```json
+{ "note": "取消原因" }
+```
+
+- 仅 `pending_rate` / `pending_confirm` 可取消；`completed` 返回 `400`。
+
+### 商户详情中的欠款字段
+
+代收/代付商户列表与详情（`GET /api/pay/merchants`、`GET /api/withdraw/merchants`）响应新增：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `prepayUsdt` | decimal(18,6) | 当前 USDT 预付款欠款；**代收与代付各自独立** |
 
 ---
 

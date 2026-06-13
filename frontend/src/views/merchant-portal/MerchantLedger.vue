@@ -20,7 +20,8 @@
           <el-option label="代付扣款" value="withdraw_deduct" />
           <el-option label="代付退款" value="withdraw_refund" />
           <el-option label="人工调账" value="manual_adjust" />
-          <el-option label="充值" value="prepay" />
+          <el-option label="预付借款" value="prepay_borrow" />
+          <el-option label="预付还款" value="prepay_repay" />
           <el-option label="U充值上分" value="usdt_recharge" />
         </el-select>
       </el-form-item>
@@ -60,15 +61,15 @@
         </el-table-column>
         <el-table-column label="流向" prop="flowType" min-width="80" align="center">
           <template #default="{ row }">
-            <el-tag :type="isCredit(row.flowType) ? 'success' : 'danger'" size="small">
-              {{ isCredit(row.flowType) ? '入账' : '出账' }}
+            <el-tag :type="flowTypeTagType(row.flowType)" size="small">
+              {{ flowTypeLabel(row.flowType, row.flowTypeName) }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="变动金额" min-width="120" align="right">
           <template #default="{ row }">
-            <span :class="isCredit(row.flowType) ? 'amount-green' : 'amount-red'">
-              {{ isCredit(row.flowType) ? '+' : '-' }}{{ Math.abs(row.amountChange).toFixed(2) }}
+            <span :class="cnyChangeClass(row.flowType)">
+              {{ formatCnyChange(row.flowType, row.amountChange) }}
             </span>
           </template>
         </el-table-column>
@@ -96,6 +97,7 @@ import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
 import { dateRangeShortcuts } from '@/utils/date'
+import { flowTypeTagType, flowTypeLabel, cnyChangeClass, formatCnyChange } from '@/utils/ledgerDisplay'
 import type { MerchantLedgerEntry, MerchantLedgerQuery } from '@/types'
 
 const authStore = useAuthStore()
@@ -121,15 +123,12 @@ const bizTypeMap: Record<string, string> = {
   withdraw_deduct: '代付扣款',
   withdraw_refund: '代付退款',
   manual_adjust: '人工调账',
-  prepay: '充值',
+  prepay_borrow: '预付借款',
+  prepay_repay: '预付还款',
   usdt_recharge: 'U充值上分',
 }
 
 function bizTypeLabel(t: string) { return bizTypeMap[t] ?? t }
-
-function isCredit(flowType: string) {
-  return flowType === 'credit' || flowType === 'in'
-}
 
 function buildListParams(): MerchantLedgerQuery {
   const params: MerchantLedgerQuery = {

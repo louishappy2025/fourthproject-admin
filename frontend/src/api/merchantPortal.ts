@@ -16,6 +16,9 @@ import type {
   MerchantUsdtRechargeQuery,
   FinanceReportQuery,
   FinanceReportRow,
+  PrepayOrder,
+  MerchantPrepayQuery,
+  MerchantPrepayCreateReq,
   PageResp,
 } from '@/types'
 
@@ -76,4 +79,10 @@ export const merchantPortalApi = {
 
   exportReports: (params?: FinanceReportQuery) =>
     downloadExcelExport('/api/merchant/reports/export', toExportParams(params ?? {}), '商户报表.xlsx'),
+
+  getPrepayList: (params: MerchantPrepayQuery) =>
+    http.get<PageResp<PrepayOrder>, PageResp<PrepayOrder>>('/api/merchant/prepay', { params }),
+
+  createPrepay: (data: MerchantPrepayCreateReq) =>
+    http.post<PrepayOrder, PrepayOrder>('/api/merchant/prepay', data),
 }

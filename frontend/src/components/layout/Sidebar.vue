@@ -170,7 +170,7 @@
           <el-menu-item v-if="showBillView"   index="/bill/customer">商户账单</el-menu-item>
           <el-menu-item v-if="showLedgerView" index="/bill/ledger-tx">账本流水</el-menu-item>
           <el-menu-item v-if="showLedgerView" index="/bill/ledger-adjust">调账记录</el-menu-item>
-          <el-menu-item v-if="showLedgerView" index="/bill/ledger-prepay">预付记录</el-menu-item>
+          <el-menu-item v-if="showLedgerPrepay" index="/bill/ledger-prepay">预付记录</el-menu-item>
           <el-menu-item v-if="showUsdtRecharge" index="/finance/usdt-recharge">U 充值</el-menu-item>
           <el-menu-item v-if="showFinanceReport" index="/finance/reports">财务报表</el-menu-item>
         </el-sub-menu>
@@ -287,6 +287,11 @@ const showWithdrawMenu = computed(() =>
 // 账单管理
 const showBillView   = computed(() => authStore.hasPermission('bill.view'))
 const showLedgerView = computed(() => authStore.hasPermission('ledger.view'))
+const showLedgerPrepay = computed(() =>
+  authStore.hasPermission('ledger.view') ||
+  authStore.hasPermission('finance.prepay.view') ||
+  authStore.hasPermission('finance.prepay.manage'),
+)
 const showUsdtRecharge = computed(() =>
   authStore.hasPermission('finance.usdt_recharge.view') ||
   authStore.hasPermission('finance.usdt_recharge.manage'),
@@ -297,7 +302,7 @@ const showFinanceReport = computed(() =>
   authStore.hasPermission('finance.agent_report.view'),
 )
 const showBillMenu   = computed(() =>
-  showBillView.value || showLedgerView.value || showUsdtRecharge.value || showFinanceReport.value,
+  showBillView.value || showLedgerView.value || showLedgerPrepay.value || showUsdtRecharge.value || showFinanceReport.value,
 )
 
 // 数据分析 / 实时监控

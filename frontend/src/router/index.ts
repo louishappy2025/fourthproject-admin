@@ -319,6 +319,12 @@ const router = createRouter({
           meta: { title: 'U 充值' },
         },
         {
+          path: 'prepay',
+          name: 'MerchantPrepay',
+          component: () => import('@/views/merchant-portal/MerchantPrepay.vue'),
+          meta: { title: '预付借款' },
+        },
+        {
           path: 'report',
           name: 'MerchantReport',
           component: () => import('@/views/merchant-portal/MerchantReport.vue'),

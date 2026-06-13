@@ -42,15 +42,15 @@
         <el-table-column label="业务参考" prop="bizRef" min-width="160" show-overflow-tooltip />
         <el-table-column label="流向" min-width="80" align="center">
           <template #default="{ row }">
-            <el-tag :type="isCredit(row.flowType) ? 'success' : 'danger'" size="small">
-              {{ row.flowTypeName || (isCredit(row.flowType) ? '入账' : '出账') }}
+            <el-tag :type="flowTypeTagType(row.flowType)" size="small">
+              {{ flowTypeLabel(row.flowType, row.flowTypeName) }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="变动金额" min-width="120" align="right">
           <template #default="{ row }">
-            <span :class="isCredit(row.flowType) ? 'amount-green' : 'amount-red'">
-              {{ isCredit(row.flowType) ? '+' : '-' }}¥{{ Math.abs((row.amountChange ?? row.amount) || 0).toFixed(2) }}
+            <span :class="cnyChangeClass(row.flowType)">
+              {{ formatCnyChange(row.flowType, row.amountChange ?? row.amount) }}
             </span>
           </template>
         </el-table-column>
@@ -87,6 +87,7 @@ import { useEnumsStore } from '@/stores/enums'
 import { useAuthStore } from '@/stores/auth'
 import type { LedgerAdjustment, LedgerQuery } from '@/types'
 import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
+import { flowTypeTagType, flowTypeLabel, cnyChangeClass, formatCnyChange } from '@/utils/ledgerDisplay'
 
 const enumsStore = useEnumsStore()
 const authStore = useAuthStore()
@@ -103,10 +104,6 @@ watch(dateRange, (v) => {
   query.startAt = v?.[0] || undefined
   query.endAt = toEndOfDay(v?.[1])
 })
-
-function isCredit(flowType?: string) {
-  return flowType === 'credit' || flowType === 'in'
-}
 
 async function loadData() {
   loading.value = true

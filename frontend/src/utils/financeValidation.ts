@@ -85,3 +85,52 @@ export function warnUnexpectedUsdtStatus(
   if (!actual || expectedList.includes(actual as UsdtRechargeStatus)) return
   ElMessage.warning(`${actionLabel}成功，但订单状态为「${actual}」，与预期不符，请刷新确认`)
 }
+
+export function usdtPurposeLabel(purpose?: string | null) {
+  if (!purpose || purpose === 'recharge') return '充值'
+  if (purpose === 'repay_prepay') return '还预付款'
+  return purpose
+}
+
+export function repayMethodLabel(method?: string | null) {
+  if (!method) return '-'
+  if (method === 'usdt') return '还 U'
+  if (method === 'cny') return '还 CNY'
+  return method
+}
+
+/** 租户后台：是否可取消 U 充值/还预付款订单 */
+export function canCancelUsdtOrder(status: string, purpose?: string | null) {
+  if (status === 'cancelled') return false
+  if (status === 'completed') return purpose !== 'repay_prepay'
+  return status === 'pending_rate' || status === 'pending_transfer' || status === 'pending_confirm'
+}
+
+/** 是否展示「完成转账」 */
+export function canSubmitTransferUsdt(row: {
+  status: string
+  purpose?: string | null
+  repayMethod?: string | null
+}) {
+  if (row.status !== 'pending_transfer') return false
+  return !(row.purpose === 'repay_prepay' && row.repayMethod === 'cny')
+}
+
+/** 租户设汇率成功后预期 status */
+export function expectedStatusAfterSetRate(order: {
+  purpose?: string | null
+  repayMethod?: string | null
+}) {
+  if (order.purpose === 'repay_prepay' && order.repayMethod === 'cny') return 'pending_confirm'
+  return 'pending_transfer'
+}
+
+/** 租户创建 U 充值/还预付款订单成功后预期 status */
+export function expectedStatusAfterCreate(order: {
+  purpose?: string | null
+  repayMethod?: string | null
+}) {
+  return expectedStatusAfterSetRate(order)
+}
+
+export const PREPAY_ORDER_STATUSES = ['pending_rate', 'pending_confirm', 'completed', 'cancelled'] as const

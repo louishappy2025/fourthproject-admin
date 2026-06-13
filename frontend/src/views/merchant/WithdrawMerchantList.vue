@@ -41,6 +41,13 @@
         <el-table-column label="余额" prop="balance" min-width="100" align="right">
           <template #default="{ row }">{{ row.balance != null ? `¥${row.balance.toFixed(2)}` : '-' }}</template>
         </el-table-column>
+        <el-table-column label="USDT 欠款" prop="prepayUsdt" min-width="110" align="right">
+          <template #default="{ row }">
+            <span v-if="row.prepayUsdt != null && row.prepayUsdt > 0" class="prepay-debt">{{ row.prepayUsdt.toFixed(6) }}</span>
+            <span v-else-if="row.prepayUsdt != null">0</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="今日成功金额" prop="todaySuccessAmount" min-width="120" align="right">
           <template #default="{ row }">
             <span v-if="row.todaySuccessAmount != null" class="today-amount">¥{{ row.todaySuccessAmount.toFixed(2) }}</span>
@@ -299,6 +306,7 @@ onMounted(() => { loadData(); loadAgentOptions() })
 .rate-warn { color: #f59e0b; font-weight: 600; }
 .rate-bad { color: #ef4444; font-weight: 600; }
 .text-muted { color: #6b7280; }
+.prepay-debt { color: #d97706; font-weight: 600; }
 .form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
 .op-actions {
   display: flex;

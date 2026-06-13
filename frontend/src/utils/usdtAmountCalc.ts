@@ -26,6 +26,24 @@ export function calcCnyFromUsdt(usdtStr: string, rateStr: string): string {
   return formatCnyAmount(usdt * rate)
 }
 
+function formatRate(n: number): string {
+  return n.toFixed(4).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '')
+}
+
+/** 基础汇率 + 商户上浮 → 实际汇率 */
+export function calcEffectiveRate(baseRateStr: string, markup?: number | null): string {
+  const base = tryPositive(baseRateStr)
+  if (base == null) return ''
+  return formatRate(base + (markup ?? 0))
+}
+
+/** USDT × (基础汇率 + 商户上浮) → CNY */
+export function calcCnyFromUsdtWithMarkup(usdtStr: string, baseRateStr: string, markup?: number | null): string {
+  const effective = calcEffectiveRate(baseRateStr, markup)
+  if (!effective) return ''
+  return calcCnyFromUsdt(usdtStr, effective)
+}
+
 /** CNY ÷ 汇率 → USDT */
 export function calcUsdtFromCny(cnyStr: string, rateStr: string): string {
   const cny = tryPositive(cnyStr)
