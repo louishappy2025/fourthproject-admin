@@ -623,7 +623,8 @@ pending_rate → pending_confirm → completed
 | `repay_prepay` | `cny` | `pending_confirm` |
 
 **说明**：
-- 重算 `effectiveRate`、`cnyAmount`；**还预付款时 `agentProfit` 固定为 0**（无代理参与）。
+- 写入 `effectiveRate`。**商户提交时已带 `cnyAmount` 的订单**（充值期望上分 CNY / 还 CNY 还款）：`cnyAmount` **保持不变**，仅反算 `usdtAmount = cnyAmount ÷ effectiveRate`；仅填 `usdtAmount` 的订单则 `cnyAmount = effectiveRate × usdtAmount`。
+- **还预付款时 `agentProfit` 固定为 0**（无代理参与）。
 - `recharge` / 还 U：写入 `usdt_wallet_address` 并 Telegram 通知商户群。
 - 还 CNY：**不要求**配置收款地址，不发转账通知。
 

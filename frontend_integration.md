@@ -330,13 +330,15 @@
 
 列表增加列/筛选项：`purpose`（充值 / 还预付款）、`repayMethod`（还 U / 还 CNY）。
 
+**还 U 还预付款不出现「设置汇率」**（商户提交或租户代建后已是 `pending_transfer`）。还 CNY 仍须设汇率。
+
 设汇率后下一状态因类型而异（见下表）；**还 CNY 不要展示「完成转账」**。
 
-| purpose | repayMethod | set-rate 后 status | 租户后续操作 |
+| purpose | repayMethod | 商户提交后 status | 租户操作 |
 |---|---|---|---|
-| `recharge` | — | `pending_transfer` | 可代点「完成转账」→ 确认上分 |
-| `repay_prepay` | `usdt` | `pending_transfer` | 同充值 |
-| `repay_prepay` | `cny` | `pending_confirm` | 直接「确认还款」 |
+| `recharge` | — | `pending_rate` | 设置汇率 → 可代点「完成转账」→ 确认上分 |
+| `repay_prepay` | `usdt` | `pending_transfer` | **无设汇率**；可代点「完成转账」→ 确认还款 |
+| `repay_prepay` | `cny` | `pending_rate` | 设置汇率 → 直接「确认还款」 |
 
 确认接口统一：`PUT /api/usdt-recharge/{no}/confirm`（还 U 只减欠款，还 CNY 扣余额+欠款）。
 
@@ -357,12 +359,15 @@
 
 - **充值**（默认）：不传 `purpose` 或 `purpose=recharge`
 - **还预付款**：`purpose=repay_prepay`，并选 **还 U** / **还 CNY**（`repayMethod`）
+- **还预付款时不要展示「填写方式」**（与 `repayMethod` 重复）：还 U 只显示 `usdtAmount` 输入框；还 CNY 只显示 `cnyAmount`（标签建议「还款金额 CNY」）
+- **充值**才保留「USDT 数量 / 期望上分 CNY」二选一
 
 ```json
 // 还 U
 { "merchantType":"pay", "usdtAmount":"50", "purpose":"repay_prepay", "repayMethod":"usdt" }
 // 还 CNY
-{ "merchantType":"pay", "usdtAmount":"50", "purpose":"repay_prepay", "repayMethod":"cny" }
+// 还 CNY（填还款人民币，设汇率后金额不变）
+{ "merchantType":"pay", "cnyAmount":"13800", "purpose":"repay_prepay", "repayMethod":"cny" }
 ```
 
 列表行按钮逻辑：
@@ -371,7 +376,7 @@
 |---|---|---|---|
 | `recharge` | — | `pending_transfer` | 完成转账 |
 | `repay_prepay` | `usdt` | `pending_transfer` | 完成转账 |
-| `repay_prepay` | `cny` | `pending_confirm` | 无（等租户确认） |
+| `repay_prepay` | `cny` | `pending_rate` | 无（等租户设汇率并确认） |
 
 还 CNY 提交前前端应校验：`cnyAmount`（或换算后金额）≤ 对应侧 `payBalance`/`withdrawBalance`，且 `usdtAmount` ≤ `payPrepayUsdt`/`withdrawPrepayUsdt`（后端确认时仍会强校验）。
 

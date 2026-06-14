@@ -135,6 +135,16 @@ export function usdtOrderNeedsRate(order: {
   return !(order.purpose === 'repay_prepay' && order.repayMethod === 'usdt')
 }
 
+/** 设汇率时 CNY 是否已锁定（商户提交时已填 cnyAmount，仅反算 usdtAmount） */
+export function usdtOrderCnyLockedAtSetRate(order: {
+  cnyAmount?: number | null
+  effectiveRate?: number | null
+  repayMethod?: string | null
+}) {
+  if (order.repayMethod === 'cny') return true
+  return order.cnyAmount != null && order.effectiveRate == null
+}
+
 /** 租户设汇率成功后预期 status（仅 recharge / 还 CNY 会进入 pending_rate） */
 export function expectedStatusAfterSetRate(order: {
   purpose?: string | null

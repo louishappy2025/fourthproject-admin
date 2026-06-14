@@ -208,12 +208,14 @@
           <span class="preview-amount">{{ rateFormEffectiveRate }}</span>
           <span v-if="rateFormUsdtMarkup > 0" class="markup-hint">（含商户上浮 {{ rateFormUsdtMarkup.toFixed(2) }}）</span>
         </el-form-item>
-        <template v-if="rateFormPreviewCny">
+        <template v-if="rateFormPreviewCny || rateFormUsdtDisplay">
           <el-form-item label="U 金额">
             <span class="preview-amount">{{ rateFormUsdtDisplay }}</span>
+            <span v-if="rateFormCnyLocked" class="markup-hint">（按汇率反算）</span>
           </el-form-item>
           <el-form-item :label="currentOrder?.purpose === 'repay_prepay' ? '还款 CNY' : '上分金额'">
             <span :class="currentOrder?.purpose === 'repay_prepay' ? 'amount-warn' : 'amount-green'">¥{{ rateFormPreviewCny }}</span>
+            <span v-if="rateFormCnyLocked" class="markup-hint">（商户已填，不变）</span>
           </el-form-item>
         </template>
       </el-form>
@@ -267,6 +269,7 @@ import {
   canSubmitTransferUsdt,
   canSetUsdtRate,
   usdtOrderNeedsRate,
+  usdtOrderCnyLockedAtSetRate,
   usdtPurposeLabel,
   repayMethodLabel,
   expectedStatusAfterSetRate,
@@ -278,6 +281,7 @@ import {
   recalcOnRateChange,
   calcEffectiveRate,
   calcCnyFromUsdtWithMarkup,
+  formatCnyAmount,
   type AmountCalcDriver,
 } from '@/utils/usdtAmountCalc'
 import type { UsdtRechargeOrder, UsdtRechargeQuery, OkxRateItem, MerchantSelectInfo } from '@/types'
@@ -584,8 +588,16 @@ const rateFormEffectiveRate = computed(() =>
   calcEffectiveRate(rateForm.usdtBaseRate, rateFormUsdtMarkup.value),
 )
 
+const rateFormCnyLocked = computed(() =>
+  currentOrder.value ? usdtOrderCnyLockedAtSetRate(currentOrder.value) : false,
+)
+
 const rateFormPreviewCny = computed(() => {
-  if (!currentOrder.value?.usdtAmount) return ''
+  if (!currentOrder.value) return ''
+  if (rateFormCnyLocked.value && currentOrder.value.cnyAmount != null) {
+    return formatCnyAmount(currentOrder.value.cnyAmount)
+  }
+  if (!currentOrder.value.usdtAmount) return ''
   return calcCnyFromUsdtWithMarkup(
     String(currentOrder.value.usdtAmount),
     rateForm.usdtBaseRate,
@@ -594,7 +606,11 @@ const rateFormPreviewCny = computed(() => {
 })
 
 const rateFormUsdtDisplay = computed(() => {
-  const n = currentOrder.value?.usdtAmount
+  if (!currentOrder.value) return ''
+  if (rateFormCnyLocked.value && currentOrder.value.cnyAmount != null && rateFormEffectiveRate.value) {
+    return calcUsdtFromCny(String(currentOrder.value.cnyAmount), rateFormEffectiveRate.value)
+  }
+  const n = currentOrder.value.usdtAmount
   if (n == null) return ''
   return n.toFixed(6).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '')
 })

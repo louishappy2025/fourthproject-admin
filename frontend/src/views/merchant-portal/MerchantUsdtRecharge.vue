@@ -143,18 +143,32 @@
             <el-option v-if="self?.withdrawMerchantId" label="代付" value="withdraw" />
           </el-select>
         </el-form-item>
-        <el-form-item label="填写方式">
+        <el-form-item v-if="applyForm.purpose === 'recharge'" label="填写方式">
           <el-radio-group v-model="applyMode">
             <el-radio value="usdt">USDT 数量</el-radio>
-            <el-radio value="cny">{{ applyForm.purpose === 'repay_prepay' && applyForm.repayMethod === 'cny' ? '扣款 CNY' : '期望上分 CNY' }}</el-radio>
+            <el-radio value="cny">期望上分 CNY</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item v-if="applyMode === 'usdt'" label="USDT 数量" prop="usdtAmount">
-          <el-input v-model="applyForm.usdtAmount" placeholder="如 100" />
-        </el-form-item>
-        <el-form-item v-else label="期望 CNY" prop="cnyAmount">
-          <el-input v-model="applyForm.cnyAmount" placeholder="如 710" />
-        </el-form-item>
+        <template v-if="applyForm.purpose === 'repay_prepay'">
+          <el-form-item v-if="applyForm.repayMethod === 'usdt'" label="USDT 数量" prop="usdtAmount">
+            <el-input v-model="applyForm.usdtAmount" placeholder="如 50" />
+          </el-form-item>
+          <el-form-item v-else label="还款金额 CNY" prop="cnyAmount">
+            <el-input v-model="applyForm.cnyAmount" placeholder="如 13800">
+              <template #prefix>¥</template>
+            </el-input>
+          </el-form-item>
+        </template>
+        <template v-else>
+          <el-form-item v-if="applyMode === 'usdt'" label="USDT 数量" prop="usdtAmount">
+            <el-input v-model="applyForm.usdtAmount" placeholder="如 100" />
+          </el-form-item>
+          <el-form-item v-else label="期望上分 CNY" prop="cnyAmount">
+            <el-input v-model="applyForm.cnyAmount" placeholder="如 710">
+              <template #prefix>¥</template>
+            </el-input>
+          </el-form-item>
+        </template>
         <el-form-item label="备注">
           <el-input v-model="applyForm.note" type="textarea" :rows="2" />
         </el-form-item>
@@ -328,11 +342,32 @@ const applyForm = reactive({
   note: '',
 })
 
+const applyAmountMode = computed<'usdt' | 'cny'>(() => {
+  if (applyForm.purpose === 'repay_prepay') {
+    return applyForm.repayMethod === 'cny' ? 'cny' : 'usdt'
+  }
+  return applyMode.value
+})
+
 watch(() => applyForm.purpose, (purpose) => {
-  if (purpose === 'recharge') applyForm.repayMethod = 'usdt'
+  if (purpose === 'recharge') {
+    applyForm.repayMethod = 'usdt'
+  } else {
+    applyForm.usdtAmount = ''
+    applyForm.cnyAmount = ''
+  }
+  applyFormRef.value?.clearValidate(['usdtAmount', 'cnyAmount'])
+})
+
+watch(() => applyForm.repayMethod, () => {
+  if (applyForm.purpose !== 'repay_prepay') return
+  applyForm.usdtAmount = ''
+  applyForm.cnyAmount = ''
+  applyFormRef.value?.clearValidate(['usdtAmount', 'cnyAmount'])
 })
 
 watch(applyMode, (mode) => {
+  if (applyForm.purpose !== 'recharge') return
   if (mode === 'usdt') applyForm.cnyAmount = ''
   else applyForm.usdtAmount = ''
   applyFormRef.value?.clearValidate(['usdtAmount', 'cnyAmount'])
@@ -349,18 +384,25 @@ const applyRules = computed<FormRules>(() => ({
     },
     trigger: 'change',
   }],
-  usdtAmount: applyMode.value === 'usdt' ? [{
+  usdtAmount: applyAmountMode.value === 'usdt' ? [{
     validator: (_r, v: string, cb) => {
-      if (applyForm.cnyAmount.trim()) { cb(new Error('USDT 与 CNY 金额只能填写一项')); return }
+      if (applyForm.purpose === 'recharge' && applyForm.cnyAmount.trim()) {
+        cb(new Error('USDT 与 CNY 金额只能填写一项'))
+        return
+      }
       const r = parsePositiveDecimal(v ?? '', 'USDT 数量')
       cb(r.ok ? undefined : new Error(r.message))
     },
     trigger: 'blur',
   }] : [],
-  cnyAmount: applyMode.value === 'cny' ? [{
+  cnyAmount: applyAmountMode.value === 'cny' ? [{
     validator: (_r, v: string, cb) => {
-      if (applyForm.usdtAmount.trim()) { cb(new Error('USDT 与 CNY 金额只能填写一项')); return }
-      const r = parsePositiveDecimal(v ?? '', '期望 CNY 金额')
+      if (applyForm.purpose === 'recharge' && applyForm.usdtAmount.trim()) {
+        cb(new Error('USDT 与 CNY 金额只能填写一项'))
+        return
+      }
+      const label = applyForm.purpose === 'repay_prepay' ? '还款金额 CNY' : '期望上分 CNY'
+      const r = parsePositiveDecimal(v ?? '', label)
       cb(r.ok ? undefined : new Error(r.message))
     },
     trigger: 'blur',
@@ -414,22 +456,27 @@ function validateRepayAmount(parsedValue: number, mode: 'usdt' | 'cny'): boolean
 async function submitApply() {
   const valid = await applyFormRef.value?.validate().catch(() => false)
   if (!valid) return
-  const amountField = applyMode.value === 'usdt' ? 'usdtAmount' : 'cnyAmount'
-  const amountLabel = applyMode.value === 'usdt' ? 'USDT 数量' : '期望 CNY 金额'
+  const mode = applyAmountMode.value
+  const amountField = mode === 'usdt' ? 'usdtAmount' : 'cnyAmount'
+  const amountLabel = mode === 'usdt'
+    ? 'USDT 数量'
+    : (applyForm.purpose === 'repay_prepay' ? '还款金额 CNY' : '期望上分 CNY')
   const parsed = parsePositiveDecimal(applyForm[amountField], amountLabel)
   if (!parsed.ok) {
     ElMessage.warning(parsed.message)
     return
   }
-  if (applyMode.value === 'usdt' && applyForm.cnyAmount.trim()) {
-    ElMessage.warning('USDT 与 CNY 金额只能填写一项')
-    return
+  if (applyForm.purpose === 'recharge') {
+    if (mode === 'usdt' && applyForm.cnyAmount.trim()) {
+      ElMessage.warning('USDT 与 CNY 金额只能填写一项')
+      return
+    }
+    if (mode === 'cny' && applyForm.usdtAmount.trim()) {
+      ElMessage.warning('USDT 与 CNY 金额只能填写一项')
+      return
+    }
   }
-  if (applyMode.value === 'cny' && applyForm.usdtAmount.trim()) {
-    ElMessage.warning('USDT 与 CNY 金额只能填写一项')
-    return
-  }
-  if (applyForm.purpose === 'repay_prepay' && !validateRepayAmount(Number(parsed.value), applyMode.value)) return
+  if (applyForm.purpose === 'repay_prepay' && !validateRepayAmount(Number(parsed.value), mode)) return
   applySaving.value = true
   try {
     const payload = {
@@ -438,7 +485,7 @@ async function submitApply() {
       ...(applyForm.purpose === 'repay_prepay'
         ? { purpose: 'repay_prepay' as const, repayMethod: applyForm.repayMethod }
         : {}),
-      ...(applyMode.value === 'usdt'
+      ...(mode === 'usdt'
         ? { usdtAmount: parsed.value }
         : { cnyAmount: parsed.value }),
     }
