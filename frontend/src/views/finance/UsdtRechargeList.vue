@@ -243,7 +243,6 @@ import {
   recalcOnRateChange,
   calcEffectiveRate,
   calcCnyFromUsdtWithMarkup,
-  formatCnyAmount,
   type AmountCalcDriver,
 } from '@/utils/usdtAmountCalc'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'

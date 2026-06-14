@@ -136,7 +136,7 @@ export function merchantUsdtApplySuccessMessage(_order?: unknown) {
   return '申请已提交，等待租户设置汇率'
 }
 
-/** 列表 USDT：商户填 CNY 待设汇率时 usdtAmount 为 null */
+/** 列表 USDT：后端返回值，截断 2 位；待设汇率时为 null 显示 - */
 export function displayUsdtRechargeUsdt(usdtAmount?: number | null): string {
   return usdtAmount != null ? formatBackendUsdt(usdtAmount) : '-'
 }
@@ -145,6 +145,7 @@ export function displayUsdtRechargeRate(effectiveRate?: number | null): string {
   return effectiveRate != null ? effectiveRate.toFixed(4) : '-'
 }
 
+/** 列表 CNY：后端返回值，截断 2 位 */
 export function displayUsdtRechargeCny(cnyAmount?: number | null): string {
   return cnyAmount != null ? formatBackendCny(cnyAmount) : '-'
 }
@@ -209,12 +210,14 @@ export function prepayOrderCnyLockedAtSetRate(order: {
   return order.orderType === 'repay' && order.repayMethod === 'cny' && order.cnyAmount != null
 }
 
-export function displayPrepayUsdt(usdtAmount?: number | null): string {
-  return usdtAmount != null ? formatBackendUsdt(usdtAmount) : '-'
-}
-
+/** 列表/弹窗：展示后端返回的 CNY（截断 2 位） */
 export function displayPrepayCny(cnyAmount?: number | null): string {
   return cnyAmount != null ? formatBackendCny(cnyAmount) : '-'
+}
+
+/** 列表/弹窗：展示后端返回的 USDT（截断 2 位） */
+export function displayPrepayUsdt(usdtAmount?: number | null): string {
+  return usdtAmount != null ? formatBackendUsdt(usdtAmount) : '-'
 }
 
 export function displayPrepayRate(effectiveRate?: number | null): string {

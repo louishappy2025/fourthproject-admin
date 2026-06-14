@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatBackendCny } from '@/utils/amountFormat'
 import type { FinanceReportRow } from '@/types'
 
 defineProps<{
@@ -29,8 +30,9 @@ defineProps<{
   loading?: boolean
 }>()
 
+/** 报表金额为后端汇总，截断展示 */
 function formatMoney(n: number | string | null | undefined, digits = 2) {
-  return Number(n ?? 0).toFixed(digits)
+  return formatBackendCny(Number(n ?? 0), digits)
 }
 </script>
 

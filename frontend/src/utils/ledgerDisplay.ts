@@ -1,4 +1,4 @@
-import { formatBackendCny } from '@/utils/amountFormat'
+import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
 
 /** 账本流水仅展示 CNY 余额变动 */
 export function formatLedgerBefore(amountBefore?: number | null): string {
@@ -89,7 +89,7 @@ export function showsCnyChange(_changeScope?: string | null, amountChange?: numb
 export function formatPrepayUsdtChange(change?: number | null) {
   if (change == null) return '-'
   const sign = change >= 0 ? '+' : ''
-  return `${sign}${change}`
+  return `${sign}${formatBackendUsdt(Math.abs(change))}`
 }
 
 export function prepayUsdtChangeClass(_prepayFlowType?: string | null, change?: number | null) {

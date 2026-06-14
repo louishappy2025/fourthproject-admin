@@ -10,7 +10,7 @@ function tryPositive(raw: string): number | null {
   return r.ok ? Number(r.value) : null
 }
 
-/** 前端计算 USDT 金额（四舍五入 6 位） */
+/** 前端计算 USDT 金额（四舍五入 2 位） */
 export function formatUsdtAmount(n: number): string {
   return formatCalcUsdt(n)
 }
