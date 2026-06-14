@@ -116,7 +116,26 @@ export function canSubmitTransferUsdt(row: {
   return !(row.purpose === 'repay_prepay' && row.repayMethod === 'cny')
 }
 
-/** 租户设汇率成功后预期 status */
+/** 是否展示「设置汇率」（还 U 还预付款无 pending_rate，不会出现） */
+export function canSetUsdtRate(row: {
+  status: string
+  purpose?: string | null
+  repayMethod?: string | null
+}) {
+  if (row.status !== 'pending_rate') return false
+  if (row.purpose === 'repay_prepay' && row.repayMethod === 'usdt') return false
+  return true
+}
+
+/** 创建/设汇率是否需要基础汇率（还 U 还预付款不涉及 CNY 换算） */
+export function usdtOrderNeedsRate(order: {
+  purpose?: string | null
+  repayMethod?: string | null
+}) {
+  return !(order.purpose === 'repay_prepay' && order.repayMethod === 'usdt')
+}
+
+/** 租户设汇率成功后预期 status（仅 recharge / 还 CNY 会进入 pending_rate） */
 export function expectedStatusAfterSetRate(order: {
   purpose?: string | null
   repayMethod?: string | null
@@ -125,12 +144,34 @@ export function expectedStatusAfterSetRate(order: {
   return 'pending_transfer'
 }
 
-/** 租户创建 U 充值/还预付款订单成功后预期 status */
+/** 租户代建 U 充值/还预付款成功后预期 status */
 export function expectedStatusAfterCreate(order: {
   purpose?: string | null
   repayMethod?: string | null
 }) {
-  return expectedStatusAfterSetRate(order)
+  if (order.purpose === 'repay_prepay' && order.repayMethod === 'cny') return 'pending_confirm'
+  return 'pending_transfer'
+}
+
+/** 商户提交 U 充值/还预付款申请成功后预期 status */
+export function expectedStatusAfterMerchantCreate(order: {
+  purpose?: string | null
+  repayMethod?: string | null
+}) {
+  if (order.purpose === 'repay_prepay' && order.repayMethod === 'usdt') return 'pending_transfer'
+  return 'pending_rate'
+}
+
+export function merchantUsdtApplySuccessMessage(order: {
+  purpose?: string | null
+  repayMethod?: string | null
+}) {
+  if (order.purpose === 'repay_prepay') {
+    return order.repayMethod === 'usdt'
+      ? '还预付款申请已提交，请向平台地址转账'
+      : '还预付款申请已提交，等待租户设置汇率'
+  }
+  return '申请已提交，等待租户设置汇率'
 }
 
 export const PREPAY_ORDER_STATUSES = ['pending_rate', 'pending_confirm', 'completed', 'cancelled'] as const

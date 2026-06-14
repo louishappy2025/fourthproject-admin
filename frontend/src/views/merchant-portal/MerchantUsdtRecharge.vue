@@ -146,7 +146,7 @@
         <el-form-item label="填写方式">
           <el-radio-group v-model="applyMode">
             <el-radio value="usdt">USDT 数量</el-radio>
-            <el-radio value="cny">期望上分 CNY</el-radio>
+            <el-radio value="cny">{{ applyForm.purpose === 'repay_prepay' && applyForm.repayMethod === 'cny' ? '扣款 CNY' : '期望上分 CNY' }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="applyMode === 'usdt'" label="USDT 数量" prop="usdtAmount">
@@ -210,6 +210,8 @@ import {
   canSubmitTransferUsdt,
   usdtPurposeLabel,
   repayMethodLabel,
+  expectedStatusAfterMerchantCreate,
+  merchantUsdtApplySuccessMessage,
 } from '@/utils/financeValidation'
 import type { MerchantUsdtRechargeOrder, MerchantUsdtRechargeQuery, MerchantSelf } from '@/types'
 
@@ -441,11 +443,8 @@ async function submitApply() {
         : { cnyAmount: parsed.value }),
     }
     const order = await merchantPortalApi.createUsdtRecharge(payload)
-    warnUnexpectedUsdtStatus(order.status, 'pending_rate', '提交申请')
-    const successMsg = applyForm.purpose === 'repay_prepay'
-      ? '还预付款申请已提交，等待租户设置汇率'
-      : '申请已提交，等待租户设置汇率'
-    ElMessage.success(successMsg)
+    warnUnexpectedUsdtStatus(order.status, expectedStatusAfterMerchantCreate(applyForm), '提交申请')
+    ElMessage.success(merchantUsdtApplySuccessMessage(applyForm))
     applyVisible.value = false
     loadData()
   } finally {

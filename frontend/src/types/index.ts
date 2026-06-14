@@ -926,7 +926,7 @@ export interface UsdtRechargeCreateReq {
   merchantAccount: string
   merchantType: 'pay' | 'withdraw'
   usdtAmount: string
-  usdtBaseRate: string
+  usdtBaseRate?: string
   purpose?: 'recharge' | 'repay_prepay'
   repayMethod?: 'usdt' | 'cny'
   note?: string

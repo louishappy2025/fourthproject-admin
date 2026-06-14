@@ -408,7 +408,14 @@ pending_rate → pending_transfer → pending_confirm → completed
 （待设置汇率）  （待商户转账）      （待租户确认）      （已完成上分）
 ```
 
-**还预付款 · 还 U（`purpose=repay_prepay` + `repayMethod=usdt`）**：与充值相同，须商户向平台 USDT 地址转账；确认后**只减 `prepay_usdt`，不加 CNY 余额**。
+**还预付款 · 还 U（`purpose=repay_prepay` + `repayMethod=usdt`）**：
+
+```
+pending_transfer → pending_confirm → completed
+（待商户转账）      （待租户确认）      （已完成还款）
+```
+
+商户提交或租户代建后**直接进入 `pending_transfer`**，**无需设置汇率**（欠款本为 USDT，不涉及 CNY 换算）。须商户向平台 USDT 地址转账；确认后**只减 `prepay_usdt`，不加 CNY 余额**。
 
 **还预付款 · 还人民币（`purpose=repay_prepay` + `repayMethod=cny`）**：
 
@@ -437,13 +444,15 @@ pending_rate → pending_confirm → completed
 
 | 当前 `status` | 可展示操作 | 对应接口 | 成功后 `status` |
 |---|---|---|---|
-| `pending_rate` | 设置汇率、取消 | `PUT .../set-rate`、`PUT .../cancel` | `pending_transfer` / `cancelled` |
+| `pending_rate` | 设置汇率、取消 | `PUT .../set-rate`、`PUT .../cancel` | `pending_transfer` / `pending_confirm` / `cancelled` |
 | `pending_transfer` | 完成转账、取消 | `PUT .../submit-transfer`、`PUT .../cancel` | `pending_confirm` / `cancelled` |
 | `pending_confirm` | 确认上分/确认还款、取消 | `PUT .../confirm`、`PUT .../cancel` | `completed` / `cancelled` |
 | `completed` | 取消（仅 `purpose=recharge`） | `PUT .../cancel` | `cancelled` |
 | `cancelled` | （无写操作） | — | — |
 
-租户创建订单（`POST /api/usdt-recharge`）跳过 `pending_rate`，直接进入 `pending_transfer`。
+> **还 U 还预付款**（商户提交或租户代建）直接进入 `pending_transfer`，列表行勿展示「设置汇率」。
+
+租户创建订单（`POST /api/usdt-recharge`）跳过 `pending_rate`，直接进入 `pending_transfer`（还 CNY 为 `pending_confirm`）。
 
 ### 汇率计算公式
 
@@ -531,7 +540,7 @@ pending_rate → pending_confirm → completed
 | `merchantAccount` | string | 是 | 本租户下商户账号；**须从** [商户选项列表](docs/api-merchant.md#4a0-代收商户选项列表下拉专用) **选择**（`account` 字段），勿手填 |
 | `merchantType` | string | 是 | `pay`（上分到代收余额）或 `withdraw`（上分到代付余额） |
 | `usdtAmount` | decimal | 是 | USDT 数量，须 **> 0** |
-| `usdtBaseRate` | decimal | 是 | 基础汇率（不含上浮），须 **> 0** |
+| `usdtBaseRate` | decimal | 条件 | 基础汇率（不含上浮），须 **> 0**；**还 U 还预付款时可省略** |
 | `purpose` | string | 否 | `recharge`（默认）或 `repay_prepay` |
 | `repayMethod` | string | 条件 | `purpose=repay_prepay` 时**必填**：`usdt` 或 `cny` |
 | `note` | string | 否 | 备注 |
@@ -555,7 +564,6 @@ pending_rate → pending_confirm → completed
   "merchantAccount": "m001",
   "merchantType": "pay",
   "usdtAmount": "50",
-  "usdtBaseRate": "7.10",
   "purpose": "repay_prepay",
   "repayMethod": "usdt",
   "note": "代商户还预付"
@@ -576,7 +584,7 @@ pending_rate → pending_confirm → completed
 ```
 
 **说明**：
-- 跳过 `pending_rate`，创建时已算好 `effectiveRate`、`cnyAmount`（含商户 `usdtMarkup` 快照）。
+- 跳过 `pending_rate`。`recharge` / 还 CNY 创建时已算好 `effectiveRate`、`cnyAmount`；**还 U 还预付款不涉及汇率**，响应中 `effectiveRate`/`cnyAmount` 为 null。
 - `merchantAccount` 获取方式见 [前端对接指南 · 代建弹窗商户选择](../frontend_integration.md#租户后台--页面建议)。
 - `recharge` / 还 U：须配置 `usdt_wallet_address`，并发 Telegram 通知；**还预付款时 `agentProfit=0`**。
 - 还 CNY：不要求收款地址，不发转账通知，可直接 `confirm`。
@@ -595,7 +603,7 @@ pending_rate → pending_confirm → completed
 
 **路径参数**：`platformOrderNo` — 平台单号（必填）。
 
-**前置状态**：`pending_rate`（其他状态返回 `400`）。
+**前置状态**：`pending_rate`（其他状态返回 `400`）。**还 U 还预付款订单不会出现此状态**，调用返回 `400`：`还U还预付款无需设置汇率`。
 
 **请求体**：
 
@@ -607,12 +615,11 @@ pending_rate → pending_confirm → completed
 { "usdtBaseRate": "7.10" }
 ```
 
-**成功后状态**：
+**成功后状态**（仅 `recharge` 或还 CNY 还预付款会进入 `pending_rate`）：
 
 | `purpose` | `repayMethod` | 下一状态 |
 |---|---|---|
 | `recharge`（默认） | — | `pending_transfer` |
-| `repay_prepay` | `usdt` | `pending_transfer` |
 | `repay_prepay` | `cny` | `pending_confirm` |
 
 **说明**：
@@ -626,6 +633,7 @@ pending_rate → pending_confirm → completed
 |---|---|
 | 404 | `U充值订单不存在` |
 | 400 | `订单当前状态为 pending_transfer，不允许该操作` |
+| 400 | `还U还预付款无需设置汇率` |
 | 400 | `汇率必须大于0` / 收款地址相关错误（充值/还 U 时） |
 
 ### 10.4 租户代商户确认已转账

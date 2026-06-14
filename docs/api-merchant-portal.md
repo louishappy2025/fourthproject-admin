@@ -504,9 +504,9 @@ POST /api/auth/login
 | `pending_transfer` | 完成转账 | `PUT .../submit-transfer` |
 | `pending_confirm` | 无 | — |
 
-**还预付款 · 还 U** — 同充值，须 `submit-transfer`。
+**还预付款 · 还 U** — 提交后直接进入 `pending_transfer`（**无需租户设汇率**），须 `submit-transfer`。
 
-**还预付款 · 还 CNY** — 设汇率后直接进入 `pending_confirm`，**不展示**「完成转账」按钮。
+**还预付款 · 还 CNY** — 提交后 `pending_rate`，租户设汇率后进入 `pending_confirm`，**不展示**「完成转账」按钮。
 
 ### 15.9.1 查看 U 充值订单列表
 
@@ -562,7 +562,13 @@ POST /api/auth/login
 
 **前置状态**：无（新建）。
 
-**成功后状态**：`pending_rate`。
+**成功后状态**：
+
+| `purpose` | `repayMethod` | 下一状态 |
+|---|---|---|
+| `recharge`（默认） | — | `pending_rate` |
+| `repay_prepay` | `usdt` | `pending_transfer`（已下发收款地址，可直接转账） |
+| `repay_prepay` | `cny` | `pending_rate`（等租户设汇率） |
 
 **请求体**：
 
