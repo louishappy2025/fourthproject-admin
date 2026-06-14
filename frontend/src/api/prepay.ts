@@ -4,8 +4,10 @@ import type {
   PrepayOrder,
   PrepayOrderQuery,
   PrepayOrderCreateReq,
+  PrepayOrderRepayCreateReq,
   PrepaySetRateReq,
   PrepayCancelReq,
+  PrepaySubmitTransferReq,
 } from '@/types'
 
 export const prepayApi = {
@@ -15,8 +17,14 @@ export const prepayApi = {
   create: (data: PrepayOrderCreateReq) =>
     http.post<PrepayOrder, PrepayOrder>('/api/prepay/orders', data),
 
+  createRepay: (data: PrepayOrderRepayCreateReq) =>
+    http.post<PrepayOrder, PrepayOrder>('/api/prepay/orders/repay', data),
+
   setRate: (platformOrderNo: string, data: PrepaySetRateReq) =>
     http.put<PrepayOrder, PrepayOrder>(`/api/prepay/orders/${platformOrderNo}/set-rate`, data),
+
+  submitTransfer: (platformOrderNo: string, data?: PrepaySubmitTransferReq) =>
+    http.put<PrepayOrder, PrepayOrder>(`/api/prepay/orders/${platformOrderNo}/submit-transfer`, data ?? {}),
 
   confirm: (platformOrderNo: string) =>
     http.put<PrepayOrder, PrepayOrder>(`/api/prepay/orders/${platformOrderNo}/confirm`),

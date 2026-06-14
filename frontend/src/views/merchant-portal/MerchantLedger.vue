@@ -66,34 +66,16 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="变动维度" min-width="100" align="center">
-          <template #default="{ row }">{{ row.changeScopeName || row.changeScope || '-' }}</template>
-        </el-table-column>
         <el-table-column label="变动金额" min-width="130" align="right">
           <template #default="{ row }">
-            <div>
-              <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
-              <div v-if="showPrepaySubRow(row)" :class="['sub-amount', prepaySubChangeClass(row)]">
-                {{ formatPrepaySubChange(row) }}
-              </div>
-            </div>
+            <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="变动前余额" min-width="130" align="right">
-          <template #default="{ row }">
-            <div>
-              <span>{{ formatDisplayBefore(row) }}</span>
-              <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubBefore(row) }}</div>
-            </div>
-          </template>
+          <template #default="{ row }">{{ formatDisplayBefore(row) }}</template>
         </el-table-column>
         <el-table-column label="变动后余额" min-width="130" align="right">
-          <template #default="{ row }">
-            <div>
-              <span>{{ formatDisplayAfter(row) }}</span>
-              <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubAfter(row) }}</div>
-            </div>
-          </template>
+          <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
         </el-table-column>
         <el-table-column label="业务类型" prop="bizType" min-width="120">
           <template #default="{ row }">{{ bizTypeLabel(row.bizType) }}</template>
@@ -120,11 +102,6 @@ import {
   formatDisplayChange,
   formatDisplayBefore,
   formatDisplayAfter,
-  showPrepaySubRow,
-  formatPrepaySubChange,
-  formatPrepaySubBefore,
-  formatPrepaySubAfter,
-  prepaySubChangeClass,
 } from '@/utils/ledgerDisplay'
 import type { MerchantLedgerEntry, MerchantLedgerQuery } from '@/types'
 

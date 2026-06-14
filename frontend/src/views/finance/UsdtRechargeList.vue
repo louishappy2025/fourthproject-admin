@@ -23,12 +23,6 @@
           <el-option v-for="(label, code) in STATUS_MAP" :key="code" :label="label" :value="code" />
         </el-select>
       </el-form-item>
-      <el-form-item label="业务类型">
-        <el-select v-model="query.purpose" placeholder="全部" clearable style="width: 120px">
-          <el-option label="充值" value="recharge" />
-          <el-option label="还预付款" value="repay_prepay" />
-        </el-select>
-      </el-form-item>
       <el-form-item label="创建方">
         <el-select v-model="query.createdBy" placeholder="全部" clearable style="width: 110px">
           <el-option label="商户" value="merchant" />
@@ -79,12 +73,6 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column label="业务类型" width="90" align="center">
-          <template #default="{ row }">{{ usdtPurposeLabel(row.purpose) }}</template>
-        </el-table-column>
-        <el-table-column label="还款方式" width="90" align="center">
-          <template #default="{ row }">{{ repayMethodLabel(row.repayMethod) }}</template>
-        </el-table-column>
         <el-table-column label="代理利润" min-width="90" align="right">
           <template #default="{ row }">
             <span v-if="row.agentProfit != null">¥{{ formatBackendCny(row.agentProfit) }}</span>
@@ -93,7 +81,7 @@
         </el-table-column>
         <el-table-column label="状态" min-width="120" align="center">
           <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)" size="small">{{ statusLabel(row.status, row) }}</el-tag>
+            <el-tag :type="statusTagType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="创建方" prop="createdBy" width="80" align="center">
@@ -107,30 +95,16 @@
           <template #default="{ row }">
             <el-button v-if="canSetUsdtRate(row)" text type="primary" size="small" @click="openSetRate(row)">设汇率</el-button>
             <el-button v-if="canSubmitTransferUsdt(row)" text type="primary" size="small" @click="openTransfer(row)">完成转账</el-button>
-            <el-button v-if="row.status === 'pending_confirm'" text type="success" size="small" @click="handleConfirm(row)">
-              {{ row.purpose === 'repay_prepay' ? '确认还款' : '确认上分' }}
-            </el-button>
-            <el-button v-if="canCancelUsdtOrder(row.status, row.purpose)" text type="danger" size="small" @click="handleCancel(row)">取消</el-button>
+            <el-button v-if="row.status === 'pending_confirm'" text type="success" size="small" @click="handleConfirm(row)">确认上分</el-button>
+            <el-button v-if="canCancelUsdtOrder(row.status)" text type="danger" size="small" @click="handleCancel(row)">取消</el-button>
           </template>
         </el-table-column>
       </PageTable>
     </div>
 
     <!-- 创建订单 -->
-    <el-dialog v-model="createVisible" :title="createDialogTitle" width="480px" destroy-on-close>
+    <el-dialog v-model="createVisible" title="创建 U 充值订单" width="480px" destroy-on-close>
       <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-width="100px">
-        <el-form-item label="业务类型">
-          <el-radio-group v-model="createForm.purpose">
-            <el-radio value="recharge">充值上分</el-radio>
-            <el-radio value="repay_prepay">还预付款</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="createForm.purpose === 'repay_prepay'" label="还款方式">
-          <el-radio-group v-model="createForm.repayMethod">
-            <el-radio value="usdt">还 U（转账）</el-radio>
-            <el-radio value="cny">还 CNY（扣余额）</el-radio>
-          </el-radio-group>
-        </el-form-item>
         <el-form-item label="商户类型" prop="merchantType">
           <el-select v-model="createForm.merchantType" style="width: 100%" @change="onCreateMerchantTypeChange">
             <el-option label="代收商户" value="pay" />
@@ -141,46 +115,33 @@
           <MerchantAccountSelect
             v-model="createForm.merchantAccount"
             :merchant-type="createForm.merchantType"
-            :show-finance-info="createForm.purpose === 'repay_prepay'"
             @change="onCreateMerchantChange"
           />
         </el-form-item>
         <el-form-item label="USDT 数量" prop="usdtAmount">
           <el-input v-model="createForm.usdtAmount" placeholder="如 100" @input="onCreateUsdtInput" />
         </el-form-item>
-        <template v-if="createNeedsRate">
-          <el-form-item label="基础汇率" prop="usdtBaseRate">
-            <div class="rate-row">
-              <el-input v-model="createForm.usdtBaseRate" placeholder="如 7.10" @input="onCreateRateInput" />
-              <el-button text type="primary" :loading="okxLoading" @click="loadOkxRates">参考欧易</el-button>
-            </div>
-          </el-form-item>
-          <el-form-item v-if="createFormEffectiveRate" label="实际汇率">
-            <span class="preview-amount">{{ createFormEffectiveRate }}</span>
-            <span v-if="createFormMerchantMarkup > 0" class="markup-hint">（含商户上浮 {{ formatBackendCny(createFormMerchantMarkup) }}）</span>
-          </el-form-item>
-          <el-form-item :label="createCnyLabel" prop="cnyAmount">
-            <el-input v-model="createForm.cnyAmount" placeholder="如 710" @input="onCreateCnyInput">
-              <template #prefix>¥</template>
-            </el-input>
-          </el-form-item>
-          <p class="calc-hint">填写 USDT、基础汇率、CNY 任意两项，第三项按实际汇率（基础汇率 + 商户上浮）自动换算</p>
-        </template>
-        <el-alert
-          v-if="createForm.purpose === 'repay_prepay' && createFormMerchant"
-          type="info"
-          :closable="false"
-          show-icon
-          class="debt-alert"
-        >
-          当前欠款 {{ formatBackendUsdt(createFormMerchant.prepayUsdt ?? 0) }} U，可用余额 ¥{{ formatBackendCny(createFormMerchant.balance ?? 0) }}
-        </el-alert>
-        <p v-if="!createNeedsRate" class="calc-hint">还 U 还预付款无需设置汇率，创建后等待向平台 USDT 地址转账</p>
+        <el-form-item label="基础汇率" prop="usdtBaseRate">
+          <div class="rate-row">
+            <el-input v-model="createForm.usdtBaseRate" placeholder="如 7.10" @input="onCreateRateInput" />
+            <el-button text type="primary" :loading="okxLoading" @click="loadOkxRates">参考欧易</el-button>
+          </div>
+        </el-form-item>
+        <el-form-item v-if="createFormEffectiveRate" label="实际汇率">
+          <span class="preview-amount">{{ createFormEffectiveRate }}</span>
+          <span v-if="createFormMerchantMarkup > 0" class="markup-hint">（含商户上浮 {{ formatBackendCny(createFormMerchantMarkup) }}）</span>
+        </el-form-item>
+        <el-form-item label="上分 CNY" prop="cnyAmount">
+          <el-input v-model="createForm.cnyAmount" placeholder="如 710" @input="onCreateCnyInput">
+            <template #prefix>¥</template>
+          </el-input>
+        </el-form-item>
+        <p class="calc-hint">填写 USDT、基础汇率、CNY 任意两项，第三项按实际汇率（基础汇率 + 商户上浮）自动换算</p>
         <el-form-item label="备注">
           <el-input v-model="createForm.note" type="textarea" :rows="2" />
         </el-form-item>
       </el-form>
-      <div v-if="createNeedsRate && okxRates.length" class="okx-rates">
+      <div v-if="okxRates.length" class="okx-rates">
         <div class="okx-title">欧易 P2P 买入报价（点击选用）</div>
         <div v-for="(r, i) in okxRates" :key="i" class="okx-item" @click="pickOkxRate(r.price)">
           <span>{{ r.nickname }}</span>
@@ -214,8 +175,8 @@
             <span v-if="rateFormCnyLocked && rateFormHasBaseRate" class="markup-hint">（按汇率反算）</span>
             <span v-else-if="rateFormCnyLocked" class="markup-hint">（填写基础汇率后反算）</span>
           </el-form-item>
-          <el-form-item :label="currentOrder?.purpose === 'repay_prepay' ? '还款 CNY' : '上分金额'">
-            <span :class="currentOrder?.purpose === 'repay_prepay' ? 'amount-warn' : 'amount-green'">¥{{ rateFormPreviewCny }}</span>
+          <el-form-item label="上分金额">
+            <span class="amount-green">¥{{ rateFormPreviewCny }}</span>
             <span v-if="rateFormCnyLocked" class="markup-hint">（商户已填，不变）</span>
           </el-form-item>
         </template>
@@ -252,7 +213,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -269,10 +230,7 @@ import {
   canCancelUsdtOrder,
   canSubmitTransferUsdt,
   canSetUsdtRate,
-  usdtOrderNeedsRate,
   usdtOrderCnyLockedAtSetRate,
-  usdtPurposeLabel,
-  repayMethodLabel,
   expectedStatusAfterSetRate,
   expectedStatusAfterCreate,
   displayUsdtRechargeUsdt,
@@ -302,8 +260,7 @@ const STATUS_MAP: Record<string, string> = {
   cancelled: '已取消',
 }
 
-function statusLabel(s: string, row?: UsdtRechargeOrder) {
-  if (s === 'pending_confirm' && row?.purpose === 'repay_prepay') return '待确认还款'
+function statusLabel(s: string) {
   return STATUS_MAP[s] ?? s
 }
 function statusTagType(s: string) {
@@ -334,7 +291,6 @@ function buildParams(): UsdtRechargeQuery {
   if (!p.merchantType) delete p.merchantType
   if (!p.status) delete p.status
   else if (!isUsdtRechargeStatus(p.status)) delete p.status
-  if (!p.purpose) delete p.purpose
   if (!p.createdBy) delete p.createdBy
   if (dateRange.value?.[0] && dateRange.value?.[1]) {
     p.startAt = dateRange.value[0]
@@ -374,7 +330,7 @@ function onSearch() {
   loadData()
 }
 function onReset() {
-  Object.assign(query, { pageNumber: 1, pageSize: 20, platformOrderNo: '', merchantAccount: '', merchantType: '', status: '', purpose: '', createdBy: '' })
+  Object.assign(query, { pageNumber: 1, pageSize: 20, platformOrderNo: '', merchantAccount: '', merchantType: '', status: '', createdBy: '' })
   dateRange.value = null
   loadData()
 }
@@ -385,8 +341,6 @@ const createVisible = ref(false)
 const createSaving = ref(false)
 const createFormRef = ref<FormInstance>()
 const createForm = reactive({
-  purpose: 'recharge' as 'recharge' | 'repay_prepay',
-  repayMethod: 'usdt' as 'usdt' | 'cny',
   merchantAccount: '',
   merchantType: 'pay' as 'pay' | 'withdraw',
   usdtAmount: '',
@@ -397,33 +351,6 @@ const createForm = reactive({
 const createAmountDriver = ref<AmountCalcDriver>('usdt')
 const createFormMerchantMarkup = ref(0)
 const createFormMerchant = ref<MerchantSelectInfo | null>(null)
-
-const createDialogTitle = computed(() => {
-  if (createForm.purpose === 'repay_prepay') {
-    return createForm.repayMethod === 'cny' ? '代商户还预付款（扣余额）' : '代商户还预付款（转账）'
-  }
-  return '创建 U 充值订单'
-})
-
-const createCnyLabel = computed(() => {
-  if (createForm.purpose === 'repay_prepay') {
-    return createForm.repayMethod === 'cny' ? '扣款 CNY' : '还款 CNY'
-  }
-  return '上分 CNY'
-})
-
-const createNeedsRate = computed(() => usdtOrderNeedsRate(createForm))
-
-watch(
-  () => [createForm.purpose, createForm.repayMethod] as const,
-  () => {
-    if (!createNeedsRate.value) {
-      createForm.usdtBaseRate = ''
-      createForm.cnyAmount = ''
-      okxRates.value = []
-    }
-  },
-)
 
 const createFormEffectiveRate = computed(() =>
   calcEffectiveRate(createForm.usdtBaseRate, createFormMerchantMarkup.value),
@@ -443,37 +370,6 @@ function onCreateMerchantTypeChange() {
   createForm.merchantAccount = ''
   createFormMerchant.value = null
   createFormMerchantMarkup.value = 0
-}
-
-function validateCreateRepay(): boolean {
-  if (createForm.purpose !== 'repay_prepay') return true
-  const m = createFormMerchant.value
-  if (!m) {
-    ElMessage.warning('请选择商户')
-    return false
-  }
-  const debt = Number(m.prepayUsdt ?? 0)
-  if (debt <= 0) {
-    ElMessage.warning('该商户无 USDT 欠款')
-    return false
-  }
-  const usdt = parsePositiveDecimal(createForm.usdtAmount, 'USDT 数量')
-  if (!usdt.ok) return false
-  if (createForm.repayMethod === 'usdt') {
-    if (Number(usdt.value) > debt + 1e-6) {
-      ElMessage.warning(`还款 USDT 不能超过欠款 ${formatBackendUsdt(debt)}`)
-      return false
-    }
-  } else {
-    const cny = parsePositiveDecimal(createForm.cnyAmount, '扣款 CNY')
-    if (!cny.ok) return false
-    const balance = Number(m.balance ?? 0)
-    if (Number(cny.value) > balance + 1e-6) {
-      ElMessage.warning(`扣款 CNY 不能超过可用余额 ¥${formatBackendCny(balance)}`)
-      return false
-    }
-  }
-  return true
 }
 
 function onCreateUsdtInput() {
@@ -505,16 +401,15 @@ const createRules = computed<FormRules>(() => ({
   merchantAccount: [{ required: true, message: '请选择商户', trigger: 'change' }],
   merchantType: [{ required: true, message: '请选择商户类型', trigger: 'change' }],
   usdtAmount: [{ required: true, validator: positiveDecimalRule('USDT 数量'), trigger: 'blur' }],
-  usdtBaseRate: createNeedsRate.value ? [{ required: true, validator: positiveDecimalRule('基础汇率'), trigger: 'blur' }] : [],
-  cnyAmount: createNeedsRate.value ? [{
+  usdtBaseRate: [{ required: true, validator: positiveDecimalRule('基础汇率'), trigger: 'blur' }],
+  cnyAmount: [{
     validator: (_r, v: string, cb) => {
       if (!v?.trim()) { cb(); return }
-      const label = createForm.purpose === 'repay_prepay' && createForm.repayMethod === 'cny' ? '扣款 CNY' : '上分 CNY'
-      const r = parsePositiveDecimal(v, label)
+      const r = parsePositiveDecimal(v, '上分 CNY')
       cb(r.ok ? undefined : new Error(r.message))
     },
     trigger: 'blur',
-  }] : [],
+  }],
 }))
 
 function openCreate() {
@@ -522,8 +417,6 @@ function openCreate() {
   createFormMerchantMarkup.value = 0
   createFormMerchant.value = null
   Object.assign(createForm, {
-    purpose: 'recharge',
-    repayMethod: 'usdt',
     merchantAccount: '',
     merchantType: 'pay',
     usdtAmount: '',
@@ -540,32 +433,20 @@ async function submitCreate() {
   if (!valid) return
   const usdt = parsePositiveDecimal(createForm.usdtAmount, 'USDT 数量')
   if (!usdt.ok) return
-  let rateValue: string | undefined
-  if (createNeedsRate.value) {
-    const rate = parsePositiveDecimal(createForm.usdtBaseRate, '基础汇率')
-    if (!rate.ok) return
-    rateValue = rate.value
-  }
-  if (!validateCreateRepay()) return
+  const rate = parsePositiveDecimal(createForm.usdtBaseRate, '基础汇率')
+  if (!rate.ok) return
   createSaving.value = true
   try {
     const payload = {
       merchantAccount: createForm.merchantAccount.trim(),
       merchantType: createForm.merchantType,
       usdtAmount: usdt.value,
-      ...(rateValue ? { usdtBaseRate: rateValue } : {}),
+      usdtBaseRate: rate.value,
       note: createForm.note.trim() || undefined,
-      ...(createForm.purpose === 'repay_prepay'
-        ? { purpose: 'repay_prepay' as const, repayMethod: createForm.repayMethod }
-        : {}),
     }
     const order = await usdtRechargeApi.create(payload)
-    const expected = expectedStatusAfterCreate(createForm)
-    warnUnexpectedUsdtStatus(order.status, expected, '创建订单')
-    const successMsg = createForm.purpose === 'repay_prepay'
-      ? (expected === 'pending_confirm' ? '还预付款订单已创建，等待确认还款' : '还预付款订单已创建，等待转账')
-      : '订单已创建'
-    ElMessage.success(successMsg)
+    warnUnexpectedUsdtStatus(order.status, expectedStatusAfterCreate(), '创建订单')
+    ElMessage.success('订单已创建')
     createVisible.value = false
     loadData()
   } finally {
@@ -652,9 +533,9 @@ async function submitSetRate() {
   rateSaving.value = true
   try {
     const order = await usdtRechargeApi.setRate(currentOrder.value.platformOrderNo, { usdtBaseRate: rate.value })
-    const expected = expectedStatusAfterSetRate(currentOrder.value)
+    const expected = expectedStatusAfterSetRate()
     warnUnexpectedUsdtStatus(order.status, expected, '设置汇率')
-    ElMessage.success(expected === 'pending_confirm' ? '汇率已设置，等待确认还款' : '汇率已设置')
+    ElMessage.success('汇率已设置')
     rateVisible.value = false
     loadData()
   } finally {
@@ -711,20 +592,19 @@ async function handleConfirm(row: UsdtRechargeOrder) {
     ElMessage.warning('仅待确认状态的订单可确认')
     return
   }
-  const isRepay = row.purpose === 'repay_prepay'
-  const title = isRepay ? '确认还款' : '确认上分'
-  const msg = isRepay
-    ? `确认商户 ${row.merchantAccount} 还款 USDT ${formatBackendUsdt(row.usdtAmount)}（扣款 ¥${formatBackendCny(row.cnyAmount)}）？`
-    : `确认向商户 ${row.merchantAccount} 上分 ¥${formatBackendCny(row.cnyAmount)}？`
-  await ElMessageBox.confirm(msg, title, { type: 'warning' })
+  await ElMessageBox.confirm(
+    `确认向商户 ${row.merchantAccount} 上分 ¥${formatBackendCny(row.cnyAmount)}？`,
+    '确认上分',
+    { type: 'warning' },
+  )
   const order = await usdtRechargeApi.confirm(row.platformOrderNo)
-  warnUnexpectedUsdtStatus(order.status, 'completed', title)
-  ElMessage.success(isRepay ? '已确认还款' : '已确认上分')
+  warnUnexpectedUsdtStatus(order.status, 'completed', '确认上分')
+  ElMessage.success('已确认上分')
   loadData()
 }
 
 async function handleCancel(row: UsdtRechargeOrder) {
-  if (!canCancelUsdtOrder(row.status, row.purpose)) return
+  if (!canCancelUsdtOrder(row.status)) return
   if (row.status === 'completed') {
     await ElMessageBox.confirm(
       `该订单已完成上分（¥${formatBackendCny(row.cnyAmount) ?? '-'}），取消将冲回商户余额，确认继续？`,

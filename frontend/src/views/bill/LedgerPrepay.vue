@@ -6,7 +6,7 @@
     </div>
 
     <el-tabs v-model="activeTab" class="prepay-tabs">
-      <el-tab-pane v-if="canPrepayView" label="借款申请" name="orders">
+      <el-tab-pane v-if="canPrepayView" label="预付记录" name="orders">
         <PrepayOrderPanel />
       </el-tab-pane>
       <el-tab-pane v-if="canLedgerView" label="流水明细" name="ledger">
@@ -45,34 +45,16 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="变动维度" min-width="110" align="center">
-              <template #default="{ row }">{{ row.changeScopeName || row.changeScope || '-' }}</template>
-            </el-table-column>
             <el-table-column label="变动金额" min-width="130" align="right">
               <template #default="{ row }">
-                <div>
-                  <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
-                  <div v-if="showPrepaySubRow(row)" :class="['sub-amount', prepaySubChangeClass(row)]">
-                    {{ formatPrepaySubChange(row) }}
-                  </div>
-                </div>
+                <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
               </template>
             </el-table-column>
             <el-table-column label="变前余额" min-width="130" align="right">
-              <template #default="{ row }">
-                <div>
-                  <span>{{ formatDisplayBefore(row) }}</span>
-                  <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubBefore(row) }}</div>
-                </div>
-              </template>
+              <template #default="{ row }">{{ formatDisplayBefore(row) }}</template>
             </el-table-column>
             <el-table-column label="变后余额" min-width="130" align="right">
-              <template #default="{ row }">
-                <div>
-                  <span>{{ formatDisplayAfter(row) }}</span>
-                  <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubAfter(row) }}</div>
-                </div>
-              </template>
+              <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
             </el-table-column>
             <el-table-column label="业务参考" prop="bizRef" min-width="160" show-overflow-tooltip />
             <el-table-column label="操作时间" min-width="160">
@@ -102,11 +84,6 @@ import {
   formatDisplayChange,
   formatDisplayBefore,
   formatDisplayAfter,
-  showPrepaySubRow,
-  formatPrepaySubChange,
-  formatPrepaySubBefore,
-  formatPrepaySubAfter,
-  prepaySubChangeClass,
 } from '@/utils/ledgerDisplay'
 
 const enumsStore = useEnumsStore()

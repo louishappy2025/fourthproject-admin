@@ -59,34 +59,16 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="变动维度" min-width="100" align="center">
-          <template #default="{ row }">{{ row.changeScopeName || row.changeScope || '-' }}</template>
-        </el-table-column>
         <el-table-column label="变动金额" min-width="130" align="right">
           <template #default="{ row }">
-            <div>
-              <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
-              <div v-if="showPrepaySubRow(row)" :class="['sub-amount', prepaySubChangeClass(row)]">
-                {{ formatPrepaySubChange(row) }}
-              </div>
-            </div>
+            <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="变前余额" min-width="130" align="right">
-          <template #default="{ row }">
-            <div>
-              <span>{{ formatDisplayBefore(row) }}</span>
-              <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubBefore(row) }}</div>
-            </div>
-          </template>
+          <template #default="{ row }">{{ formatDisplayBefore(row) }}</template>
         </el-table-column>
         <el-table-column label="变后余额" min-width="130" align="right">
-          <template #default="{ row }">
-            <div>
-              <span>{{ formatDisplayAfter(row) }}</span>
-              <div v-if="showPrepaySubRow(row)" class="sub-amount">{{ formatPrepaySubAfter(row) }}</div>
-            </div>
-          </template>
+          <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
         </el-table-column>
         <el-table-column label="操作人" prop="operatorUsername" min-width="120" />
         <el-table-column label="操作时间" prop="operatedAt" min-width="160" />
@@ -111,11 +93,6 @@ import {
   formatDisplayChange,
   formatDisplayBefore,
   formatDisplayAfter,
-  showPrepaySubRow,
-  formatPrepaySubChange,
-  formatPrepaySubBefore,
-  formatPrepaySubAfter,
-  prepaySubChangeClass,
 } from '@/utils/ledgerDisplay'
 
 const enumsStore = useEnumsStore()

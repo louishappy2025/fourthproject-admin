@@ -307,8 +307,7 @@ POST /api/auth/login
 |---|---|---|
 | `pageNumber` / `pageSize` | long | 分页 |
 | `side` | string | `pay` / `withdraw` / 留空表示两侧 |
-| `bizType` | string | `pay_credit` / `withdraw_deduct` / `withdraw_refund` / `manual_adjust` / `prepay_borrow` / `prepay_repay` / `usdt_recharge` 等 |
-| `bizRef` | string | 模糊匹配业务单号 |
+| `bizType` | string | `pay_credit` / `withdraw_deduct` / `withdraw_refund` / `manual_adjust` / `prepay_borrow` / `prepay_repay` / `usdt_recharge` 等 || `bizRef` | string | 模糊匹配业务单号 |
 | `startAt` / `endAt` | ISO datetime | `operated_at` 范围 |
 
 **响应** `records` 单条：
@@ -317,21 +316,16 @@ POST /api/auth/login
   "id": 5001,
   "ownerType": "pay_merchant",
   "flowType": "credit",
-  "changeScope": "balance",
   "amountBefore": 10000.00,
   "amountChange": 99.00,
   "amountAfter": 10099.00,
-  "displayAmountBefore": 10000.00,
-  "displayAmountChange": 99.00,
-  "displayAmountAfter": 10099.00,
-  "displayAmountUnit": "CNY",
   "bizType": "pay_credit",
   "bizRef": "P20260401001",
   "operatedAt": "2026-04-01T15:00:00"
 }
 ```
 
-> 列表「变动金额」三列请用 `displayAmount*` + `displayAmountUnit`，勿在 `changeScope=prepay_usdt` 时仍绑 `amount*`（还 U 还预付款时 `amountChange=0`）。规则见 [frontend_integration.md §账本流水列表](../frontend_integration.md#账本流水列表--变动金额三列展示必读)。
+> 账本流水**只记录 CNY 余额变动**；`amountChange` 为正表示入账，为负表示出账。
 
 > 商户侧 **不透出** 操作人（operator）信息，避免暴露租户内部账号。
 
@@ -476,37 +470,18 @@ POST /api/auth/login
 
 ---
 
-## 15.9 U 充值 / 还预付款（Merchant Portal）
+## 15.9 U 充值（Merchant Portal）
 
-> 所需权限：`merchant.usdt_recharge.view`（查看）、`merchant.usdt_recharge.submit`（提交/转账）
-
-### 业务类型 `purpose`
-
-| `purpose` | 含义 | 商户侧文案建议 |
-|---|---|---|
-| `recharge`（默认） | 充值上分 | 「充值」 |
-| `repay_prepay` | 偿还预付款欠款 | 「还预付款」 |
-
-还预付款时须额外传 `repayMethod`：
-
-| `repayMethod` | 含义 | 商户操作流程 |
-|---|---|---|
-| `usdt` | 向平台 USDT 地址转账还款 | 设汇率 → 展示收款地址 → 转账 → 提交凭证 → 等租户确认 |
-| `cny` | 从 CNY 余额扣款还款 | 设汇率 → 等租户确认（**无需转账**） |
+> 所需权限：`merchant.usdt_recharge.view`（查看）、`merchant.usdt_recharge.submit`（提交/转账）  
+> U 充值订单**仅用于充值上分**，还预付款请使用 §15.9A。
 
 ### 订单状态与前端控制
-
-**充值（`purpose=recharge`）** — 与租户端一致：
 
 | 当前 `status` | 商户可展示操作 | 接口 |
 |---|---|---|
 | `pending_rate` | 无 | — |
 | `pending_transfer` | 完成转账 | `PUT .../submit-transfer` |
 | `pending_confirm` | 无 | — |
-
-**还预付款 · 还 U** — 提交后直接进入 `pending_transfer`（**无需租户设汇率**），须 `submit-transfer`。
-
-**还预付款 · 还 CNY** — 提交后 `pending_rate`，租户设汇率后进入 `pending_confirm`，**不展示**「完成转账」按钮。
 
 ### 15.9.1 查看 U 充值订单列表
 
@@ -523,9 +498,8 @@ POST /api/auth/login
 | status | string | 否 | 状态过滤，取值见 `api-finance.md` §10 |
 | startAt / endAt | ISO 8601 | 否 | 创建时间范围 |
 
-**说明**：仅返回当前登录商户自己的充值订单（按 `merchant_id` 严格过滤）。
-
-**说明**：商户接口仅返回 `effectiveRate`（实际汇率 = 底价 + 上浮），不暴露 `usdtBaseRate`、`usdtMarkup`、`agentUsdtMarkup`、`agentProfit` 等内部定价字段（防止商户看到平台及代理的利润）。
+**说明**：仅返回当前登录商户自己的充值订单（按 `merchant_id` 严格过滤）。  
+商户接口仅返回 `effectiveRate`（实际汇率 = 底价 + 上浮），不暴露内部定价字段。
 
 **响应示例**：
 
@@ -545,8 +519,6 @@ POST /api/auth/login
       "usdtWalletAddress": "TRC20xxxxx",
       "receiptUrl": null,
       "status": "pending_transfer",
-      "purpose": "recharge",
-      "repayMethod": null,
       "createdBy": "merchant",
       "createdAt": "2026-06-07T10:00:00"
     }
@@ -554,83 +526,28 @@ POST /api/auth/login
 }
 ```
 
-> **注意**：`effectiveRate` 已包含所有上浮，是商户实际收到的汇率；内部底价及利润字段仅租户端 API（`/api/usdt-recharge`）可见。
-
 ### 15.9.2 提交 U 充值申请
 
 `POST /api/merchant/usdt-recharge`  **权限**：`merchant.usdt_recharge.submit`
 
-**前置状态**：无（新建）。
-
-**成功后状态**：
-
-| `purpose` | `repayMethod` | 下一状态 |
-|---|---|---|
-| `recharge`（默认） | — | `pending_rate` |
-| `repay_prepay` | `usdt` | `pending_transfer`（已下发收款地址，可直接转账） |
-| `repay_prepay` | `cny` | `pending_rate`（等租户设汇率） |
+**成功后状态**：`pending_rate`。
 
 **请求体**：
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `merchantType` | string | 是 | `pay` 或 `withdraw` |
-| `usdtAmount` | decimal | 二选一 | USDT 数量，须 **> 0**；与 `cnyAmount` 互斥 |
-| `cnyAmount` | decimal | 二选一 | 期望金额（充值=期望上分 CNY；还 CNY=还款扣款 CNY） |
-| `purpose` | string | 否 | `recharge`（默认）或 `repay_prepay` |
-| `repayMethod` | string | 条件 | `purpose=repay_prepay` 时**必填**：`usdt` 或 `cny` |
+| `usdtAmount` | decimal | 二选一 | USDT 数量，须 **> 0** |
+| `cnyAmount` | decimal | 二选一 | 期望上分 CNY 金额 |
 | `note` | string | 否 | 备注 |
-
-**请求体（填 USDT 金额）**：
 
 ```json
 {
   "merchantType": "pay",
   "usdtAmount": "100",
-  "note": "备注（可选）"
+  "note": "充值备注"
 }
 ```
-
-**请求体（填 CNY 期望上分金额）**：
-
-```json
-{
-  "merchantType": "withdraw",
-  "cnyAmount": "710",
-  "note": "备注（可选）"
-}
-```
-
-**请求体（还预付款 · 还 U）**：
-
-```json
-{
-  "merchantType": "pay",
-  "usdtAmount": "50",
-  "purpose": "repay_prepay",
-  "repayMethod": "usdt",
-  "note": "还预付款"
-}
-```
-
-**请求体（还预付款 · 还 CNY）**：
-
-```json
-{
-  "merchantType": "pay",
-  "cnyAmount": "13800",
-  "purpose": "repay_prepay",
-  "repayMethod": "cny"
-}
-```
-
-**说明**：
-- 决定上分到代收或代付余额。
-- **充值**（`purpose=recharge`）仍支持「USDT 数量 / 期望上分 CNY」二选一。
-- **还预付款**时金额字段与 `repayMethod` 绑定，**不要**再展示「填写方式」：`repayMethod=usdt` 只填 `usdtAmount`；`repayMethod=cny` 只填 `cnyAmount`（还款扣款人民币，设汇率后**不变**）。
-- 商户提交时已填 `cnyAmount` 的订单，租户 `set-rate` 仅按汇率反算 `usdtAmount`，**不修改** `cnyAmount`。
-- **未设汇率前响应字段**：还 CNY（`pending_rate`）仅返回 `cnyAmount`，`usdtAmount` 为 null；还 U（无 `effectiveRate`）仅返回 `usdtAmount`，`cnyAmount`/`effectiveRate` 为 null。
-- 上浮字段下单时自动快照，**响应不返回**内部定价字段。
 
 **常见错误**：
 
@@ -638,31 +555,16 @@ POST /api/auth/login
 |---|---|
 | 400 | `merchantType 必须为 pay 或 withdraw` |
 | 400 | `usdtAmount 或 cnyAmount 必须填写一个且大于0` |
-| 400 | `purpose 必须为 recharge 或 repay_prepay` / `repayMethod 必须为 usdt 或 cny` |
 
 ### 15.9.3 提交转账凭证
 
 `PUT /api/merchant/usdt-recharge/{platformOrderNo}/submit-transfer`  **权限**：`merchant.usdt_recharge.submit`
 
-**路径参数**：`platformOrderNo` — 平台单号（必填）。
-
-**前置状态**：`pending_transfer`（须为本商户订单；其他状态或跨商户返回 `400`/`403`）。
-
-**成功后状态**：`pending_confirm`。
-
-**请求体**（整个 body 可省略）：
-
-| 字段 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| `receiptUrl` | string | 否 | 转账回单 URL |
+**前置状态**：`pending_transfer` → **成功后** `pending_confirm`。
 
 ```json
 { "receiptUrl": "https://example.com/receipt.png" }
 ```
-
-**说明**：
-- 前端仅在 `pending_transfer` 行展示「完成转账」。
-- 仅订单所属商户可操作。
 
 **常见错误**：
 
@@ -672,25 +574,49 @@ POST /api/auth/login
 | 403 | `无权操作该订单` |
 | 400 | `订单当前状态为 xxx，不允许该操作` |
 
-| 400 | `当前商户未绑定代收账户` / `当前商户未绑定代付账户` |
-
 ---
 
-## 15.9A 预付借款（Merchant Portal）
+## 15.9A 预付记录（Merchant Portal）
 
-> 所需权限：`merchant.prepay.view`、`merchant.prepay.submit`  
-> 商户向平台申请「借 U」：租户确认后到账 CNY、增加 `prepayUsdt` 欠款。  
-> **与 U 充值的「还预付款」不同**：借款走本模块；还款走 §15.9 且 `purpose=repay_prepay`。
+> 所需权限：`merchant.prepay.view`（查看）、`merchant.prepay.submit`（提交）  
+> 涵盖**发起预付（借款）** 和 **还预付（还U/还CNY）** 两种操作。
 
 ### 15.9A.1 列表
 
 `GET /api/merchant/prepay`  **权限**：`merchant.prepay.view`
 
-查询参数：`pageNumber`、`pageSize`、`platformOrderNo`、`merchantType`、`status`、`startAt`、`endAt`（仅返回本商户订单）。
+查询参数：`pageNumber`、`pageSize`、`platformOrderNo`、`merchantType`、`orderType`、`repayMethod`、`status`、`startAt`、`endAt`（仅返回本商户订单）。
+
+**响应 `records` 单条**：
+
+```json
+{
+  "platformOrderNo": "PP2026061300000001",
+  "orderType": "borrow",
+  "repayMethod": null,
+  "merchantType": "pay",
+  "usdtAmount": 100.000000,
+  "effectiveRate": 7.10,
+  "cnyAmount": 710.00,
+  "prepayUsdtBefore": 0.000000,
+  "prepayUsdtAfter": 100.000000,
+  "status": "completed",
+  "createdAt": "2026-06-13T10:00:00"
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `orderType` | `borrow`=发起预付；`repay`=还预付 |
+| `repayMethod` | 借款时 null；还预付时 `usdt` 或 `cny` |
+| `cnyAmount` | **人民币变动金额**：借款=到账CNY；还CNY=扣款CNY；还U=null |
+| `prepayUsdtBefore/After` | 操作前后 USDT 欠款快照（completed 后填入） |
 
 ### 15.9A.2 提交借款申请
 
 `POST /api/merchant/prepay`  **权限**：`merchant.prepay.submit`
+
+**成功后状态**：`pending_rate`（等租户设汇率后确认放款）。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
@@ -707,11 +633,49 @@ POST /api/auth/login
 }
 ```
 
-**成功后** `status=pending_rate`；后续由租户在后台 `PUT /api/prepay/orders/{no}/set-rate` → `confirm`，商户侧无写操作直至 `completed`。
+### 15.9A.3 提交还预付申请
 
-**说明**：商户接口仅返回 `effectiveRate`（实际汇率 = 底价 + 上浮），不暴露 `usdtBaseRate`、`usdtMarkup` 等内部定价字段。
+`POST /api/merchant/prepay/repay`  **权限**：`merchant.prepay.submit`
 
-**前端建议**：借款申请页与「预付记录」列表可合并为同一菜单；列表数据来自 `GET /api/merchant/prepay`，流水明细用 `GET /api/merchant/ledger?bizType=prepay_borrow`（可选）。
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `merchantType` | string | 是 | `pay` / `withdraw` |
+| `repayMethod` | string | 是 | `usdt`（还U）或 `cny`（还CNY） |
+| `usdtAmount` | decimal | 条件 | 还U时**必填** |
+| `cnyAmount` | decimal | 条件 | 还CNY时**必填** |
+| `note` | string | 否 | 备注 |
+
+**还 U 示例**（提交后 → `pending_transfer`，须转账并 submit-transfer）：
+
+```json
+{
+  "merchantType": "pay",
+  "repayMethod": "usdt",
+  "usdtAmount": "50"
+}
+```
+
+**还 CNY 示例**（提交后 → `pending_rate`，等租户设汇率后确认）：
+
+```json
+{
+  "merchantType": "pay",
+  "repayMethod": "cny",
+  "cnyAmount": "355.00"
+}
+```
+
+### 15.9A.4 提交还U转账凭证
+
+`PUT /api/merchant/prepay/{platformOrderNo}/submit-transfer`  **权限**：`merchant.prepay.submit`
+
+**前置状态**：`pending_transfer`（仅还U订单） → **成功后** `pending_confirm`。
+
+```json
+{ "receiptUrl": "https://example.com/receipt.png" }
+```
+
+**前端建议**：预付记录列表可在同一菜单展示借款和还预付，通过 `orderType` 过滤 Tab。还U订单在 `pending_transfer` 状态显示「完成转账」按钮；还CNY订单不展示此按钮。
 
 ---
 

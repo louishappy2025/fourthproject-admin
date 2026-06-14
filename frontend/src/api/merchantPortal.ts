@@ -19,6 +19,8 @@ import type {
   PrepayOrder,
   MerchantPrepayQuery,
   MerchantPrepayCreateReq,
+  MerchantPrepayRepayCreateReq,
+  PrepaySubmitTransferReq,
   PageResp,
 } from '@/types'
 
@@ -85,4 +87,10 @@ export const merchantPortalApi = {
 
   createPrepay: (data: MerchantPrepayCreateReq) =>
     http.post<PrepayOrder, PrepayOrder>('/api/merchant/prepay', data),
+
+  createPrepayRepay: (data: MerchantPrepayRepayCreateReq) =>
+    http.post<PrepayOrder, PrepayOrder>('/api/merchant/prepay/repay', data),
+
+  submitPrepayTransfer: (platformOrderNo: string, data?: PrepaySubmitTransferReq) =>
+    http.put<PrepayOrder, PrepayOrder>(`/api/merchant/prepay/${platformOrderNo}/submit-transfer`, data ?? {}),
 }

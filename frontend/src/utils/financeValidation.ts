@@ -87,117 +87,138 @@ export function warnUnexpectedUsdtStatus(
   ElMessage.warning(`${actionLabel}成功，但订单状态为「${actual}」，与预期不符，请刷新确认`)
 }
 
-export function usdtPurposeLabel(purpose?: string | null) {
-  if (!purpose || purpose === 'recharge') return '充值'
-  if (purpose === 'repay_prepay') return '还预付款'
-  return purpose
+export function usdtPurposeLabel(_purpose?: string | null) {
+  return '充值'
 }
 
-export function repayMethodLabel(method?: string | null) {
-  if (!method) return '-'
-  if (method === 'usdt') return '还 U'
-  if (method === 'cny') return '还 CNY'
-  return method
+/** @deprecated U 充值已无还款方式 */
+export function repayMethodLabel(_method?: string | null) {
+  return '-'
 }
 
-/** 租户后台：是否可取消 U 充值/还预付款订单 */
-export function canCancelUsdtOrder(status: string, purpose?: string | null) {
+/** 租户后台：是否可取消 U 充值订单 */
+export function canCancelUsdtOrder(status: string, _purpose?: string | null) {
   if (status === 'cancelled') return false
-  if (status === 'completed') return purpose !== 'repay_prepay'
-  return status === 'pending_rate' || status === 'pending_transfer' || status === 'pending_confirm'
+  return status === 'pending_rate' || status === 'pending_transfer' || status === 'pending_confirm' || status === 'completed'
 }
 
 /** 是否展示「完成转账」 */
-export function canSubmitTransferUsdt(row: {
-  status: string
-  purpose?: string | null
-  repayMethod?: string | null
-}) {
-  if (row.status !== 'pending_transfer') return false
-  return !(row.purpose === 'repay_prepay' && row.repayMethod === 'cny')
+export function canSubmitTransferUsdt(row: { status: string }) {
+  return row.status === 'pending_transfer'
 }
 
-/** 是否展示「设置汇率」（还 U 还预付款无 pending_rate，不会出现） */
-export function canSetUsdtRate(row: {
-  status: string
-  purpose?: string | null
-  repayMethod?: string | null
-}) {
-  if (row.status !== 'pending_rate') return false
-  if (row.purpose === 'repay_prepay' && row.repayMethod === 'usdt') return false
-  return true
-}
-
-/** 创建/设汇率是否需要基础汇率（还 U 还预付款不涉及 CNY 换算） */
-export function usdtOrderNeedsRate(order: {
-  purpose?: string | null
-  repayMethod?: string | null
-}) {
-  return !(order.purpose === 'repay_prepay' && order.repayMethod === 'usdt')
+/** 是否展示「设置汇率」 */
+export function canSetUsdtRate(row: { status: string }) {
+  return row.status === 'pending_rate'
 }
 
 /** 设汇率时 CNY 是否已锁定（商户提交时已填 cnyAmount，仅反算 usdtAmount） */
 export function usdtOrderCnyLockedAtSetRate(order: {
   cnyAmount?: number | null
   effectiveRate?: number | null
-  repayMethod?: string | null
 }) {
-  if (order.repayMethod === 'cny') return true
   return order.cnyAmount != null && order.effectiveRate == null
 }
 
-/** 租户设汇率成功后预期 status（仅 recharge / 还 CNY 会进入 pending_rate） */
-export function expectedStatusAfterSetRate(order: {
-  purpose?: string | null
-  repayMethod?: string | null
-}) {
-  if (order.purpose === 'repay_prepay' && order.repayMethod === 'cny') return 'pending_confirm'
-  return 'pending_transfer'
+export function expectedStatusAfterSetRate(_order?: unknown) {
+  return 'pending_transfer' as const
 }
 
-/** 租户代建 U 充值/还预付款成功后预期 status */
-export function expectedStatusAfterCreate(order: {
-  purpose?: string | null
-  repayMethod?: string | null
-}) {
-  if (order.purpose === 'repay_prepay' && order.repayMethod === 'cny') return 'pending_confirm'
-  return 'pending_transfer'
+export function expectedStatusAfterCreate(_order?: unknown) {
+  return 'pending_transfer' as const
 }
 
-/** 商户提交 U 充值/还预付款申请成功后预期 status */
-export function expectedStatusAfterMerchantCreate(order: {
-  purpose?: string | null
-  repayMethod?: string | null
-}) {
-  if (order.purpose === 'repay_prepay' && order.repayMethod === 'usdt') return 'pending_transfer'
-  return 'pending_rate'
+export function expectedStatusAfterMerchantCreate(_order?: unknown) {
+  return 'pending_rate' as const
 }
 
-export function merchantUsdtApplySuccessMessage(order: {
-  purpose?: string | null
-  repayMethod?: string | null
-}) {
-  if (order.purpose === 'repay_prepay') {
-    return order.repayMethod === 'usdt'
-      ? '还预付款申请已提交，请向平台地址转账'
-      : '还预付款申请已提交，等待租户设置汇率'
-  }
+export function merchantUsdtApplySuccessMessage(_order?: unknown) {
   return '申请已提交，等待租户设置汇率'
 }
 
-/** 列表 USDT：还 CNY pending_rate 时接口 usdtAmount 为 null，展示 — */
+/** 列表 USDT：商户填 CNY 待设汇率时 usdtAmount 为 null */
 export function displayUsdtRechargeUsdt(usdtAmount?: number | null): string {
   return usdtAmount != null ? formatBackendUsdt(usdtAmount) : '-'
 }
 
-/** 列表实际汇率：还 U 未设汇率时为 null */
 export function displayUsdtRechargeRate(effectiveRate?: number | null): string {
   return effectiveRate != null ? effectiveRate.toFixed(4) : '-'
 }
 
-/** 列表 CNY：还 U 未设汇率时为 null */
 export function displayUsdtRechargeCny(cnyAmount?: number | null): string {
   return cnyAmount != null ? formatBackendCny(cnyAmount) : '-'
 }
 
-export const PREPAY_ORDER_STATUSES = ['pending_rate', 'pending_confirm', 'completed', 'cancelled'] as const
+export const PREPAY_ORDER_STATUSES = [
+  'pending_rate',
+  'pending_transfer',
+  'pending_confirm',
+  'completed',
+  'cancelled',
+] as const
+
+export function prepayOrderTypeLabel(orderType?: string | null) {
+  if (orderType === 'repay') return '还预付'
+  return '借款'
+}
+
+export function prepayRepayMethodLabel(method?: string | null) {
+  if (!method) return '-'
+  if (method === 'usdt') return '还 U'
+  if (method === 'cny') return '还 CNY'
+  return method
+}
+
+export function canCancelPrepayOrder(status: string) {
+  return status === 'pending_rate' || status === 'pending_transfer' || status === 'pending_confirm'
+}
+
+export function canSetPrepayRate(row: { orderType?: string; status: string }) {
+  return row.status === 'pending_rate'
+}
+
+export function canSubmitPrepayTransfer(row: { orderType?: string; repayMethod?: string | null; status: string }) {
+  return row.orderType === 'repay' && row.repayMethod === 'usdt' && row.status === 'pending_transfer'
+}
+
+export function canConfirmPrepay(row: { status: string }) {
+  return row.status === 'pending_confirm'
+}
+
+export function prepayConfirmLabel(row: { orderType?: string }) {
+  return row.orderType === 'repay' ? '确认还款' : '确认放款'
+}
+
+export function prepayStatusLabel(status: string, row?: { orderType?: string }) {
+  const map: Record<string, string> = {
+    pending_rate: '待设置汇率',
+    pending_transfer: '待商户转账',
+    pending_confirm: row?.orderType === 'repay' ? '待确认还款' : '待确认放款',
+    completed: '已完成',
+    cancelled: '已取消',
+  }
+  return map[status] ?? status
+}
+
+/** 还 CNY 设汇率时 CNY 已锁定 */
+export function prepayOrderCnyLockedAtSetRate(order: {
+  orderType?: string
+  repayMethod?: string | null
+  cnyAmount?: number | null
+}) {
+  return order.orderType === 'repay' && order.repayMethod === 'cny' && order.cnyAmount != null
+}
+
+export function displayPrepayUsdt(usdtAmount?: number | null): string {
+  return usdtAmount != null ? formatBackendUsdt(usdtAmount) : '-'
+}
+
+export function displayPrepayCny(cnyAmount?: number | null): string {
+  return cnyAmount != null ? formatBackendCny(cnyAmount) : '-'
+}
+
+export function displayPrepayRate(effectiveRate?: number | null): string {
+  return effectiveRate != null ? effectiveRate.toFixed(4) : '-'
+}
+
+export const PREPAY_ORDER_STATUSES_LEGACY = PREPAY_ORDER_STATUSES

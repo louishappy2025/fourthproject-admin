@@ -44,7 +44,7 @@
       </el-menu-item>
       <el-menu-item v-if="canPrepay" index="/merchant/prepay">
         <el-icon><Wallet /></el-icon>
-        <template #title>预付借款</template>
+        <template #title>预付记录</template>
       </el-menu-item>
       <el-menu-item v-if="canReport" index="/merchant/report">
         <el-icon><TrendCharts /></el-icon>

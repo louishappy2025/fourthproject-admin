@@ -20,12 +20,6 @@
           <el-option v-for="(label, code) in STATUS_MAP" :key="code" :label="label" :value="code" />
         </el-select>
       </el-form-item>
-      <el-form-item label="业务类型">
-        <el-select v-model="query.purpose" placeholder="全部" clearable style="width: 120px">
-          <el-option label="充值" value="recharge" />
-          <el-option label="还预付款" value="repay_prepay" />
-        </el-select>
-      </el-form-item>
       <el-form-item label="创建时间">
         <el-date-picker
           v-model="dateRange"
@@ -75,12 +69,6 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column label="业务类型" width="90" align="center">
-          <template #default="{ row }">{{ usdtPurposeLabel(row.purpose) }}</template>
-        </el-table-column>
-        <el-table-column label="还款方式" width="90" align="center">
-          <template #default="{ row }">{{ repayMethodLabel(row.repayMethod) }}</template>
-        </el-table-column>
         <el-table-column label="收款地址" min-width="300">
           <template #default="{ row }">
             <div v-if="row.usdtWalletAddress" class="wallet-cell">
@@ -92,7 +80,7 @@
         </el-table-column>
         <el-table-column label="状态" min-width="120" align="center">
           <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)" size="small">{{ statusLabel(row.status, row) }}</el-tag>
+            <el-tag :type="statusTagType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
@@ -110,65 +98,28 @@
       </PageTable>
     </div>
 
-    <!-- 提交申请 -->
-    <el-dialog v-model="applyVisible" :title="applyDialogTitle" width="460px" destroy-on-close>
+    <el-dialog v-model="applyVisible" title="提交 U 充值申请" width="460px" destroy-on-close>
       <el-form ref="applyFormRef" :model="applyForm" :rules="applyRules" label-width="110px">
-        <el-form-item label="业务类型">
-          <el-radio-group v-model="applyForm.purpose">
-            <el-radio value="recharge">充值上分</el-radio>
-            <el-radio value="repay_prepay">还预付款</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="applyForm.purpose === 'repay_prepay'" label="还款方式">
-          <el-radio-group v-model="applyForm.repayMethod">
-            <el-radio value="usdt">还 U（转账）</el-radio>
-            <el-radio value="cny">还 CNY（扣余额）</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-alert
-          v-if="applyForm.purpose === 'repay_prepay' && currentPrepayDebt > 0"
-          type="info"
-          :closable="false"
-          show-icon
-          class="debt-alert"
-        >
-          当前 USDT 欠款：{{ formatBackendUsdt(currentPrepayDebt) }}
-          <template v-if="applyForm.repayMethod === 'cny'">
-            ，可用余额 ¥{{ formatBackendCny(currentBalance) }}
-          </template>
-        </el-alert>
         <el-form-item label="账户" prop="merchantType">
           <el-select v-model="applyForm.merchantType" style="width: 100%">
             <el-option v-if="self?.payMerchantId" label="代收" value="pay" />
             <el-option v-if="self?.withdrawMerchantId" label="代付" value="withdraw" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="applyForm.purpose === 'recharge'" label="填写方式">
+        <el-form-item label="填写方式">
           <el-radio-group v-model="applyMode">
             <el-radio value="usdt">USDT 数量</el-radio>
             <el-radio value="cny">期望上分 CNY</el-radio>
           </el-radio-group>
         </el-form-item>
-        <template v-if="applyForm.purpose === 'repay_prepay'">
-          <el-form-item v-if="applyForm.repayMethod === 'usdt'" label="USDT 数量" prop="usdtAmount">
-            <el-input v-model="applyForm.usdtAmount" placeholder="如 50" />
-          </el-form-item>
-          <el-form-item v-else label="还款金额 CNY" prop="cnyAmount">
-            <el-input v-model="applyForm.cnyAmount" placeholder="如 13800">
-              <template #prefix>¥</template>
-            </el-input>
-          </el-form-item>
-        </template>
-        <template v-else>
-          <el-form-item v-if="applyMode === 'usdt'" label="USDT 数量" prop="usdtAmount">
-            <el-input v-model="applyForm.usdtAmount" placeholder="如 100" />
-          </el-form-item>
-          <el-form-item v-else label="期望上分 CNY" prop="cnyAmount">
-            <el-input v-model="applyForm.cnyAmount" placeholder="如 710">
-              <template #prefix>¥</template>
-            </el-input>
-          </el-form-item>
-        </template>
+        <el-form-item v-if="applyMode === 'usdt'" label="USDT 数量" prop="usdtAmount">
+          <el-input v-model="applyForm.usdtAmount" placeholder="如 100" />
+        </el-form-item>
+        <el-form-item v-else label="期望上分 CNY" prop="cnyAmount">
+          <el-input v-model="applyForm.cnyAmount" placeholder="如 710">
+            <template #prefix>¥</template>
+          </el-input>
+        </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="applyForm.note" type="textarea" :rows="2" />
         </el-form-item>
@@ -179,7 +130,6 @@
       </template>
     </el-dialog>
 
-    <!-- 提交转账凭证 -->
     <el-dialog v-model="transferVisible" title="完成转账" width="460px" destroy-on-close>
       <p class="dialog-hint">单号：{{ currentOrder?.platformOrderNo }}</p>
       <p v-if="currentOrder?.usdtWalletAddress" class="wallet-hint">
@@ -222,15 +172,12 @@ import {
   isUsdtRechargeStatus,
   isMerchantType,
   canSubmitTransferUsdt,
-  usdtPurposeLabel,
-  repayMethodLabel,
   expectedStatusAfterMerchantCreate,
   merchantUsdtApplySuccessMessage,
   displayUsdtRechargeUsdt,
   displayUsdtRechargeRate,
   displayUsdtRechargeCny,
 } from '@/utils/financeValidation'
-import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
 import type { MerchantUsdtRechargeOrder, MerchantUsdtRechargeQuery, MerchantSelf } from '@/types'
 
 const authStore = useAuthStore()
@@ -245,27 +192,10 @@ const STATUS_MAP: Record<string, string> = {
   cancelled: '已取消',
 }
 
-function statusLabel(s: string, row?: MerchantUsdtRechargeOrder) {
-  if (s === 'pending_confirm' && row?.purpose === 'repay_prepay') return '待确认还款'
+function statusLabel(s: string) {
   return STATUS_MAP[s] ?? s
 }
 
-const applyDialogTitle = computed(() =>
-  applyForm.purpose === 'repay_prepay' ? '提交还预付款申请' : '提交 U 充值申请',
-)
-
-function getPrepayDebt(type: 'pay' | 'withdraw') {
-  if (type === 'pay') return self.value?.payPrepayUsdt ?? 0
-  return self.value?.withdrawPrepayUsdt ?? 0
-}
-
-function getBalance(type: 'pay' | 'withdraw') {
-  if (type === 'pay') return self.value?.payBalance ?? 0
-  return self.value?.withdrawBalance ?? 0
-}
-
-const currentPrepayDebt = computed(() => getPrepayDebt(applyForm.merchantType))
-const currentBalance = computed(() => getBalance(applyForm.merchantType))
 function statusTagType(s: string) {
   if (s === 'completed') return 'success'
   if (s === 'cancelled') return 'info'
@@ -286,7 +216,6 @@ function buildParams(): MerchantUsdtRechargeQuery {
   if (!p.merchantType) delete p.merchantType
   if (!p.status) delete p.status
   else if (!isUsdtRechargeStatus(p.status)) delete p.status
-  if (!p.purpose) delete p.purpose
   if (dateRange.value?.[0] && dateRange.value?.[1]) {
     p.startAt = dateRange.value[0]
     p.endAt = toEndOfDay(dateRange.value[1])
@@ -326,52 +255,24 @@ function onSearch() {
   loadData()
 }
 function onReset() {
-  Object.assign(query, { pageNumber: 1, pageSize: 20, platformOrderNo: '', merchantType: '', status: '', purpose: '' })
+  Object.assign(query, { pageNumber: 1, pageSize: 20, platformOrderNo: '', merchantType: '', status: '' })
   dateRange.value = null
   loadData()
 }
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
-// 申请
 const applyVisible = ref(false)
 const applySaving = ref(false)
 const applyMode = ref<'usdt' | 'cny'>('usdt')
 const applyFormRef = ref<FormInstance>()
 const applyForm = reactive({
   merchantType: 'pay' as 'pay' | 'withdraw',
-  purpose: 'recharge' as 'recharge' | 'repay_prepay',
-  repayMethod: 'usdt' as 'usdt' | 'cny',
   usdtAmount: '',
   cnyAmount: '',
   note: '',
 })
 
-const applyAmountMode = computed<'usdt' | 'cny'>(() => {
-  if (applyForm.purpose === 'repay_prepay') {
-    return applyForm.repayMethod === 'cny' ? 'cny' : 'usdt'
-  }
-  return applyMode.value
-})
-
-watch(() => applyForm.purpose, (purpose) => {
-  if (purpose === 'recharge') {
-    applyForm.repayMethod = 'usdt'
-  } else {
-    applyForm.usdtAmount = ''
-    applyForm.cnyAmount = ''
-  }
-  applyFormRef.value?.clearValidate(['usdtAmount', 'cnyAmount'])
-})
-
-watch(() => applyForm.repayMethod, () => {
-  if (applyForm.purpose !== 'repay_prepay') return
-  applyForm.usdtAmount = ''
-  applyForm.cnyAmount = ''
-  applyFormRef.value?.clearValidate(['usdtAmount', 'cnyAmount'])
-})
-
 watch(applyMode, (mode) => {
-  if (applyForm.purpose !== 'recharge') return
   if (mode === 'usdt') applyForm.cnyAmount = ''
   else applyForm.usdtAmount = ''
   applyFormRef.value?.clearValidate(['usdtAmount', 'cnyAmount'])
@@ -388,9 +289,9 @@ const applyRules = computed<FormRules>(() => ({
     },
     trigger: 'change',
   }],
-  usdtAmount: applyAmountMode.value === 'usdt' ? [{
+  usdtAmount: applyMode.value === 'usdt' ? [{
     validator: (_r, v: string, cb) => {
-      if (applyForm.purpose === 'recharge' && applyForm.cnyAmount.trim()) {
+      if (applyForm.cnyAmount.trim()) {
         cb(new Error('USDT 与 CNY 金额只能填写一项'))
         return
       }
@@ -399,14 +300,13 @@ const applyRules = computed<FormRules>(() => ({
     },
     trigger: 'blur',
   }] : [],
-  cnyAmount: applyAmountMode.value === 'cny' ? [{
+  cnyAmount: applyMode.value === 'cny' ? [{
     validator: (_r, v: string, cb) => {
-      if (applyForm.purpose === 'recharge' && applyForm.usdtAmount.trim()) {
+      if (applyForm.usdtAmount.trim()) {
         cb(new Error('USDT 与 CNY 金额只能填写一项'))
         return
       }
-      const label = applyForm.purpose === 'repay_prepay' ? '还款金额 CNY' : '期望上分 CNY'
-      const r = parsePositiveDecimal(v ?? '', label)
+      const r = parsePositiveDecimal(v ?? '', '期望上分 CNY')
       cb(r.ok ? undefined : new Error(r.message))
     },
     trigger: 'blur',
@@ -422,8 +322,6 @@ function openApply() {
   const defaultType = self.value?.payMerchantId ? 'pay' : 'withdraw'
   Object.assign(applyForm, {
     merchantType: defaultType,
-    purpose: 'recharge',
-    repayMethod: 'usdt',
     usdtAmount: '',
     cnyAmount: '',
     note: '',
@@ -431,66 +329,37 @@ function openApply() {
   applyVisible.value = true
 }
 
-function validateRepayAmount(parsedValue: number, mode: 'usdt' | 'cny'): boolean {
-  const debt = getPrepayDebt(applyForm.merchantType)
-  if (debt <= 0) {
-    ElMessage.warning('当前账户无 USDT 欠款，无需还预付款')
-    return false
-  }
-  if (mode === 'usdt') {
-    if (parsedValue > debt + 1e-6) {
-      ElMessage.warning(`还款 USDT 不能超过当前欠款 ${formatBackendUsdt(debt)}`)
-      return false
-    }
-  } else {
-    const balance = getBalance(applyForm.merchantType)
-    if (parsedValue > balance + 1e-6) {
-      ElMessage.warning(`扣款 CNY 不能超过可用余额 ¥${formatBackendCny(balance)}`)
-      return false
-    }
-  }
-  return true
-}
-
 async function submitApply() {
   const valid = await applyFormRef.value?.validate().catch(() => false)
   if (!valid) return
-  const mode = applyAmountMode.value
+  const mode = applyMode.value
   const amountField = mode === 'usdt' ? 'usdtAmount' : 'cnyAmount'
-  const amountLabel = mode === 'usdt'
-    ? 'USDT 数量'
-    : (applyForm.purpose === 'repay_prepay' ? '还款金额 CNY' : '期望上分 CNY')
+  const amountLabel = mode === 'usdt' ? 'USDT 数量' : '期望上分 CNY'
   const parsed = parsePositiveDecimal(applyForm[amountField], amountLabel)
   if (!parsed.ok) {
     ElMessage.warning(parsed.message)
     return
   }
-  if (applyForm.purpose === 'recharge') {
-    if (mode === 'usdt' && applyForm.cnyAmount.trim()) {
-      ElMessage.warning('USDT 与 CNY 金额只能填写一项')
-      return
-    }
-    if (mode === 'cny' && applyForm.usdtAmount.trim()) {
-      ElMessage.warning('USDT 与 CNY 金额只能填写一项')
-      return
-    }
+  if (mode === 'usdt' && applyForm.cnyAmount.trim()) {
+    ElMessage.warning('USDT 与 CNY 金额只能填写一项')
+    return
   }
-  if (applyForm.purpose === 'repay_prepay' && !validateRepayAmount(Number(parsed.value), mode)) return
+  if (mode === 'cny' && applyForm.usdtAmount.trim()) {
+    ElMessage.warning('USDT 与 CNY 金额只能填写一项')
+    return
+  }
   applySaving.value = true
   try {
     const payload = {
       merchantType: applyForm.merchantType,
       note: applyForm.note.trim() || undefined,
-      ...(applyForm.purpose === 'repay_prepay'
-        ? { purpose: 'repay_prepay' as const, repayMethod: applyForm.repayMethod }
-        : {}),
       ...(mode === 'usdt'
         ? { usdtAmount: parsed.value }
         : { cnyAmount: parsed.value }),
     }
     const order = await merchantPortalApi.createUsdtRecharge(payload)
-    warnUnexpectedUsdtStatus(order.status, expectedStatusAfterMerchantCreate(applyForm), '提交申请')
-    ElMessage.success(merchantUsdtApplySuccessMessage(applyForm))
+    warnUnexpectedUsdtStatus(order.status, expectedStatusAfterMerchantCreate(), '提交申请')
+    ElMessage.success(merchantUsdtApplySuccessMessage())
     applyVisible.value = false
     loadData()
   } finally {
@@ -498,7 +367,6 @@ async function submitApply() {
   }
 }
 
-// 提交凭证
 const transferVisible = ref(false)
 const transferSaving = ref(false)
 const currentOrder = ref<MerchantUsdtRechargeOrder | null>(null)
@@ -535,8 +403,7 @@ async function submitTransfer() {
       : undefined
     const order = await merchantPortalApi.submitUsdtTransfer(currentOrder.value.platformOrderNo, payload)
     warnUnexpectedUsdtStatus(order.status, 'pending_confirm', '完成转账')
-    const isRepay = currentOrder.value.purpose === 'repay_prepay'
-    ElMessage.success(isRepay ? '已提交，等待租户确认还款' : '已提交，等待租户确认上分')
+    ElMessage.success('已提交，等待租户确认上分')
     transferVisible.value = false
     loadData()
   } finally {
@@ -580,5 +447,4 @@ onMounted(async () => {
   word-break: break-all;
   white-space: normal;
 }
-.debt-alert { margin-bottom: 12px; }
 </style>
