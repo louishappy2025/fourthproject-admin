@@ -52,7 +52,7 @@
           </template>
         </el-table-column>
         <el-table-column label="USDT" min-width="100" align="right">
-          <template #default="{ row }">{{ row.usdtAmount?.toFixed(6) }}</template>
+          <template #default="{ row }">{{ formatBackendUsdt(row.usdtAmount) }}</template>
         </el-table-column>
         <el-table-column min-width="100" align="right">
           <template #header>
@@ -120,6 +120,7 @@ import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
 import { dateRangeShortcuts, toEndOfDay } from '@/utils/date'
 import { parsePositiveDecimal, isMerchantType } from '@/utils/financeValidation'
+import { formatBackendUsdt } from '@/utils/amountFormat'
 import type { MerchantPrepayQuery, MerchantSelf, PrepayOrder } from '@/types'
 
 const authStore = useAuthStore()

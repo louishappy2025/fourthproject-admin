@@ -629,6 +629,7 @@ POST /api/auth/login
 - **充值**（`purpose=recharge`）仍支持「USDT 数量 / 期望上分 CNY」二选一。
 - **还预付款**时金额字段与 `repayMethod` 绑定，**不要**再展示「填写方式」：`repayMethod=usdt` 只填 `usdtAmount`；`repayMethod=cny` 只填 `cnyAmount`（还款扣款人民币，设汇率后**不变**）。
 - 商户提交时已填 `cnyAmount` 的订单，租户 `set-rate` 仅按汇率反算 `usdtAmount`，**不修改** `cnyAmount`。
+- **未设汇率前响应字段**：还 CNY（`pending_rate`）仅返回 `cnyAmount`，`usdtAmount` 为 null；还 U（无 `effectiveRate`）仅返回 `usdtAmount`，`cnyAmount`/`effectiveRate` 为 null。
 - 上浮字段下单时自动快照，**响应不返回**内部定价字段。
 
 **常见错误**：

@@ -136,6 +136,7 @@ import { ElMessage } from 'element-plus'
 import { Loading, CreditCard, Money, List, Setting, Wallet, Bell, CircleCheck, Coin } from '@element-plus/icons-vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
+import { formatBackendUsdt } from '@/utils/amountFormat'
 import type { MerchantSelf } from '@/types'
 
 const authStore = useAuthStore()
@@ -155,7 +156,7 @@ function formatMoney(val?: number | null) {
 
 function formatPrepayUsdt(val?: number | null) {
   if (val == null) return '-'
-  return `${val.toFixed(6)} U`
+  return `${formatBackendUsdt(val)} U`
 }
 
 onMounted(async () => {

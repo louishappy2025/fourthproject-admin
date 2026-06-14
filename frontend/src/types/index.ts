@@ -890,7 +890,7 @@ export interface UsdtRechargeOrder {
   platformOrderNo: string
   merchantType: 'pay' | 'withdraw'
   merchantAccount: string
-  usdtAmount: number
+  usdtAmount: number | null
   usdtBaseRate?: number | null
   usdtMarkup?: number
   agentUsdtMarkup?: number
@@ -988,7 +988,7 @@ export interface MerchantUsdtRechargeOrder {
   platformOrderNo: string
   merchantType: 'pay' | 'withdraw'
   merchantAccount: string
-  usdtAmount: number
+  usdtAmount: number | null
   /** 实际汇率（已含上浮），商户可见的唯一汇率字段 */
   effectiveRate?: number | null
   cnyAmount?: number | null
@@ -1019,7 +1019,7 @@ export interface PrepayOrder {
   platformOrderNo: string
   merchantType: 'pay' | 'withdraw'
   merchantAccount: string
-  usdtAmount: number
+  usdtAmount: number | null
   usdtBaseRate?: number | null
   usdtMarkup?: number
   effectiveRate?: number | null

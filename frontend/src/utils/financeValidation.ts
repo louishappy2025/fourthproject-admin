@@ -1,4 +1,5 @@
 import { ElMessage } from 'element-plus'
+import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
 import { toEndOfDay } from '@/utils/date'
 import type { FinanceReportQuery } from '@/types'
 
@@ -182,6 +183,21 @@ export function merchantUsdtApplySuccessMessage(order: {
       : '还预付款申请已提交，等待租户设置汇率'
   }
   return '申请已提交，等待租户设置汇率'
+}
+
+/** 列表 USDT：还 CNY pending_rate 时接口 usdtAmount 为 null，展示 — */
+export function displayUsdtRechargeUsdt(usdtAmount?: number | null): string {
+  return usdtAmount != null ? formatBackendUsdt(usdtAmount) : '-'
+}
+
+/** 列表实际汇率：还 U 未设汇率时为 null */
+export function displayUsdtRechargeRate(effectiveRate?: number | null): string {
+  return effectiveRate != null ? effectiveRate.toFixed(4) : '-'
+}
+
+/** 列表 CNY：还 U 未设汇率时为 null */
+export function displayUsdtRechargeCny(cnyAmount?: number | null): string {
+  return cnyAmount != null ? formatBackendCny(cnyAmount) : '-'
 }
 
 export const PREPAY_ORDER_STATUSES = ['pending_rate', 'pending_confirm', 'completed', 'cancelled'] as const

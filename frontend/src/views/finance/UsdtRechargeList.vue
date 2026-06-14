@@ -68,14 +68,14 @@
           </template>
         </el-table-column>
         <el-table-column label="USDT" min-width="100" align="right">
-          <template #default="{ row }">{{ row.usdtAmount?.toFixed(6) }}</template>
+          <template #default="{ row }">{{ displayUsdtRechargeUsdt(row.usdtAmount) }}</template>
         </el-table-column>
         <el-table-column label="实际汇率" min-width="90" align="right">
-          <template #default="{ row }">{{ row.effectiveRate?.toFixed(4) ?? '-' }}</template>
+          <template #default="{ row }">{{ displayUsdtRechargeRate(row.effectiveRate) }}</template>
         </el-table-column>
         <el-table-column label="上分CNY" min-width="100" align="right">
           <template #default="{ row }">
-            <span v-if="row.cnyAmount != null" class="amount-green">¥{{ row.cnyAmount.toFixed(2) }}</span>
+            <span v-if="row.cnyAmount != null" class="amount-green">¥{{ displayUsdtRechargeCny(row.cnyAmount) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -87,7 +87,7 @@
         </el-table-column>
         <el-table-column label="代理利润" min-width="90" align="right">
           <template #default="{ row }">
-            <span v-if="row.agentProfit != null">¥{{ row.agentProfit.toFixed(2) }}</span>
+            <span v-if="row.agentProfit != null">¥{{ formatBackendCny(row.agentProfit) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -157,7 +157,7 @@
           </el-form-item>
           <el-form-item v-if="createFormEffectiveRate" label="实际汇率">
             <span class="preview-amount">{{ createFormEffectiveRate }}</span>
-            <span v-if="createFormMerchantMarkup > 0" class="markup-hint">（含商户上浮 {{ createFormMerchantMarkup.toFixed(2) }}）</span>
+            <span v-if="createFormMerchantMarkup > 0" class="markup-hint">（含商户上浮 {{ formatBackendCny(createFormMerchantMarkup) }}）</span>
           </el-form-item>
           <el-form-item :label="createCnyLabel" prop="cnyAmount">
             <el-input v-model="createForm.cnyAmount" placeholder="如 710" @input="onCreateCnyInput">
@@ -173,7 +173,7 @@
           show-icon
           class="debt-alert"
         >
-          当前欠款 {{ (createFormMerchant.prepayUsdt ?? 0).toFixed(6) }} U，可用余额 ¥{{ (createFormMerchant.balance ?? 0).toFixed(2) }}
+          当前欠款 {{ formatBackendUsdt(createFormMerchant.prepayUsdt ?? 0) }} U，可用余额 ¥{{ formatBackendCny(createFormMerchant.balance ?? 0) }}
         </el-alert>
         <p v-if="!createNeedsRate" class="calc-hint">还 U 还预付款无需设置汇率，创建后等待向平台 USDT 地址转账</p>
         <el-form-item label="备注">
@@ -206,12 +206,13 @@
         </el-form-item>
         <el-form-item v-if="rateFormEffectiveRate" label="实际汇率">
           <span class="preview-amount">{{ rateFormEffectiveRate }}</span>
-          <span v-if="rateFormUsdtMarkup > 0" class="markup-hint">（含商户上浮 {{ rateFormUsdtMarkup.toFixed(2) }}）</span>
+          <span v-if="rateFormUsdtMarkup > 0" class="markup-hint">（含商户上浮 {{ formatBackendCny(rateFormUsdtMarkup) }}）</span>
         </el-form-item>
-        <template v-if="rateFormPreviewCny || rateFormUsdtDisplay">
+        <template v-if="rateFormPreviewCny || rateFormShowUsdtRow">
           <el-form-item label="U 金额">
-            <span class="preview-amount">{{ rateFormUsdtDisplay }}</span>
-            <span v-if="rateFormCnyLocked" class="markup-hint">（按汇率反算）</span>
+            <span :class="rateFormUsdtPending ? 'usdt-pending' : 'preview-amount'">{{ rateFormUsdtDisplay }}</span>
+            <span v-if="rateFormCnyLocked && rateFormHasBaseRate" class="markup-hint">（按汇率反算）</span>
+            <span v-else-if="rateFormCnyLocked" class="markup-hint">（填写基础汇率后反算）</span>
           </el-form-item>
           <el-form-item :label="currentOrder?.purpose === 'repay_prepay' ? '还款 CNY' : '上分金额'">
             <span :class="currentOrder?.purpose === 'repay_prepay' ? 'amount-warn' : 'amount-green'">¥{{ rateFormPreviewCny }}</span>
@@ -274,6 +275,9 @@ import {
   repayMethodLabel,
   expectedStatusAfterSetRate,
   expectedStatusAfterCreate,
+  displayUsdtRechargeUsdt,
+  displayUsdtRechargeRate,
+  displayUsdtRechargeCny,
 } from '@/utils/financeValidation'
 import {
   calcCnyFromUsdt,
@@ -284,6 +288,7 @@ import {
   formatCnyAmount,
   type AmountCalcDriver,
 } from '@/utils/usdtAmountCalc'
+import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
 import type { UsdtRechargeOrder, UsdtRechargeQuery, OkxRateItem, MerchantSelectInfo } from '@/types'
 
 const authStore = useAuthStore()
@@ -456,7 +461,7 @@ function validateCreateRepay(): boolean {
   if (!usdt.ok) return false
   if (createForm.repayMethod === 'usdt') {
     if (Number(usdt.value) > debt + 1e-6) {
-      ElMessage.warning(`还款 USDT 不能超过欠款 ${debt.toFixed(6)}`)
+      ElMessage.warning(`还款 USDT 不能超过欠款 ${formatBackendUsdt(debt)}`)
       return false
     }
   } else {
@@ -464,11 +469,7 @@ function validateCreateRepay(): boolean {
     if (!cny.ok) return false
     const balance = Number(m.balance ?? 0)
     if (Number(cny.value) > balance + 1e-6) {
-      ElMessage.warning(`扣款 CNY 不能超过可用余额 ¥${balance.toFixed(2)}`)
-      return false
-    }
-    if (Number(usdt.value) > debt + 1e-6) {
-      ElMessage.warning(`还款 USDT 折算不能超过欠款 ${debt.toFixed(6)}`)
+      ElMessage.warning(`扣款 CNY 不能超过可用余额 ¥${formatBackendCny(balance)}`)
       return false
     }
   }
@@ -592,10 +593,25 @@ const rateFormCnyLocked = computed(() =>
   currentOrder.value ? usdtOrderCnyLockedAtSetRate(currentOrder.value) : false,
 )
 
+const rateFormHasBaseRate = computed(() => {
+  const r = parsePositiveDecimal(rateForm.usdtBaseRate, '基础汇率')
+  return r.ok
+})
+
+const rateFormUsdtPending = computed(() =>
+  rateFormCnyLocked.value && !rateFormHasBaseRate.value,
+)
+
+const rateFormShowUsdtRow = computed(() => {
+  if (!currentOrder.value) return false
+  if (rateFormCnyLocked.value) return true
+  return currentOrder.value.usdtAmount != null
+})
+
 const rateFormPreviewCny = computed(() => {
   if (!currentOrder.value) return ''
   if (rateFormCnyLocked.value && currentOrder.value.cnyAmount != null) {
-    return formatCnyAmount(currentOrder.value.cnyAmount)
+    return formatBackendCny(currentOrder.value.cnyAmount)
   }
   if (!currentOrder.value.usdtAmount) return ''
   return calcCnyFromUsdtWithMarkup(
@@ -607,12 +623,13 @@ const rateFormPreviewCny = computed(() => {
 
 const rateFormUsdtDisplay = computed(() => {
   if (!currentOrder.value) return ''
-  if (rateFormCnyLocked.value && currentOrder.value.cnyAmount != null && rateFormEffectiveRate.value) {
+  if (rateFormCnyLocked.value && currentOrder.value.cnyAmount != null) {
+    if (!rateFormHasBaseRate.value) return '?'
     return calcUsdtFromCny(String(currentOrder.value.cnyAmount), rateFormEffectiveRate.value)
   }
   const n = currentOrder.value.usdtAmount
-  if (n == null) return ''
-  return n.toFixed(6).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '')
+  if (n == null) return rateFormCnyLocked.value ? '?' : '-'
+  return formatBackendUsdt(n)
 })
 
 function openSetRate(row: UsdtRechargeOrder) {
@@ -697,8 +714,8 @@ async function handleConfirm(row: UsdtRechargeOrder) {
   const isRepay = row.purpose === 'repay_prepay'
   const title = isRepay ? '确认还款' : '确认上分'
   const msg = isRepay
-    ? `确认商户 ${row.merchantAccount} 还款 USDT ${row.usdtAmount?.toFixed(6)}（扣款 ¥${row.cnyAmount?.toFixed(2)}）？`
-    : `确认向商户 ${row.merchantAccount} 上分 ¥${row.cnyAmount?.toFixed(2)}？`
+    ? `确认商户 ${row.merchantAccount} 还款 USDT ${formatBackendUsdt(row.usdtAmount)}（扣款 ¥${formatBackendCny(row.cnyAmount)}）？`
+    : `确认向商户 ${row.merchantAccount} 上分 ¥${formatBackendCny(row.cnyAmount)}？`
   await ElMessageBox.confirm(msg, title, { type: 'warning' })
   const order = await usdtRechargeApi.confirm(row.platformOrderNo)
   warnUnexpectedUsdtStatus(order.status, 'completed', title)
@@ -710,7 +727,7 @@ async function handleCancel(row: UsdtRechargeOrder) {
   if (!canCancelUsdtOrder(row.status, row.purpose)) return
   if (row.status === 'completed') {
     await ElMessageBox.confirm(
-      `该订单已完成上分（¥${row.cnyAmount?.toFixed(2) ?? '-'}），取消将冲回商户余额，确认继续？`,
+      `该订单已完成上分（¥${formatBackendCny(row.cnyAmount) ?? '-'}），取消将冲回商户余额，确认继续？`,
       '冲回上分',
       { type: 'warning' },
     )
@@ -753,6 +770,7 @@ onMounted(loadData)
 .amount-warn { color: #d97706; font-weight: 600; }
 .debt-alert { margin-bottom: 8px; }
 .preview-amount { font-weight: 600; color: #1e293b; }
+.usdt-pending { font-weight: 600; color: #94a3b8; font-size: 18px; }
 .markup-hint { margin-left: 6px; font-size: 12px; color: #64748b; }
 .rate-row { display: flex; gap: 8px; width: 100%; }
 .rate-row .el-input { flex: 1; }

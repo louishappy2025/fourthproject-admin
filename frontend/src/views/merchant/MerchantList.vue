@@ -43,7 +43,7 @@
         </el-table-column>
         <el-table-column label="USDT 欠款" prop="prepayUsdt" min-width="110" align="right">
           <template #default="{ row }">
-            <span v-if="row.prepayUsdt != null && row.prepayUsdt > 0" class="prepay-debt">{{ row.prepayUsdt.toFixed(6) }}</span>
+            <span v-if="row.prepayUsdt != null && row.prepayUsdt > 0" class="prepay-debt">{{ formatBackendUsdt(row.prepayUsdt) }}</span>
             <span v-else-if="row.prepayUsdt != null">0</span>
             <span v-else>-</span>
           </template>
@@ -154,6 +154,7 @@ import PageTable from '@/components/common/PageTable.vue'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
+import { formatBackendUsdt } from '@/utils/amountFormat'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()

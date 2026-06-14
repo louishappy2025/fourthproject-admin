@@ -54,7 +54,7 @@
         </template>
       </el-table-column>
       <el-table-column label="USDT" min-width="100" align="right">
-        <template #default="{ row }">{{ row.usdtAmount?.toFixed(6) }}</template>
+        <template #default="{ row }">{{ formatBackendUsdt(row.usdtAmount) }}</template>
       </el-table-column>
       <el-table-column label="实际汇率" min-width="90" align="right">
         <template #default="{ row }">{{ row.effectiveRate?.toFixed(4) ?? '-' }}</template>
@@ -187,6 +187,7 @@ import { usdtRechargeApi } from '@/api/usdtRecharge'
 import { useAuthStore } from '@/stores/auth'
 import { dateRangeShortcuts, toEndOfDay } from '@/utils/date'
 import { parsePositiveDecimal } from '@/utils/financeValidation'
+import { formatBackendUsdt } from '@/utils/amountFormat'
 import { calcEffectiveRate, calcCnyFromUsdtWithMarkup } from '@/utils/usdtAmountCalc'
 import type { PrepayOrder, PrepayOrderQuery, OkxRateItem, MerchantSelectInfo } from '@/types'
 
@@ -283,7 +284,7 @@ const rateFormPreviewCny = computed(() => {
 const rateFormUsdtDisplay = computed(() => {
   const n = currentOrder.value?.usdtAmount
   if (n == null) return ''
-  return n.toFixed(6).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '')
+  return formatBackendUsdt(n)
 })
 
 function openSetRate(row: PrepayOrder) {

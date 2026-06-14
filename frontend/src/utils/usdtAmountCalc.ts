@@ -1,3 +1,4 @@
+import { formatCalcCny, formatCalcUsdt } from '@/utils/amountFormat'
 import { parsePositiveDecimal } from '@/utils/financeValidation'
 
 export type AmountCalcDriver = 'usdt' | 'cny'
@@ -9,13 +10,14 @@ function tryPositive(raw: string): number | null {
   return r.ok ? Number(r.value) : null
 }
 
-/** USDT 最多 6 位小数，去掉末尾 0 */
+/** 前端计算 USDT 金额（四舍五入 6 位） */
 export function formatUsdtAmount(n: number): string {
-  return n.toFixed(6).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '')
+  return formatCalcUsdt(n)
 }
 
+/** 前端计算 CNY 金额（四舍五入 2 位） */
 export function formatCnyAmount(n: number): string {
-  return n.toFixed(2)
+  return formatCalcCny(n)
 }
 
 /** USDT × 汇率 → CNY */

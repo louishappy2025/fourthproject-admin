@@ -1,3 +1,5 @@
+import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
+
 /** 账本流向：credit / debit / neutral（余额不变，如还预付款·还 U） */
 export interface LedgerDisplayAmountRow {
   flowType?: string | null
@@ -67,24 +69,20 @@ export function resolveDisplayAfter(row: LedgerDisplayAmountRow): number | null 
   return row.amountAfter ?? null
 }
 
-function trimUsdt(n: number): string {
-  return n.toFixed(6).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '')
-}
-
 export function formatUsdtAmount(n: number): string {
-  return `${trimUsdt(n)} USDT`
+  return `${formatBackendUsdt(n)} USDT`
 }
 
 export function formatDisplayBefore(row: LedgerDisplayAmountRow): string {
   const val = resolveDisplayBefore(row)
   if (val == null) return '-'
-  return resolveDisplayUnit(row) === 'USDT' ? formatUsdtAmount(val) : `¥${val.toFixed(2)}`
+  return resolveDisplayUnit(row) === 'USDT' ? formatUsdtAmount(val) : `¥${formatBackendCny(val)}`
 }
 
 export function formatDisplayAfter(row: LedgerDisplayAmountRow): string {
   const val = resolveDisplayAfter(row)
   if (val == null) return '-'
-  return resolveDisplayUnit(row) === 'USDT' ? formatUsdtAmount(val) : `¥${val.toFixed(2)}`
+  return resolveDisplayUnit(row) === 'USDT' ? formatUsdtAmount(val) : `¥${formatBackendCny(val)}`
 }
 
 export function formatDisplayChange(row: LedgerDisplayAmountRow): string {
@@ -92,10 +90,10 @@ export function formatDisplayChange(row: LedgerDisplayAmountRow): string {
   if (change == null) return '-'
   if (resolveDisplayUnit(row) === 'USDT') {
     const sign = change >= 0 ? '+' : ''
-    return `${sign}${trimUsdt(change)} USDT`
+    return `${sign}${formatBackendUsdt(change)} USDT`
   }
   const sign = change >= 0 ? '+' : '-'
-  return `${sign}¥${Math.abs(change).toFixed(2)}`
+  return `${sign}¥${formatBackendCny(Math.abs(change))}`
 }
 
 export function displayAmountChangeClass(row: LedgerDisplayAmountRow): string {
@@ -118,7 +116,7 @@ export function formatPrepaySubChange(row: LedgerDisplayAmountRow): string {
   const change = row.prepayUsdtChange
   if (change == null) return ''
   const sign = change >= 0 ? '+' : ''
-  return `${sign}${trimUsdt(change)} USDT 欠款`
+  return `${sign}${formatBackendUsdt(change)} USDT 欠款`
 }
 
 export function formatPrepaySubBefore(row: LedgerDisplayAmountRow): string {
@@ -147,9 +145,9 @@ export function cnyChangeClass(flowType?: string | null) {
 
 export function formatCnyChange(flowType?: string | null, amountChange?: number | null) {
   const val = amountChange ?? 0
-  if (isLedgerCredit(flowType)) return `+¥${Math.abs(val).toFixed(2)}`
-  if (isLedgerDebit(flowType)) return `-¥${Math.abs(val).toFixed(2)}`
-  return `¥${Math.abs(val).toFixed(2)}`
+  if (isLedgerCredit(flowType)) return `+¥${formatBackendCny(Math.abs(val))}`
+  if (isLedgerDebit(flowType)) return `-¥${formatBackendCny(Math.abs(val))}`
+  return `¥${formatBackendCny(Math.abs(val))}`
 }
 
 export function showsCnyChange(changeScope?: string | null, amountChange?: number | null) {
@@ -166,5 +164,5 @@ export function prepayUsdtChangeClass(prepayFlowType?: string | null, change?: n
 export function formatPrepayUsdtChange(change?: number | null) {
   if (change == null) return '-'
   const sign = change >= 0 ? '+' : ''
-  return `${sign}${change.toFixed(6)}`
+  return `${sign}${formatBackendUsdt(change)}`
 }

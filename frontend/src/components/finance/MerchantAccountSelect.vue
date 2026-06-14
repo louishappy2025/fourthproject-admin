@@ -24,6 +24,7 @@
 import { ref, watch } from 'vue'
 import { payMerchantApi, withdrawMerchantApi } from '@/api/merchant'
 import { useAuthStore } from '@/stores/auth'
+import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
 import type { Merchant, MerchantOption, MerchantSelectInfo } from '@/types'
 
 const props = withDefaults(defineProps<{
@@ -70,8 +71,8 @@ function merchantFromRecord(m: Merchant): MerchantOption {
 function optionLabel(m: MerchantOption): string {
   const base = `${m.account} · ${m.merchantName}`
   if (!props.showFinanceInfo) return base
-  const debt = (m.prepayUsdt ?? 0).toFixed(6)
-  const balance = (m.balance ?? 0).toFixed(2)
+  const debt = formatBackendUsdt(m.prepayUsdt ?? 0)
+  const balance = formatBackendCny(m.balance ?? 0)
   return `${base}（欠款 ${debt} U / 余额 ¥${balance}）`
 }
 

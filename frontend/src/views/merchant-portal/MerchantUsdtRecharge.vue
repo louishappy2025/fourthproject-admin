@@ -58,7 +58,7 @@
           </template>
         </el-table-column>
         <el-table-column label="USDT" min-width="100" align="right">
-          <template #default="{ row }">{{ row.usdtAmount?.toFixed(6) }}</template>
+          <template #default="{ row }">{{ displayUsdtRechargeUsdt(row.usdtAmount) }}</template>
         </el-table-column>
         <el-table-column min-width="100" align="right">
           <template #header>
@@ -67,11 +67,11 @@
               <el-icon style="margin-left: 4px; vertical-align: middle; color: #94a3b8"><QuestionFilled /></el-icon>
             </el-tooltip>
           </template>
-          <template #default="{ row }">{{ row.effectiveRate?.toFixed(4) ?? '-' }}</template>
+          <template #default="{ row }">{{ displayUsdtRechargeRate(row.effectiveRate) }}</template>
         </el-table-column>
         <el-table-column label="上分CNY" min-width="100" align="right">
           <template #default="{ row }">
-            <span v-if="row.cnyAmount != null" class="amount-green">¥{{ row.cnyAmount.toFixed(2) }}</span>
+            <span v-if="row.cnyAmount != null" class="amount-green">¥{{ displayUsdtRechargeCny(row.cnyAmount) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -132,9 +132,9 @@
           show-icon
           class="debt-alert"
         >
-          当前 USDT 欠款：{{ currentPrepayDebt.toFixed(6) }}
+          当前 USDT 欠款：{{ formatBackendUsdt(currentPrepayDebt) }}
           <template v-if="applyForm.repayMethod === 'cny'">
-            ，可用余额 ¥{{ currentBalance.toFixed(2) }}
+            ，可用余额 ¥{{ formatBackendCny(currentBalance) }}
           </template>
         </el-alert>
         <el-form-item label="账户" prop="merchantType">
@@ -186,12 +186,12 @@
         收款地址：<code>{{ currentOrder.usdtWalletAddress }}</code>
       </p>
       <p v-if="currentOrder?.cnyAmount != null && currentOrder?.effectiveRate" class="dialog-hint">
-        应转 USDT：{{ currentOrder.usdtAmount?.toFixed(6) }}，
-        实际汇率 {{ currentOrder.effectiveRate.toFixed(4) }}（已含上浮），
-        预计到账 ¥{{ currentOrder.cnyAmount.toFixed(2) }}
+        应转 USDT：{{ displayUsdtRechargeUsdt(currentOrder.usdtAmount) }}，
+        实际汇率 {{ displayUsdtRechargeRate(currentOrder.effectiveRate) }}（已含上浮），
+        预计到账 ¥{{ displayUsdtRechargeCny(currentOrder.cnyAmount) }}
       </p>
-      <p v-else-if="currentOrder?.usdtAmount" class="dialog-hint">
-        应转 USDT：{{ currentOrder.usdtAmount.toFixed(6) }}
+      <p v-else-if="currentOrder?.usdtAmount != null" class="dialog-hint">
+        应转 USDT：{{ displayUsdtRechargeUsdt(currentOrder.usdtAmount) }}
       </p>
       <el-form ref="transferFormRef" :model="transferForm" :rules="transferRules" label-width="100px">
         <el-form-item label="回单链接" prop="receiptUrl">
@@ -226,7 +226,11 @@ import {
   repayMethodLabel,
   expectedStatusAfterMerchantCreate,
   merchantUsdtApplySuccessMessage,
+  displayUsdtRechargeUsdt,
+  displayUsdtRechargeRate,
+  displayUsdtRechargeCny,
 } from '@/utils/financeValidation'
+import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
 import type { MerchantUsdtRechargeOrder, MerchantUsdtRechargeQuery, MerchantSelf } from '@/types'
 
 const authStore = useAuthStore()
@@ -435,18 +439,13 @@ function validateRepayAmount(parsedValue: number, mode: 'usdt' | 'cny'): boolean
   }
   if (mode === 'usdt') {
     if (parsedValue > debt + 1e-6) {
-      ElMessage.warning(`还款 USDT 不能超过当前欠款 ${debt.toFixed(6)}`)
+      ElMessage.warning(`还款 USDT 不能超过当前欠款 ${formatBackendUsdt(debt)}`)
       return false
     }
   } else {
     const balance = getBalance(applyForm.merchantType)
     if (parsedValue > balance + 1e-6) {
-      ElMessage.warning(`扣款 CNY 不能超过可用余额 ¥${balance.toFixed(2)}`)
-      return false
-    }
-    const estUsdt = parsedValue / 7
-    if (estUsdt > debt + 1e-6) {
-      ElMessage.warning(`按估算汇率，还款金额超过当前欠款 ${debt.toFixed(6)} USDT`)
+      ElMessage.warning(`扣款 CNY 不能超过可用余额 ¥${formatBackendCny(balance)}`)
       return false
     }
   }

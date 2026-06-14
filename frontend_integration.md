@@ -378,7 +378,7 @@
 | `repay_prepay` | `usdt` | `pending_transfer` | 完成转账 |
 | `repay_prepay` | `cny` | `pending_rate` | 无（等租户设汇率并确认） |
 
-还 CNY 提交前前端应校验：`cnyAmount`（或换算后金额）≤ 对应侧 `payBalance`/`withdrawBalance`，且 `usdtAmount` ≤ `payPrepayUsdt`/`withdrawPrepayUsdt`（后端确认时仍会强校验）。
+还 CNY 提交前前端应校验：`cnyAmount` ≤ 对应侧 `payBalance`/`withdrawBalance`（后端确认时仍会强校验）。**`pending_rate` 时列表勿展示 USDT 列**（接口 `usdtAmount` 为 null）；还 U 未设汇率时勿展示 CNY/汇率列。
 
 **3. 预付借款页（新菜单，需 `merchant.prepay.*`）**
 
