@@ -737,6 +737,19 @@ async function submitCreateRepay() {
   const valid = await createRepayFormRef.value?.validate().catch(() => false)
   if (!valid) return
   if (!validateCreateRepay()) return
+
+  let amountPayload: { usdtAmount: string } | { cnyAmount: string; usdtBaseRate: string }
+  if (createRepayForm.repayMethod === 'usdt') {
+    const usdt = parsePositiveDecimal(createRepayForm.usdtAmount, 'USDT 数量')
+    if (!usdt.ok) return
+    amountPayload = { usdtAmount: usdt.value }
+  } else {
+    const cny = parsePositiveDecimal(createRepayForm.cnyAmount, '扣款 CNY')
+    const rate = parsePositiveDecimal(createRepayForm.usdtBaseRate, '基础汇率')
+    if (!cny.ok || !rate.ok) return
+    amountPayload = { cnyAmount: cny.value, usdtBaseRate: rate.value }
+  }
+
   createRepaySaving.value = true
   try {
     const payload = {
@@ -744,12 +757,7 @@ async function submitCreateRepay() {
       merchantType: createRepayForm.merchantType,
       repayMethod: createRepayForm.repayMethod,
       note: createRepayForm.note.trim() || undefined,
-      ...(createRepayForm.repayMethod === 'usdt'
-        ? { usdtAmount: parsePositiveDecimal(createRepayForm.usdtAmount, 'USDT 数量').value! }
-        : {
-          cnyAmount: parsePositiveDecimal(createRepayForm.cnyAmount, '扣款 CNY').value!,
-          usdtBaseRate: parsePositiveDecimal(createRepayForm.usdtBaseRate, '基础汇率').value!,
-        }),
+      ...amountPayload,
     }
     const order = await prepayApi.createRepay(payload)
     const msg = createRepayForm.repayMethod === 'usdt'
