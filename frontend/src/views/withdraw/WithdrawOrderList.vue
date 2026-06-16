@@ -707,15 +707,6 @@ function handleCommand(command: string, platformOrderNo: string) {
 }
 
 async function handleUrgeReject(platformOrderNo: string) {
-  try {
-    await ElMessageBox.confirm(
-      '确认向通道群发送「三方单号 驳回」消息，催促通道客服处理？',
-      '催驳回',
-      { type: 'warning', confirmButtonText: '确认发送', cancelButtonText: '取消' },
-    )
-  } catch {
-    return
-  }
   urgingRejectId.value = platformOrderNo
   try {
     await withdrawApi.urgeReject(platformOrderNo)
