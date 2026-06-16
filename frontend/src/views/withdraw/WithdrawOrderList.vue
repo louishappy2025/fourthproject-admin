@@ -250,7 +250,7 @@
               </div>
             </el-popover>
 
-            <!-- 催驳回：待回调且已有三方单号 -->
+            <!-- 催驳回：待回调且已绑定通道供应商 -->
             <el-button
               v-if="canUrgeReject && canShowWithdrawUrgeReject(row)"
               text
@@ -711,8 +711,10 @@ async function handleUrgeReject(platformOrderNo: string) {
   try {
     await withdrawApi.urgeReject(platformOrderNo)
     ElMessage.success('催驳回消息已发送')
+    loadData()
   } catch {
-    ElMessage.error('催驳回失败，请稍后重试')
+    // HTTP 拦截器已展示后端 message（如状态已变更）
+    loadData()
   } finally {
     urgingRejectId.value = null
   }

@@ -531,8 +531,10 @@ async function handleUrgeReject() {
   try {
     await withdrawApi.urgeReject(platformOrderNo.value)
     ElMessage.success('催驳回消息已发送')
+    reload()
   } catch {
-    ElMessage.error('催驳回失败，请稍后重试')
+    // HTTP 拦截器已展示后端 message（如状态已变更）
+    reload()
   } finally {
     urgingReject.value = false
   }

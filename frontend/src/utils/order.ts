@@ -39,10 +39,10 @@ export function canShowWithdrawNotifyRetry(row: {
   return isWithdrawTerminalStatus(row.status) && row.notifyStatus !== 'success'
 }
 
-/** 代付催驳回：waiting_callback 且已有三方单号（docs 3.19） */
+/** 代付催驳回：waiting_callback 且已绑定通道供应商（docs 3.19） */
 export function canShowWithdrawUrgeReject(row: {
   status: string
-  supplierOrderNo?: string | null
+  supplierId?: number | null
 }): boolean {
-  return row.status === 'waiting_callback' && row.supplierOrderNo != null && row.supplierOrderNo !== ''
+  return row.status === 'waiting_callback' && row.supplierId != null
 }
