@@ -31,6 +31,9 @@ export const withdrawApi = {
   notifyRetry: (platformOrderNo: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/notify-retry`),
 
+  urgeReject: (platformOrderNo: string) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/urge-reject`),
+
   getAvailableChannels: (platformOrderNo: string) =>
     http.get<AvailableChannel[], AvailableChannel[]>(
       `/api/withdraw/orders/${platformOrderNo}/available-channels`,

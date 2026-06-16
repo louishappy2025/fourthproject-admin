@@ -61,16 +61,19 @@
           </el-select>
         </template>
         <template v-else-if="widgetOf(item) === 'textarea' || widgetOf(item) === 'json'">
-          <el-input
-            :model-value="draft[item.configKey]"
-            type="textarea"
-            :rows="widgetOf(item) === 'json' ? 6 : 3"
-            :disabled="!canWrite"
-            :maxlength="maxLengthOf(item)"
-            show-word-limit
-            :placeholder="placeholderOf(item)"
-            @update:model-value="(v: string) => setDraft(item.configKey, v)"
-          />
+          <div class="textarea-field">
+            <el-input
+              :model-value="draft[item.configKey]"
+              type="textarea"
+              :rows="textareaRowsOf(item)"
+              :disabled="!canWrite"
+              :maxlength="maxLengthOf(item)"
+              show-word-limit
+              :placeholder="placeholderOf(item)"
+              @update:model-value="(v: string) => setDraft(item.configKey, v)"
+            />
+            <p v-if="templateHintOf(item)" class="template-hint">{{ templateHintOf(item) }}</p>
+          </div>
         </template>
         <template v-else-if="widgetOf(item) === 'password'">
           <el-input
@@ -185,6 +188,22 @@ function placeholderOf(item: SysConfig) {
   return typeof ph === 'string' ? ph : '请输入配置值'
 }
 
+function textareaRowsOf(item: SysConfig) {
+  if (widgetOf(item) === 'json') return 6
+  if (item.configKey === 'usdt_recharge_notify_template' || item.configKey === 'usdt_bot_reply_template') return 5
+  return 3
+}
+
+function templateHintOf(item: SysConfig): string {
+  if (item.configKey === 'usdt_recharge_notify_template') {
+    return '占位符：{orderNo} {usdtAmount} {effectiveRate} {cnyAmount} {walletAddress}；未配置时使用系统默认格式'
+  }
+  if (item.configKey === 'usdt_bot_reply_template') {
+    return '占位符：{walletAddress} {walletPrefix} {walletSuffix}；用于 Telegram 机器人 /usdt 命令回复'
+  }
+  return ''
+}
+
 function setDraft(key: string, value: string) {
   draft[key] = value
 }
@@ -293,5 +312,18 @@ async function resetItem(item: SysConfig) {
 
 .text-muted {
   color: #94a3b8;
+}
+
+.textarea-field {
+  flex: 1;
+  min-width: 280px;
+  max-width: 640px;
+}
+
+.template-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.5;
 }
 </style>

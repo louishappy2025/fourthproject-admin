@@ -192,7 +192,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right" align="center">
+        <el-table-column label="操作" width="220" fixed="right" align="center">
           <template #default="{ row }">
             <div class="table-actions">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
@@ -249,6 +249,16 @@
                 </div>
               </div>
             </el-popover>
+
+            <!-- 催驳回：待回调且已有三方单号 -->
+            <el-button
+              v-if="canUrgeReject && canShowWithdrawUrgeReject(row)"
+              text
+              type="warning"
+              size="small"
+              :loading="urgingRejectId === row.platformOrderNo"
+              @click="handleUrgeReject(row.platformOrderNo)"
+            >催驳回</el-button>
 
             <!-- 更多菜单（标记成功/失败、冲正、重推） -->
             <el-dropdown
@@ -427,10 +437,11 @@ import type {
   AvailableChannel,
 } from '@/types'
 import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
-import { canShowWithdrawNotifyRetry } from '@/utils/order'
+import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject } from '@/utils/order'
 
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
+const canUrgeReject = computed(() => authStore.hasPermission('withdraw.order.urge_reject'))
 const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
@@ -452,6 +463,7 @@ const detailDialogRef = ref<InstanceType<typeof WithdrawOrderDetail> | null>(nul
 const exporting = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const retryingId = ref<string | null>(null)
+const urgingRejectId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 const reversingId = ref<string | null>(null)
 
@@ -692,6 +704,27 @@ function handleCommand(command: string, platformOrderNo: string) {
   else if (command === 'split' && row) openSplitDialog(row)
   else if (command === 'reverse') handleReverse(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
+}
+
+async function handleUrgeReject(platformOrderNo: string) {
+  try {
+    await ElMessageBox.confirm(
+      '确认向通道群发送「三方单号 驳回」消息，催促通道客服处理？',
+      '催驳回',
+      { type: 'warning', confirmButtonText: '确认发送', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  urgingRejectId.value = platformOrderNo
+  try {
+    await withdrawApi.urgeReject(platformOrderNo)
+    ElMessage.success('催驳回消息已发送')
+  } catch {
+    ElMessage.error('催驳回失败，请稍后重试')
+  } finally {
+    urgingRejectId.value = null
+  }
 }
 
 async function handleNotifyRetry(platformOrderNo: string) {

@@ -403,8 +403,9 @@ POST /api/system/config/tenant
 |---|---|---|---|---|
 | feature | `pay.order.auto_forward_enabled`        | switch   | `true` | 代收订单自动转发三方 |
 | feature | `withdraw.order.auto_forward_enabled`   | switch   | `true` | 代付订单自动转发三方 |
-| finance | `usdt_wallet_address`                   | textarea | `null` | USDT 收款钱包地址（TRC20） |
+| finance | `usdt_wallet_address`                   | textarea | `null` | USDT 收款钱包地址（TRC20，须为 `T` 开头 34 位 Base58 地址，保存时后端校验） |
 | finance | `usdt_recharge_notify_template`         | textarea | `null` | U充值通知机器人消息模板，支持占位符（见下表） |
+| finance | `usdt_bot_reply_template`               | textarea | `null` | 机器人 `/usdt` 命令回复模板，支持占位符（见下表） |
 
 **`usdt_recharge_notify_template` 占位符说明**：
 
@@ -418,11 +419,65 @@ POST /api/system/config/tenant
 
 > 未配置模板时使用系统内置默认格式（单号 / USDT 金额 / 汇率 / 到账 CNY / 收款地址）。
 
+**`usdt_bot_reply_template` 占位符说明**（用于 Telegram 机器人 `/usdt` 命令）：
+
+| 占位符 | 替换内容 |
+|---|---|
+| `{walletAddress}` | 自动填入 `usdt_wallet_address` 配置值（Telegram 中下划线 + 等宽展示，右侧附带「(点击复制)」提示） |
+| `{walletPrefix}` | 收款地址前 8 位（用于提示用户核对） |
+| `{walletSuffix}` | 收款地址后 8 位（用于提示用户核对） |
+
+> 未配置模板时使用系统内置默认格式（固定充值地址 / TRC / 地址 / 安全提示）。租户可在模板中自由编写标题、注意事项等文案。
+
 ---
 
 ## 12. 机器人配置
 
 > **权限**：`system.robot.manage`（租户管理员可用，各租户仅能管理本租户的机器人配置）
+
+### 12.0 群内 TRC20 地址自动统计（无需配置）
+
+机器人在**群聊 / 超级群**中检测到用户发送的 TRC20 USDT 地址（`T` 开头 34 位）时，会自动引用回复统计信息：
+
+```
+USDT地址: {地址} (请勿在此复制地址,请勿在此复制地址)
+📊 该地址在群里出现: {N} 次
+发送者: {用户名}
+发送时间: {YYYY-MM-DD HH:mm:ss}
+```
+
+- **统计范围**：自功能上线后，按「租户 + 群聊 + 地址」维度累计出现次数（每次消息计 1 次，同条消息内重复地址不重复计数）
+- **数据存储**：`telegram_usdt_address_log` 表
+- **已有环境**：执行 `db/migration-telegram-usdt-address-log.sql` 建表
+
+### 12.0.1 商户群代付「驳回」自动转交（无需配置）
+
+机器人在**商户群**（已绑定代付商户的群聊）中检测到形如「**单号 驳回**」的消息（下称**消息A**）时，
+自动识别订单并转交对应通道群处理，整个流程无需人工在后台操作。
+
+**触发与识别规则**：
+
+1. **关键字过滤**：消息文本须包含「驳回」二字（两级过滤：先 `contains("驳回")` 快速排除闲聊，再正则提取单号）。
+2. **单号提取**：正则匹配「驳回」前的连续字母数字下划线串（≥6 位），可在单号与「驳回」间带空格，单号前可有其他文字。
+   - 例：`DF20260616123456 驳回`、`DF20260616123456驳回`、`帮忙把 order_001234 驳回` 均可识别。
+3. **单号归属（先商户单号、再平台单号）**：
+   - 先在**本群绑定商户**范围内按**商户订单号**查 `waiting_callback` 订单；命中唯一即采用，命中多笔则提示改用平台订单号。
+   - 未命中则按**平台订单号**（`DF` 开头）查 `waiting_callback` 订单，并校验该订单商户确属本群。
+4. **状态限制**：**仅 `waiting_callback`（等待三方回调）状态**的代付订单可发起驳回；其余状态或查无订单，机器人引用回复消息A说明原因。
+
+**转交与回填（两条闭环路径，互斥去重）**：
+
+- 识别成功后，机器人向该订单**通道群**（`withdraw_supplier.airplane_group_id`）发送**消息B**：「`平台订单号 驳回`」，
+  并引用回复商户群消息A「已转交通道处理驳回，结果稍后通知」；同时落库工单 `withdraw_reject_relay`（记录消息A/消息B 的 `chatId`、`messageId`）。
+- **路径1（通道客服回复）**：通道客服在通道群**引用回复消息B**，机器人将其回复内容引用回填到商户群消息A。
+  受 `robot_config.forwardSupplierReplyToMerchant` 开关控制（=1 才转发）。
+- **路径2（回调/运营兜底）**：订单最终进入失败类终态（`failed`/`cancelled`/`reversed`）时，
+  由代付商户通知出口兜底，引用回复商户群消息A「已驳回 / 已撤单 / 已冲正」。**不依赖商户 notifyUrl**。
+- **去重**：两条路径通过工单 `status`（`forwarded` → `merchant_replied` / `callback_closed`）做 CAS 闭环，先到者闭环，后到者跳过，避免重复通知。
+
+**数据存储**：`withdraw_reject_relay` 表（工单状态：`forwarded` 已转交待处理 / `merchant_replied` 客服已回复回填 / `callback_closed` 终态兜底回填）。
+
+**已有环境**：执行 `db/migration-withdraw-reject-relay.sql` 建表。
 
 ### 12.1 配置列表
 `GET /api/system/robots`

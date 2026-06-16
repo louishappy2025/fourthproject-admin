@@ -236,6 +236,13 @@
             @click="handleNotifyRetry"
           >重推回调</el-button>
           <el-button
+            v-if="canUrgeReject && order && canShowWithdrawUrgeReject(order)"
+            type="warning"
+            plain
+            :loading="urgingReject"
+            @click="handleUrgeReject"
+          >催驳回</el-button>
+          <el-button
             v-if="canOpLog && platformOrderNo"
             type="info"
             plain
@@ -367,7 +374,7 @@ import { withdrawApi } from '@/api/withdraw'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, WithdrawOrderSplitItem, AvailableChannel } from '@/types'
-import { canShowWithdrawNotifyRetry } from '@/utils/order'
+import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject } from '@/utils/order'
 
 const emit = defineEmits<{ refreshList: [] }>()
 
@@ -377,6 +384,7 @@ const loading = ref(false)
 const order = ref<WithdrawOrder | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
+const urgingReject = ref(false)
 const marking = ref<'success' | 'failed' | 'split_success' | 'split_failed' | null>(null)
 const reversing = ref(false)
 
@@ -424,6 +432,7 @@ function onSplitAmountChange(changedIdx: number) {
 }
 
 const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
+const canUrgeReject = computed(() => authStore.hasPermission('withdraw.order.urge_reject'))
 const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
@@ -514,6 +523,27 @@ async function handleNotifyRetry() {
     ElMessage.error('重推失败，请稍后重试')
   } finally {
     retrying.value = false
+  }
+}
+
+async function handleUrgeReject() {
+  try {
+    await ElMessageBox.confirm(
+      '确认向通道群发送「三方单号 驳回」消息，催促通道客服处理？',
+      '催驳回',
+      { type: 'warning', confirmButtonText: '确认发送', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  urgingReject.value = true
+  try {
+    await withdrawApi.urgeReject(platformOrderNo.value)
+    ElMessage.success('催驳回消息已发送')
+  } catch {
+    ElMessage.error('催驳回失败，请稍后重试')
+  } finally {
+    urgingReject.value = false
   }
 }
 

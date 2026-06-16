@@ -924,7 +924,31 @@ status == "split"
 
 ---
 
-### 3.19 查看代付订单操作记录
+### 3.19 催驳回
+
+`POST /api/withdraw/orders/{platformOrderNo}/urge-reject`  
+**权限**：`withdraw.order.urge_reject`
+
+机器人向该订单对应的通道群发送「**三方单号 驳回**」消息，催促通道客服在其系统中处理驳回。
+
+**前提条件（任意不满足均返回 400）**：
+
+| 条件 | 说明 |
+|------|------|
+| 订单状态 | 必须为 `waiting_callback`（其他状态无需催驳回） |
+| 三方单号 | `supplierOrderNo` 不能为空（订单必须已成功提交至三方） |
+| 通道供应商 | `supplierId` 不能为空 |
+| 机器人已启用 | `app.telegram.enabled=true`，否则返回 500 |
+
+响应 `200` 无响应体。
+
+**按钮显示条件**：`status == "waiting_callback"` 且 `supplierOrderNo != null` 时显示「催驳回」按钮。
+
+> 与商户群发起驳回（见 §12.0.1）的区别：催驳回由租户运营主动触发，消息内容为**三方单号**（供通道客服在其系统定位）；商户群发起时消息内容为**平台单号**（供通道识别平台订单）。两者互不干扰，均可使用。
+
+---
+
+### 3.20 查看代付订单操作记录
 
 `GET /api/withdraw/orders/{platformOrderNo}/op-logs`  
 **权限**：`withdraw.order.op_log`

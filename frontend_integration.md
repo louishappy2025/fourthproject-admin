@@ -179,6 +179,7 @@
 | `withdraw.order.split_mark_failed` | 拆单父单标记失败（所有子单终态后运营手动触发商户通知） | withdraw.order | POST /api/withdraw/orders/{no}/split-mark-failed |
 | `withdraw.order.notify_retry` | 手动重推代付回调 | withdraw.order | POST /api/withdraw/orders/{platformOrderNo}/notify-retry |
 | `withdraw.order.op_log` | 查看代付订单操作记录 | withdraw.order | GET /api/withdraw/orders/{platformOrderNo}/op-logs |
+| `withdraw.order.urge_reject` | 催驳回（机器人向通道群发三方单号 驳回） | withdraw.order | POST /api/withdraw/orders/{platformOrderNo}/urge-reject |
 | `withdraw.order.export` | 导出代付订单 Excel | withdraw.order | GET /api/withdraw/orders/export |
 | `withdraw.df_admin.view` | 查看代付管理员 | withdraw.df_admin | GET /api/withdraw/df-admins |
 | `withdraw.df_admin.create` | 添加代付管理员 | withdraw.df_admin | POST /api/withdraw/df-admins |
