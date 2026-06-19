@@ -560,6 +560,8 @@
 | isReversed | boolean | 冲正过滤：`true` 仅返回冲正订单，`false` 排除冲正订单，不传则不过滤 |
 | startAt | datetime | 创建时间起（ISO 8601） |
 | endAt | datetime | 创建时间止（ISO 8601） |
+| finishedStartAt | datetime | 完成时间起（`finished_at`，ISO 8601） |
+| finishedEndAt | datetime | 完成时间止（`finished_at`，ISO 8601） |
 
 **响应示例**（`records` 内每条记录）:
 ```json
@@ -979,7 +981,7 @@ status == "split"
 `GET /api/withdraw/orders/export`  
 **权限**：`withdraw.order.export`
 
-查询参数与代付订单列表完全相同，**不需要** `pageNumber` / `pageSize`（忽略）。最多导出 **50000 条**，按 `created_at` 倒序。
+查询参数与代付订单列表完全相同（包含 `finishedStartAt` / `finishedEndAt` 完成时间范围），**不需要** `pageNumber` / `pageSize`（忽略）。最多导出 **50000 条**，按 `created_at` 倒序。
 
 响应格式同上，文件名：`代付订单.xlsx`。
 

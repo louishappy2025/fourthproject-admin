@@ -47,6 +47,9 @@
       <el-form-item label="创建时间">
         <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
       </el-form-item>
+      <el-form-item label="完成时间">
+        <el-date-picker v-model="finishedDateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
+      </el-form-item>
       <el-form-item label="商户">
         <el-select v-model="query.merchantId" placeholder="全部" clearable filterable style="width: 160px">
           <el-option v-for="m in merchantOptions" :key="m.id" :label="m.merchantName" :value="m.id" />
@@ -572,6 +575,7 @@ const loading = ref(false)
 const statsLoading = ref(false)
 const stats = ref<WithdrawOrderStats>({ ...EMPTY_STATS })
 const dateRange = ref<[string, string] | null>(null)
+const finishedDateRange = ref<[string, string] | null>(null)
 
 const statCards = computed(() => [
   { key: 'pending', title: '待处理', group: stats.value.pending },
@@ -610,6 +614,11 @@ const query = reactive<WithdrawOrderQuery>({
 watch(dateRange, (v) => {
   query.startAt = v?.[0] || undefined
   query.endAt = toEndOfDay(v?.[1])
+})
+
+watch(finishedDateRange, (v) => {
+  query.finishedStartAt = v?.[0] || undefined
+  query.finishedEndAt = toEndOfDay(v?.[1])
 })
 
 async function loadData() {
@@ -656,6 +665,8 @@ function onReset() {
     agentId: undefined,
     startAt: undefined,
     endAt: undefined,
+    finishedStartAt: undefined,
+    finishedEndAt: undefined,
     supplierOrderNo: undefined,
     notifyStatus: undefined,
     accountNo: undefined,
@@ -665,6 +676,7 @@ function onReset() {
     isReversed: undefined,
   })
   dateRange.value = null
+  finishedDateRange.value = null
   loadData()
 }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }

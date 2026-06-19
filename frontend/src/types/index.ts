@@ -188,6 +188,8 @@ export interface WithdrawOrderQuery extends PayOrderQuery {
   bankName?: string
   parentOrderNo?: string
   isReversed?: boolean
+  finishedStartAt?: string
+  finishedEndAt?: string
 }
 
 /** 代付订单统计分组 GET /api/withdraw/orders/stats */
