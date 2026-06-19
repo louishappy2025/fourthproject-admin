@@ -246,6 +246,7 @@ POST /api/auth/login
 | `amountMin` / `amountMax` | decimal | 金额区间（元，闭区间） |
 | `isReversed` | boolean | 冲正过滤：`true` 仅返回冲正订单，`false` 排除冲正订单，不传则不过滤 |
 | `startAt` / `endAt` | ISO datetime | `created_at` 闭区间范围（含两端） |
+| `finishedStartAt` / `finishedEndAt` | ISO datetime | `finished_at` 闭区间范围（含两端） |
 
 **响应** `records` 单条：
 ```json
@@ -287,7 +288,7 @@ POST /api/auth/login
 `GET /api/merchant/orders/withdraw/export`  
 **权限**：`merchant.withdraw.export`。
 
-查询参数与 15.10 列表接口完全相同（无需传分页参数），最多导出 **50000 条**。  
+查询参数与 15.10 列表接口完全相同（含 `finishedStartAt` / `finishedEndAt`，无需传分页参数），最多导出 **50000 条**。  
 响应为 `.xlsx` 二进制流，文件名 `代付订单.xlsx`。
 
 **导出列**：平台订单号、商户订单号、收款银行、收款账户名、收款账号（脱敏）、金额（元）、商户费率、手续费（元）、订单状态、回调状态、测试单、失败原因、创建时间。

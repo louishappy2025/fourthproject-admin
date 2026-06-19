@@ -1296,6 +1296,8 @@ export interface MerchantOrderQuery {
   isReversed?: boolean
   startAt?: string
   endAt?: string
+  finishedStartAt?: string
+  finishedEndAt?: string
 }
 
 /** 商户门户订单统计分组 */

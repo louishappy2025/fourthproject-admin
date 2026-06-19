@@ -49,6 +49,18 @@
           value-format="YYYY-MM-DDTHH:mm:ss"
         />
       </el-form-item>
+      <el-form-item label="完成时间">
+        <el-date-picker
+          v-model="finishedDateRange"
+          type="datetimerange"
+          :shortcuts="dateRangeShortcuts"
+          range-separator="至"
+          start-placeholder="开始时间"
+          end-placeholder="结束时间"
+          style="width: 360px"
+          value-format="YYYY-MM-DDTHH:mm:ss"
+        />
+      </el-form-item>
     </SearchBar>
 
     <div v-loading="statsLoading" class="order-stats order-stats--cols-4">
@@ -152,6 +164,7 @@ const stats = ref<MerchantWithdrawOrderStats>({ ...EMPTY_WITHDRAW_STATS })
 const list = ref<MerchantWithdrawOrder[]>([])
 const total = ref(0)
 const dateRange = ref<[string, string] | null>(null)
+const finishedDateRange = ref<[string, string] | null>(null)
 
 const query = reactive<MerchantOrderQuery>({
   pageNumber: 1,
@@ -202,6 +215,8 @@ function buildListParams(): MerchantOrderQuery {
     ...query,
     startAt: dateRange.value?.[0],
     endAt: dateRange.value?.[1],
+    finishedStartAt: finishedDateRange.value?.[0],
+    finishedEndAt: finishedDateRange.value?.[1],
   }
   if (!params.platformOrderNo) delete params.platformOrderNo
   if (!params.merchantOrderNo) delete params.merchantOrderNo
@@ -244,6 +259,7 @@ function onReset() {
   query.amountMax = undefined
   query.isReversed = undefined
   dateRange.value = null
+  finishedDateRange.value = null
   query.pageNumber = 1
   loadData()
 }
