@@ -34,6 +34,7 @@
           v-model="dateRange"
           type="datetimerange"
           :shortcuts="dateRangeShortcuts"
+          :default-time="defaultDateRangeTime"
           range-separator="至"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
@@ -110,7 +111,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
-import { dateRangeShortcuts } from '@/utils/date'
+import { dateRangeShortcuts, defaultDateRangeTime, normalizeRangeEnd } from '@/utils/date'
 import type { MerchantPayOrder, MerchantOrderQuery, MerchantPayOrderStats, MerchantOrderStatsQuery } from '@/types'
 
 const authStore = useAuthStore()
@@ -214,7 +215,7 @@ function buildListParams(): MerchantOrderQuery {
   const params: MerchantOrderQuery = {
     ...query,
     startAt: dateRange.value?.[0],
-    endAt: dateRange.value?.[1],
+    endAt: normalizeRangeEnd(dateRange.value?.[1]),
   }
   if (!params.platformOrderNo) delete params.platformOrderNo
   if (!params.merchantOrderNo) delete params.merchantOrderNo

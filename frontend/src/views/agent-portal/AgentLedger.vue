@@ -24,6 +24,7 @@
           v-model="dateRange"
           type="datetimerange"
           :shortcuts="dateRangeShortcuts"
+          :default-time="defaultDateRangeTime"
           range-separator="至"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
@@ -79,7 +80,7 @@ import { ElMessage } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { agentPortalApi } from '@/api/agentPortal'
-import { dateRangeShortcuts } from '@/utils/date'
+import { dateRangeShortcuts, defaultDateRangeTime, normalizeRangeEnd } from '@/utils/date'
 import type { AgentPortalLedgerEntry, AgentPortalLedgerQuery } from '@/types'
 
 const loading = ref(false)
@@ -110,7 +111,7 @@ function buildListParams(): AgentPortalLedgerQuery {
   const params: AgentPortalLedgerQuery = {
     ...query,
     startAt: dateRange.value?.[0],
-    endAt: dateRange.value?.[1],
+    endAt: normalizeRangeEnd(dateRange.value?.[1]),
   }
   if (!params.flowType) delete params.flowType
   if (!params.bizType) delete params.bizType

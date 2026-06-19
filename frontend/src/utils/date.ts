@@ -12,6 +12,22 @@ export function toEndOfDay(dateStr: string | undefined): string | undefined {
   return dateStr.substring(0, 10) + 'T23:59:59.999'
 }
 
+/**
+ * datetimerange 结束时间为 00:00:00 时（日历点选未改时间），视为选到当天结束。
+ * 用户手动指定其他时刻则原样保留。
+ */
+export function normalizeRangeEnd(dateStr: string | undefined): string | undefined {
+  if (!dateStr) return undefined
+  if (dateStr.endsWith('T00:00:00')) return toEndOfDay(dateStr)
+  return dateStr
+}
+
+/** datetimerange 点选日期时的默认起止时刻：00:00:00 ~ 23:59:59 */
+export const defaultDateRangeTime: [Date, Date] = [
+  new Date(2000, 0, 1, 0, 0, 0),
+  new Date(2000, 0, 1, 23, 59, 59),
+]
+
 function startOf(d: Date): Date {
   const r = new Date(d); r.setHours(0, 0, 0, 0); return r
 }

@@ -40,6 +40,7 @@
           v-model="dateRange"
           type="datetimerange"
           :shortcuts="dateRangeShortcuts"
+          :default-time="defaultDateRangeTime"
           range-separator="至"
           start-placeholder="开始"
           end-placeholder="结束"
@@ -218,7 +219,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
-import { dateRangeShortcuts, toEndOfDay } from '@/utils/date'
+import { dateRangeShortcuts, defaultDateRangeTime, toEndOfDay } from '@/utils/date'
 import {
   parsePositiveDecimal,
   validateOptionalHttpUrl,

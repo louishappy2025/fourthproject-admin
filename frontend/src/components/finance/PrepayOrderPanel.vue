@@ -40,6 +40,7 @@
           v-model="dateRange"
           type="datetimerange"
           :shortcuts="dateRangeShortcuts"
+          :default-time="defaultDateRangeTime"
           range-separator="至"
           start-placeholder="开始"
           end-placeholder="结束"
@@ -291,7 +292,7 @@ import MerchantAccountSelect from '@/components/finance/MerchantAccountSelect.vu
 import { prepayApi } from '@/api/prepay'
 import { usdtRechargeApi } from '@/api/usdtRecharge'
 import { useAuthStore } from '@/stores/auth'
-import { dateRangeShortcuts, toEndOfDay } from '@/utils/date'
+import { dateRangeShortcuts, defaultDateRangeTime, toEndOfDay } from '@/utils/date'
 import {
   parsePositiveDecimal,
   validateOptionalHttpUrl,

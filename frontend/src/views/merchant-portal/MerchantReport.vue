@@ -13,6 +13,7 @@
           v-model="dateRange"
           type="datetimerange"
           :shortcuts="dateRangeShortcuts"
+          :default-time="defaultDateRangeTime"
           range-separator="至"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
@@ -35,7 +36,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import FinanceReportTable from '@/components/finance/FinanceReportTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
-import { dateRangeShortcuts } from '@/utils/date'
+import { dateRangeShortcuts, defaultDateRangeTime } from '@/utils/date'
 import { buildReportDateParams } from '@/utils/financeValidation'
 import type { FinanceReportQuery, FinanceReportRow } from '@/types'
 
