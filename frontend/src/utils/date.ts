@@ -1,31 +1,39 @@
-/**
- * 将 daterange picker 返回的结束日期字符串（YYYY-MM-DDTHH:mm:ss）
- * 转为当天 23:59:59.999，符合后端**闭区间**约定（startAt <= t <= endAt）。
- * 带 .999 后缀可覆盖当秒内所有毫秒精度记录。
- *
- * 示例：
- *   toEndOfDay('2026-04-28T00:00:00') => '2026-04-28T23:59:59.999'
- *   toEndOfDay(undefined)             => undefined
- */
-export function toEndOfDay(dateStr: string | undefined): string | undefined {
+/** el-date-picker value-format，含毫秒（开始 .000 / 结束 .999） */
+export const dateTimeValueFormat = 'YYYY-MM-DDTHH:mm:ss.SSS'
+
+function stripMs(dateStr: string): string {
+  return dateStr.replace(/\.\d{1,3}$/, '')
+}
+
+/** 范围开始：补齐 .000 */
+export function normalizeRangeStart(dateStr: string | undefined): string | undefined {
   if (!dateStr) return undefined
-  return dateStr.substring(0, 10) + 'T23:59:59.999'
+  return `${stripMs(dateStr)}.000`
 }
 
 /**
- * datetimerange 结束时间为 00:00:00 时（日历点选未改时间），视为选到当天结束。
- * 用户手动指定其他时刻则原样保留。
+ * 将 daterange / datetimerange 结束时间转为闭区间末时刻（含 .999）。
+ * - 00:00:00 → 当天 23:59:59.999（仅选日期未改时间）
+ * - 其他时刻 → 该秒末 .999
  */
 export function normalizeRangeEnd(dateStr: string | undefined): string | undefined {
   if (!dateStr) return undefined
-  if (dateStr.endsWith('T00:00:00')) return toEndOfDay(dateStr)
-  return dateStr
+  const base = stripMs(dateStr)
+  if (base.endsWith('T00:00:00')) {
+    return `${base.substring(0, 10)}T23:59:59.999`
+  }
+  return `${base}.999`
 }
 
-/** datetimerange 点选日期时的默认起止时刻：00:00:00 ~ 23:59:59 */
+/** @deprecated 请优先使用 normalizeRangeEnd；保留供 daterange 语义明确的场景 */
+export function toEndOfDay(dateStr: string | undefined): string | undefined {
+  return normalizeRangeEnd(dateStr)
+}
+
+/** datetimerange 点选日期时的默认起止时刻：00:00:00.000 ~ 23:59:59.999 */
 export const defaultDateRangeTime: [Date, Date] = [
-  new Date(2000, 0, 1, 0, 0, 0),
-  new Date(2000, 0, 1, 23, 59, 59),
+  new Date(2000, 0, 1, 0, 0, 0, 0),
+  new Date(2000, 0, 1, 23, 59, 59, 999),
 ]
 
 function startOf(d: Date): Date {

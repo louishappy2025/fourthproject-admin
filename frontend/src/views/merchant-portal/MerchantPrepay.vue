@@ -45,7 +45,7 @@
           start-placeholder="开始"
           end-placeholder="结束"
           style="width: 360px"
-          value-format="YYYY-MM-DDTHH:mm:ss"
+          :value-format="dateTimeValueFormat"
         />
       </el-form-item>
     </SearchBar>
@@ -219,7 +219,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
-import { dateRangeShortcuts, defaultDateRangeTime, toEndOfDay } from '@/utils/date'
+import { dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
 import {
   parsePositiveDecimal,
   validateOptionalHttpUrl,
@@ -262,8 +262,8 @@ function buildParams(): MerchantPrepayQuery {
   if (!p.repayMethod) delete p.repayMethod
   if (!p.status) delete p.status
   if (dateRange.value?.[0] && dateRange.value?.[1]) {
-    p.startAt = dateRange.value[0]
-    p.endAt = toEndOfDay(dateRange.value[1])
+    p.startAt = normalizeRangeStart(dateRange.value[0])
+    p.endAt = normalizeRangeEnd(dateRange.value[1])
   }
   return p
 }

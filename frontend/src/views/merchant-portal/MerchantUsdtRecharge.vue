@@ -30,7 +30,7 @@
           start-placeholder="开始"
           end-placeholder="结束"
           style="width: 360px"
-          value-format="YYYY-MM-DDTHH:mm:ss"
+          :value-format="dateTimeValueFormat"
         />
       </el-form-item>
     </SearchBar>
@@ -165,7 +165,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
-import { dateRangeShortcuts, defaultDateRangeTime, toEndOfDay } from '@/utils/date'
+import { dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
 import {
   parsePositiveDecimal,
   validateOptionalHttpUrl,
@@ -218,8 +218,8 @@ function buildParams(): MerchantUsdtRechargeQuery {
   if (!p.status) delete p.status
   else if (!isUsdtRechargeStatus(p.status)) delete p.status
   if (dateRange.value?.[0] && dateRange.value?.[1]) {
-    p.startAt = dateRange.value[0]
-    p.endAt = toEndOfDay(dateRange.value[1])
+    p.startAt = normalizeRangeStart(dateRange.value[0])
+    p.endAt = normalizeRangeEnd(dateRange.value[1])
   }
   return p
 }
@@ -230,8 +230,9 @@ function validateListDateRange(): boolean {
     ElMessage.warning('请同时选择开始与结束时间')
     return false
   }
-  const endAt = toEndOfDay(dateRange.value[1])!
-  if (dateRange.value[0] > endAt) {
+  const startAt = normalizeRangeStart(dateRange.value[0])!
+  const endAt = normalizeRangeEnd(dateRange.value[1])!
+  if (startAt > endAt) {
     ElMessage.warning('开始时间不能晚于结束时间')
     return false
   }

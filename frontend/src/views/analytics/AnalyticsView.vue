@@ -10,7 +10,7 @@
           range-separator="至"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
-          value-format="YYYY-MM-DDTHH:mm:ss"
+          :value-format="dateTimeValueFormat"
           size="small"
           @change="loadAll"
         />
@@ -45,7 +45,7 @@ import { ref, reactive, computed, onMounted, defineComponent, h } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { analyticsApi } from '@/api/analytics'
 import type { AnalyticsItem } from '@/types'
-import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
+import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
 
 const dateRange = ref<[string, string] | null>(null)
 const orderType = ref<'pay' | 'withdraw'>('pay')
@@ -102,7 +102,7 @@ const AnalyticsTable = defineComponent({
   }
 })
 
-const getParams = () => dateRange.value ? { startAt: dateRange.value[0], endAt: toEndOfDay(dateRange.value[1]) } : undefined
+const getParams = () => dateRange.value ? { startAt: normalizeRangeStart(dateRange.value[0]), endAt: normalizeRangeEnd(dateRange.value[1]) } : undefined
 
 async function loadPay() {
   const g = loadingMap.pay

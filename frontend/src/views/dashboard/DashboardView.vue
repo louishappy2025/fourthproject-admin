@@ -10,7 +10,7 @@
           range-separator="至"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
-          value-format="YYYY-MM-DDTHH:mm:ss"
+          :value-format="dateTimeValueFormat"
           size="small"
           @change="loadAnalytics"
         />
@@ -81,7 +81,7 @@ import {
 import VChart from 'vue-echarts'
 import { analyticsApi } from '@/api/analytics'
 import type { AnalyticsItem } from '@/types'
-import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
+import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
 import { Money, TrendCharts, CreditCard, Wallet } from '@element-plus/icons-vue'
 
 use([CanvasRenderer, BarChart, PieChart, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent, DataZoomComponent])
@@ -272,7 +272,7 @@ function formatAmount(v: number): string {
 
 async function loadAnalytics() {
   const params = dateRange.value
-    ? { startAt: dateRange.value[0], endAt: toEndOfDay(dateRange.value[1]) }
+    ? { startAt: normalizeRangeStart(dateRange.value[0]), endAt: normalizeRangeEnd(dateRange.value[1]) }
     : undefined
 
   const [p, m, s, c] = await Promise.allSettled([

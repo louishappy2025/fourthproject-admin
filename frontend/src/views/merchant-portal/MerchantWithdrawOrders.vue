@@ -47,7 +47,7 @@
           start-placeholder="开始时间"
           end-placeholder="结束时间"
           style="width: 360px"
-          value-format="YYYY-MM-DDTHH:mm:ss"
+          :value-format="dateTimeValueFormat"
         />
       </el-form-item>
       <el-form-item label="完成时间">
@@ -60,7 +60,7 @@
           start-placeholder="开始时间"
           end-placeholder="结束时间"
           style="width: 360px"
-          value-format="YYYY-MM-DDTHH:mm:ss"
+          :value-format="dateTimeValueFormat"
         />
       </el-form-item>
     </SearchBar>
@@ -141,7 +141,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
-import { dateRangeShortcuts, defaultDateRangeTime, normalizeRangeEnd } from '@/utils/date'
+import { dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
 import type {
   MerchantWithdrawOrder,
   MerchantOrderQuery,
@@ -215,9 +215,9 @@ function buildStatsParams(): MerchantOrderStatsQuery {
 function buildListParams(): MerchantOrderQuery {
   const params: MerchantOrderQuery = {
     ...query,
-    startAt: dateRange.value?.[0],
+    startAt: normalizeRangeStart(dateRange.value?.[0]),
     endAt: normalizeRangeEnd(dateRange.value?.[1]),
-    finishedStartAt: finishedDateRange.value?.[0],
+    finishedStartAt: normalizeRangeStart(finishedDateRange.value?.[0]),
     finishedEndAt: normalizeRangeEnd(finishedDateRange.value?.[1]),
   }
   if (!params.platformOrderNo) delete params.platformOrderNo

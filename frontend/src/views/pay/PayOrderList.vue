@@ -44,7 +44,7 @@
           range-separator="至"
           start-placeholder="开始"
           end-placeholder="结束"
-          value-format="YYYY-MM-DDTHH:mm:ss"
+          :value-format="dateTimeValueFormat"
           style="width: 300px"
         />
       </el-form-item>
@@ -263,7 +263,7 @@ import { payChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
-import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
+import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
 import { canShowPayNotifyRetry } from '@/utils/order'
 
 const authStore = useAuthStore()
@@ -330,8 +330,8 @@ const query = reactive<PayOrderQuery>({
 })
 
 watch(dateRange, (v) => {
-  query.startAt = v?.[0] || undefined
-  query.endAt = toEndOfDay(v?.[1])
+  query.startAt = normalizeRangeStart(v?.[0])
+  query.endAt = normalizeRangeEnd(v?.[1])
 })
 
 async function loadData() {

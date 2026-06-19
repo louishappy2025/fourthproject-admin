@@ -45,10 +45,10 @@
         <el-input v-model.number="query.amountMax" placeholder="最大" style="width: 100px" />
       </el-form-item>
       <el-form-item label="创建时间">
-        <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
+        <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 300px" />
       </el-form-item>
       <el-form-item label="完成时间">
-        <el-date-picker v-model="finishedDateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
+        <el-date-picker v-model="finishedDateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 300px" />
       </el-form-item>
       <el-form-item label="商户">
         <el-select v-model="query.merchantId" placeholder="全部" clearable filterable style="width: 160px">
@@ -439,7 +439,7 @@ import type {
   AgentOption,
   AvailableChannel,
 } from '@/types'
-import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
+import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
 import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject } from '@/utils/order'
 
 const authStore = useAuthStore()
@@ -612,13 +612,13 @@ const query = reactive<WithdrawOrderQuery>({
 })
 
 watch(dateRange, (v) => {
-  query.startAt = v?.[0] || undefined
-  query.endAt = toEndOfDay(v?.[1])
+  query.startAt = normalizeRangeStart(v?.[0])
+  query.endAt = normalizeRangeEnd(v?.[1])
 })
 
 watch(finishedDateRange, (v) => {
-  query.finishedStartAt = v?.[0] || undefined
-  query.finishedEndAt = toEndOfDay(v?.[1])
+  query.finishedStartAt = normalizeRangeStart(v?.[0])
+  query.finishedEndAt = normalizeRangeEnd(v?.[1])
 })
 
 async function loadData() {

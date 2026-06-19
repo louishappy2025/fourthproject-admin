@@ -1,6 +1,6 @@
 import { ElMessage } from 'element-plus'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
-import { toEndOfDay } from '@/utils/date'
+import { normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
 import type { FinanceReportQuery } from '@/types'
 
 /** U 充值订单状态（与 docs/api-finance.md §10 一致） */
@@ -69,11 +69,12 @@ export function buildReportDateParams(
   if (!dateRange[0] || !dateRange[1]) {
     return { ok: false, message: '请同时选择开始与结束时间' }
   }
-  const endAt = toEndOfDay(dateRange[1])!
-  if (dateRange[0] > endAt) {
+  const startAt = normalizeRangeStart(dateRange[0])!
+  const endAt = normalizeRangeEnd(dateRange[1])!
+  if (startAt > endAt) {
     return { ok: false, message: '开始时间不能晚于结束时间' }
   }
-  return { ok: true, params: { startAt: dateRange[0], endAt } }
+  return { ok: true, params: { startAt, endAt } }
 }
 
 /** 接口返回状态与文档约定不一致时提示（仍刷新列表） */

@@ -23,7 +23,7 @@
               <el-input-number v-model="lockForm.lockedMinutes" :min="1" style="width: 100%" />
             </el-form-item>
             <el-form-item v-else label="锁定至">
-              <el-date-picker v-model="lockForm.lockedUntil" type="datetime" placeholder="选择时间" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 100%" />
+              <el-date-picker v-model="lockForm.lockedUntil" type="datetime" placeholder="选择时间" :value-format="dateTimeValueFormat" style="width: 100%" />
             </el-form-item>
             <el-form-item>
               <el-button type="danger" :loading="locking" @click="handleLock">锁定 IP</el-button>
@@ -96,6 +96,7 @@ import { Refresh } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { securityApi } from '@/api/security'
 import { monitorApi } from '@/api/monitor'
+import { dateTimeValueFormat } from '@/utils/date'
 import type { IpLockReq, IpLockStatus, IpLockRecord } from '@/types'
 
 const lockMode = ref<'minutes' | 'until'>('minutes')

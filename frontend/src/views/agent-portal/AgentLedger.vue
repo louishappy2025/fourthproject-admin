@@ -29,7 +29,7 @@
           start-placeholder="开始时间"
           end-placeholder="结束时间"
           style="width: 360px"
-          value-format="YYYY-MM-DDTHH:mm:ss"
+          :value-format="dateTimeValueFormat"
         />
       </el-form-item>
     </SearchBar>
@@ -80,7 +80,7 @@ import { ElMessage } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { agentPortalApi } from '@/api/agentPortal'
-import { dateRangeShortcuts, defaultDateRangeTime, normalizeRangeEnd } from '@/utils/date'
+import { dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
 import type { AgentPortalLedgerEntry, AgentPortalLedgerQuery } from '@/types'
 
 const loading = ref(false)
@@ -110,7 +110,7 @@ function toNum(v: number | string | undefined) {
 function buildListParams(): AgentPortalLedgerQuery {
   const params: AgentPortalLedgerQuery = {
     ...query,
-    startAt: dateRange.value?.[0],
+    startAt: normalizeRangeStart(dateRange.value?.[0]),
     endAt: normalizeRangeEnd(dateRange.value?.[1]),
   }
   if (!params.flowType) delete params.flowType

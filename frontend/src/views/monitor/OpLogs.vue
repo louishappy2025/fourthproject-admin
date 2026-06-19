@@ -22,7 +22,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="时间范围">
-        <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 300px" />
+        <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 300px" />
       </el-form-item>
     </SearchBar>
 
@@ -58,7 +58,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { monitorApi } from '@/api/monitor'
 import type { OpLog, OpLogQuery } from '@/types'
-import { toEndOfDay, dateRangeShortcuts } from '@/utils/date'
+import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
 
 const list = ref<OpLog[]>([])
 const total = ref(0)
@@ -67,8 +67,8 @@ const dateRange = ref<[string, string] | null>(null)
 const query = reactive<OpLogQuery>({ pageNumber: 1, pageSize: 20 })
 
 watch(dateRange, (v) => {
-  query.startAt = v?.[0] || undefined
-  query.endAt = toEndOfDay(v?.[1])
+  query.startAt = normalizeRangeStart(v?.[0])
+  query.endAt = normalizeRangeEnd(v?.[1])
 })
 
 async function loadData() {
