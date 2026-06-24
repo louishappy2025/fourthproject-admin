@@ -14,10 +14,6 @@
           <div class="detail-rows">
             <div class="detail-row"><span class="label">账号</span><span class="value mono">{{ merchant.account }}</span></div>
             <div class="detail-row"><span class="label">商户名称</span><span class="value">{{ merchant.merchantName }}</span></div>
-            <div class="detail-row">
-              <span class="label">统一费率</span>
-              <span class="value">{{ merchant.merchantRate != null ? `${(merchant.merchantRate * 100).toFixed(2)}%` : '-' }}</span>
-            </div>
             <div class="detail-row"><span class="label">状态</span><el-tag :type="merchant.status ? 'success' : 'danger'" size="small">{{ merchant.status ? '启用' : '禁用' }}</el-tag></div>
             <div class="detail-row"><span class="label">接单</span><el-tag :type="merchant.orderEnabled ? 'success' : 'info'" size="small">{{ merchant.orderEnabled ? '开启' : '关闭' }}</el-tag></div>
             <div class="detail-row"><span class="label">实时通知</span><el-tag :type="merchant.realtimeEnabled ? 'success' : 'info'" size="small">{{ merchant.realtimeEnabled ? '开启' : '关闭' }}</el-tag></div>
@@ -36,15 +32,21 @@
 
         <div class="detail-card">
           <div class="detail-card-title">
-            已绑定产品
-            <el-button v-if="canSetProduct" type="primary" size="small" :icon="Plus" style="margin-left: auto" @click="openBindDialog">绑定产品</el-button>
+            产品费率
+            <el-button v-if="canSetRate" type="primary" size="small" :icon="Plus" style="margin-left: auto" @click="openRateForm(null)">新增费率</el-button>
           </div>
-          <el-table :data="products" size="small" style="width: 100%" :border="false">
-            <el-table-column label="产品" prop="productName" min-width="120" />
-            <el-table-column label="绑定时间" prop="createdAt" min-width="160" />
-            <el-table-column label="操作" min-width="80" fixed="right">
+          <el-table :data="rates" size="small" style="width: 100%" :border="false">
+            <el-table-column label="产品" prop="productName" min-width="100" />
+            <el-table-column label="商户费率" min-width="90">
+              <template #default="{ row }">{{ (row.merchantRate * 100).toFixed(2) }}%</template>
+            </el-table-column>
+            <el-table-column label="单笔费" min-width="80" align="right">
+              <template #default="{ row }">{{ row.singleFee > 0 ? `¥${row.singleFee.toFixed(2)}` : '-' }}</template>
+            </el-table-column>
+            <el-table-column label="操作" min-width="120" fixed="right">
               <template #default="{ row }">
-                <el-button v-if="canSetProduct" text type="danger" size="small" @click="unbindProduct(row)">解绑</el-button>
+                <el-button v-if="canSetRate" text type="warning" size="small" @click="openRateForm(row)">编辑</el-button>
+                <el-button v-if="canSetRate" text type="danger" size="small" @click="removeRate(row)">删除</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -67,22 +69,23 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="bindDialogVisible" title="绑定产品" width="400px" :close-on-click-modal="false">
-      <el-form ref="bindFormRef" :model="bindForm" label-width="90px">
-        <el-form-item label="代付产品" prop="productId" :rules="[{ required: true, message: '请选择产品' }]">
-          <el-select v-model="bindForm.productId" filterable placeholder="请选择" style="width: 100%">
-            <el-option
-              v-for="p in availableProducts"
-              :key="p.id"
-              :label="p.productName"
-              :value="p.id"
-            />
+    <el-dialog v-model="rateDialogVisible" :title="editingRate?.id ? '编辑费率' : '新增费率'" width="400px" :close-on-click-modal="false">
+      <el-form ref="rateFormRef" :model="rateForm" label-width="90px">
+        <el-form-item label="代付产品" prop="productId">
+          <el-select v-model="rateForm.productId" filterable placeholder="请选择" style="width: 100%" :disabled="!!editingRate?.id">
+            <el-option v-for="p in productOptionsForForm" :key="p.id" :label="p.productName" :value="p.id" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="商户费率">
+          <el-input-number v-model="rateForm.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="单笔费">
+          <el-input-number v-model="rateForm.singleFee" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="bindDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="bindSaving" @click="handleBind">确认绑定</el-button>
+        <el-button @click="rateDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="rateSaving" @click="saveRate">保存</el-button>
       </template>
     </el-dialog>
   </div>
@@ -96,45 +99,47 @@ import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { withdrawProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { Merchant, MerchantProduct, MerchantBalanceAdjustReq, ProductOption } from '@/types'
+import type { Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq, ProductOption } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canAdjustBalance = computed(() => canWrite.value && hasPermission('withdraw.merchant.adjust_balance'))
-const canSetProduct = computed(() => canWrite.value && hasPermission('withdraw.merchant.set_product'))
+const canSetRate = computed(() => canWrite.value && hasPermission('withdraw.merchant.set_rate'))
 const route = useRoute()
 const merchantId = Number(route.params.id)
 
 const loading = ref(false)
 const merchant = ref<Merchant | null>(null)
-const products = ref<MerchantProduct[]>([])
+const rates = ref<MerchantRate[]>([])
 const productOptions = ref<ProductOption[]>([])
 
 const adjustDialogVisible = ref(false)
 const adjustSaving = ref(false)
 const adjustForm = reactive<MerchantBalanceAdjustReq>({ amount: 0, remark: '' })
 
-const bindDialogVisible = ref(false)
-const bindSaving = ref(false)
-const bindFormRef = ref()
-const bindForm = reactive({ productId: undefined as number | undefined })
+const rateDialogVisible = ref(false)
+const rateSaving = ref(false)
+const editingRate = ref<MerchantRate | null>(null)
+const rateForm = reactive<MerchantRateForm>({ productId: 0, merchantRate: 0, singleFee: 0 })
+
+function rateLineProductId(rate: MerchantRate): number {
+  return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
+}
 
 const boundProductIds = computed(() =>
-  new Set(products.value.map(p => p.withdrawProductId).filter((id): id is number => id != null)),
+  new Set(rates.value.map(rateLineProductId).filter(id => id > 0)),
 )
 
-const availableProducts = computed(() =>
-  productOptions.value.filter(p => !boundProductIds.value.has(p.id)),
-)
+const productOptionsForForm = computed(() => {
+  if (editingRate.value) return productOptions.value
+  return productOptions.value.filter(p => !boundProductIds.value.has(p.id))
+})
 
 async function loadData() {
   loading.value = true
   try {
-    const [m, list] = await Promise.all([
-      withdrawMerchantApi.getDetail(merchantId),
-      withdrawMerchantApi.getProducts(merchantId),
-    ])
+    const [m, r] = await Promise.all([withdrawMerchantApi.getDetail(merchantId), withdrawMerchantApi.getRates(merchantId)])
     merchant.value = m
-    products.value = list
+    rates.value = r
   } finally {
     loading.value = false
   }
@@ -157,34 +162,45 @@ async function handleAdjust() {
   }
 }
 
-function openBindDialog() {
-  bindForm.productId = undefined
-  bindDialogVisible.value = true
+function openRateForm(rate: MerchantRate | null) {
+  editingRate.value = rate
+  if (rate) {
+    Object.assign(rateForm, {
+      productId: rateLineProductId(rate),
+      merchantRate: rate.merchantRate,
+      singleFee: rate.singleFee ?? 0,
+    })
+  } else {
+    Object.assign(rateForm, { productId: 0, merchantRate: 0, singleFee: 0 })
+  }
+  rateDialogVisible.value = true
 }
 
-async function handleBind() {
-  const valid = await bindFormRef.value?.validate().catch(() => false)
-  if (!valid || bindForm.productId == null) return
-  bindSaving.value = true
+async function saveRate() {
+  if (!rateForm.productId) {
+    ElMessage.warning('请选择产品')
+    return
+  }
+  rateSaving.value = true
   try {
-    await withdrawMerchantApi.bindProduct(merchantId, { productId: bindForm.productId })
-    ElMessage.success('产品绑定成功')
-    bindDialogVisible.value = false
-    products.value = await withdrawMerchantApi.getProducts(merchantId)
+    await withdrawMerchantApi.setRate(merchantId, rateForm)
+    ElMessage.success('费率保存成功')
+    rateDialogVisible.value = false
+    rates.value = await withdrawMerchantApi.getRates(merchantId)
   } finally {
-    bindSaving.value = false
+    rateSaving.value = false
   }
 }
 
-async function unbindProduct(row: MerchantProduct) {
+async function removeRate(row: MerchantRate) {
   try {
-    await ElMessageBox.confirm(`确定解绑产品「${row.productName}」？`, '解绑产品', { type: 'warning' })
+    await ElMessageBox.confirm('确定删除该产品的费率配置？', '删除费率', { type: 'warning' })
   } catch {
     return
   }
-  await withdrawMerchantApi.unbindProduct(merchantId, row.id)
-  ElMessage.success('已解绑')
-  products.value = await withdrawMerchantApi.getProducts(merchantId)
+  await withdrawMerchantApi.deleteRate(merchantId, row.id)
+  ElMessage.success('已删除')
+  rates.value = await withdrawMerchantApi.getRates(merchantId)
 }
 
 onMounted(() => {

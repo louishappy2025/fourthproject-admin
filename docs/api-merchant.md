@@ -118,8 +118,7 @@
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`merchantRate`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`
-- `merchantRate`：商户统一费率（如 `0.006` 表示 0.6%），下单时快照到订单，null 时不更新
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`
 
 > ⚠️ **`airplaneGroupIds` 字段注意事项**（与供应商易混淆）：
 > - 商户（代收/代付）使用 **`airplaneGroupIds`**（**复数**，类型 `string`），值为逗号分隔的群组 ID，如 `"100"` 或 `"-100123456789,-100987654321"`
@@ -136,8 +135,10 @@
 #### 4.A.5 删除代收商户
 `DELETE /api/pay/merchants/{id}`
 
-#### 4.A.6 代收商户已绑定产品列表
-`GET /api/pay/merchants/{id}/products`
+#### 4.A.6 代收商户产品费率列表
+`GET /api/pay/merchants/{id}/rates`
+
+**权限**：`pay.merchant.view`
 
 **响应**:
 ```json
@@ -147,30 +148,48 @@
     "payMerchantId": 1,
     "payProductId": 2,
     "productName": "快捷支付",
+    "merchantRate": 0.0100,
+    "singleFee": 0.00,
     "createdAt": "2026-03-20T10:00:00"
   }
 ]
 ```
 
-#### 4.A.7 绑定代收商户产品
-`POST /api/pay/merchants/{id}/product`
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `merchantRate` | number | 商户该产品费率，如 `0.0100` = 1% |
+| `singleFee` | number | 单笔固定费用（元），0 表示无固定费 |
 
-**权限**：`pay.merchant.set_product`
+#### 4.A.7 新增/更新代收商户产品费率
+`POST /api/pay/merchants/{id}/rate`
+
+**权限**：`pay.merchant.set_rate`
 
 ```json
-{ "productId": 2 }
+{
+  "productId": 2,
+  "merchantRate": 0.0100,
+  "singleFee": 0.00
+}
 ```
 
-> 若该产品已绑定则直接返回现有绑定记录，幂等。
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `productId` | ✅ | 产品 ID |
+| `merchantRate` | ✅ | 商户费率（小数，`0.0100` = 1%） |
+| `singleFee` | 否 | 单笔固定费用（元），不传时新增默认 0 |
 
-#### 4.A.8 解绑代收商户产品
-`DELETE /api/pay/merchants/{id}/products/{productId}`
+> - 若商户与该产品已有绑定则更新费率，否则新建绑定（**upsert**）
+> - 手续费计算公式：`fee = amount × merchantRate + singleFee`
 
-**权限**：`pay.merchant.set_product`
+#### 4.A.8 删除代收商户产品费率
+`DELETE /api/pay/merchants/{id}/rates/{rateId}`
+
+**权限**：`pay.merchant.set_rate`
 
 **路径参数**：
 - `id`：代收商户 ID
-- `productId`：绑定记录 ID（从列表接口获取）
+- `rateId`：费率记录 ID（从列表接口获取）
 
 **响应**：`200 OK`，无响应体。
 
@@ -297,8 +316,7 @@
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`merchantRate`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`
-- `merchantRate`：商户统一费率（如 `0.006` 表示 0.6%），下单时快照到订单，null 时不更新
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`
 
 > ⚠️ **`airplaneGroupIds` 字段注意事项**（与供应商易混淆）：
 > - 商户（代收/代付）使用 **`airplaneGroupIds`**（**复数**，类型 `string`），值为逗号分隔的群组 ID，如 `"100"` 或 `"-100123456789"`
@@ -317,8 +335,10 @@
 #### 4.B.5 删除代付商户
 `DELETE /api/withdraw/merchants/{id}`
 
-#### 4.B.6 代付商户已绑定产品列表
-`GET /api/withdraw/merchants/{id}/products`
+#### 4.B.6 代付商户产品费率列表
+`GET /api/withdraw/merchants/{id}/rates`
+
+**权限**：`withdraw.merchant.view`
 
 **响应**:
 ```json
@@ -328,30 +348,48 @@
     "withdrawMerchantId": 1,
     "withdrawProductId": 2,
     "productName": "银行卡代付",
+    "merchantRate": 0.0100,
+    "singleFee": 2.00,
     "createdAt": "2026-03-20T10:00:00"
   }
 ]
 ```
 
-#### 4.B.7 绑定代付商户产品
-`POST /api/withdraw/merchants/{id}/product`
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `merchantRate` | number | 商户该产品费率，如 `0.0100` = 1% |
+| `singleFee` | number | 单笔固定费用（元），0 表示无固定费 |
 
-**权限**：`withdraw.merchant.set_product`
+#### 4.B.7 新增/更新代付商户产品费率
+`POST /api/withdraw/merchants/{id}/rate`
+
+**权限**：`withdraw.merchant.set_rate`
 
 ```json
-{ "productId": 2 }
+{
+  "productId": 2,
+  "merchantRate": 0.0100,
+  "singleFee": 2.00
+}
 ```
 
-> 若该产品已绑定则直接返回现有绑定记录，幂等。
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `productId` | ✅ | 产品 ID |
+| `merchantRate` | ✅ | 商户费率（小数，`0.0100` = 1%） |
+| `singleFee` | 否 | 单笔固定费用（元），不传时新增默认 0 |
 
-#### 4.B.8 解绑代付商户产品
-`DELETE /api/withdraw/merchants/{id}/products/{productId}`
+> - 若商户与该产品已有绑定则更新费率，否则新建绑定（**upsert**）
+> - 手续费计算公式：`fee = amount × merchantRate + singleFee`
 
-**权限**：`withdraw.merchant.set_product`
+#### 4.B.8 删除代付商户产品费率
+`DELETE /api/withdraw/merchants/{id}/rates/{rateId}`
+
+**权限**：`withdraw.merchant.set_rate`
 
 **路径参数**：
 - `id`：代付商户 ID
-- `productId`：绑定记录 ID（从列表接口获取）
+- `rateId`：费率记录 ID（从列表接口获取）
 
 **响应**：`200 OK`，无响应体。
 

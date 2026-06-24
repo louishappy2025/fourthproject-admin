@@ -387,8 +387,8 @@ function toggleGroup(perms: Permission[], checked: boolean) {
   selectedCodes.value = next
 }
 
-/** 商户写子权限（toggle_status/adjust_balance/set_product）依赖 view 权限；勾选时自动联动 */
-const MERCHANT_SUB_ACTIONS = new Set(['toggle_status', 'adjust_balance', 'set_product'])
+/** 商户写子权限（toggle_status/adjust_balance/set_rate）依赖 view 权限；勾选时自动联动 */
+const MERCHANT_SUB_ACTIONS = new Set(['toggle_status', 'adjust_balance', 'set_rate'])
 const MERCHANT_MODULES = new Set(['pay', 'withdraw'])
 
 function toggleCode(code: string, checked: boolean) {
