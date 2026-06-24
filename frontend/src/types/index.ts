@@ -425,6 +425,8 @@ export interface Merchant {
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
   cancelTimeoutMinutes?: number
   usdtMarkup?: number | string | null
+  /** 商户统一费率（如 0.006 = 0.6%），下单时快照到订单 */
+  merchantRate?: number | null
 }
 
 // ===== 下拉 Options 精简类型 =====
@@ -517,6 +519,8 @@ export interface MerchantForm {
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
   cancelTimeoutMinutes?: number | null
   usdtMarkup?: number | string | null
+  /** 商户统一费率；编辑时 null 表示不更新 */
+  merchantRate?: number | null
 }
 
 export interface MerchantQuery {
@@ -527,25 +531,25 @@ export interface MerchantQuery {
   status?: number
 }
 
-export interface MerchantRate {
+export interface MerchantProduct {
   id: number
-  merchantId?: number
   payMerchantId?: number
   withdrawMerchantId?: number
-  productId?: number
   payProductId?: number
   withdrawProductId?: number
   productName?: string
-  merchantRate: number
-  protectEnable: number
   createdAt?: string
 }
 
-export interface MerchantRateForm {
+export interface MerchantProductBindForm {
   productId: number
-  merchantRate: number
-  protectEnable: number
 }
+
+/** @deprecated 请使用 MerchantProduct */
+export type MerchantRate = MerchantProduct
+
+/** @deprecated 请使用 MerchantProductBindForm */
+export type MerchantRateForm = MerchantProductBindForm
 
 // ===== 代收供应商（/api/pay/suppliers）=====
 export interface Supplier {

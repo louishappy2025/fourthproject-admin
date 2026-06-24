@@ -115,6 +115,10 @@
           <el-input v-model="form.usdtMarkup" placeholder="如 0.10" style="width: 100%" />
           <div class="form-hint">商户 U 充值实际汇率 = 租户底价 + 此上浮；代理加价在代理配置中维护</div>
         </el-form-item>
+        <el-form-item label="统一费率">
+          <el-input-number v-model="form.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" placeholder="如 0.006 表示 0.6%" />
+          <div class="form-hint">下单时快照到订单；编辑留空表示不修改</div>
+        </el-form-item>
         <el-form-item v-if="!isEdit" label="API密钥">
           <el-input v-model="form.secretKey" placeholder="留空则后端自动生成" show-password />
         </el-form-item>
@@ -178,6 +182,7 @@ const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 const EMPTY_FORM: MerchantForm = {
   account: '', merchantName: '', agentId: null, orderIpWhitelist: '',
   airplaneGroupIds: '', notifyPersons: '', remindAmount: null, usdtMarkup: '',
+  merchantRate: null,
   status: 1, orderEnabled: 1, realtimeEnabled: 1,
 }
 
@@ -194,6 +199,7 @@ function assignFormFromDetail(detail: Merchant) {
     notifyPersons: detail.notifyPersons ?? '',
     remindAmount: detail.remindAmount ?? null,
     usdtMarkup: detail.usdtMarkup ?? '',
+    merchantRate: detail.merchantRate ?? null,
     status: detail.status,
     orderEnabled: detail.orderEnabled,
     realtimeEnabled: detail.realtimeEnabled,
@@ -203,7 +209,10 @@ function assignFormFromDetail(detail: Merchant) {
 function buildSavePayload(): MerchantForm {
   const payload: MerchantForm = { ...form }
   delete payload.id
-  if (isEdit.value) delete payload.secretKey
+  if (isEdit.value) {
+    delete payload.secretKey
+    if (payload.merchantRate == null) delete payload.merchantRate
+  }
   return payload
 }
 

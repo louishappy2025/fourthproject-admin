@@ -1,5 +1,15 @@
 import http from './http'
-import type { PageResp, Merchant, MerchantForm, MerchantQuery, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq, MerchantBalanceAdjustResp, MerchantOption } from '@/types'
+import type {
+  PageResp,
+  Merchant,
+  MerchantForm,
+  MerchantQuery,
+  MerchantProduct,
+  MerchantProductBindForm,
+  MerchantBalanceAdjustReq,
+  MerchantBalanceAdjustResp,
+  MerchantOption,
+} from '@/types'
 
 export const payMerchantApi = {
   getOptions: () =>
@@ -23,14 +33,14 @@ export const payMerchantApi = {
   delete: (id: number) =>
     http.delete(`/api/pay/merchants/${id}`),
 
-  getRates: (id: number) =>
-    http.get<MerchantRate[], MerchantRate[]>(`/api/pay/merchants/${id}/rates`),
+  getProducts: (id: number) =>
+    http.get<MerchantProduct[], MerchantProduct[]>(`/api/pay/merchants/${id}/products`),
 
-  setRate: (id: number, data: MerchantRateForm) =>
-    http.post(`/api/pay/merchants/${id}/rate`, data),
+  bindProduct: (id: number, data: MerchantProductBindForm) =>
+    http.post<MerchantProduct, MerchantProduct>(`/api/pay/merchants/${id}/product`, data),
 
-  deleteRate: (merchantId: number, rateId: number) =>
-    http.delete(`/api/pay/merchants/${merchantId}/rates/${rateId}`),
+  unbindProduct: (merchantId: number, bindingId: number) =>
+    http.delete(`/api/pay/merchants/${merchantId}/products/${bindingId}`),
 
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/pay/merchants/${id}/adjust-balance`, data),
@@ -58,14 +68,14 @@ export const withdrawMerchantApi = {
   delete: (id: number) =>
     http.delete(`/api/withdraw/merchants/${id}`),
 
-  getRates: (id: number) =>
-    http.get<MerchantRate[], MerchantRate[]>(`/api/withdraw/merchants/${id}/rates`),
+  getProducts: (id: number) =>
+    http.get<MerchantProduct[], MerchantProduct[]>(`/api/withdraw/merchants/${id}/products`),
 
-  setRate: (id: number, data: MerchantRateForm) =>
-    http.post(`/api/withdraw/merchants/${id}/rate`, data),
+  bindProduct: (id: number, data: MerchantProductBindForm) =>
+    http.post<MerchantProduct, MerchantProduct>(`/api/withdraw/merchants/${id}/product`, data),
 
-  deleteRate: (merchantId: number, rateId: number) =>
-    http.delete(`/api/withdraw/merchants/${merchantId}/rates/${rateId}`),
+  unbindProduct: (merchantId: number, bindingId: number) =>
+    http.delete(`/api/withdraw/merchants/${merchantId}/products/${bindingId}`),
 
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/withdraw/merchants/${id}/adjust-balance`, data),

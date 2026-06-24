@@ -118,7 +118,8 @@
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`merchantRate`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`
+- `merchantRate`：商户统一费率（如 `0.006` 表示 0.6%），下单时快照到订单，null 时不更新
 
 > ⚠️ **`airplaneGroupIds` 字段注意事项**（与供应商易混淆）：
 > - 商户（代收/代付）使用 **`airplaneGroupIds`**（**复数**，类型 `string`），值为逗号分隔的群组 ID，如 `"100"` 或 `"-100123456789,-100987654321"`
@@ -135,8 +136,8 @@
 #### 4.A.5 删除代收商户
 `DELETE /api/pay/merchants/{id}`
 
-#### 4.A.6 代收商户费率列表
-`GET /api/pay/merchants/{id}/rates`
+#### 4.A.6 代收商户已绑定产品列表
+`GET /api/pay/merchants/{id}/products`
 
 **响应**:
 ```json
@@ -146,30 +147,30 @@
     "payMerchantId": 1,
     "payProductId": 2,
     "productName": "快捷支付",
-    "merchantRate": 0.006,
-    "protectEnable": 0,
     "createdAt": "2026-03-20T10:00:00"
   }
 ]
 ```
 
-> **注**：`agentRate` 已移至代理实体（`agent.payRate`），费率表不再包含该字段。代理佣金在下单时从所属代理快照。
+#### 4.A.7 绑定代收商户产品
+`POST /api/pay/merchants/{id}/product`
 
-#### 4.A.7 设置代收商户费率
-`POST /api/pay/merchants/{id}/rate`
+**权限**：`pay.merchant.set_product`
 
 ```json
-{ "productId": 2, "merchantRate": 0.006, "protectEnable": 0 }
+{ "productId": 2 }
 ```
 
-> 该接口为 **upsert**：若商户下该产品费率已存在则更新，否则新增。校验规则：`merchantRate > 0` 且 > 产品已绑定通道的最低费率。
+> 若该产品已绑定则直接返回现有绑定记录，幂等。
 
-#### 4.A.8 删除代收商户费率
-`DELETE /api/pay/merchants/{id}/rates/{rateId}`
+#### 4.A.8 解绑代收商户产品
+`DELETE /api/pay/merchants/{id}/products/{productId}`
+
+**权限**：`pay.merchant.set_product`
 
 **路径参数**：
 - `id`：代收商户 ID
-- `rateId`：费率记录 ID（从费率列表接口获取）
+- `productId`：绑定记录 ID（从列表接口获取）
 
 **响应**：`200 OK`，无响应体。
 
@@ -296,7 +297,8 @@
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`merchantRate`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`
+- `merchantRate`：商户统一费率（如 `0.006` 表示 0.6%），下单时快照到订单，null 时不更新
 
 > ⚠️ **`airplaneGroupIds` 字段注意事项**（与供应商易混淆）：
 > - 商户（代收/代付）使用 **`airplaneGroupIds`**（**复数**，类型 `string`），值为逗号分隔的群组 ID，如 `"100"` 或 `"-100123456789"`
@@ -315,8 +317,8 @@
 #### 4.B.5 删除代付商户
 `DELETE /api/withdraw/merchants/{id}`
 
-#### 4.B.6 代付商户费率列表
-`GET /api/withdraw/merchants/{id}/rates`
+#### 4.B.6 代付商户已绑定产品列表
+`GET /api/withdraw/merchants/{id}/products`
 
 **响应**:
 ```json
@@ -326,30 +328,30 @@
     "withdrawMerchantId": 1,
     "withdrawProductId": 2,
     "productName": "银行卡代付",
-    "merchantRate": 0.006,
-    "protectEnable": 0,
     "createdAt": "2026-03-20T10:00:00"
   }
 ]
 ```
 
-> **注**：`agentRate` 已移至代理实体（`agent.withdrawRate`），费率表不再包含该字段。
+#### 4.B.7 绑定代付商户产品
+`POST /api/withdraw/merchants/{id}/product`
 
-#### 4.B.7 设置代付商户费率
-`POST /api/withdraw/merchants/{id}/rate`
+**权限**：`withdraw.merchant.set_product`
 
 ```json
-{ "productId": 2, "merchantRate": 0.006, "protectEnable": 0 }
+{ "productId": 2 }
 ```
 
-> 该接口为 **upsert**：若商户下该产品费率已存在则更新，否则新增。校验规则：`merchantRate > 0` 且 > 产品已绑定通道的最低费率。
+> 若该产品已绑定则直接返回现有绑定记录，幂等。
 
-#### 4.B.8 删除代付商户费率
-`DELETE /api/withdraw/merchants/{id}/rates/{rateId}`
+#### 4.B.8 解绑代付商户产品
+`DELETE /api/withdraw/merchants/{id}/products/{productId}`
+
+**权限**：`withdraw.merchant.set_product`
 
 **路径参数**：
 - `id`：代付商户 ID
-- `rateId`：费率记录 ID（从费率列表接口获取）
+- `productId`：绑定记录 ID（从列表接口获取）
 
 **响应**：`200 OK`，无响应体。
 
