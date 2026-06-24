@@ -130,6 +130,7 @@
 | `pay.merchant.toggle_status` | 启停代收商户 | pay.merchant | PUT /api/pay/merchants/{id}/status |
 | `pay.merchant.adjust_balance` | 代收商户余额调账 | pay.merchant | POST /api/pay/merchants/{id}/adjust-balance |
 | `pay.merchant.set_rate` | 配置代收商户产品费率 | pay.merchant | POST /api/pay/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
+| `pay.merchant.set_channel` | 配置代收商户产品通道优先绑定 | pay.merchant | POST /api/pay/merchants/{id}/products/{productId}/channels、DELETE /{id}/products/{productId}/channels/{channelId} |
 | `pay.order.view` | 查看代收订单/查询可用通道 | pay.order | GET /api/pay/orders、GET /api/pay/orders/{no}/available-channels |
 | `pay.order.manage` | 代收下单/补单（收银台） | pay.order | POST /api/pay/cashier |
 | `pay.order.forward` | 手动转发代收订单 | pay.order | POST /api/pay/orders/{no}/forward |
@@ -168,6 +169,7 @@
 | `withdraw.merchant.toggle_status` | 启停代付商户 | withdraw.merchant | PUT /api/withdraw/merchants/{id}/status |
 | `withdraw.merchant.adjust_balance` | 代付商户余额调账 | withdraw.merchant | POST /api/withdraw/merchants/{id}/adjust-balance |
 | `withdraw.merchant.set_rate` | 配置代付商户产品费率 | withdraw.merchant | POST /api/withdraw/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
+| `withdraw.merchant.set_channel` | 配置代付商户产品通道优先绑定 | withdraw.merchant | POST /api/withdraw/merchants/{id}/products/{productId}/channels、DELETE /{id}/products/{productId}/channels/{channelId} |
 | `withdraw.order.view` | 查看代付订单/查询可用通道 | withdraw.order | GET /api/withdraw/orders（支持 supplierOrderNo / accountNo / accountName / bankName 等筛选）、GET /api/withdraw/orders/{no}/available-channels |
 | `withdraw.order.manage` | 代付下单/补单（收银台） | withdraw.order | POST /api/withdraw/cashier |
 | `withdraw.order.forward` | 手动转发代付订单 | withdraw.order | POST /api/withdraw/orders/{no}/forward |

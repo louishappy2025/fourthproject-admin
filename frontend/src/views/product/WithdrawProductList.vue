@@ -27,6 +27,9 @@
         <el-table-column label="产品标识" prop="productIdentifier" min-width="160">
           <template #default="{ row }"><span class="mono-text">{{ row.productIdentifier }}</span></template>
         </el-table-column>
+        <el-table-column label="支付方式" prop="paymentMethodName" min-width="100" align="center">
+          <template #default="{ row }">{{ row.paymentMethodName || '—' }}</template>
+        </el-table-column>
         <el-table-column label="限额（元）" min-width="140" align="center">
           <template #default="{ row }">
             <span v-if="row.minAmount || row.maxAmount">{{ row.minAmount ?? '—' }} ~ {{ row.maxAmount ?? '—' }}</span>
@@ -70,6 +73,11 @@
         <el-form-item label="产品标识" prop="productIdentifier">
           <el-input v-model="form.productIdentifier" placeholder="如: bank_withdraw" />
         </el-form-item>
+        <el-form-item label="支付方式">
+          <el-select v-model="form.paymentMethod" placeholder="可选" clearable style="width: 100%">
+            <el-option v-for="opt in PAYMENT_METHOD_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="最低限额">
           <el-input v-model="form.minAmount" placeholder="如: 100.00（留空不限）" />
         </el-form-item>
@@ -105,6 +113,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { withdrawProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
+import { PAYMENT_METHOD_OPTIONS } from '@/utils/product'
 import type { Product, ProductForm, ProductQuery } from '@/types'
 
 const { canWrite } = useTenantBusinessWrite()
@@ -118,7 +127,7 @@ const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<ProductQuery>({ pageNumber: 1, pageSize: 20 })
 const form = reactive<ProductForm>({
-  productName: '', productIdentifier: '', minAmount: null, maxAmount: null,
+  productName: '', productIdentifier: '', paymentMethod: null, minAmount: null, maxAmount: null,
   iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
 })
 const formLimitRules = ref('')
@@ -140,6 +149,7 @@ function assignFormFromDetail(detail: Product) {
     id: detail.id,
     productName: detail.productName,
     productIdentifier: detail.productIdentifier,
+    paymentMethod: detail.paymentMethod ?? null,
     minAmount: detail.minAmount ?? null,
     maxAmount: detail.maxAmount ?? null,
     iconCodes: detail.iconCodes ?? '',
@@ -153,7 +163,7 @@ function assignFormFromDetail(detail: Product) {
 
 function resetForm() {
   Object.assign(form, {
-    id: null, productName: '', productIdentifier: '', minAmount: null, maxAmount: null,
+    id: null, productName: '', productIdentifier: '', paymentMethod: null, minAmount: null, maxAmount: null,
     iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
   })
   formLimitRules.value = ''
@@ -196,6 +206,7 @@ async function handleSave() {
   form.limitRules = textToJson(formLimitRules.value)
   form.openTimeRules = textToJson(formOpenTimeRules.value)
   if (!form.iconCodes) form.iconCodes = null
+  if (!form.paymentMethod) form.paymentMethod = null
   saving.value = true
   try {
     const payload = { ...form }

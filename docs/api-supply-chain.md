@@ -354,6 +354,7 @@
   "id": null,
   "productName": "快捷支付",
   "productIdentifier": "quick_pay",
+  "paymentMethod": "alipay",
   "minAmount": "100.00",
   "maxAmount": "50000.00",
   "status": 1
@@ -362,8 +363,21 @@
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`productName`、`productIdentifier`、`status`
-- 可选字段：`minAmount`（最低限额，元）、`maxAmount`（最高限额，元）、`iconCodes`、`limitRules`、`openTimeRules`
+- 可选字段：`paymentMethod`（支付方式分类，见下表）、`minAmount`（最低限额，元）、`maxAmount`（最高限额，元）、`iconCodes`、`limitRules`、`openTimeRules`
 - 说明：`minAmount` / `maxAmount` 为 null 表示不限制；下单时若金额超出范围，接口返回 400
+
+**`paymentMethod` 枚举值**：
+
+| code | 中文名称 |
+|------|---------|
+| `alipay` | 支付宝 |
+| `bank_card` | 银行卡 |
+| `reserve` | 备付金 |
+| `wechat` | 微信 |
+| `digital_rmb` | 数字人民币 |
+| `usdt` | USDT |
+
+响应中同时返回 `paymentMethodName`（中文名称），为 null 表示未设置。
 
 ### 5.18 支付产品启停
 `PUT /api/pay/products/{id}/status`
@@ -679,6 +693,7 @@
   "id": null,
   "productName": "银行卡提现",
   "productIdentifier": "bank_withdraw",
+  "paymentMethod": "bank_card",
   "minAmount": "100.00",
   "maxAmount": "50000.00",
   "status": 1
@@ -687,7 +702,7 @@
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`productName`、`productIdentifier`、`status`
-- 可选字段：`minAmount`（最低限额，元）、`maxAmount`（最高限额，元）、`iconCodes`、`limitRules`、`openTimeRules`
+- 可选字段：`paymentMethod`（支付方式分类，枚举值同代收产品）、`minAmount`（最低限额，元）、`maxAmount`（最高限额，元）、`iconCodes`、`limitRules`、`openTimeRules`
 - 说明：`minAmount` / `maxAmount` 为 null 表示不限制；下单时若金额超出范围，接口返回 400
 
 ### 6.18 代付产品启停

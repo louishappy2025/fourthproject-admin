@@ -193,7 +193,46 @@
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.A.9 代收商户余额调账
+#### 4.A.9 查看代收商户产品通道绑定
+`GET /api/pay/merchants/{id}/products/{productId}/channels`
+
+**权限**：`pay.merchant.view`
+
+**路径参数**：
+- `id`：代收商户 ID
+- `productId`：代收产品 ID（`pay_product.id`）
+
+**响应示例**：
+```json
+[
+  { "id": 1, "merchantId": 10, "productId": 5, "channelId": 3, "channelName": "AbPay支付宝", "weight": 80 },
+  { "id": 2, "merchantId": 10, "productId": 5, "channelId": 4, "channelName": "CloudPay支付宝", "weight": 20 }
+]
+```
+
+> 权重仅在选路时使用，不影响通道自身的 `weight` 字段。
+
+#### 4.A.10 绑定/更新代收商户产品通道
+`POST /api/pay/merchants/{id}/products/{productId}/channels`
+
+**权限**：`pay.merchant.set_channel`
+
+**请求体**：
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `channelId` | Long | 是 | 代收通道 ID |
+| `weight` | int | 是 | 权重，范围 1~10000 |
+
+> 已绑定则更新权重（upsert）。
+
+#### 4.A.11 解绑代收商户产品通道
+`DELETE /api/pay/merchants/{id}/products/{productId}/channels/{channelId}`
+
+**权限**：`pay.merchant.set_channel`
+
+**响应**：`200 OK`，无响应体。
+
+#### 4.A.12 代收商户余额调账
 `POST /api/pay/merchants/{id}/adjust-balance`
 
 **请求体**（正数增加余额，负数减少余额）:
@@ -393,7 +432,43 @@
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.B.9 代付商户余额调账
+#### 4.B.9 查看代付商户产品通道绑定
+`GET /api/withdraw/merchants/{id}/products/{productId}/channels`
+
+**权限**：`withdraw.merchant.view`
+
+**路径参数**：
+- `id`：代付商户 ID
+- `productId`：代付产品 ID（`withdraw_product.id`）
+
+**响应示例**：
+```json
+[
+  { "id": 1, "merchantId": 20, "productId": 7, "channelId": 6, "channelName": "AbPay银行卡", "weight": 100 }
+]
+```
+
+#### 4.B.10 绑定/更新代付商户产品通道
+`POST /api/withdraw/merchants/{id}/products/{productId}/channels`
+
+**权限**：`withdraw.merchant.set_channel`
+
+**请求体**：
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `channelId` | Long | 是 | 代付通道 ID |
+| `weight` | int | 是 | 权重，范围 1~10000 |
+
+> 已绑定则更新权重（upsert）。
+
+#### 4.B.11 解绑代付商户产品通道
+`DELETE /api/withdraw/merchants/{id}/products/{productId}/channels/{channelId}`
+
+**权限**：`withdraw.merchant.set_channel`
+
+**响应**：`200 OK`，无响应体。
+
+#### 4.B.12 代付商户余额调账
 `POST /api/withdraw/merchants/{id}/adjust-balance`
 
 **请求体**（正数增加余额，负数减少余额）:

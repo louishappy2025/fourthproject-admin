@@ -141,7 +141,11 @@
               <span class="value">{{ order.merchantRate != null ? (order.merchantRate * 100).toFixed(3) + '%' : '-' }}</span>
             </div>
             <div class="detail-row">
-              <span class="label">手续费</span>
+              <span class="label">单笔固定费</span>
+              <span class="value">{{ order.singleFee != null && order.singleFee > 0 ? '¥' + order.singleFee.toFixed(2) : '-' }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">总手续费</span>
               <span class="value fee">{{ order.fee != null ? '¥' + order.fee.toFixed(2) : '-' }}</span>
             </div>
             <div class="detail-row">

@@ -6,6 +6,8 @@ import type {
   MerchantQuery,
   MerchantRate,
   MerchantRateForm,
+  MerchantProductChannel,
+  MerchantProductChannelForm,
   MerchantBalanceAdjustReq,
   MerchantBalanceAdjustResp,
   MerchantOption,
@@ -42,6 +44,17 @@ export const payMerchantApi = {
   deleteRate: (merchantId: number, rateId: number) =>
     http.delete(`/api/pay/merchants/${merchantId}/rates/${rateId}`),
 
+  getProductChannels: (merchantId: number, productId: number) =>
+    http.get<MerchantProductChannel[], MerchantProductChannel[]>(
+      `/api/pay/merchants/${merchantId}/products/${productId}/channels`,
+    ),
+
+  setProductChannel: (merchantId: number, productId: number, data: MerchantProductChannelForm) =>
+    http.post(`/api/pay/merchants/${merchantId}/products/${productId}/channels`, data),
+
+  deleteProductChannel: (merchantId: number, productId: number, channelId: number) =>
+    http.delete(`/api/pay/merchants/${merchantId}/products/${productId}/channels/${channelId}`),
+
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/pay/merchants/${id}/adjust-balance`, data),
 }
@@ -76,6 +89,17 @@ export const withdrawMerchantApi = {
 
   deleteRate: (merchantId: number, rateId: number) =>
     http.delete(`/api/withdraw/merchants/${merchantId}/rates/${rateId}`),
+
+  getProductChannels: (merchantId: number, productId: number) =>
+    http.get<MerchantProductChannel[], MerchantProductChannel[]>(
+      `/api/withdraw/merchants/${merchantId}/products/${productId}/channels`,
+    ),
+
+  setProductChannel: (merchantId: number, productId: number, data: MerchantProductChannelForm) =>
+    http.post(`/api/withdraw/merchants/${merchantId}/products/${productId}/channels`, data),
+
+  deleteProductChannel: (merchantId: number, productId: number, channelId: number) =>
+    http.delete(`/api/withdraw/merchants/${merchantId}/products/${productId}/channels/${channelId}`),
 
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/withdraw/merchants/${id}/adjust-balance`, data),

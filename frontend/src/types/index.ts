@@ -138,6 +138,7 @@ export interface PayOrder {
   channelName?: string
   amount: number
   merchantRate?: number
+  singleFee?: number
   fee?: number
   cost?: number
   agentRate?: number
@@ -301,6 +302,7 @@ export interface WithdrawOrder {
   channelName?: string
   amount: number
   merchantRate?: number
+  singleFee?: number
   fee?: number
   cost?: number
   agentRate?: number
@@ -546,6 +548,21 @@ export interface MerchantRateForm {
   singleFee?: number
 }
 
+/** 商户产品通道优先绑定（docs/api-merchant.md 4.A.9） */
+export interface MerchantProductChannel {
+  id: number
+  merchantId: number
+  productId: number
+  channelId: number
+  channelName: string
+  weight: number
+}
+
+export interface MerchantProductChannelForm {
+  channelId: number
+  weight: number
+}
+
 // ===== 代收供应商（/api/pay/suppliers）=====
 export interface Supplier {
   id: number
@@ -711,10 +728,16 @@ export interface ChannelProduct {
 }
 
 // ===== 产品（代收/代付共用结构，路径不同）=====
+export type PaymentMethod = 'alipay' | 'bank_card' | 'reserve' | 'wechat' | 'digital_rmb' | 'usdt'
+
 export interface Product {
   id: number
   productName: string
   productIdentifier: string
+  /** 支付方式分类 code，null 表示未设置 */
+  paymentMethod?: PaymentMethod | null
+  /** 支付方式中文名称，与 paymentMethod 对应 */
+  paymentMethodName?: string | null
   /** 最低限额（元），null 表示不限制 */
   minAmount?: string | null
   /** 最高限额（元），null 表示不限制 */
@@ -735,6 +758,7 @@ export interface ProductForm {
   id?: number | null
   productName: string
   productIdentifier: string
+  paymentMethod?: PaymentMethod | null
   /** 最低限额（元），null 表示不限制 */
   minAmount?: string | null
   /** 最高限额（元），null 表示不限制 */
