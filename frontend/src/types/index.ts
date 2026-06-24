@@ -666,6 +666,10 @@ export interface Channel {
   priorityStatus: number
   priorityStatusName?: string
   singleFee: number
+  /** 单笔最低限额（元），null 不限 */
+  minAmount?: string | null
+  /** 单笔最高限额（元），null 不限 */
+  maxAmount?: string | null
   limitRules?: unknown | null
   openTimeRules?: unknown | null
   testAmount?: number | null
@@ -684,6 +688,8 @@ export interface ChannelForm {
   weight: number
   priorityStatus: number
   singleFee: number
+  minAmount?: string | null
+  maxAmount?: string | null
   limitRules?: unknown | null
   openTimeRules?: unknown | null
   testAmount?: number | null

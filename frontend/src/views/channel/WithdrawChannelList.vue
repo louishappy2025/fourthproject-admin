@@ -46,6 +46,12 @@
         <el-table-column label="单笔费" prop="singleFee" min-width="80" align="right">
           <template #default="{ row }">{{ row.singleFee > 0 ? `¥${row.singleFee}` : '-' }}</template>
         </el-table-column>
+        <el-table-column label="单笔限额" min-width="120" align="right">
+          <template #default="{ row }">
+            <span v-if="row.minAmount || row.maxAmount">{{ row.minAmount ?? '—' }} ~ {{ row.maxAmount ?? '—' }}</span>
+            <span v-else class="text-muted">不限</span>
+          </template>
+        </el-table-column>
         <el-table-column label="优先" min-width="70" align="center">
           <template #default="{ row }">
             <el-switch v-if="canWrite" v-model="row.priorityStatus" :active-value="1" :inactive-value="0" @change="togglePriority(row)" />
@@ -91,6 +97,12 @@
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="form.singleFee" :min="0" :precision="2" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="最低限额">
+          <el-input v-model="form.minAmount" placeholder="如: 100.00（留空不限）" />
+        </el-form-item>
+        <el-form-item label="最高限额">
+          <el-input v-model="form.maxAmount" placeholder="如: 50000.00（留空不限）" />
         </el-form-item>
         <el-form-item label="限额规则">
           <el-input v-model="formLimitRules" type="textarea" :rows="2" placeholder="JSON（可选）" />
@@ -180,7 +192,8 @@ const productOptions = ref<ProductOption[]>([])
 
 const form = reactive<ChannelForm>({
   supplierId: 0, channelName: '', supplierProductId: '', rate: 0, weight: 100,
-  priorityStatus: 0, singleFee: 0, limitRules: null, openTimeRules: null, testAmount: null, status: 1,
+  priorityStatus: 0, singleFee: 0, minAmount: null, maxAmount: null,
+  limitRules: null, openTimeRules: null, testAmount: null, status: 1,
 })
 const formLimitRules = ref('')
 const formOpenTimeRules = ref('')
@@ -206,6 +219,8 @@ function assignChannelForm(detail: Channel) {
     weight: detail.weight,
     priorityStatus: detail.priorityStatus,
     singleFee: detail.singleFee,
+    minAmount: detail.minAmount ?? null,
+    maxAmount: detail.maxAmount ?? null,
     limitRules: detail.limitRules ?? null,
     openTimeRules: detail.openTimeRules ?? null,
     testAmount: detail.testAmount ?? null,
@@ -218,7 +233,8 @@ function assignChannelForm(detail: Channel) {
 function resetChannelForm() {
   Object.assign(form, {
     id: null, supplierId: 0, channelName: '', supplierProductId: '', rate: 0, weight: 100,
-    priorityStatus: 0, singleFee: 0, limitRules: null, openTimeRules: null, testAmount: null, status: 1,
+    priorityStatus: 0, singleFee: 0, minAmount: null, maxAmount: null,
+    limitRules: null, openTimeRules: null, testAmount: null, status: 1,
   })
   formLimitRules.value = ''
   formOpenTimeRules.value = ''
@@ -311,6 +327,8 @@ async function handleSave() {
   if (!valid) return
   form.limitRules = textToJson(formLimitRules.value)
   form.openTimeRules = textToJson(formOpenTimeRules.value)
+  if (!form.minAmount) form.minAmount = null
+  if (!form.maxAmount) form.maxAmount = null
   saving.value = true
   try {
     if (isEdit.value && form.id) {

@@ -249,7 +249,9 @@
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`supplierId`、`channelName`、`supplierProductId`、`rate`、`weight`、`priorityStatus`、`singleFee`、`status`
-- 可选字段：`limitRules`、`openTimeRules`、`testAmount`
+- 可选字段：`minAmount`（单笔最低限额，元，null 不限）、`maxAmount`（单笔最高限额，元，null 不限）、`limitRules`、`openTimeRules`、`testAmount`
+
+> **`minAmount` / `maxAmount`**：下单时自动选路会跳过金额不在范围内的通道，若所有通道均不满足金额范围则返回 400。
 
 > **`supplierProductId`**：填写三方供应商（如 AbPay）分配给本通道的产品编号，平台下单时会将此值作为 `productId` 传给三方，与商户侧的 `product_identifier` 无关。
 
@@ -591,7 +593,9 @@
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`supplierId`、`channelName`、`supplierProductId`、`rate`、`weight`、`priorityStatus`、`singleFee`、`status`
-- 可选字段：`limitRules`、`openTimeRules`、`testAmount`
+- 可选字段：`minAmount`（单笔最低限额，元，null 不限）、`maxAmount`（单笔最高限额，元，null 不限）、`limitRules`、`openTimeRules`、`testAmount`
+
+> **`minAmount` / `maxAmount`**：下单时自动选路会跳过金额不在范围内的通道，若所有通道均不满足金额范围则返回 400。
 
 ### 6.9 代付通道启停
 `PUT /api/withdraw/channels/{id}/status`
