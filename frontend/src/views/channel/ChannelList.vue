@@ -191,7 +191,7 @@ const supplierOptions = ref<SupplierOption[]>([])
 const productOptions = ref<ProductOption[]>([])
 
 const form = reactive<ChannelForm>({
-  supplierId: 0, channelName: '', supplierProductId: '', rate: 0, weight: 100,
+  supplierId: undefined, channelName: '', supplierProductId: '', rate: 0, weight: 100,
   priorityStatus: 0, singleFee: 0, minAmount: null, maxAmount: null,
   limitRules: null, openTimeRules: null, testAmount: null, status: 1,
 })
@@ -232,7 +232,7 @@ function assignChannelForm(detail: Channel) {
 
 function resetChannelForm() {
   Object.assign(form, {
-    id: null, supplierId: 0, channelName: '', supplierProductId: '', rate: 0, weight: 100,
+    id: null, supplierId: undefined, channelName: '', supplierProductId: '', rate: 0, weight: 100,
     priorityStatus: 0, singleFee: 0, minAmount: null, maxAmount: null,
     limitRules: null, openTimeRules: null, testAmount: null, status: 1,
   })

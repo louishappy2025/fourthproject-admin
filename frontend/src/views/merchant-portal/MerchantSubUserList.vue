@@ -127,7 +127,7 @@ function onPageChange(page: number, size: number) {
 
 const createVisible = ref(false)
 const createFormRef = ref<FormInstance>()
-const createForm = reactive<MerchantSubUserCreateForm>({ username: '', password: '', roleId: 0 })
+const createForm = reactive<MerchantSubUserCreateForm>({ username: '', password: '', roleId: undefined })
 const createRules: FormRules = {
   username: [{ required: true, message: '请输入用户名' }],
   password: [{ required: true, message: '请输入密码' }],
@@ -135,7 +135,7 @@ const createRules: FormRules = {
 }
 
 function openCreate() {
-  Object.assign(createForm, { username: '', password: '', roleId: roleOptions.value[0]?.id ?? 0 })
+  Object.assign(createForm, { username: '', password: '', roleId: roleOptions.value[0]?.id ?? undefined })
   createVisible.value = true
 }
 

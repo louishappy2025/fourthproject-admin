@@ -44,9 +44,11 @@
             </el-table-column>
             <el-table-column label="操作" min-width="180" fixed="right">
               <template #default="{ row }">
-                <el-button text type="primary" size="small" @click="openChannelDialog(row)">通道</el-button>
-                <el-button v-if="canSetRate" text type="warning" size="small" @click="openRateForm(row)">编辑</el-button>
-                <el-button v-if="canSetRate" text type="danger" size="small" @click="removeRate(row)">删除</el-button>
+                <div class="table-actions">
+                  <el-button text type="primary" size="small" @click="openChannelDialog(row)">通道</el-button>
+                  <el-button v-if="canSetRate" text type="warning" size="small" @click="openRateForm(row)">编辑</el-button>
+                  <el-button v-if="canSetRate" text type="danger" size="small" @click="removeRate(row)">删除</el-button>
+                </div>
               </template>
             </el-table-column>
           </el-table>
@@ -100,6 +102,7 @@
         <el-select
           v-model="channelForm.channelId"
           filterable
+          clearable
           placeholder="选择通道"
           style="flex: 1"
           :disabled="!!editingChannel"
@@ -113,10 +116,12 @@
       <el-table v-loading="channelLoading" :data="productChannels" size="small" style="width: 100%; margin-top: 12px">
         <el-table-column label="通道" prop="channelName" min-width="140" />
         <el-table-column label="权重" prop="weight" width="80" align="center" />
-        <el-table-column v-if="canSetChannel" label="操作" width="120" fixed="right">
+        <el-table-column v-if="canSetChannel" label="操作" min-width="140" align="center">
           <template #default="{ row }">
-            <el-button text type="warning" size="small" @click="editChannel(row)">编辑</el-button>
-            <el-button text type="danger" size="small" @click="removeChannel(row)">解绑</el-button>
+            <div class="table-actions">
+              <el-button text type="warning" size="small" @click="editChannel(row)">编辑</el-button>
+              <el-button text type="danger" size="small" @click="removeChannel(row)">解绑</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -159,7 +164,7 @@ const channelProductId = ref(0)
 const channelProductName = ref('')
 const productChannels = ref<MerchantProductChannel[]>([])
 const editingChannel = ref<MerchantProductChannel | null>(null)
-const channelForm = reactive<MerchantProductChannelForm>({ channelId: 0, weight: 100 })
+const channelForm = reactive<MerchantProductChannelForm>({ channelId: undefined, weight: 100 })
 
 const boundChannelIds = computed(() => new Set(productChannels.value.map(c => c.channelId)))
 
@@ -175,7 +180,7 @@ const adjustForm = reactive<MerchantBalanceAdjustReq>({ amount: 0, remark: '' })
 const rateDialogVisible = ref(false)
 const rateSaving = ref(false)
 const editingRate = ref<MerchantRate | null>(null)
-const rateForm = reactive<MerchantRateForm>({ productId: 0, merchantRate: 0, singleFee: 0 })
+const rateForm = reactive<MerchantRateForm>({ productId: undefined, merchantRate: 0, singleFee: 0 })
 
 function rateLineProductId(rate: MerchantRate): number {
   return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
@@ -227,7 +232,7 @@ function openRateForm(rate: MerchantRate | null) {
       singleFee: rate.singleFee ?? 0,
     })
   } else {
-    Object.assign(rateForm, { productId: 0, merchantRate: 0, singleFee: 0 })
+    Object.assign(rateForm, { productId: undefined, merchantRate: 0, singleFee: 0 })
   }
   rateDialogVisible.value = true
 }
@@ -261,7 +266,7 @@ async function removeRate(row: MerchantRate) {
 
 function resetChannelForm() {
   editingChannel.value = null
-  Object.assign(channelForm, { channelId: 0, weight: 100 })
+  Object.assign(channelForm, { channelId: undefined, weight: 100 })
 }
 
 async function loadProductChannels() {
@@ -294,7 +299,10 @@ async function saveChannel() {
   }
   channelSaving.value = true
   try {
-    await payMerchantApi.setProductChannel(merchantId, channelProductId.value, channelForm)
+    await payMerchantApi.setProductChannel(merchantId, channelProductId.value, {
+      channelId: channelForm.channelId,
+      weight: channelForm.weight,
+    })
     ElMessage.success(editingChannel.value ? '权重已更新' : '通道已绑定')
     resetChannelForm()
     await loadProductChannels()

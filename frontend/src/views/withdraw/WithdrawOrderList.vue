@@ -117,7 +117,7 @@
 
     <div class="table-card">
       <PageTable class="withdraw-order-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
-        <el-table-column label="订单号" min-width="300" show-overflow-tooltip>
+        <el-table-column label="订单号" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="order-nos">
               <div class="order-no-title-row">
@@ -130,7 +130,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="供应商/通道" min-width="200" show-overflow-tooltip>
+        <el-table-column label="供应商/通道" width="130" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="supplier-channel">
               <span class="sc-supplier">{{ row.supplierName || '-' }}</span>
@@ -138,8 +138,8 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="商户" prop="merchantName" min-width="120" show-overflow-tooltip />
-        <el-table-column label="收款信息" min-width="240" show-overflow-tooltip>
+        <el-table-column label="商户" prop="merchantName" width="90" show-overflow-tooltip />
+        <el-table-column label="收款信息" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="payee-info">
               <span class="payee-name">{{ row.accountName || '-' }}</span>
@@ -148,29 +148,29 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="金额" prop="amount" min-width="100" align="right">
+        <el-table-column label="金额" prop="amount" width="88" align="right">
           <template #default="{ row }">
             <span class="amount-text">¥{{ row.amount?.toFixed(2) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="手续费" prop="fee" min-width="100" align="right">
+        <el-table-column label="手续费" prop="fee" width="80" align="right">
           <template #default="{ row }">
             <span v-if="row.fee != null" class="fee-text">¥{{ row.fee.toFixed(2) }}</span>
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="平台收益" prop="income" min-width="100" align="right">
+        <el-table-column label="平台收益" prop="income" width="88" align="right">
           <template #default="{ row }">
             <span v-if="row.income != null" class="income-text">¥{{ row.income.toFixed(2) }}</span>
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" prop="status" min-width="110" align="center">
+        <el-table-column label="状态" prop="status" width="88" align="center">
           <template #default="{ row }">
             <StatusTag :status="row.status" />
           </template>
         </el-table-column>
-        <el-table-column label="通知状态" prop="notifyStatus" min-width="90" align="center">
+        <el-table-column label="通知状态" prop="notifyStatus" width="88" align="center">
           <template #default="{ row }">
             <el-tag
               v-if="row.notifyStatus"
@@ -180,12 +180,12 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="类型" min-width="70" align="center">
+        <el-table-column label="类型" width="64" align="center">
           <template #default="{ row }">
             <el-tag :type="row.isTest ? 'warning' : 'success'" size="small">{{ row.isTest ? '测试' : '正式' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="时间" min-width="230" show-overflow-tooltip>
+        <el-table-column label="时间" width="200" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="time-col">
               <span class="time-item"><span class="time-label">创建</span>{{ row.createdAt }}</span>
@@ -195,12 +195,12 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="220" fixed="right" align="center">
+        <el-table-column label="操作" min-width="300" fixed="right" align="center">
           <template #default="{ row }">
             <div class="table-actions">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
 
-            <!-- 转发：内联 popover 选通道 -->
+            <!-- 转发：选通道后自动提交 -->
             <el-popover
               v-if="canForward && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
               placement="bottom-end"
@@ -210,10 +210,15 @@
               @show="onForwardShow(row.platformOrderNo)"
             >
               <template #reference>
-                <el-button text type="primary" size="small">转发</el-button>
+                <el-button
+                  text
+                  type="primary"
+                  size="small"
+                  :loading="forwarding && forwardPopoverOrderNo === row.platformOrderNo"
+                >转发</el-button>
               </template>
               <div class="fp-body">
-                <p class="fp-tip">选择目标通道后提交</p>
+                <p class="fp-tip">选择目标通道后将自动提交</p>
                 <div class="fp-select-row">
                   <el-select
                     v-model="forwardChannelId"
@@ -221,8 +226,9 @@
                     style="flex:1"
                     size="small"
                     popper-class="ch-dropdown"
-          :loading="forwardChannelsLoading"
+                    :loading="forwardChannelsLoading || (forwarding && forwardPopoverOrderNo === row.platformOrderNo)"
                     :teleported="false"
+                    @change="(channelId: number) => onForwardChannelSelect(row.platformOrderNo, channelId)"
                   >
                     <el-option v-for="c in forwardChannels" :key="c.id" :value="c.id"
             :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? '¥' + c.supplierBalance.toFixed(2) : '未知'}`">
@@ -241,17 +247,41 @@
                   >查余额</el-button>
                 </div>
                 <p v-if="!forwardChannelsLoading && forwardChannels.length === 0" class="fp-empty">暂无可用通道</p>
-                <div class="fp-footer">
-                  <el-button
-                    type="primary"
-                    size="small"
-                    :disabled="!forwardChannelId || forwardChannels.length === 0"
-                    :loading="forwarding && forwardPopoverOrderNo === row.platformOrderNo"
-                    @click="confirmForward(row.platformOrderNo)"
-                  >确认转发</el-button>
-                </div>
               </div>
             </el-popover>
+
+            <el-button
+              v-if="canMarkSuccess && row.parentOrderNo == null && row.status === 'forward_failed'"
+              text
+              type="success"
+              size="small"
+              :loading="markingId === row.platformOrderNo + '_success'"
+              @click="handleMarkSuccess(row.platformOrderNo)"
+            >标记成功</el-button>
+            <el-button
+              v-if="canMarkFailed && row.parentOrderNo == null && row.status === 'forward_failed'"
+              text
+              type="danger"
+              size="small"
+              :loading="markingId === row.platformOrderNo + '_failed'"
+              @click="handleMarkFailed(row.platformOrderNo)"
+            >标记失败</el-button>
+            <el-button
+              v-if="canSplitMarkSuccess && row.status === 'split' && row.parentOrderNo == null && row.notifyStatus === 'pending'"
+              text
+              type="success"
+              size="small"
+              :loading="markingId === row.platformOrderNo + '_split_success'"
+              @click="handleSplitMarkSuccess(row.platformOrderNo)"
+            >标记成功</el-button>
+            <el-button
+              v-if="canSplitMarkFailed && row.status === 'split' && row.parentOrderNo == null && row.notifyStatus === 'pending'"
+              text
+              type="danger"
+              size="small"
+              :loading="markingId === row.platformOrderNo + '_split_failed'"
+              @click="handleSplitMarkFailed(row.platformOrderNo)"
+            >标记失败</el-button>
 
             <!-- 催驳回：待回调且已绑定通道供应商 -->
             <el-button
@@ -263,7 +293,7 @@
               @click="handleUrgeReject(row.platformOrderNo)"
             >催驳回</el-button>
 
-            <!-- 更多菜单（标记成功/失败、冲正、重推） -->
+            <!-- 次要操作：拆单、冲正、重推、操作记录 -->
             <el-dropdown
               v-if="hasMoreActions(row)"
               trigger="click"
@@ -278,28 +308,6 @@
                     v-if="canOpLog"
                     command="opLogs"
                   >操作记录</el-dropdown-item>
-                  <!-- 普通/子单标记（仅 forward_failed 且非子单） -->
-                  <el-dropdown-item
-                    v-if="canMarkSuccess && row.parentOrderNo == null && row.status === 'forward_failed'"
-                    command="markSuccess"
-                    class="dropdown-item-success"
-                  >标记成功</el-dropdown-item>
-                  <el-dropdown-item
-                    v-if="canMarkFailed && row.parentOrderNo == null && row.status === 'forward_failed'"
-                    command="markFailed"
-                    class="dropdown-item-danger"
-                  >标记失败</el-dropdown-item>
-                  <!-- 拆单父单标记（status=split，notifyStatus=pending 时才显示，触发一次后隐藏） -->
-                  <el-dropdown-item
-                    v-if="canSplitMarkSuccess && row.status === 'split' && row.parentOrderNo == null && row.notifyStatus === 'pending'"
-                    command="splitMarkSuccess"
-                    class="dropdown-item-success"
-                  >标记成功</el-dropdown-item>
-                  <el-dropdown-item
-                    v-if="canSplitMarkFailed && row.status === 'split' && row.parentOrderNo == null && row.notifyStatus === 'pending'"
-                    command="splitMarkFailed"
-                    class="dropdown-item-danger"
-                  >标记失败</el-dropdown-item>
                   <el-dropdown-item
                     v-if="canSplit && row.parentOrderNo == null && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
                     command="split"
@@ -309,7 +317,6 @@
                     command="reverse"
                     class="dropdown-item-danger"
                   >冲正</el-dropdown-item>
-                  <!-- 重推回调：终态/父单已标记且 notifyStatus != success（见 docs 3.18） -->
                   <el-dropdown-item
                     v-if="canNotifyRetry && canShowWithdrawNotifyRetry(row)"
                     command="notifyRetry"
@@ -692,14 +699,9 @@ function openOpLogs(platformOrderNo: string) {
 function hasMoreActions(row: WithdrawOrder): boolean {
   const canForwardRow = row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null)
   const isChild = row.parentOrderNo != null
-  const isSplitParent = row.status === 'split' && !isChild
   const notifyRetryVisible = canNotifyRetry.value && canShowWithdrawNotifyRetry(row)
   return (
     canOpLog.value ||
-    (canMarkSuccess.value && !isChild && row.status === 'forward_failed') ||
-    (canMarkFailed.value && !isChild && row.status === 'forward_failed') ||
-    (canSplitMarkSuccess.value && isSplitParent && row.notifyStatus === 'pending') ||
-    (canSplitMarkFailed.value && isSplitParent && row.notifyStatus === 'pending') ||
     (canSplit.value && !isChild && canForwardRow) ||
     (canReverse.value && row.status === 'success') ||
     notifyRetryVisible
@@ -709,10 +711,6 @@ function hasMoreActions(row: WithdrawOrder): boolean {
 function handleCommand(command: string, platformOrderNo: string) {
   const row = list.value.find(r => r.platformOrderNo === platformOrderNo)
   if (command === 'opLogs') openOpLogs(platformOrderNo)
-  else if (command === 'markSuccess') handleMarkSuccess(platformOrderNo)
-  else if (command === 'markFailed') handleMarkFailed(platformOrderNo)
-  else if (command === 'splitMarkSuccess') handleSplitMarkSuccess(platformOrderNo)
-  else if (command === 'splitMarkFailed') handleSplitMarkFailed(platformOrderNo)
   else if (command === 'split' && row) openSplitDialog(row)
   else if (command === 'reverse') handleReverse(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
@@ -758,12 +756,20 @@ async function onForwardShow(platformOrderNo: string) {
   }
 }
 
-async function confirmForward(platformOrderNo: string) {
-  if (!forwardChannelId.value) return
+async function onForwardChannelSelect(platformOrderNo: string, channelId: number) {
+  if (!channelId || forwarding.value) return
+  await confirmForward(platformOrderNo, channelId)
+}
+
+async function confirmForward(platformOrderNo: string, channelId?: number) {
+  const targetChannelId = channelId ?? forwardChannelId.value
+  if (!targetChannelId) return
   forwarding.value = true
+  forwardPopoverOrderNo.value = platformOrderNo
   try {
-    await withdrawApi.forward(platformOrderNo, forwardChannelId.value)
+    await withdrawApi.forward(platformOrderNo, targetChannelId)
     ElMessage.success('转发成功，订单已重新提交至三方')
+    forwardChannelId.value = undefined
     loadData()
   } catch {
     ElMessage.error('转发失败，请稍后重试')
@@ -959,6 +965,11 @@ onMounted(() => { loadData(); loadOptions() })
 .income-text { color: #10b981; font-weight: 600; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
+
+.withdraw-order-table :deep(.el-table .cell) {
+  padding-left: 8px;
+  padding-right: 8px;
+}
 
 /* order-nos / order-no-* 已移至全局 style.css */
 

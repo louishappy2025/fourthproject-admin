@@ -543,7 +543,7 @@ export interface MerchantRate {
 }
 
 export interface MerchantRateForm {
-  productId: number
+  productId?: number
   merchantRate: number
   singleFee?: number
 }
@@ -559,7 +559,7 @@ export interface MerchantProductChannel {
 }
 
 export interface MerchantProductChannelForm {
-  channelId: number
+  channelId?: number
   weight: number
 }
 
@@ -693,7 +693,7 @@ export interface Channel {
 
 export interface ChannelForm {
   id?: number | null
-  supplierId: number
+  supplierId?: number
   channelName: string
   supplierProductId: string
   rate: number
@@ -1368,7 +1368,7 @@ export interface MerchantRoleUpdateForm {
 export interface MerchantSubUserCreateForm {
   username: string
   password: string
-  roleId: number
+  roleId?: number
 }
 
 export interface SystemUserQuery {
