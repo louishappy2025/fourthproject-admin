@@ -41,12 +41,22 @@
     <el-dialog
       v-model="permDialogVisible"
       :title="`配置权限 — ${currentRole?.roleName}`"
-      width="640px"
+      width="680px"
       :close-on-click-modal="false"
       top="4vh"
     >
+      <el-input
+        v-model="permSearch"
+        placeholder="搜索权限名称、code 或分组"
+        clearable
+        class="perm-search"
+      >
+        <template #prefix>
+          <el-icon><Search /></el-icon>
+        </template>
+      </el-input>
       <div v-loading="permLoading" class="perm-body">
-        <div v-for="(perms, groupCode) in groupedByGroup" :key="groupCode" class="perm-group">
+        <div v-for="(perms, groupCode) in filteredGroupedByGroup" :key="groupCode" class="perm-group">
           <div class="perm-group-header">
             <el-checkbox
               :model-value="isGroupChecked(perms)"
@@ -54,21 +64,26 @@
               @change="toggleGroup(perms, $event as boolean)"
             >
               <span class="group-label">{{ groupLabel(groupCode) }}</span>
+              <span class="perm-level-tag">分组</span>
             </el-checkbox>
+            <span class="perm-stat">{{ groupSelectedCount(perms) }} / {{ perms.length }}</span>
           </div>
           <div class="perm-items">
             <el-checkbox
               v-for="p in perms"
               :key="p.permissionCode"
               :model-value="selectedCodes.has(p.permissionCode)"
+              class="perm-item-checkbox"
               @change="toggleCode(p.permissionCode, $event as boolean)"
             >
-              <span class="perm-name">{{ p.permissionName }}</span>
-              <span class="perm-code">{{ p.permissionCode }}</span>
+              <span class="perm-item-content">
+                <span class="perm-name" :title="p.permissionCode">{{ p.permissionName }}</span>
+                <code class="perm-code">{{ p.permissionCode }}</code>
+              </span>
             </el-checkbox>
           </div>
         </div>
-        <el-empty v-if="Object.keys(groupedByGroup).length === 0" description="暂无权限数据" />
+        <el-empty v-if="Object.keys(filteredGroupedByGroup).length === 0" :description="permSearch.trim() ? '无匹配权限' : '暂无权限数据'" />
       </div>
       <template #footer>
         <div class="perm-footer">
@@ -86,7 +101,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, Search } from '@element-plus/icons-vue'
 import { merchantSystemApi } from '@/api/merchantSystem'
 import { useAuthStore } from '@/stores/auth'
 import type { Role, Permission } from '@/types'
@@ -185,6 +200,7 @@ function groupLabel(groupCode: string) {
 const permDialogVisible = ref(false)
 const permLoading = ref(false)
 const permSaving = ref(false)
+const permSearch = ref('')
 const currentRole = ref<Role | null>(null)
 const allPermissions = ref<Permission[]>([])
 const selectedCodes = ref(new Set<string>())
@@ -202,6 +218,24 @@ const groupedByGroup = computed(() => {
   return result
 })
 
+const filteredGroupedByGroup = computed(() => {
+  const q = permSearch.value.trim().toLowerCase()
+  if (!q) return groupedByGroup.value
+
+  const result: Record<string, Permission[]> = {}
+  for (const [groupCode, perms] of Object.entries(groupedByGroup.value)) {
+    const groupName = groupLabel(groupCode).toLowerCase()
+    const filtered = perms.filter(p =>
+      p.permissionName.toLowerCase().includes(q) ||
+      p.permissionCode.toLowerCase().includes(q) ||
+      groupName.includes(q) ||
+      groupCode.toLowerCase().includes(q),
+    )
+    if (filtered.length) result[groupCode] = filtered
+  }
+  return result
+})
+
 function isGroupChecked(perms: Permission[]) {
   return perms.length > 0 && perms.every(p => selectedCodes.value.has(p.permissionCode))
 }
@@ -209,6 +243,10 @@ function isGroupChecked(perms: Permission[]) {
 function isGroupIndeterminate(perms: Permission[]) {
   const count = perms.filter(p => selectedCodes.value.has(p.permissionCode)).length
   return count > 0 && count < perms.length
+}
+
+function groupSelectedCount(perms: Permission[]) {
+  return perms.filter(p => selectedCodes.value.has(p.permissionCode)).length
 }
 
 function toggleGroup(perms: Permission[], checked: boolean) {
@@ -226,6 +264,7 @@ function toggleCode(code: string, checked: boolean) {
 
 async function openPermissions(role: Role) {
   currentRole.value = role
+  permSearch.value = ''
   permDialogVisible.value = true
   permLoading.value = true
   try {
@@ -266,31 +305,138 @@ onMounted(loadData)
 <style scoped>
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 
+.perm-search {
+  margin-bottom: 12px;
+}
+
 .perm-body {
   max-height: 65vh;
   overflow-y: auto;
   padding-right: 4px;
 }
+
 .perm-group {
   margin-bottom: 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
   overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
+
 .perm-group-header {
-  padding: 10px 14px;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%);
+  border-bottom: 1px solid #dbeafe;
+  border-left: 4px solid #3b82f6;
 }
-.group-label { font-weight: 600; color: #334155; }
+
+.perm-group-header .el-checkbox {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.perm-level-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 18px;
+  color: #2563eb;
+  background: #dbeafe;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+
+.perm-stat {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: #64748b;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
 .perm-items {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 12px 14px;
+  flex-direction: column;
+  padding: 4px 10px 8px 16px;
+  background: #f8fafc;
 }
-.perm-name { margin-right: 6px; }
-.perm-code { font-size: 11px; color: #94a3b8; }
+
+.perm-item-checkbox {
+  display: flex !important;
+  align-items: center;
+  width: 100%;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 7px 8px;
+  border-radius: 6px;
+  border-bottom: 1px dashed #e2e8f0;
+  background: #fff;
+}
+.perm-item-checkbox:last-child {
+  border-bottom: none;
+}
+.perm-item-checkbox:hover {
+  background: #f8fafc;
+}
+
+.perm-item-checkbox :deep(.el-checkbox__label) {
+  flex: 1;
+  min-width: 0;
+  padding-left: 8px;
+  line-height: 1.4;
+}
+
+.perm-item-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+
+.perm-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1e293b;
+  width: 100%;
+}
+
+.perm-code {
+  display: none;
+  font-size: 11px;
+  color: #64748b;
+  font-family: ui-monospace, 'Courier New', monospace;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.perm-item-checkbox:hover .perm-code {
+  display: inline-block;
+}
+
 .perm-footer {
   display: flex;
   justify-content: space-between;

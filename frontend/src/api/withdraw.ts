@@ -8,7 +8,9 @@ import type {
   WithdrawOrderStatsQuery,
   WithdrawOrderSplitRequest,
   WithdrawCashierCreateRequest,
+  WithdrawCashierBatchRequest,
   CashierCreateResponse,
+  CashierBatchResponse,
   WithdrawDfAdmin,
   WithdrawDfAdminSaveReq,
   AvailableChannel,
@@ -18,6 +20,9 @@ import type {
 export const withdrawApi = {
   cashier: (data: WithdrawCashierCreateRequest) =>
     http.post<CashierCreateResponse, CashierCreateResponse>('/api/withdraw/cashier', data),
+
+  cashierBatch: (data: WithdrawCashierBatchRequest) =>
+    http.post<CashierBatchResponse, CashierBatchResponse>('/api/withdraw/cashier/batch', data),
 
   getOrders: (params: WithdrawOrderQuery) =>
     http.get<PageResp<WithdrawOrder>, PageResp<WithdrawOrder>>('/api/withdraw/orders', { params }),

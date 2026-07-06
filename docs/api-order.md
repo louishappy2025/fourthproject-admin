@@ -141,6 +141,87 @@
 }
 ```
 
+### 2.2.1 批量创建代付订单（一次多笔）
+
+`POST /api/withdraw/cashier/batch`  
+**权限**：`withdraw.order.manage`
+
+租户后台一次提交多笔代付，每笔独立处理，某笔失败不中断其余笔。
+
+**请求体**：
+
+```json
+{
+  "items": [
+    {
+      "merchantId": 1,
+      "productId": 3,
+      "amount": 500.00,
+      "merchantOrderNo": "W20260706001",
+      "bankName": "中国工商银行",
+      "accountName": "张三",
+      "accountNo": "6222020000001",
+      "subbranch": "北京朝阳支行",
+      "cardType": "0"
+    },
+    {
+      "merchantId": 1,
+      "productId": 3,
+      "amount": 300.00,
+      "merchantOrderNo": "W20260706002",
+      "bankName": "支付宝",
+      "accountName": "李四",
+      "accountNo": "lisi@example.com",
+      "cardType": "alipay"
+    }
+  ],
+  "googleCode": "123456"
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `items` | 代付明细列表，至少 1 条，每条字段与 2.2 单笔请求体相同 |
+| `googleCode` | Google 验证码（预留，当前不校验） |
+
+**响应**：
+
+```json
+{
+  "results": [
+    {
+      "index": 0,
+      "success": true,
+      "platformOrderNo": "DF2026070600000001",
+      "status": "waiting_callback",
+      "amount": 500.00,
+      "errorMessage": null
+    },
+    {
+      "index": 1,
+      "success": false,
+      "platformOrderNo": null,
+      "status": null,
+      "amount": 300.00,
+      "errorMessage": "代付商户余额不足"
+    }
+  ]
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `index` | 对应 items 中的位置（0-based），前端据此高亮失败行 |
+| `success` | 是否成功 |
+| `platformOrderNo` | 平台订单号（成功时有值） |
+| `status` | 初始状态（成功时有值） |
+| `amount` | 该笔请求金额（元）|
+| `errorMessage` | 失败原因（失败时有值） |
+
+**整体失败（HTTP 非 200）**：`items` 为空时返回 400（`代付明细不能为空`）。
+
+---
+
 ### 2.3 第三方支付回调（JSON）
 `POST /api/thirdparty/pay/callback`
 

@@ -4,6 +4,8 @@ import type {
   MerchantSelf,
   MerchantPayOrder,
   MerchantWithdrawOrder,
+  MerchantWithdrawSubmitReq,
+  MerchantWithdrawSubmitResp,
   MerchantLedgerEntry,
   MerchantLedgerQuery,
   MerchantOrderQuery,
@@ -51,6 +53,9 @@ export const merchantPortalApi = {
 
   getWithdrawOrderDetail: (platformOrderNo: string) =>
     http.get<MerchantWithdrawOrder, MerchantWithdrawOrder>(`/api/merchant/orders/withdraw/${platformOrderNo}`),
+
+  submitWithdraw: (data: MerchantWithdrawSubmitReq) =>
+    http.post<MerchantWithdrawSubmitResp, MerchantWithdrawSubmitResp>('/api/merchant/withdraw/submit', data),
 
   getLedger: (params: MerchantLedgerQuery) =>
     http.get<PageResp<MerchantLedgerEntry>, PageResp<MerchantLedgerEntry>>('/api/merchant/ledger', { params }),

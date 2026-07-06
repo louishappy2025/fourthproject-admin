@@ -3,6 +3,7 @@
     <div class="page-title-bar">
       <h2>代付订单</h2>
       <div class="page-title-bar-actions">
+        <el-button v-if="canSubmit" type="primary" :icon="Plus" @click="openSubmit">提交代付</el-button>
         <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
       </div>
     </div>
@@ -131,26 +132,137 @@
         </el-table-column>
       </PageTable>
     </div>
+
+    <el-dialog v-model="submitVisible" title="提交代付" width="960px" destroy-on-close @closed="resetSubmitForm">
+      <div class="submit-toolbar">
+        <el-button type="primary" plain :icon="Plus" @click="addSubmitRow">添加一行</el-button>
+        <el-input
+          v-model="batchGoogleCode"
+          placeholder="谷歌验证码（选填）"
+          maxlength="6"
+          clearable
+          style="width: 160px"
+        />
+      </div>
+      <el-table
+        :data="submitRows"
+        border
+        size="small"
+        class="submit-table"
+        :row-class-name="submitRowClassName"
+      >
+        <el-table-column label="#" width="44" align="center">
+          <template #default="{ $index }">{{ $index + 1 }}</template>
+        </el-table-column>
+        <el-table-column label="出款方式" width="108">
+          <template #default="{ row }">
+            <el-select v-model="row.paymentType" size="small" @change="onSubmitRowTypeChange(row)">
+              <el-option label="银行卡" value="bank_card" />
+              <el-option label="支付宝" value="alipay" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="银行名称" min-width="120">
+          <template #default="{ row }">
+            <el-input
+              v-if="row.paymentType === 'bank_card'"
+              v-model="row.bankName"
+              size="small"
+              placeholder="如：中国农业银行"
+            />
+            <span v-else class="text-muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="开户支行" min-width="110">
+          <template #default="{ row }">
+            <el-input
+              v-if="row.paymentType === 'bank_card'"
+              v-model="row.subbranch"
+              size="small"
+              placeholder="选填"
+            />
+            <span v-else class="text-muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="收款账号" min-width="150">
+          <template #default="{ row }">
+            <el-input v-model="row.accountNo" size="small" :placeholder="row.paymentType === 'alipay' ? '支付宝账号' : '银行卡号'" />
+          </template>
+        </el-table-column>
+        <el-table-column label="收款人" min-width="90">
+          <template #default="{ row }">
+            <el-input v-model="row.accountName" size="small" placeholder="姓名" />
+          </template>
+        </el-table-column>
+        <el-table-column label="金额(元)" width="110">
+          <template #default="{ row }">
+            <el-input v-model="row.amount" size="small" placeholder="1000.00" />
+          </template>
+        </el-table-column>
+        <el-table-column label="商户单号" min-width="130">
+          <template #default="{ row }">
+            <el-input v-model="row.merchantOrderNo" size="small" placeholder="选填" />
+          </template>
+        </el-table-column>
+        <el-table-column v-if="hasSubmitErrors" label="失败原因" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="submit-error">{{ row.errorMessage || '—' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="56" fixed="right" align="center">
+          <template #default="{ $index }">
+            <el-button
+              link
+              type="danger"
+              size="small"
+              :disabled="submitRows.length <= 1"
+              @click="removeSubmitRow($index)"
+            >删</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <p class="submit-hint">可一次提交多笔；某笔失败不影响其余笔。提交后订单进入「待回调」，由运营在后台选通道出款。</p>
+      <template #footer>
+        <el-button @click="submitVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitSaving" @click="handleSubmit">确认提交</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
 import { dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
+import { parsePositiveDecimal } from '@/utils/financeValidation'
 import type {
   MerchantWithdrawOrder,
   MerchantOrderQuery,
   MerchantWithdrawOrderStats,
   MerchantOrderStatsQuery,
+  MerchantWithdrawPaymentType,
+  MerchantWithdrawSubmitItem,
 } from '@/types'
+
+interface SubmitRow {
+  paymentType: MerchantWithdrawPaymentType
+  bankName: string
+  subbranch: string
+  accountNo: string
+  accountName: string
+  amount: string
+  merchantOrderNo: string
+  errorMessage?: string
+}
 
 const authStore = useAuthStore()
 const canExport = computed(() => authStore.hasPermission('merchant.withdraw.export'))
+const canSubmit = computed(() => authStore.hasPermission('merchant.withdraw.submit'))
 
 const EMPTY_WITHDRAW_STATS: MerchantWithdrawOrderStats = {
   pending: { count: 0, totalAmount: 0, totalFee: 0 },
@@ -281,5 +393,173 @@ async function onExport() {
   }
 }
 
+const submitVisible = ref(false)
+const submitSaving = ref(false)
+const batchGoogleCode = ref('')
+const submitRows = ref<SubmitRow[]>([])
+
+const hasSubmitErrors = computed(() => submitRows.value.some((r) => !!r.errorMessage))
+
+function createEmptySubmitRow(): SubmitRow {
+  return {
+    paymentType: 'bank_card',
+    bankName: '',
+    subbranch: '',
+    accountNo: '',
+    accountName: '',
+    amount: '',
+    merchantOrderNo: '',
+  }
+}
+
+function addSubmitRow() {
+  submitRows.value.push(createEmptySubmitRow())
+}
+
+function removeSubmitRow(index: number) {
+  if (submitRows.value.length <= 1) return
+  submitRows.value.splice(index, 1)
+}
+
+function onSubmitRowTypeChange(row: SubmitRow) {
+  if (row.paymentType === 'alipay') {
+    row.bankName = ''
+    row.subbranch = ''
+  }
+}
+
+function submitRowClassName({ row }: { row: SubmitRow }) {
+  return row.errorMessage ? 'submit-row--failed' : ''
+}
+
+function validateSubmitRow(row: SubmitRow, index: number): string | null {
+  if (row.paymentType === 'bank_card' && !row.bankName.trim()) {
+    return `第 ${index + 1} 行：银行卡出款须填写银行名称`
+  }
+  if (!row.accountNo.trim()) {
+    return `第 ${index + 1} 行：收款账号不能为空`
+  }
+  if (!row.accountName.trim()) {
+    return `第 ${index + 1} 行：收款人姓名不能为空`
+  }
+  const raw = row.amount.trim()
+  if (!raw) {
+    return `第 ${index + 1} 行：请输入代付金额`
+  }
+  if (!/^\d+(\.\d{1,2})?$/.test(raw)) {
+    return `第 ${index + 1} 行：金额最多保留 2 位小数`
+  }
+  const parsed = parsePositiveDecimal(raw, '代付金额')
+  if (!parsed.ok) {
+    return `第 ${index + 1} 行：${parsed.message}`
+  }
+  return null
+}
+
+function resetSubmitForm() {
+  batchGoogleCode.value = ''
+  submitRows.value = [createEmptySubmitRow()]
+}
+
+function openSubmit() {
+  resetSubmitForm()
+  submitVisible.value = true
+}
+
+function applySubmitResults(results: { index: number; success: boolean; errorMessage: string | null }[]) {
+  submitRows.value.forEach((row) => {
+    row.errorMessage = undefined
+  })
+  for (const r of results) {
+    const row = submitRows.value[r.index]
+    if (row && !r.success) {
+      row.errorMessage = r.errorMessage || '提交失败'
+    }
+  }
+}
+
+async function handleSubmit() {
+  if (submitRows.value.length === 0) {
+    ElMessage.warning('请至少添加一行代付明细')
+    return
+  }
+
+  submitRows.value.forEach((row) => {
+    row.errorMessage = undefined
+  })
+
+  const items: MerchantWithdrawSubmitItem[] = []
+  for (let i = 0; i < submitRows.value.length; i++) {
+    const row = submitRows.value[i]
+    const err = validateSubmitRow(row, i)
+    if (err) {
+      ElMessage.warning(err)
+      return
+    }
+    const amountParsed = parsePositiveDecimal(row.amount.trim(), '代付金额')
+    if (!amountParsed.ok) {
+      ElMessage.warning(`第 ${i + 1} 行：${amountParsed.message}`)
+      return
+    }
+    const item: MerchantWithdrawSubmitItem = {
+      paymentType: row.paymentType,
+      accountNo: row.accountNo.trim(),
+      accountName: row.accountName.trim(),
+      amount: Number(amountParsed.value),
+    }
+    if (row.paymentType === 'bank_card') {
+      item.bankName = row.bankName.trim()
+      const sub = row.subbranch.trim()
+      if (sub) item.subbranch = sub
+    }
+    const merchantOrderNo = row.merchantOrderNo.trim()
+    if (merchantOrderNo) item.merchantOrderNo = merchantOrderNo
+    items.push(item)
+  }
+
+  const payload: Parameters<typeof merchantPortalApi.submitWithdraw>[0] = { items }
+  const googleCode = batchGoogleCode.value.trim()
+  if (googleCode) payload.googleCode = googleCode
+
+  submitSaving.value = true
+  try {
+    const res = await merchantPortalApi.submitWithdraw(payload)
+    applySubmitResults(res.results ?? [])
+    const okCount = (res.results ?? []).filter((r) => r.success).length
+    const failCount = (res.results ?? []).length - okCount
+    if (failCount === 0) {
+      ElMessage.success(`全部提交成功，共 ${okCount} 笔`)
+      submitVisible.value = false
+      loadData()
+    } else if (okCount > 0) {
+      ElMessage.warning(`成功 ${okCount} 笔，失败 ${failCount} 笔，请修正失败行后重试`)
+      loadData()
+    } else {
+      ElMessage.error('全部提交失败，请修正后重试')
+    }
+  } finally {
+    submitSaving.value = false
+  }
+}
+
 onMounted(loadData)
 </script>
+
+<style scoped>
+.range-sep { padding: 0 6px; color: #6b7280; }
+.submit-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.submit-table { margin-bottom: 8px; }
+.submit-hint { margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+.submit-error { color: #f87171; font-size: 12px; }
+:deep(.submit-row--failed) {
+  --el-table-tr-bg-color: rgba(248, 113, 113, 0.08);
+}
+:deep(.submit-row--failed td) {
+  background-color: rgba(248, 113, 113, 0.08) !important;
+}
+</style>

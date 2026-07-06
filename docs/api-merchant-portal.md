@@ -283,6 +283,117 @@ POST /api/auth/login
 
 `GET /api/merchant/orders/withdraw/{platformOrderNo}` — 权限 `merchant.withdraw.view`，非本商户订单 `404 NOT_FOUND`。
 
+### 15.12 批量手动提交代付订单
+
+`POST /api/merchant/withdraw/submit`  
+**权限**：`merchant.withdraw.submit`
+
+商户在门户一次性提交多笔代付申请（如截图所示的多行表单）。商户 ID 由会话自动确定，无需传入；
+每笔订单独立处理，进入 `waiting_callback` 状态后由运营在后台手动选通道转发出款。
+
+**某笔失败不中断其余笔**，响应中每条对应 `success=true/false` 及失败原因。
+
+#### 请求体
+
+```json
+{
+  "items": [
+    {
+      "paymentType": "bank_card",
+      "bankName": "中国农业银行",
+      "subbranch": "北京朝阳支行",
+      "accountNo": "6228420311250577578",
+      "accountName": "张三",
+      "amount": "1000.00",
+      "merchantOrderNo": "MO20260706001"
+    },
+    {
+      "paymentType": "alipay",
+      "accountNo": "zhangsan@example.com",
+      "accountName": "李四",
+      "amount": "500.00",
+      "merchantOrderNo": "MO20260706002"
+    }
+  ],
+  "googleCode": "123456"
+}
+```
+
+**外层字段**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `items` | array | 是 | 代付明细列表，至少 1 条 |
+| `googleCode` | string | 否 | Google 验证码（字段预留，当前不校验） |
+
+**items 中每条字段**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `paymentType` | string | 是 | `"bank_card"`（银行卡）或 `"alipay"`（支付宝） |
+| `bankName` | string | 银行卡必填 | 银行名称，如 "中国工商银行"；支付宝时留空，系统自动填 "支付宝" |
+| `subbranch` | string | 否 | 开户地址 / 支行（银行卡选填） |
+| `accountNo` | string | 是 | 银行卡号 或 支付宝账号 |
+| `accountName` | string | 是 | 收款人姓名 |
+| `amount` | number | 是 | 代付金额（元，最多 2 位小数，必须 > 0） |
+| `merchantOrderNo` | string | 否 | 商户自定义单号，重复时该笔返回失败，不影响其余笔 |
+
+#### 响应
+
+```json
+{
+  "results": [
+    {
+      "index": 0,
+      "success": true,
+      "platformOrderNo": "DF2026070600000001",
+      "status": "waiting_callback",
+      "amount": 1000.00,
+      "errorMessage": null
+    },
+    {
+      "index": 1,
+      "success": false,
+      "platformOrderNo": null,
+      "status": null,
+      "amount": 500.00,
+      "errorMessage": "代付商户余额不足"
+    }
+  ]
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `index` | 对应 items 中的位置（0-based），前端据此高亮失败行 |
+| `success` | 是否成功 |
+| `platformOrderNo` | 平台订单号（成功时有值） |
+| `status` | 初始状态固定为 `waiting_callback`（成功时有值） |
+| `amount` | 该笔请求金额（元）|
+| `errorMessage` | 失败原因（失败时有值，前端可直接展示给运营） |
+
+**整体失败（HTTP 非 200）**：
+
+| HTTP 状态 | message | 说明 |
+|---|---|---|
+| 400 | 代付明细不能为空 | items 为空或 null |
+| 403 | 当前账号未绑定代付商户 | 登录用户没有绑定代付商户 |
+
+**单笔失败（HTTP 200，对应 item 的 success=false）**：
+
+| errorMessage | 说明 |
+|---|---|
+| 代付金额必须大于 0 | amount ≤ 0 |
+| 收款账号不能为空 | accountNo 为空 |
+| 收款人姓名不能为空 | accountName 为空 |
+| 银行卡出款必须填写银行名称 | paymentType=bank_card 但 bankName 为空 |
+| 商户订单号已存在... | merchantOrderNo 重复 |
+| 代付商户余额不足... | 商户余额不足 |
+
+**前端按钮显示条件**：有 `merchant.withdraw.submit` 权限时，显示「提交代付」按钮。
+
+---
+
 ### 15.12 导出代付订单 Excel
 
 `GET /api/merchant/orders/withdraw/export`  

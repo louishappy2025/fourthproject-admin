@@ -266,6 +266,25 @@ export interface CashierCreateResponse {
   payUrl: string | null
 }
 
+/** 收银台/门户批量下单单笔结果（docs/api-order.md 2.2.1、api-merchant-portal.md 15.12） */
+export interface CashierBatchItemResult {
+  index: number
+  success: boolean
+  platformOrderNo: string | null
+  status: string | null
+  amount: number
+  errorMessage: string | null
+}
+
+export interface WithdrawCashierBatchRequest {
+  items: WithdrawCashierCreateRequest[]
+  googleCode?: string
+}
+
+export interface CashierBatchResponse {
+  results: CashierBatchItemResult[]
+}
+
 /** @deprecated 请使用 CashierCreateRequest */
 export interface CreatePayOrderReq {
   merchantId: number
@@ -1279,6 +1298,28 @@ export interface MerchantWithdrawOrder {
   finishedAt?: string | null
   createdAt: string
   updatedAt?: string
+}
+
+/** 商户门户 — 批量手动提交代付（docs/api-merchant-portal.md 15.12） */
+export type MerchantWithdrawPaymentType = 'bank_card' | 'alipay'
+
+export interface MerchantWithdrawSubmitItem {
+  paymentType: MerchantWithdrawPaymentType
+  bankName?: string
+  subbranch?: string
+  accountNo: string
+  accountName: string
+  amount: number
+  merchantOrderNo?: string
+}
+
+export interface MerchantWithdrawSubmitReq {
+  items: MerchantWithdrawSubmitItem[]
+  googleCode?: string
+}
+
+export interface MerchantWithdrawSubmitResp {
+  results: CashierBatchItemResult[]
 }
 
 export interface MerchantLedgerEntry {

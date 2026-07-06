@@ -220,6 +220,7 @@
 | `merchant.order.export` | 导出代收订单 Excel | GET /api/merchant/orders/pay/export |
 | `merchant.withdraw.view` | 查看代付订单 | GET /api/merchant/orders/withdraw |
 | `merchant.withdraw.export` | 导出代付订单 Excel | GET /api/merchant/orders/withdraw/export |
+| `merchant.withdraw.submit` | 手动提交代付订单 | POST /api/merchant/withdraw/submit |
 | `merchant.ledger.view` | 查看资金流水 | GET /api/merchant/ledger |
 | `merchant.ledger.export` | 导出资金流水 Excel | GET /api/merchant/ledger/export |
 | `merchant.bill.view` | 查看账单（预留） | — |
