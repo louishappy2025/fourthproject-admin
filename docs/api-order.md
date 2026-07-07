@@ -38,18 +38,28 @@
 | 通知地址 | `notifyUrl` | ✅ | 商户接收订单状态回调地址（顶层字段，必填） |
 | 额外参数 | `extraParams` | | **商户透传字段**：填写任意字符串，平台原样回传给商户，不做业务解析 |
 
-**操作**：**提交** → 调用下文 `POST /api/pay/cashier` 或 `POST /api/withdraw/cashier`；**重置** → 仅前端清空表单。
+**操作**：**提交** → 代收调 `POST /api/pay/cashier`，代付调 `POST /api/withdraw/cashier/batch`（单笔时 items 只含一个元素）；**重置** → 仅前端清空表单。
 
 **需求 3.3.7 名录提款 / 代付收银台表单 ↔ 接口字段**
 
 代付管理中的「收银台」与「名录提款」在**接口层**均可视为同一类能力：走 **`POST /api/withdraw/cashier`**，仅前端菜单或表单布局可不同。
 
+> **产品字段说明（租户端 vs 商户 API 端）**
+>
+> | 入口 | 选择方式 | 请求字段 |
+> |------|----------|----------|
+> | **租户后台**（收银台/名录提款/批量代付） | 选择**收款方式**（alipay / bank_card 等） | `paymentMethod` |
+> | **商户开放 API** | 选择**产品**（product_identifier 字符串） | `productId`（API 层专用，不变） |
+>
+> 租户后台传 `paymentMethod` 时，服务层自动从该商户已绑定的产品中匹配 `payment_method` 字段相同且唯一的产品，进入标准选路流程；  
+> 若无匹配或匹配多个，降级为**无产品路径**（`waiting_callback`），由运营手动选路。
+
 | 需求字段 | 接口字段 | 必填 | 说明 |
 |----------|----------|------|------|
 | 商户 | `merchantId` | ✅ | 代付商户主键，来自 `GET /api/withdraw/merchants` |
-| 产品 | `productId` | ✅ | 代付产品主键，来自 `GET /api/withdraw/products` |
+| 收款方式 | `paymentMethod` | ✅（租户端） | 如 `alipay`、`bank_card`；服务端自动解析对应产品 |
 | 金额 | `amount` | ✅ | 正数，单位 **元** |
-| 银行名称 | `bankName` | ✅ | 收款银行名称（顶层字段） |
+| 银行名称 | `bankName` | 银行卡必填 | 收款银行名称（顶层字段）；支付宝可不填 |
 | 户名 | `accountName` | ✅ | 收款人姓名（顶层字段） |
 | 账号 | `accountNo` | ✅ | 银行卡号/账号（顶层字段） |
 | 支行 | `subbranch` | | 支行名称（顶层字段，可选） |
@@ -102,51 +112,14 @@
 
 > `payUrl`：三方返回的支付链接（供应商 `callbackType` 为具体三方时有值，`default` 时为 `null`）。
 
-### 2.2 创建代付订单
-`POST /api/withdraw/cashier`
-
-字段与需求（名录提款 / 代付收银台）的对应关系见 **2.0**。
-
-**请求体**（字段对应 `CashierCreateRequest`）:
-```json
-{
-  "merchantId": 1,
-  "productId": 3,
-  "amount": 500.00,
-  "merchantOrderNo": "W20260101001",
-  "bankName": "中国工商银行",
-  "accountName": "张三",
-  "accountNo": "6222020000001",
-  "subbranch": "北京朝阳支行",
-  "cardType": "0",
-  "extraParams": "{\"orderId\":\"merchant-internal-id-001\"}",
-  "testOrder": false
-}
-```
-
-> **说明**：
-> - `bankName`/`accountName`/`accountNo`/`subbranch`/`cardType`：收款银行卡信息，均为**顶层字段**，由平台构建三方请求时使用，与 `extraParams` 无关。`cardType` 不填时后端默认 `"0"`（人民币借记卡）。
-> - `extraParams`：**商户透传数据**，填写任意 JSON 字符串，平台原样回传给商户（用于商户自有业务关联），不做银行卡解析。
-> - 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
-> - 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**（`withdraw merchant disabled`）。
-> - 产品限额：若产品配置了 `minAmount` / `maxAmount`，订单金额超出范围时返回 **400**（`订单金额低于/超过产品限额`）。
-
-**响应**（同 2.1 格式，`payUrl` 代付场景为 `null`）:
-```json
-{
-  "platformOrderNo": "W2026-03-20T153000000-efgh5678",
-  "status": "waiting_callback",
-  "amount": 500.00,
-  "payUrl": null
-}
-```
-
-### 2.2.1 批量创建代付订单（一次多笔）
+### 2.2 创建代付订单（批量，支持单笔）
 
 `POST /api/withdraw/cashier/batch`  
 **权限**：`withdraw.order.manage`
 
-租户后台一次提交多笔代付，每笔独立处理，某笔失败不中断其余笔。
+租户后台通过此接口提交代付，支持单笔或批量（items 列表）。每笔独立处理，某笔失败不中断其余笔。
+
+字段与需求（名录提款 / 代付收银台）的对应关系见 **2.0**。
 
 **请求体**：
 
@@ -155,21 +128,21 @@
   "items": [
     {
       "merchantId": 1,
-      "productId": 3,
+      "paymentMethod": "bank_card",
       "amount": 500.00,
-      "merchantOrderNo": "W20260706001",
+      "merchantOrderNo": "W20260101001",
       "bankName": "中国工商银行",
       "accountName": "张三",
       "accountNo": "6222020000001",
       "subbranch": "北京朝阳支行",
-      "cardType": "0"
+      "cardType": "0",
+      "extraParams": "{\"orderId\":\"merchant-internal-id-001\"}"
     },
     {
       "merchantId": 1,
-      "productId": 3,
+      "paymentMethod": "alipay",
       "amount": 300.00,
-      "merchantOrderNo": "W20260706002",
-      "bankName": "支付宝",
+      "merchantOrderNo": "W20260101002",
       "accountName": "李四",
       "accountNo": "lisi@example.com",
       "cardType": "alipay"
@@ -179,9 +152,17 @@
 }
 ```
 
+> **说明**：
+> - `paymentMethod`：收款方式（租户端专用），取值如 `bank_card`、`alipay`；服务层自动匹配该商户绑定的对应产品。
+> - `bankName`/`accountName`/`accountNo`/`subbranch`/`cardType`：收款银行卡信息，均为顶层字段，`cardType` 不填时默认 `"0"`（人民币借记卡）。
+> - `extraParams`：**商户透传数据**，平台原样回传，不做银行卡解析。
+> - 路由策略：`paymentMethod` → 自动解析产品 → 「产品 -> 通道 -> 供应商」选路；若无匹配产品则降级为无产品路径（`waiting_callback`），由运营手动选路。
+> - 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**。
+> - 产品限额：若解析到的产品配置了 `minAmount` / `maxAmount`，订单金额超出范围时返回 **400**。
+
 | 字段 | 说明 |
 |---|---|
-| `items` | 代付明细列表，至少 1 条，每条字段与 2.2 单笔请求体相同 |
+| `items` | 代付明细列表，至少 1 条；单笔提交时 items 只含一个元素即可 |
 | `googleCode` | Google 验证码（预留，当前不校验） |
 
 **响应**：

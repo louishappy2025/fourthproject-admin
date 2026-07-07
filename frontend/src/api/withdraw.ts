@@ -9,7 +9,6 @@ import type {
   WithdrawOrderSplitRequest,
   WithdrawCashierCreateRequest,
   WithdrawCashierBatchRequest,
-  CashierCreateResponse,
   CashierBatchResponse,
   WithdrawDfAdmin,
   WithdrawDfAdminSaveReq,
@@ -18,9 +17,7 @@ import type {
 } from '@/types'
 
 export const withdrawApi = {
-  cashier: (data: WithdrawCashierCreateRequest) =>
-    http.post<CashierCreateResponse, CashierCreateResponse>('/api/withdraw/cashier', data),
-
+  /** 代付收银台下单（单笔/批量统一走 batch，单笔时 items 仅含一个元素） */
   cashierBatch: (data: WithdrawCashierBatchRequest) =>
     http.post<CashierBatchResponse, CashierBatchResponse>('/api/withdraw/cashier/batch', data),
 

@@ -6,7 +6,7 @@
 
     <div class="table-card cashier-card">
       <el-alert type="info" show-icon :closable="false" class="hint-alert">
-        金额单位为<strong>元</strong>；银行卡信息（<code>bankName</code>/<code>accountName</code>/<code>accountNo</code> 等）为<strong>顶层独立字段</strong>；<code>extraParams</code> 仅作商户透传，不用于银行卡信息解析。
+        租户端选择<strong>收款方式</strong>（<code>paymentMethod</code>），统一提交至 <code>/api/withdraw/cashier/batch</code>（单笔时 items 仅含一个元素）。
       </el-alert>
 
       <el-tabs v-model="activeTab" class="cashier-tabs">
@@ -26,14 +26,9 @@
                 />
               </el-select>
             </el-form-item>
-            <el-form-item label="代付产品" prop="productId">
-              <el-select v-model="form.productId" filterable placeholder="请选择" style="width: 100%" :loading="loadingProducts">
-                <el-option
-                  v-for="p in products"
-                  :key="p.id"
-                  :label="`${p.productName}（ID:${p.id}）`"
-                  :value="p.id"
-                />
+            <el-form-item label="收款方式" prop="paymentMethod">
+              <el-select v-model="form.paymentMethod" placeholder="请选择" style="width: 100%">
+                <el-option v-for="opt in PAYMENT_METHOD_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
               </el-select>
             </el-form-item>
             <el-form-item label="金额(元)" prop="amount">
@@ -50,14 +45,18 @@
             </el-form-item>
 
             <el-divider content-position="left">收款信息（顶层字段）</el-divider>
-            <el-form-item label="银行名称">
-              <el-input v-model="form.bankName" placeholder="如：中国工商银行；微信/支付宝等可留空" clearable />
+            <el-form-item label="银行名称" prop="bankName">
+              <el-input
+                v-model="form.bankName"
+                :placeholder="form.paymentMethod === 'bank_card' ? '如：中国工商银行' : '支付宝等可不填'"
+                clearable
+              />
             </el-form-item>
             <el-form-item label="户名" prop="accountName">
               <el-input v-model="form.accountName" placeholder="收款人姓名" clearable />
             </el-form-item>
             <el-form-item label="卡号/账号" prop="accountNo">
-              <el-input v-model="form.accountNo" placeholder="银行卡号" clearable />
+              <el-input v-model="form.accountNo" placeholder="银行卡号或支付宝账号" clearable />
             </el-form-item>
             <el-form-item label="支行">
               <el-input v-model="form.subbranch" placeholder="支行名称，可选" clearable />
@@ -82,12 +81,20 @@
             </el-form-item>
           </el-form>
 
-          <div v-if="result" class="result-box">
+          <div v-if="singleResult" class="result-box">
             <div class="result-title">下单结果</div>
-            <div class="result-row"><span class="k">平台订单号</span><span class="v mono">{{ result.platformOrderNo }}</span></div>
-            <div class="result-row"><span class="k">状态</span><span class="v">{{ result.status }}</span></div>
-            <div class="result-row"><span class="k">金额</span><span class="v">¥{{ result.amount?.toFixed?.(2) ?? result.amount }}</span></div>
-            <div class="result-muted">代付场景通常无 payUrl，以订单状态与回调为准。</div>
+            <template v-if="singleResult.success">
+              <div class="result-row"><span class="k">平台订单号</span><span class="v mono">{{ singleResult.platformOrderNo }}</span></div>
+              <div class="result-row"><span class="k">状态</span><span class="v">{{ singleResult.status }}</span></div>
+              <div class="result-row"><span class="k">金额</span><span class="v">¥{{ singleResult.amount?.toFixed?.(2) ?? singleResult.amount }}</span></div>
+              <div class="result-muted">代付场景通常无 payUrl，以订单状态与回调为准。</div>
+            </template>
+            <template v-else>
+              <div class="result-row result-row--failed">
+                <span class="k">失败原因</span>
+                <span class="v">{{ singleResult.errorMessage || '下单失败' }}</span>
+              </div>
+            </template>
           </div>
         </el-tab-pane>
 
@@ -100,16 +107,6 @@
                   :key="m.id"
                   :label="`${m.merchantName}（${m.account}）`"
                   :value="m.id"
-                />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="代付产品">
-              <el-select v-model="batchProductId" filterable placeholder="请选择" style="width: 100%" :loading="loadingProducts">
-                <el-option
-                  v-for="p in products"
-                  :key="p.id"
-                  :label="`${p.productName}（ID:${p.id}）`"
-                  :value="p.id"
                 />
               </el-select>
             </el-form-item>
@@ -139,6 +136,13 @@
             <el-table-column label="#" width="44" align="center">
               <template #default="{ $index }">{{ $index + 1 }}</template>
             </el-table-column>
+            <el-table-column label="收款方式" width="108">
+              <template #default="{ row }">
+                <el-select v-model="row.paymentMethod" size="small" @change="onBatchRowMethodChange(row)">
+                  <el-option v-for="opt in PAYMENT_METHOD_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
+              </template>
+            </el-table-column>
             <el-table-column label="金额(元)" width="110">
               <template #default="{ row }">
                 <el-input-number v-model="row.amount" :min="0.01" :precision="2" :step="10" size="small" controls-position="right" style="width: 100%" />
@@ -154,7 +158,13 @@
             </el-table-column>
             <el-table-column label="银行名称" min-width="110">
               <template #default="{ row }">
-                <el-input v-model="row.bankName" size="small" placeholder="可选" />
+                <el-input
+                  v-if="row.paymentMethod === 'bank_card'"
+                  v-model="row.bankName"
+                  size="small"
+                  placeholder="必填"
+                />
+                <span v-else class="text-muted">—</span>
               </template>
             </el-table-column>
             <el-table-column label="户名" min-width="90">
@@ -195,7 +205,7 @@
             </el-table-column>
           </el-table>
 
-          <p class="batch-hint">一次提交多笔代付；某笔失败不中断其余笔，失败行会高亮显示。</p>
+          <p class="batch-hint">每行可指定不同收款方式；某笔失败不中断其余笔，失败行会高亮显示。</p>
 
           <div class="batch-actions">
             <el-button type="primary" :loading="batchSubmitting" @click="submitBatch">批量提交</el-button>
@@ -226,16 +236,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { withdrawApi } from '@/api/withdraw'
 import { withdrawMerchantApi } from '@/api/merchant'
-import { withdrawProductApi } from '@/api/product'
+import { PAYMENT_METHOD_OPTIONS } from '@/utils/product'
 import type {
   MerchantOption,
-  ProductOption,
-  CashierCreateResponse,
+  PaymentMethod,
   CashierBatchItemResult,
   WithdrawCashierCreateRequest,
 } from '@/types'
@@ -244,15 +253,13 @@ const activeTab = ref<'single' | 'batch'>('single')
 
 const formRef = ref<FormInstance>()
 const loadingMerchants = ref(false)
-const loadingProducts = ref(false)
 const submitting = ref(false)
 const batchSubmitting = ref(false)
 const merchants = ref<MerchantOption[]>([])
-const products = ref<ProductOption[]>([])
 
 const form = reactive({
   merchantId: undefined as number | undefined,
-  productId: undefined as number | undefined,
+  paymentMethod: 'bank_card' as PaymentMethod,
   amount: 100 as number,
   merchantOrderNo: '',
   testOrder: false,
@@ -264,9 +271,10 @@ const form = reactive({
   extraParams: '',
 })
 
-const result = ref<CashierCreateResponse | null>(null)
+const singleResult = ref<CashierBatchItemResult | null>(null)
 
 interface BatchRow {
+  paymentMethod: PaymentMethod
   amount: number
   merchantOrderNo: string
   bankName: string
@@ -278,7 +286,6 @@ interface BatchRow {
 }
 
 const batchMerchantId = ref<number | undefined>(undefined)
-const batchProductId = ref<number | undefined>(undefined)
 const batchTestOrder = ref(false)
 const batchGoogleCode = ref('')
 const batchRows = ref<BatchRow[]>([])
@@ -289,12 +296,29 @@ const hasBatchErrors = computed(() => batchRows.value.some((r) => !!r.errorMessa
 
 const rules: FormRules = {
   merchantId: [{ required: true, message: '请选择代付商户', trigger: 'change' }],
-  productId: [{ required: true, message: '请选择代付产品', trigger: 'change' }],
+  paymentMethod: [{ required: true, message: '请选择收款方式', trigger: 'change' }],
   amount: [{ required: true, message: '请输入金额', trigger: 'blur' }],
   merchantOrderNo: [{ required: true, message: '请输入商户订单号', trigger: 'blur' }],
+  bankName: [{
+    validator: (_rule, value, callback) => {
+      if (form.paymentMethod === 'bank_card' && !String(value ?? '').trim()) {
+        callback(new Error('银行卡出款须填写银行名称'))
+      } else {
+        callback()
+      }
+    },
+    trigger: 'blur',
+  }],
   accountName: [{ required: true, message: '请输入户名', trigger: 'blur' }],
   accountNo: [{ required: true, message: '请输入卡号/账号', trigger: 'blur' }],
 }
+
+watch(() => form.paymentMethod, (method) => {
+  if (method !== 'bank_card') {
+    form.bankName = ''
+  }
+  formRef.value?.clearValidate('bankName')
+})
 
 function genOrderNo(target: { merchantOrderNo: string }, index?: number) {
   const d = new Date()
@@ -307,6 +331,7 @@ function genOrderNo(target: { merchantOrderNo: string }, index?: number) {
 
 function createEmptyBatchRow(): BatchRow {
   const row: BatchRow = {
+    paymentMethod: 'bank_card',
     amount: 100,
     merchantOrderNo: '',
     bankName: '',
@@ -326,6 +351,12 @@ function addBatchRow() {
 function removeBatchRow(index: number) {
   if (batchRows.value.length <= 1) return
   batchRows.value.splice(index, 1)
+}
+
+function onBatchRowMethodChange(row: BatchRow) {
+  if (row.paymentMethod !== 'bank_card') {
+    row.bankName = ''
+  }
 }
 
 function batchRowClassName({ row }: { row: BatchRow }) {
@@ -350,17 +381,10 @@ function validateExtraParams(raw: string): string | undefined {
 
 async function loadOptions() {
   loadingMerchants.value = true
-  loadingProducts.value = true
   try {
-    const [mr, pr] = await Promise.all([
-      withdrawMerchantApi.getOptions(),
-      withdrawProductApi.getOptions(),
-    ])
-    merchants.value = mr || []
-    products.value = pr || []
+    merchants.value = await withdrawMerchantApi.getOptions() || []
   } finally {
     loadingMerchants.value = false
-    loadingProducts.value = false
   }
 }
 
@@ -372,25 +396,34 @@ async function submit() {
   if (form.extraParams.trim() && extraParams === undefined) return
 
   submitting.value = true
-  result.value = null
+  singleResult.value = null
   try {
-    const payload: WithdrawCashierCreateRequest = {
+    const item: WithdrawCashierCreateRequest = {
       merchantId: form.merchantId!,
-      productId: form.productId!,
+      paymentMethod: form.paymentMethod,
       amount: form.amount,
       merchantOrderNo: form.merchantOrderNo.trim(),
       testOrder: form.testOrder,
       accountName: form.accountName.trim(),
       accountNo: form.accountNo.trim(),
     }
-    if (form.bankName.trim()) payload.bankName = form.bankName.trim()
-    if (form.subbranch.trim()) payload.subbranch = form.subbranch.trim()
-    if (form.cardType.trim()) payload.cardType = form.cardType.trim()
-    if (extraParams) payload.extraParams = extraParams
+    if (form.bankName.trim()) item.bankName = form.bankName.trim()
+    if (form.subbranch.trim()) item.subbranch = form.subbranch.trim()
+    if (form.cardType.trim()) item.cardType = form.cardType.trim()
+    if (extraParams) item.extraParams = extraParams
 
-    const res = await withdrawApi.cashier(payload)
-    result.value = res
-    ElMessage.success('下单成功')
+    const res = await withdrawApi.cashierBatch({ items: [item] })
+    const r = res.results?.[0]
+    if (!r) {
+      ElMessage.error('未收到下单结果')
+      return
+    }
+    singleResult.value = r
+    if (r.success) {
+      ElMessage.success('下单成功')
+    } else {
+      ElMessage.error(r.errorMessage || '下单失败')
+    }
   } finally {
     submitting.value = false
   }
@@ -399,6 +432,9 @@ async function submit() {
 function validateBatchRow(row: BatchRow, index: number): string | null {
   if (!row.merchantOrderNo.trim()) {
     return `第 ${index + 1} 行：商户订单号不能为空`
+  }
+  if (row.paymentMethod === 'bank_card' && !row.bankName.trim()) {
+    return `第 ${index + 1} 行：银行卡出款须填写银行名称`
   }
   if (!row.accountName.trim()) {
     return `第 ${index + 1} 行：户名不能为空`
@@ -430,10 +466,6 @@ async function submitBatch() {
     ElMessage.warning('请选择代付商户')
     return
   }
-  if (batchProductId.value == null) {
-    ElMessage.warning('请选择代付产品')
-    return
-  }
   if (batchRows.value.length === 0) {
     ElMessage.warning('请至少添加一行')
     return
@@ -454,7 +486,7 @@ async function submitBatch() {
     }
     const item: WithdrawCashierCreateRequest = {
       merchantId: batchMerchantId.value,
-      productId: batchProductId.value,
+      paymentMethod: row.paymentMethod,
       amount: row.amount,
       merchantOrderNo: row.merchantOrderNo.trim(),
       testOrder: batchTestOrder.value,
@@ -491,6 +523,7 @@ async function submitBatch() {
 
 function reset() {
   formRef.value?.resetFields()
+  form.paymentMethod = 'bank_card'
   form.amount = 100
   form.testOrder = false
   form.bankName = ''
@@ -499,13 +532,12 @@ function reset() {
   form.subbranch = ''
   form.cardType = '0'
   form.extraParams = ''
-  result.value = null
+  singleResult.value = null
   genOrderNo(form)
 }
 
 function resetBatch() {
   batchMerchantId.value = undefined
-  batchProductId.value = undefined
   batchTestOrder.value = false
   batchGoogleCode.value = ''
   batchRows.value = [createEmptyBatchRow()]
@@ -535,6 +567,7 @@ onMounted(() => {
 .batch-hint { margin: 0 0 12px; font-size: 12px; color: #94a3b8; }
 .batch-actions { margin-bottom: 12px; }
 .batch-error { color: #f87171; font-size: 12px; }
+.text-muted { color: #94a3b8; font-size: 12px; }
 .row-inline { display: flex; gap: 8px; width: 100%; }
 .row-inline .el-input { flex: 1; }
 .result-box {

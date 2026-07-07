@@ -228,14 +228,14 @@ export interface PayCashierCreateRequest {
   extraParams?: string
 }
 
-/** 代付收银台下单请求 POST /api/withdraw/cashier */
+/** 代付收银台 items 单条 POST /api/withdraw/cashier/batch（租户端用 paymentMethod，见 docs/api-order.md 2.2） */
 export interface WithdrawCashierCreateRequest {
   merchantId: number
-  productId: number
+  paymentMethod: PaymentMethod
   amount: number
   merchantOrderNo: string
   testOrder: boolean
-  /** 收款银行名称（顶层字段，可选；微信/支付宝等渠道可不传） */
+  /** 收款银行名称（银行卡必填；支付宝等可不传） */
   bankName?: string
   /** 收款人姓名（顶层字段，必填） */
   accountName: string
