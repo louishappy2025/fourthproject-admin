@@ -76,7 +76,7 @@
             placeholder="留空=平台账号"
             style="width: 100%"
           />
-          <div class="form-hint">填写租户 ID 时，角色须选该租户下的角色（非 super_admin）</div>
+          <div class="form-hint">绑定租户时，须选择该租户下的角色（不可选平台超级管理员）</div>
         </el-form-item>
         <el-form-item label="用户名" prop="username">
           <el-input v-model="createForm.username" placeholder="请输入" />
@@ -115,7 +115,7 @@
           <el-input v-model="merchantUserForm.password" type="password" placeholder="请输入密码" show-password />
         </el-form-item>
         <el-form-item label="商户账号" prop="merchantAccount">
-          <el-input v-model="merchantUserForm.merchantAccount" placeholder="pay_merchant.account 或 withdraw_merchant.account" />
+          <el-input v-model="merchantUserForm.merchantAccount" placeholder="代收或代付商户的登录账号" />
           <div class="form-hint">该账号须在目标租户下存在启用状态的代收或代付商户</div>
         </el-form-item>
       </el-form>

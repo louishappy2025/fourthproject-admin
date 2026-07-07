@@ -134,7 +134,7 @@
     <el-dialog v-model="transferVisible" title="完成转账" width="460px" destroy-on-close>
       <p class="dialog-hint">单号：{{ currentOrder?.platformOrderNo }}</p>
       <p v-if="currentOrder?.usdtWalletAddress" class="wallet-hint">
-        收款地址：<code>{{ currentOrder.usdtWalletAddress }}</code>
+        收款地址：<span class="mono-text">{{ currentOrder.usdtWalletAddress }}</span>
       </p>
       <p v-if="currentOrder?.cnyAmount != null && currentOrder?.effectiveRate" class="dialog-hint">
         应转 USDT：{{ displayUsdtRechargeUsdt(currentOrder.usdtAmount) }}，
@@ -434,7 +434,7 @@ onMounted(async () => {
 .amount-green { color: #059669; font-weight: 600; }
 .dialog-hint { font-size: 13px; color: #64748b; margin: 0 0 12px; }
 .wallet-hint { font-size: 13px; margin: 0 0 12px; word-break: break-all; }
-.wallet-hint code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+.wallet-hint .mono-text { font-family: ui-monospace, 'Courier New', monospace; font-size: 12px; color: #334155; }
 .wallet-cell {
   display: flex;
   align-items: flex-start;

@@ -48,7 +48,7 @@
       </el-dropdown>
     </div>
 
-    <!-- 自助修改密码：PUT /api/auth/password -->
+    <!-- 自助修改密码 -->
     <el-dialog v-model="pwdVisible" title="修改密码" width="420px" destroy-on-close @closed="resetPwdForm">
       <el-form ref="pwdFormRef" :model="pwdForm" :rules="pwdRules" label-width="100px">
         <el-form-item label="当前密码" prop="oldPassword">

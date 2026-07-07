@@ -94,7 +94,7 @@
       />
       <el-input
         v-model="permSearch"
-        placeholder="搜索权限名称、code 或分组"
+        placeholder="搜索权限名称、编码或分组"
         clearable
         class="perm-search"
       >

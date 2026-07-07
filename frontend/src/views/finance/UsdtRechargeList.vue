@@ -198,7 +198,7 @@
     <el-dialog v-model="transferVisible" title="完成转账" width="460px" destroy-on-close>
       <p class="dialog-hint">单号：{{ currentOrder?.platformOrderNo }}</p>
       <p v-if="currentOrder?.usdtWalletAddress" class="wallet-hint">
-        收款地址：<code>{{ currentOrder.usdtWalletAddress }}</code>
+        收款地址：<span class="mono-text">{{ currentOrder.usdtWalletAddress }}</span>
       </p>
       <el-form ref="transferFormRef" :model="transferForm" :rules="transferRules" label-width="100px">
         <el-form-item label="回单链接" prop="receiptUrl">
@@ -663,6 +663,6 @@ onMounted(loadData)
 .okx-limit { color: #94a3b8; font-size: 12px; margin-left: auto; }
 .dialog-hint { font-size: 13px; color: #64748b; margin: 0 0 16px; }
 .wallet-hint { font-size: 13px; margin: 0 0 12px; word-break: break-all; }
-.wallet-hint code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+.wallet-hint .mono-text { font-family: ui-monospace, 'Courier New', monospace; font-size: 12px; color: #334155; }
 .calc-hint { margin: -4px 0 8px; font-size: 12px; color: #94a3b8; line-height: 1.5; }
 </style>

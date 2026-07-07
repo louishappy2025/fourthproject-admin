@@ -10,7 +10,7 @@
       type="warning"
       :closable="false"
       show-icon
-      title="当前账号无「代付管理员」查看权限，请联系管理员分配 withdraw.df_admin.view。"
+      title="当前账号无「代付管理员」查看权限，请联系管理员开通相应权限。"
       class="perm-alert"
     />
 

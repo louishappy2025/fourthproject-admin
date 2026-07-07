@@ -139,7 +139,7 @@
           <div class="section-title">已关联产品</div>
           <div v-if="channelProducts.length === 0" class="empty-tip">暂无关联产品</div>
           <div v-for="cp in channelProducts" :key="cp.id" class="product-item">
-            <span>产品ID：{{ cp.productId }}</span>
+            <span>{{ productNameById(cp.productId) }}</span>
             <el-button v-if="canWrite" text type="danger" size="small" :loading="unlinkingId === cp.id" @click="handleUnlink(cp)">解除</el-button>
           </div>
         </div>
@@ -189,6 +189,10 @@ const formRef = ref<FormInstance>()
 const query = reactive<ChannelQuery>({ pageNumber: 1, pageSize: 20 })
 const supplierOptions = ref<SupplierOption[]>([])
 const productOptions = ref<ProductOption[]>([])
+
+function productNameById(id: number): string {
+  return productOptions.value.find((p) => p.id === id)?.productName ?? `产品 #${id}`
+}
 
 const form = reactive<ChannelForm>({
   supplierId: undefined, channelName: '', supplierProductId: '', rate: 0, weight: 100,

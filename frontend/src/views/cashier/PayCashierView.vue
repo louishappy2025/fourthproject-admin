@@ -5,11 +5,8 @@
     </div>
 
     <div class="table-card cashier-card">
-      <el-alert type="info" show-icon :closable="false" class="hint-alert">
-        金额单位为<strong>元</strong>；<code>productId</code> 为库中支付产品主键。<code>clientIp</code>/<code>notifyUrl</code> 为顶层独立字段；<code>extraParams</code> 仅作商户透传，不用于三方解析。
-      </el-alert>
       <el-alert v-if="isTestContext" type="warning" show-icon :closable="false" class="hint-alert">
-        当前为<strong>测试单</strong>场景（测试商户或测试产品，或已手动勾选）：提交时 <code>testOrder: true</code>。正式单请勿使用测试产品。
+        当前为<strong>测试单</strong>，提交后不会真实收款。正式业务请勿勾选测试单或使用测试产品。
       </el-alert>
 
       <el-form ref="formRef" :model="form" :rules="rules" label-width="120px" class="cashier-form">
@@ -28,7 +25,7 @@
             <el-option
               v-for="p in products"
               :key="p.id"
-              :label="`${p.productName}（ID:${p.id}）`"
+              :label="p.productName"
               :value="p.id"
             />
           </el-select>
@@ -50,18 +47,18 @@
           <el-input v-model="form.notifyUrl" placeholder="商户接收回调的地址，必填" clearable />
         </el-form-item>
 
-        <el-divider content-position="left">可选字段（顶层）</el-divider>
-        <el-form-item label="clientIp">
-          <el-input v-model="form.clientIp" placeholder="用户客户端 IP，如 1.2.3.4" clearable />
+        <el-divider content-position="left">其他（可选）</el-divider>
+        <el-form-item label="客户端 IP">
+          <el-input v-model="form.clientIp" placeholder="付款用户 IP，如 1.2.3.4" clearable />
         </el-form-item>
 
-        <el-divider content-position="left">extraParams（商户透传，可选）</el-divider>
-        <el-form-item label="自定义 JSON">
+        <el-divider content-position="left">扩展参数（可选）</el-divider>
+        <el-form-item label="扩展参数">
           <el-input
             v-model="form.extraParams"
             type="textarea"
             :rows="3"
-            placeholder='商户自有数据，平台原样回传，须为合法 JSON 字符串，如 {"bizId":"xxx"}'
+            placeholder="选填，JSON 格式附加信息，平台原样回传给商户"
           />
         </el-form-item>
 
@@ -84,7 +81,7 @@
             <el-link type="success" :href="result.payUrl" target="_blank" rel="noopener">打开</el-link>
           </div>
         </div>
-        <div v-else class="result-muted">当前无 payUrl（如 default 通道或代付场景）</div>
+        <div v-else class="result-muted">当前未返回支付链接，请稍后在订单列表查看状态</div>
       </div>
     </div>
   </div>
@@ -142,12 +139,12 @@ function validateExtraParams(): string | undefined {
   try {
     const o = JSON.parse(raw)
     if (o === null || typeof o !== 'object' || Array.isArray(o)) {
-      ElMessage.error('extraParams 须为 JSON 对象')
+      ElMessage.error('扩展参数须为 JSON 对象格式')
       return undefined
     }
     return JSON.stringify(o)
   } catch {
-    ElMessage.error('extraParams 不是合法 JSON')
+    ElMessage.error('扩展参数格式不正确')
     return undefined
   }
 }

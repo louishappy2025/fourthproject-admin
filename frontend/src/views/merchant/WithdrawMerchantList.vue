@@ -118,7 +118,7 @@
         </el-form-item>
         <el-form-item label="飞机群ID">
           <el-input v-model="form.airplaneGroupIds" placeholder="逗号分隔，如 100 或 -100123456789" />
-          <div class="form-hint">商户用 airplaneGroupIds（字符串）；供应商用 airplaneGroupId（整数），勿混淆</div>
+          <div class="form-hint">多个群 ID 用英文逗号分隔；勿与供应商配置中的群 ID 字段混用</div>
         </el-form-item>
         <el-form-item label="U充值上浮">
           <el-input v-model="form.usdtMarkup" placeholder="如 0.10" style="width: 100%" />
