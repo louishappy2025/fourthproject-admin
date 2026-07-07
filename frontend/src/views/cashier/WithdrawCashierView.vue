@@ -5,124 +5,136 @@
     </div>
 
     <div class="table-card cashier-card">
-      <el-alert type="info" show-icon :closable="false" class="hint-alert">
-        租户端选择<strong>收款方式</strong>（<code>paymentMethod</code>），提交至 <code>/api/withdraw/cashier/batch</code>；只下一笔时保留一行即可。
-      </el-alert>
       <el-alert v-if="testOrder" type="warning" show-icon :closable="false" class="hint-alert">
-        当前为<strong>测试单</strong>场景（已手动勾选）：提交时 <code>testOrder: true</code>。
+        当前为<strong>测试单</strong>，提交后不会真实出款。
       </el-alert>
 
-      <el-form label-width="120px" class="cashier-form">
-        <el-form-item label="代付商户">
-          <el-select v-model="merchantId" filterable placeholder="请选择" style="width: 100%" :loading="loadingMerchants">
-            <el-option
-              v-for="m in merchants"
-              :key="m.id"
-              :label="`${m.merchantName}（${m.account}）`"
-              :value="m.id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="测试单">
-          <el-switch v-model="testOrder" />
-        </el-form-item>
-      </el-form>
+      <div class="cashier-header">
+        <el-form label-width="80px" class="header-form" inline>
+          <el-form-item label="代付商户" class="merchant-item">
+            <el-select
+              v-model="merchantId"
+              filterable
+              placeholder="请选择商户"
+              :loading="loadingMerchants"
+            >
+              <el-option
+                v-for="m in merchants"
+                :key="m.id"
+                :label="`${m.merchantName}（${m.account}）`"
+                :value="m.id"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="测试单">
+            <el-switch v-model="testOrder" />
+          </el-form-item>
+        </el-form>
+      </div>
 
       <div class="batch-toolbar">
         <el-button type="primary" plain :icon="Plus" @click="addRow">添加一行</el-button>
+        <span class="toolbar-tip">只下一笔时保留一行即可</span>
         <el-input
           v-model="googleCode"
+          class="google-code-input"
           placeholder="谷歌验证码（选填）"
           maxlength="6"
           clearable
-          style="width: 160px"
         />
       </div>
 
-      <el-table
-        :data="rows"
-        border
-        size="small"
-        class="batch-table"
-        :row-class-name="rowClassName"
-      >
-        <el-table-column label="#" width="44" align="center">
-          <template #default="{ $index }">{{ $index + 1 }}</template>
-        </el-table-column>
-        <el-table-column label="收款方式" width="108">
-          <template #default="{ row }">
-            <el-select v-model="row.paymentMethod" size="small" @change="onRowMethodChange(row)">
-              <el-option v-for="opt in PAYMENT_METHOD_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column label="金额(元)" width="110">
-          <template #default="{ row }">
-            <el-input-number v-model="row.amount" :min="0.01" :precision="2" :step="10" size="small" controls-position="right" style="width: 100%" />
-          </template>
-        </el-table-column>
-        <el-table-column label="商户订单号" min-width="150">
-          <template #default="{ row, $index }">
-            <div class="row-inline">
-              <el-input v-model="row.merchantOrderNo" size="small" placeholder="必填" />
-              <el-button size="small" @click="genOrderNo(row, $index)">生成</el-button>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="银行名称" min-width="110">
-          <template #default="{ row }">
-            <el-input
-              v-if="row.paymentMethod === 'bank_card'"
-              v-model="row.bankName"
-              size="small"
-              placeholder="必填"
-            />
-            <span v-else class="text-muted">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="户名" min-width="90">
-          <template #default="{ row }">
-            <el-input v-model="row.accountName" size="small" placeholder="必填" />
-          </template>
-        </el-table-column>
-        <el-table-column label="卡号/账号" min-width="130">
-          <template #default="{ row }">
-            <el-input v-model="row.accountNo" size="small" placeholder="必填" />
-          </template>
-        </el-table-column>
-        <el-table-column label="支行" min-width="100">
-          <template #default="{ row }">
-            <el-input v-model="row.subbranch" size="small" placeholder="可选" />
-          </template>
-        </el-table-column>
-        <el-table-column label="卡类型" width="90">
-          <template #default="{ row }">
-            <el-input v-model="row.cardType" size="small" placeholder="0" />
-          </template>
-        </el-table-column>
-        <el-table-column v-if="hasErrors" label="失败原因" min-width="140" show-overflow-tooltip>
-          <template #default="{ row }">
-            <span class="batch-error">{{ row.errorMessage || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="56" fixed="right" align="center">
-          <template #default="{ $index }">
-            <el-button
-              link
-              type="danger"
-              size="small"
-              :disabled="rows.length <= 1"
-              @click="removeRow($index)"
-            >删</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <p class="batch-hint">每行可指定不同收款方式；某笔失败不中断其余笔，失败行会高亮显示。</p>
+      <div class="table-scroll-wrap">
+        <el-table
+          :data="rows"
+          border
+          class="order-table"
+          :row-class-name="rowClassName"
+        >
+          <el-table-column label="#" width="48" align="center" fixed="left">
+            <template #default="{ $index }">{{ $index + 1 }}</template>
+          </el-table-column>
+          <el-table-column label="收款方式" width="120" fixed="left">
+            <template #default="{ row }">
+              <el-select v-model="row.paymentMethod" @change="onRowMethodChange(row)">
+                <el-option v-for="opt in PAYMENT_METHOD_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="金额(元)" width="140">
+            <template #default="{ row }">
+              <el-input-number
+                v-model="row.amount"
+                :min="0.01"
+                :precision="2"
+                :step="10"
+                controls-position="right"
+                style="width: 100%"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column label="商户订单号" min-width="220">
+            <template #default="{ row, $index }">
+              <div class="order-no-cell">
+                <el-input v-model="row.merchantOrderNo" placeholder="必填，商户侧唯一" />
+                <el-button link type="primary" @click="genOrderNo(row, $index)">生成</el-button>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="银行名称" min-width="150">
+            <template #default="{ row }">
+              <el-input
+                v-if="row.paymentMethod === 'bank_card'"
+                v-model="row.bankName"
+                placeholder="如：中国工商银行"
+              />
+              <span v-else class="text-muted">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="收款人" min-width="110">
+            <template #default="{ row }">
+              <el-input v-model="row.accountName" placeholder="收款人姓名" />
+            </template>
+          </el-table-column>
+          <el-table-column label="卡号/账号" min-width="200">
+            <template #default="{ row }">
+              <el-input
+                v-model="row.accountNo"
+                :placeholder="row.paymentMethod === 'alipay' ? '支付宝账号' : '银行卡号'"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column label="开户支行" min-width="150">
+            <template #default="{ row }">
+              <el-input
+                v-if="row.paymentMethod === 'bank_card'"
+                v-model="row.subbranch"
+                placeholder="选填"
+              />
+              <span v-else class="text-muted">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column v-if="hasErrors" label="失败原因" min-width="180" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span class="batch-error">{{ row.errorMessage || '—' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="72" fixed="right" align="center">
+            <template #default="{ $index }">
+              <el-button
+                link
+                type="danger"
+                :disabled="rows.length <= 1"
+                @click="removeRow($index)"
+              >删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
       <div class="batch-actions">
-        <el-button type="primary" :loading="submitting" @click="submit">提交下单</el-button>
-        <el-button @click="reset">重置</el-button>
+        <el-button type="primary" size="large" :loading="submitting" @click="submit">提交下单</el-button>
+        <el-button size="large" @click="reset">重置</el-button>
       </div>
 
       <div v-if="results.length" class="result-box">
@@ -133,10 +145,10 @@
           class="result-row"
           :class="{ 'result-row--failed': !r.success }"
         >
-          <span class="k">#{{ r.index + 1 }}</span>
+          <span class="k">第 {{ r.index + 1 }} 笔</span>
           <span class="v">
             <template v-if="r.success">
-              成功 · {{ r.platformOrderNo }} · {{ r.status }} · ¥{{ r.amount?.toFixed?.(2) ?? r.amount }}
+              成功 · {{ r.platformOrderNo }} · ¥{{ r.amount?.toFixed?.(2) ?? r.amount }}
             </template>
             <template v-else>{{ r.errorMessage || '失败' }}</template>
           </span>
@@ -184,6 +196,11 @@ const results = ref<CashierBatchItemResult[]>([])
 
 const hasErrors = computed(() => rows.value.some((r) => !!r.errorMessage))
 
+function defaultCardType(method: PaymentMethod): string {
+  if (method === 'bank_card') return '0'
+  return method
+}
+
 function genOrderNo(target: { merchantOrderNo: string }, index?: number) {
   const d = new Date()
   const y = d.getFullYear()
@@ -218,8 +235,10 @@ function removeRow(index: number) {
 }
 
 function onRowMethodChange(row: OrderRow) {
+  row.cardType = defaultCardType(row.paymentMethod)
   if (row.paymentMethod !== 'bank_card') {
     row.bankName = ''
+    row.subbranch = ''
   }
 }
 
@@ -244,7 +263,7 @@ function validateRow(row: OrderRow, index: number): string | null {
     return `第 ${index + 1} 行：银行卡出款须填写银行名称`
   }
   if (!row.accountName.trim()) {
-    return `第 ${index + 1} 行：户名不能为空`
+    return `第 ${index + 1} 行：收款人不能为空`
   }
   if (!row.accountNo.trim()) {
     return `第 ${index + 1} 行：卡号/账号不能为空`
@@ -302,7 +321,8 @@ async function submit() {
     }
     if (row.bankName.trim()) item.bankName = row.bankName.trim()
     if (row.subbranch.trim()) item.subbranch = row.subbranch.trim()
-    if (row.cardType.trim()) item.cardType = row.cardType.trim()
+    const cardType = row.cardType.trim() || defaultCardType(row.paymentMethod)
+    if (cardType) item.cardType = cardType
     items.push(item)
   }
 
@@ -343,36 +363,105 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.cashier-card { padding: 20px; max-width: 960px; }
-.hint-alert { margin-bottom: 12px; }
-.cashier-form { margin-top: 8px; max-width: 720px; }
+.cashier-card {
+  padding: 20px 24px;
+}
+.hint-alert {
+  margin-bottom: 16px;
+}
+.cashier-header {
+  margin-bottom: 4px;
+}
+.header-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+.header-form :deep(.el-form-item) {
+  margin-bottom: 12px;
+  margin-right: 0;
+}
+.merchant-item :deep(.el-select) {
+  width: 360px;
+}
 .batch-toolbar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 12px 0;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
 }
-.batch-table { margin-bottom: 8px; }
-.batch-hint { margin: 0 0 12px; font-size: 12px; color: #94a3b8; }
-.batch-actions { margin-bottom: 12px; }
-.batch-error { color: #f87171; font-size: 12px; }
-.text-muted { color: #94a3b8; font-size: 12px; }
-.row-inline { display: flex; gap: 8px; width: 100%; }
-.row-inline .el-input { flex: 1; }
+.toolbar-tip {
+  font-size: 13px;
+  color: #94a3b8;
+}
+.google-code-input {
+  width: 180px;
+  margin-left: auto;
+}
+.table-scroll-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+.order-table {
+  min-width: 1100px;
+}
+.order-table :deep(.el-input),
+.order-table :deep(.el-input-number) {
+  width: 100%;
+}
+.order-no-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.order-no-cell .el-input {
+  flex: 1;
+  min-width: 0;
+}
+.batch-actions {
+  display: flex;
+  gap: 12px;
+}
+.batch-error {
+  color: #f87171;
+  font-size: 13px;
+}
+.text-muted {
+  color: #94a3b8;
+}
 .result-box {
   margin-top: 24px;
-  padding: 16px;
+  padding: 16px 20px;
   border-radius: 8px;
   border: 1px solid rgba(251, 191, 36, 0.2);
   background: rgba(30, 41, 59, 0.5);
 }
-.result-title { font-weight: 600; color: #94a3b8; margin-bottom: 12px; }
-.result-row { display: flex; gap: 12px; margin-bottom: 8px; font-size: 13px; }
-.result-row--failed .v { color: #f87171; }
-.result-row .k { color: #6b7280; width: 100px; flex-shrink: 0; }
-.result-row .v { color: #e2e8f0; word-break: break-all; }
-:deep(.batch-row--failed) {
-  --el-table-tr-bg-color: rgba(248, 113, 113, 0.08);
+.result-title {
+  font-weight: 600;
+  color: #94a3b8;
+  margin-bottom: 12px;
+}
+.result-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.result-row--failed .v {
+  color: #f87171;
+}
+.result-row .k {
+  color: #6b7280;
+  width: 72px;
+  flex-shrink: 0;
+}
+.result-row .v {
+  color: #e2e8f0;
+  word-break: break-all;
 }
 :deep(.batch-row--failed td) {
   background-color: rgba(248, 113, 113, 0.08) !important;
