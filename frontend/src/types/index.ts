@@ -1269,9 +1269,13 @@ export interface MerchantPayOrder {
   merchantRate?: number
   fee?: number
   status: OrderStatus
+  statusName?: string
+  notifyStatus?: string | null
+  notifyStatusName?: string | null
   isTest: number
   failReason?: string | null
   callbackAt?: string | null
+  finishedAt?: string | null
   createdAt: string
   updatedAt?: string
 }
@@ -1651,8 +1655,10 @@ export interface OpLog {
   username: string
   ip: string
   bizType: string
+  bizTypeName?: string
   bizDescription?: string
   opStatus: string
+  businessId?: string | null
   requestParams?: string
   responseResult?: string | null
   operatedAt: string

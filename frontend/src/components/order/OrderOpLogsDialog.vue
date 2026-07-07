@@ -10,8 +10,12 @@
       <el-table-column label="IP" prop="ip" min-width="120">
         <template #default="{ row }"><span class="mono-text">{{ row.ip }}</span></template>
       </el-table-column>
-      <el-table-column label="业务类型" prop="bizType" min-width="160" show-overflow-tooltip />
-      <el-table-column label="业务描述" prop="bizDescription" min-width="160" show-overflow-tooltip />
+      <el-table-column label="业务操作" min-width="150" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.bizTypeName || row.bizDescription || row.bizType }}</template>
+      </el-table-column>
+      <el-table-column label="关联单号" prop="businessId" min-width="140" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.businessId || '-' }}</template>
+      </el-table-column>
       <el-table-column label="结果" prop="opStatus" width="80" align="center">
         <template #default="{ row }">
           <el-tag :type="row.opStatus === 'success' ? 'success' : 'danger'" size="small">

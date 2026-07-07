@@ -13,7 +13,14 @@
         <el-input v-model="query.ip" placeholder="请输入" clearable style="width: 140px" />
       </el-form-item>
       <el-form-item label="业务类型">
-        <el-input v-model="query.bizType" placeholder="请输入" clearable style="width: 140px" />
+        <el-select v-model="query.bizType" placeholder="全部" clearable filterable style="width: 200px">
+          <el-option
+            v-for="opt in bizTypeOptions"
+            :key="opt.code"
+            :label="opt.name"
+            :value="opt.code"
+          />
+        </el-select>
       </el-form-item>
       <el-form-item label="操作结果">
         <el-select v-model="query.opStatus" placeholder="全部" clearable style="width: 110px">
@@ -29,21 +36,28 @@
     <div class="table-card">
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="80" />
-        <el-table-column label="用户名" prop="username" min-width="130" />
-        <el-table-column label="IP" prop="ip" min-width="140">
+        <el-table-column label="用户名" prop="username" min-width="120" />
+        <el-table-column label="用户类型" min-width="90">
+          <template #default="{ row }">{{ row.userTypeName || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="IP" prop="ip" min-width="130">
           <template #default="{ row }"><span class="mono-text">{{ row.ip }}</span></template>
         </el-table-column>
-        <el-table-column label="业务类型" prop="bizType" min-width="120" />
-        <el-table-column label="业务描述" prop="bizDescription" min-width="180" show-overflow-tooltip />
-        <el-table-column label="操作结果" prop="opStatus" min-width="100" align="center">
+        <el-table-column label="业务操作" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.bizTypeName || row.bizDescription || row.bizType }}</template>
+        </el-table-column>
+        <el-table-column label="关联单号" prop="businessId" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.businessId || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="操作结果" prop="opStatus" min-width="90" align="center">
           <template #default="{ row }">
             <el-tag :type="row.opStatus === 'success' ? 'success' : 'danger'" size="small">
               {{ row.opStatus === 'success' ? '成功' : '失败' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="请求参数" prop="requestParams" min-width="200" show-overflow-tooltip>
-          <template #default="{ row }"><span class="mono-text small">{{ row.requestParams }}</span></template>
+        <el-table-column label="请求参数" prop="requestParams" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }"><span class="mono-text small">{{ row.requestParams || '-' }}</span></template>
         </el-table-column>
         <el-table-column label="操作时间" prop="operatedAt" min-width="160" />
       </PageTable>
@@ -52,13 +66,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted } from 'vue'
+import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { monitorApi } from '@/api/monitor'
+import { useEnumsStore } from '@/stores/enums'
 import type { OpLog, OpLogQuery } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
+
+const enumsStore = useEnumsStore()
+const bizTypeOptions = computed(() => enumsStore.getOptions('op_log_biz_type'))
 
 const list = ref<OpLog[]>([])
 const total = ref(0)
@@ -74,17 +92,29 @@ watch(dateRange, (v) => {
 async function loadData() {
   loading.value = true
   try {
-    const res = await monitorApi.getOpLogs(query)
+    const params = { ...query }
+    if (!params.username) delete params.username
+    if (!params.ip) delete params.ip
+    if (!params.bizType) delete params.bizType
+    if (!params.opStatus) delete params.opStatus
+    const res = await monitorApi.getOpLogs(params)
     list.value = res.records
     total.value = res.totalRow
   } finally { loading.value = false }
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, username: '', ip: '', bizType: '', opStatus: '', startAt: undefined, endAt: undefined }); dateRange.value = null; loadData() }
+function onReset() {
+  Object.assign(query, { pageNumber: 1, pageSize: 20, username: '', ip: '', bizType: '', opStatus: '', startAt: undefined, endAt: undefined })
+  dateRange.value = null
+  loadData()
+}
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
-onMounted(loadData)
+onMounted(async () => {
+  await enumsStore.load()
+  loadData()
+})
 </script>
 
 <style scoped>

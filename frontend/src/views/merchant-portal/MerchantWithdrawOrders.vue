@@ -17,14 +17,14 @@
       </el-form-item>
       <el-form-item label="状态">
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 130px">
-          <el-option label="已创建" value="created" />
-          <el-option label="待回调" value="waiting_callback" />
-          <el-option label="转发失败" value="forward_failed" />
-          <el-option label="成功" value="success" />
-          <el-option label="失败" value="failed" />
+          <el-option label="受理中" value="waiting_callback" />
+          <el-option label="处理中" value="forward_failed" />
+          <el-option label="出款成功" value="success" />
+          <el-option label="出款失败" value="failed" />
           <el-option label="已过期" value="expired" />
           <el-option label="已撤销" value="cancelled" />
           <el-option label="已冲正" value="reversed" />
+          <el-option label="已拆单" value="split" />
         </el-select>
       </el-form-item>
       <el-form-item label="金额区间">
@@ -128,7 +128,7 @@
           <template #default="{ row }">{{ row.finishedAt || '-' }}</template>
         </el-table-column>
         <el-table-column label="失败原因" prop="failReason" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.failReason || '-' }}</template>
+          <template #default="{ row }">{{ row.status === 'failed' ? (row.failReason || '-') : '-' }}</template>
         </el-table-column>
       </PageTable>
     </div>
@@ -221,7 +221,7 @@
           </template>
         </el-table-column>
       </el-table>
-      <p class="submit-hint">可一次提交多笔；某笔失败不影响其余笔。提交后订单进入「待回调」，由运营在后台选通道出款。</p>
+      <p class="submit-hint">可一次提交多笔；某笔失败不影响其余笔。提交后订单进入「受理中」，由运营在后台选通道出款。</p>
       <template #footer>
         <el-button @click="submitVisible = false">取消</el-button>
         <el-button type="primary" :loading="submitSaving" @click="handleSubmit">确认提交</el-button>
@@ -292,14 +292,14 @@ const query = reactive<MerchantOrderQuery>({
 })
 
 const statusMap: Record<string, { label: string; type: string }> = {
-  created: { label: '已创建', type: 'info' },
-  waiting_callback: { label: '待回调', type: 'warning' },
-  forward_failed: { label: '转发失败', type: 'danger' },
-  success: { label: '成功', type: 'success' },
-  failed: { label: '失败', type: 'danger' },
+  waiting_callback: { label: '受理中', type: 'warning' },
+  forward_failed: { label: '处理中', type: 'warning' },
+  success: { label: '出款成功', type: 'success' },
+  failed: { label: '出款失败', type: 'danger' },
   expired: { label: '已过期', type: 'info' },
-  cancelled: { label: '已撤销', type: 'warning' },
+  cancelled: { label: '已撤销', type: 'info' },
   reversed: { label: '已冲正', type: 'info' },
+  split: { label: '已拆单', type: 'info' },
 }
 
 function statusLabel(s: string) { return statusMap[s]?.label ?? s }

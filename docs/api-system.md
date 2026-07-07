@@ -588,19 +588,32 @@ USDT地址: {地址} (请勿在此复制地址,请勿在此复制地址)
 
 **查询参数**: pageNumber、pageSize、username（模糊）、ip（模糊）、bizType、opStatus（success/fail）、startAt、endAt
 
+> **bizType 下拉**：可通过 `GET /api/enums?types=op_log_biz_type` 获取所有业务类型的 `{code, name}` 列表，用于筛选条件的下拉渲染。
+
 **响应示例**（`records` 内每条记录）:
 ```json
 {
   "id": 1,
   "username": "admin",
   "ip": "127.0.0.1",
-  "bizType": "merchant.create",
-  "bizDescription": "create merchant",
+  "userType": "admin",
+  "userTypeName": "管理员",
+  "bizType": "withdraw_merchant.create",
+  "bizTypeName": "创建代付商户",
+  "bizDescription": "创建代付商户",
   "opStatus": "success",
+  "businessId": null,
   "requestParams": "{\"account\":\"merchant001\"}",
   "operatedAt": "2026-03-20T15:00:00"
 }
 ```
+
+| 字段 | 说明 |
+|---|---|
+| `bizType` | 业务操作代码（如 `withdraw.order.mark_failed`），用于精确过滤 |
+| `bizTypeName` | `bizType` 对应的中文名（如 `手动标记代付失败`），供列表直接展示 |
+| `bizDescription` | 操作描述（中文），与 `bizTypeName` 内容相同；历史记录可能为英文 |
+| `businessId` | 关联业务主键（如平台订单号），可用于查某笔订单的完整操作流水 |
 
 ### 14.3 IP 锁定列表
 `GET /api/monitor/ip-locks`

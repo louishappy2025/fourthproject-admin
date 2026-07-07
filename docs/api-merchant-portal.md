@@ -168,6 +168,9 @@ POST /api/auth/login
   "merchantRate": 0.0100,
   "fee": 1.00,
   "status": "success",
+  "statusName": "支付成功",
+  "notifyStatus": "success",
+  "notifyStatusName": "已通知",
   "isTest": 0,
   "failReason": null,
   "callbackAt": "2026-04-01T15:00:00",
@@ -175,6 +178,19 @@ POST /api/auth/login
   "updatedAt": "2026-04-01T15:00:00"
 }
 ```
+
+**`statusName` 商户友好映射**（与 `status` 字段对应）：
+
+| `status` | `statusName` |
+|---|---|
+| `waiting_callback` | 受理中 |
+| `forward_failed` | 处理中 |
+| `success` | 支付成功 |
+| `failed` | 支付失败 |
+| `expired` | 已过期 |
+| `cancelled` | 已撤销 |
+
+**`failReason` 说明**：仅 `status=failed` 时有值。系统内部路由/通道错误会脱敏为「支付处理失败，请联系客服」；卡号有误等商户侧原因透出具体描述。
 
 > **与 `/api/pay/orders` 的差异**：商户侧响应 **隐藏** `cost`、`agentRate`、`agentCommission`、`income`、`supplierId`、`channelId`、`agentId`、`tenantId` 等平台毛利字段，避免泄露内部成本与分润。
 
@@ -278,6 +294,21 @@ POST /api/auth/login
 > `accountNo` 做 **部分脱敏**：保留前 4 位 + 后 4 位，中间 `****`。若原账号长度 ≤ 8 位则原样返回。  
 > `finishedAt`：订单进入终态（success / failed / expired / cancelled / reversed）的时间，进行中时为 `null`。  
 > `isReversed`：布尔值，等同于 `status == "reversed"`，便于前端直接判断是否已冲正。
+
+**`statusName` 商户友好映射**（与 `status` 字段对应）：
+
+| `status` | `statusName` | 说明 |
+|---|---|---|
+| `waiting_callback` | 受理中 | 订单已创建，处理中 |
+| `forward_failed` | 处理中 | 仍在处理，运营介入中（不暴露内部状态） |
+| `success` | 出款成功 | 已出款 |
+| `failed` | 出款失败 | 最终失败 |
+| `expired` | 已过期 | 超时未处理 |
+| `cancelled` | 已撤销 | 已取消 |
+| `reversed` | 已冲正 | 出款后回滚 |
+| `split` | 已拆单 | 已拆分为多笔子单 |
+
+**`failReason` 说明**：仅 `status=failed` 时有值。系统内部基础设施错误（如路由失败）会统一脱敏为「出款处理失败，请联系客服」，不暴露平台内部细节；因卡号有误、余额不足等商户侧原因导致的失败会透出具体原因。
 
 ### 15.11 代付订单详情
 

@@ -16,12 +16,12 @@
       </el-form-item>
       <el-form-item label="状态">
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 140px">
-          <el-option label="已创建" value="created" />
-          <el-option label="待回调" value="waiting_callback" />
-          <el-option label="转发失败" value="forward_failed" />
-          <el-option label="成功" value="success" />
-          <el-option label="失败" value="failed" />
+          <el-option label="受理中" value="waiting_callback" />
+          <el-option label="处理中" value="forward_failed" />
+          <el-option label="支付成功" value="success" />
+          <el-option label="支付失败" value="failed" />
           <el-option label="已过期" value="expired" />
+          <el-option label="已撤销" value="cancelled" />
         </el-select>
       </el-form-item>
       <el-form-item label="金额">
@@ -84,7 +84,17 @@
         </el-table-column>
         <el-table-column label="状态" min-width="100" align="center">
           <template #default="{ row }">
-            <el-tag :type="statusType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
+            <el-tag :type="statusType(row.status)" size="small">{{ row.statusName || statusLabel(row.status) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="通知状态" min-width="90" align="center">
+          <template #default="{ row }">
+            <el-tag
+              v-if="row.notifyStatus"
+              :type="row.notifyStatus === 'success' ? 'success' : row.notifyStatus === 'failed' ? 'danger' : 'info'"
+              size="small"
+            >{{ row.notifyStatusName || row.notifyStatus }}</el-tag>
+            <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
         <el-table-column label="测试单" min-width="80" align="center">
@@ -97,7 +107,7 @@
           <template #default="{ row }">{{ row.callbackAt || '-' }}</template>
         </el-table-column>
         <el-table-column label="失败原因" prop="failReason" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.failReason || '-' }}</template>
+          <template #default="{ row }">{{ row.status === 'failed' ? (row.failReason || '-') : '-' }}</template>
         </el-table-column>
       </PageTable>
     </div>
@@ -140,13 +150,12 @@ const query = reactive<MerchantOrderQuery>({
 })
 
 const statusMap: Record<string, { label: string; type: string }> = {
-  created: { label: '已创建', type: 'info' },
-  waiting_callback: { label: '待回调', type: 'warning' },
-  forward_failed: { label: '转发失败', type: 'danger' },
-  success: { label: '成功', type: 'success' },
-  failed: { label: '失败', type: 'danger' },
-  expired: { label: '已过期', type: 'warning' },
-  cancelled: { label: '已撤销', type: 'warning' },
+  waiting_callback: { label: '受理中', type: 'warning' },
+  forward_failed: { label: '处理中', type: 'warning' },
+  success: { label: '支付成功', type: 'success' },
+  failed: { label: '支付失败', type: 'danger' },
+  expired: { label: '已过期', type: 'info' },
+  cancelled: { label: '已撤销', type: 'info' },
 }
 
 function statusLabel(s: string) { return statusMap[s]?.label ?? s }
