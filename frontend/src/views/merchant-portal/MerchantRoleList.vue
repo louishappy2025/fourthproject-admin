@@ -47,7 +47,7 @@
     >
       <el-input
         v-model="permSearch"
-        placeholder="搜索权限名称、编码或分组"
+        placeholder="搜索权限名称或分组"
         clearable
         class="perm-search"
       >
@@ -56,33 +56,33 @@
         </template>
       </el-input>
       <div v-loading="permLoading" class="perm-body">
-        <div v-for="(perms, groupCode) in filteredGroupedByGroup" :key="groupCode" class="perm-group">
-          <div class="perm-group-header">
+        <section
+          v-for="(perms, groupCode) in filteredGroupedByGroup"
+          :key="groupCode"
+          class="perm-tree-group perm-tree-group--root"
+        >
+          <div class="perm-tree-group-head">
             <el-checkbox
               :model-value="isGroupChecked(perms)"
               :indeterminate="isGroupIndeterminate(perms)"
               @change="toggleGroup(perms, $event as boolean)"
             >
-              <span class="group-label">{{ groupLabel(groupCode) }}</span>
-              <span class="perm-level-tag">分组</span>
+              <span class="perm-tree-label perm-tree-label--module">{{ groupLabel(groupCode) }}</span>
             </el-checkbox>
-            <span class="perm-stat">{{ groupSelectedCount(perms) }} / {{ perms.length }}</span>
+            <span class="perm-tree-count">{{ groupSelectedCount(perms) }} / {{ perms.length }}</span>
           </div>
-          <div class="perm-items">
+          <div class="perm-tree-grid">
             <el-checkbox
               v-for="p in perms"
               :key="p.permissionCode"
               :model-value="selectedCodes.has(p.permissionCode)"
-              class="perm-item-checkbox"
+              class="perm-tree-item"
               @change="toggleCode(p.permissionCode, $event as boolean)"
             >
-              <span class="perm-item-content">
-                <span class="perm-name" :title="p.permissionCode">{{ p.permissionName }}</span>
-                <code class="perm-code">{{ p.permissionCode }}</code>
-              </span>
+              {{ p.permissionName }}
             </el-checkbox>
           </div>
-        </div>
+        </section>
         <el-empty v-if="Object.keys(filteredGroupedByGroup).length === 0" :description="permSearch.trim() ? '无匹配权限' : '暂无权限数据'" />
       </div>
       <template #footer>
@@ -315,126 +315,72 @@ onMounted(loadData)
   padding-right: 4px;
 }
 
-.perm-group {
-  margin-bottom: 12px;
-  border: 1px solid #dbeafe;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+.perm-tree-group--root {
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.perm-tree-group--root:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
-.perm-group-header {
+.perm-tree-group-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 14px;
-  background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%);
-  border-bottom: 1px solid #dbeafe;
-  border-left: 4px solid #3b82f6;
+  padding: 4px 0 10px;
 }
-
-.perm-group-header .el-checkbox {
+.perm-tree-group-head .el-checkbox {
   flex: 1;
   min-width: 0;
 }
 
-.group-label {
+.perm-tree-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.perm-tree-label--module {
   font-size: 14px;
   font-weight: 700;
   color: #0f172a;
 }
 
-.perm-level-tag {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 0 6px;
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 18px;
-  color: #2563eb;
-  background: #dbeafe;
-  border-radius: 4px;
-  vertical-align: middle;
-}
-
-.perm-stat {
+.perm-tree-count {
   flex-shrink: 0;
   font-size: 12px;
   color: #64748b;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  padding: 2px 10px;
-  border-radius: 999px;
   font-variant-numeric: tabular-nums;
 }
 
-.perm-items {
-  display: flex;
-  flex-direction: column;
-  padding: 4px 10px 8px 16px;
-  background: #f8fafc;
+.perm-tree-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 20px;
+  padding-left: 4px;
 }
 
-.perm-item-checkbox {
+.perm-tree-item {
   display: flex !important;
-  align-items: center;
+  align-items: flex-start;
   width: 100%;
   height: auto !important;
   margin: 0 !important;
-  padding: 7px 8px;
-  border-radius: 6px;
-  border-bottom: 1px dashed #e2e8f0;
-  background: #fff;
+  padding: 5px 4px;
+  border-radius: 4px;
 }
-.perm-item-checkbox:last-child {
-  border-bottom: none;
-}
-.perm-item-checkbox:hover {
+.perm-tree-item:hover {
   background: #f8fafc;
 }
-
-.perm-item-checkbox :deep(.el-checkbox__label) {
-  flex: 1;
-  min-width: 0;
-  padding-left: 8px;
-  line-height: 1.4;
-}
-
-.perm-item-content {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 100%;
-  min-width: 0;
-}
-
-.perm-name {
+.perm-tree-item :deep(.el-checkbox__label) {
   font-size: 13px;
-  font-weight: 500;
+  line-height: 1.45;
   color: #1e293b;
-  width: 100%;
-}
-
-.perm-code {
-  display: none;
-  font-size: 11px;
-  color: #64748b;
-  font-family: ui-monospace, 'Courier New', monospace;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  padding: 1px 6px;
-  border-radius: 4px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.perm-item-checkbox:hover .perm-code {
-  display: inline-block;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .perm-footer {
