@@ -2,32 +2,104 @@
 
 # 系统与配置
 
-## 9. 机器人管理员
+## 9. Bot 用户命令权限
 
-### 9.1 列表
-`GET /api/robot-admins`
+> **权限码**：`system.robot.manage`
+>
+> 控制哪些 Telegram 账号可以在群内使用哪些 Bot 命令。
+> - `merchant_id = 0`：不限商户（该账号可对本租户内任意商户使用该命令）  
+> - `merchant_id = 具体 ID`：仅限该商户（用于精细化授权）
 
-**查询参数**: pageNumber、pageSize、account（模糊）
+### 9.0 动态命令列表（配置权限时用）
+`GET /api/bot/user-commands/commands`
 
-**响应示例**（`records` 内每条记录）:
+返回系统注册的所有**非公开**命令及其分类，供前端配置权限时展示下拉列表。
+
+**响应示例**:
+```json
+[
+  { "command": "ye",      "description": "查询商户余额",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dfcd",    "description": "查询代付订单",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dfrb",    "description": "查询代付日报",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dfback",  "description": "代付回单查询（成功订单）", "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dffl",    "description": "查询代付费率",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dscd",    "description": "查询代收订单",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dsrb",    "description": "查询代收日报",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dsfl",    "description": "查询代收费率",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "bindsh",  "description": "绑定商户到当前群",       "category": "ADMIN",          "categoryDisplayName": "管理" },
+  { "command": "unbindsh","description": "解绑商户与当前群",       "category": "ADMIN",          "categoryDisplayName": "管理" },
+  { "command": "shlist",  "description": "查询当前群绑定的商户列表", "category": "ADMIN",          "categoryDisplayName": "管理" }
+]
+```
+
+> **命令分类说明**：
+> | 分类 | 含义 | merchant_id 建议 |
+> |---|---|---|
+> | `PUBLIC` | 无需权限（help/chatid/usdt/okxs），不会出现在此列表 | — |
+> | `MERCHANT_QUERY` | 查询余额、订单、费率、日报 | 0（不限）或具体商户 ID |
+> | `MERCHANT_OP` | 下单等写操作 | 0 或具体商户 ID |
+> | `TENANT_OP` | 余额增减等租户级操作 | 填 0 |
+> | `ADMIN` | 绑群、Bot 管理 | 填 0 |
+
+### 9.1 查询所有用户权限（按用户名分组）
+`GET /api/bot/user-commands`
+
+**响应**：Map，key 为 Telegram 用户名，value 为该用户的权限列表。
+
 ```json
 {
-  "id": 1,
-  "airplaneAccount": "bot_001",
-  "remark": "主群机器人",
-  "createdAt": "2026-03-20T10:00:00"
+  "alice": [
+    { "id": 1, "telegramUsername": "alice", "command": "ye",   "merchantId": 0,   "remark": "不限商户" },
+    { "id": 2, "telegramUsername": "alice", "command": "dfcd", "merchantId": 123, "remark": "仅限商户123" }
+  ],
+  "bob": [
+    { "id": 3, "telegramUsername": "bob", "command": "bindsh", "merchantId": 0, "remark": "绑群管理员" }
+  ]
 }
 ```
 
-### 9.2 新增
-`POST /api/robot-admins`
+### 9.2 查询指定用户权限
+`GET /api/bot/user-commands/user/{username}`
+
+### 9.3 授予权限
+`POST /api/bot/user-commands`
 
 ```json
-{ "airplaneAccount": "bot_001", "remark": "主群机器人" }
+{
+  "telegramUsername": "alice",
+  "command": "ye",
+  "merchantId": 0,
+  "remark": "备注（可选）"
+}
 ```
 
-### 9.3 删除
-`DELETE /api/robot-admins/{id}`
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `telegramUsername` | string | ✅ | Telegram 用户名，**不含 @** |
+| `command` | string | ✅ | 命令名，如 `ye`、`dfcd`、`bindsh` |
+| `merchantId` | number | ✅ | `0` = 不限商户；具体数字 = 仅限该商户 ID |
+| `remark` | string | | 备注 |
+
+> 幂等：相同 `(tenantId, telegramUsername, command, merchantId)` 重复提交会返回已有记录，不会报错。
+
+**响应示例**:
+```json
+{
+  "id": 1,
+  "tenantId": 1,
+  "telegramUsername": "alice",
+  "command": "ye",
+  "merchantId": 0,
+  "remark": "不限商户",
+  "createdAt": "2026-07-09T10:00:00"
+}
+```
+
+### 9.4 撤销单条权限
+`DELETE /api/bot/user-commands/{id}`
+
+### 9.5 撤销某用户全部权限
+`DELETE /api/bot/user-commands/user/{username}`
 
 ---
 

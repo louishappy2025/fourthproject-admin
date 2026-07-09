@@ -1165,24 +1165,32 @@ export interface AnalyticsItem {
   [key: string]: unknown
 }
 
-// ===== 机器人管理员 =====
-export interface RobotAdmin {
+// ===== Bot 用户命令权限 =====
+export interface BotCommandDef {
+  command: string
+  description: string
+  category: string
+  categoryDisplayName: string
+}
+
+export interface BotUserCommand {
   id: number
-  airplaneAccount: string
+  tenantId?: number
+  telegramUsername: string
+  command: string
+  merchantId: number
   remark?: string
   createdAt?: string
 }
 
-export interface RobotAdminForm {
-  airplaneAccount: string
+export interface BotUserCommandGrantForm {
+  telegramUsername: string
+  command: string
+  merchantId: number
   remark?: string
 }
 
-export interface RobotAdminQuery {
-  pageNumber?: number
-  pageSize?: number
-  account?: string
-}
+export type BotUserCommandMap = Record<string, BotUserCommand[]>
 
 // ===== 系统管理 - 角色 =====
 export interface Role {

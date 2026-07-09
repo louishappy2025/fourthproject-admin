@@ -1,5 +1,12 @@
 import http from './http'
-import type { RobotConfig, RobotConfigForm, RobotAdmin, RobotAdminForm, PageResp, RobotAdminQuery } from '@/types'
+import type {
+  RobotConfig,
+  RobotConfigForm,
+  BotCommandDef,
+  BotUserCommand,
+  BotUserCommandGrantForm,
+  BotUserCommandMap,
+} from '@/types'
 
 export const robotConfigApi = {
   getList: () =>
@@ -15,13 +22,24 @@ export const robotConfigApi = {
     http.delete(`/api/system/robots/${id}`),
 }
 
-export const robotAdminApi = {
-  getList: (params: RobotAdminQuery) =>
-    http.get<PageResp<RobotAdmin>, PageResp<RobotAdmin>>('/api/robot-admins', { params }),
+export const botUserCommandApi = {
+  getCommands: () =>
+    http.get<BotCommandDef[], BotCommandDef[]>('/api/bot/user-commands/commands'),
 
-  create: (data: RobotAdminForm) =>
-    http.post<RobotAdmin, RobotAdmin>('/api/robot-admins', data),
+  getAll: () =>
+    http.get<BotUserCommandMap, BotUserCommandMap>('/api/bot/user-commands'),
 
-  delete: (id: number) =>
-    http.delete(`/api/robot-admins/${id}`),
+  getByUser: (username: string) =>
+    http.get<BotUserCommand[], BotUserCommand[]>(
+      `/api/bot/user-commands/user/${encodeURIComponent(username)}`,
+    ),
+
+  grant: (data: BotUserCommandGrantForm) =>
+    http.post<BotUserCommand, BotUserCommand>('/api/bot/user-commands', data),
+
+  revoke: (id: number) =>
+    http.delete(`/api/bot/user-commands/${id}`),
+
+  revokeAll: (username: string) =>
+    http.delete(`/api/bot/user-commands/user/${encodeURIComponent(username)}`),
 }

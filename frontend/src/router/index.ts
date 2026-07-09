@@ -215,10 +215,10 @@ const router = createRouter({
           meta: { title: '机器人配置', icon: 'Service', group: '配置管理' },
         },
         {
-          path: 'robot-admins',
-          name: 'RobotAdmins',
-          component: () => import('@/views/robot-admin/RobotAdminList.vue'),
-          meta: { title: '机器人管理员', icon: 'ChatDotRound', group: '配置管理' },
+          path: 'bot-user-commands',
+          name: 'BotUserCommands',
+          component: () => import('@/views/bot/BotUserCommandList.vue'),
+          meta: { title: '命令权限', icon: 'ChatDotRound', group: '配置管理' },
         },
         // 安全 & 监控
         {

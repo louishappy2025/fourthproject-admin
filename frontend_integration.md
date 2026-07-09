@@ -98,7 +98,7 @@
 | `system.monitor.view` | 查看监控日志 | system.monitor | GET /api/monitor/** |
 | `system.config.platform_manage` | 管理平台级配置 ⚠️**总台专属** | system.config | /api/system/config/platform/** |
 | `system.config.tenant_manage` | 管理租户级配置 | system.config | /api/system/config/tenant/** |
-| `system.robot.manage` | 管理机器人配置 | system.robot | GET/POST/DELETE /api/system/robots/**、/api/robot-admins/** |
+| `system.robot.manage` | 管理机器人配置与Bot命令权限 | system.robot | GET/POST/DELETE /api/system/robots/**、/api/bot/user-commands/** |
 | `system.ip_lock.manage` | 管理IP封锁 ⚠️**总台专属** | system.ip_lock | GET/POST/DELETE /api/security/ip-lock/** |
 
 **代收（pay）**
@@ -171,7 +171,7 @@
 | `withdraw.merchant.set_rate` | 配置代付商户产品费率 | withdraw.merchant | POST /api/withdraw/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
 | `withdraw.merchant.set_channel` | 配置代付商户产品通道优先绑定 | withdraw.merchant | POST /api/withdraw/merchants/{id}/products/{productId}/channels、DELETE /{id}/products/{productId}/channels/{channelId} |
 | `withdraw.order.view` | 查看代付订单/查询可用通道 | withdraw.order | GET /api/withdraw/orders（支持 supplierOrderNo / accountNo / accountName / bankName 等筛选）、GET /api/withdraw/orders/{no}/available-channels |
-| `withdraw.order.manage` | 代付下单/补单（收银台） | withdraw.order | POST /api/withdraw/cashier/batch |
+| `withdraw.order.manage` | 代付下单/补单（收银台） | withdraw.order | POST /api/withdraw/cashier |
 | `withdraw.order.forward` | 手动转发代付订单 | withdraw.order | POST /api/withdraw/orders/{no}/forward |
 | `withdraw.order.mark_success` | 手动标记代付订单成功 | withdraw.order | POST /api/withdraw/orders/{no}/mark-success |
 | `withdraw.order.mark_failed` | 手动标记代付订单失败 | withdraw.order | POST /api/withdraw/orders/{no}/mark-failed |
