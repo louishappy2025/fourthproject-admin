@@ -366,17 +366,27 @@
 
 > **`cancelTimeoutMinutes`**：自动撤单超时（分钟），`0` 表示不启用。设置后，代付订单在指定时间内未处理完成时平台自动撤单并通知商户群。
 
-#### 4.B.4 代付商户启停
+#### 4.B.4 更新代付商户备注
+`PUT /api/withdraw/merchants/{id}/remark`（权限 `withdraw.merchant.update`）
+
+**请求体**:
+```json
+{ "remark": "VIP客户" }
+```
+
+> `remark` 传 `null` 或空字符串时清空备注。此接口为列表页独立"备注"按钮专用，不走完整编辑表单。
+
+#### 4.B.6 代付商户启停
 `PUT /api/withdraw/merchants/{id}/status`
 
 ```json
 { "status": 1, "orderEnabled": 1, "realtimeEnabled": 1 }
 ```
 
-#### 4.B.5 删除代付商户
+#### 4.B.7 删除代付商户
 `DELETE /api/withdraw/merchants/{id}`
 
-#### 4.B.6 代付商户产品费率列表
+#### 4.B.8 代付商户产品费率列表
 `GET /api/withdraw/merchants/{id}/rates`
 
 **权限**：`withdraw.merchant.view`
@@ -401,7 +411,7 @@
 | `merchantRate` | number | 商户该产品费率，如 `0.0100` = 1% |
 | `singleFee` | number | 单笔固定费用（元），0 表示无固定费 |
 
-#### 4.B.7 新增/更新代付商户产品费率
+#### 4.B.9 新增/更新代付商户产品费率
 `POST /api/withdraw/merchants/{id}/rate`
 
 **权限**：`withdraw.merchant.set_rate`
@@ -423,7 +433,7 @@
 > - 若商户与该产品已有绑定则更新费率，否则新建绑定（**upsert**）
 > - 手续费计算公式：`fee = amount × merchantRate + singleFee`
 
-#### 4.B.8 删除代付商户产品费率
+#### 4.B.10 删除代付商户产品费率
 `DELETE /api/withdraw/merchants/{id}/rates/{rateId}`
 
 **权限**：`withdraw.merchant.set_rate`
@@ -434,7 +444,7 @@
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.B.9 查看代付商户产品通道绑定
+#### 4.B.11 查看代付商户产品通道绑定
 `GET /api/withdraw/merchants/{id}/products/{productId}/channels`
 
 **权限**：`withdraw.merchant.view`
@@ -450,7 +460,7 @@
 ]
 ```
 
-#### 4.B.10 绑定/更新代付商户产品通道
+#### 4.B.12 绑定/更新代付商户产品通道
 `POST /api/withdraw/merchants/{id}/products/{productId}/channels`
 
 **权限**：`withdraw.merchant.set_channel`
@@ -463,14 +473,14 @@
 
 > 已绑定则更新权重（upsert）。
 
-#### 4.B.11 解绑代付商户产品通道
+#### 4.B.13 解绑代付商户产品通道
 `DELETE /api/withdraw/merchants/{id}/products/{productId}/channels/{channelId}`
 
 **权限**：`withdraw.merchant.set_channel`
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.B.12 代付商户余额调账
+#### 4.B.14 代付商户余额调账
 `POST /api/withdraw/merchants/{id}/adjust-balance`
 
 **请求体**（正数增加余额，负数减少余额）:

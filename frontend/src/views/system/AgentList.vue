@@ -48,6 +48,7 @@
         <el-table-column label="操作" min-width="120" fixed="right">
           <template #default="{ row }">
             <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canUpdate" text type="info" size="small" @click="openRemarkDialog(row)">备注</el-button>
             <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
             <span v-if="!canUpdate && !canDelete" class="text-muted">—</span>
           </template>
@@ -94,6 +95,19 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
+
+    <!-- 备注弹窗 -->
+    <el-dialog v-model="remarkDialogVisible" title="修改备注" width="400px" :close-on-click-modal="false">
+      <el-form label-width="60px">
+        <el-form-item label="备注">
+          <el-input v-model="remarkText" type="textarea" :rows="3" placeholder="留空则清空备注" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="remarkDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="remarkSaving" @click="handleSaveRemark">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -121,6 +135,10 @@ const total = ref(0)
 const loading = ref(false)
 const dialogVisible = ref(false)
 const saving = ref(false)
+const remarkDialogVisible = ref(false)
+const remarkSaving = ref(false)
+const remarkTargetId = ref(0)
+const remarkText = ref('')
 const isEdit = ref(false)
 const editId = ref(0)
 const formRef = ref<FormInstance>()
@@ -229,6 +247,24 @@ async function handleDelete(row: Agent) {
   await agentApi.delete(row.id)
   ElMessage.success('删除成功')
   loadData()
+}
+
+function openRemarkDialog(row: Agent) {
+  remarkTargetId.value = row.id
+  remarkText.value = row.remark ?? ''
+  remarkDialogVisible.value = true
+}
+
+async function handleSaveRemark() {
+  remarkSaving.value = true
+  try {
+    await agentApi.updateRemark(remarkTargetId.value, remarkText.value || null)
+    ElMessage.success('备注已更新')
+    remarkDialogVisible.value = false
+    loadData()
+  } finally {
+    remarkSaving.value = false
+  }
 }
 
 onMounted(loadData)

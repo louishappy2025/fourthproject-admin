@@ -81,12 +81,26 @@
                 @click="router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })"
               >管理员</el-button>
               <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+              <el-button v-if="canUpdate" text type="info" size="small" @click="openRemarkDialog(row)">备注</el-button>
               <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
             </div>
           </template>
         </el-table-column>
       </PageTable>
     </div>
+
+    <!-- 备注弹窗 -->
+    <el-dialog v-model="remarkDialogVisible" title="修改备注" width="400px" :close-on-click-modal="false">
+      <el-form label-width="60px">
+        <el-form-item label="备注">
+          <el-input v-model="remarkText" type="textarea" :rows="3" placeholder="留空则清空备注" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="remarkDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="remarkSaving" @click="handleSaveRemark">保存</el-button>
+      </template>
+    </el-dialog>
 
     <!-- 新增/编辑弹窗 -->
     <el-dialog
@@ -192,6 +206,10 @@ const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const agentOptions = ref<AgentOption[]>([])
+const remarkDialogVisible = ref(false)
+const remarkSaving = ref(false)
+const remarkTargetId = ref(0)
+const remarkText = ref('')
 
 const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 
@@ -299,6 +317,24 @@ async function handleDelete(row: Merchant) {
   await withdrawMerchantApi.delete(row.id)
   ElMessage.success('删除成功')
   loadData()
+}
+
+function openRemarkDialog(row: Merchant) {
+  remarkTargetId.value = row.id
+  remarkText.value = row.remark ?? ''
+  remarkDialogVisible.value = true
+}
+
+async function handleSaveRemark() {
+  remarkSaving.value = true
+  try {
+    await withdrawMerchantApi.updateRemark(remarkTargetId.value, remarkText.value || null)
+    ElMessage.success('备注已更新')
+    remarkDialogVisible.value = false
+    loadData()
+  } finally {
+    remarkSaving.value = false
+  }
 }
 
 onMounted(() => { loadData(); loadAgentOptions() })

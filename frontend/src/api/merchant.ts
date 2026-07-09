@@ -78,6 +78,9 @@ export const withdrawMerchantApi = {
   updateStatus: (id: number, data: { status: number; orderEnabled: number; realtimeEnabled: number }) =>
     http.put(`/api/withdraw/merchants/${id}/status`, data),
 
+  updateRemark: (id: number, remark: string | null) =>
+    http.put(`/api/withdraw/merchants/${id}/remark`, { remark }),
+
   delete: (id: number) =>
     http.delete(`/api/withdraw/merchants/${id}`),
 

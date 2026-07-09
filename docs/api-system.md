@@ -375,14 +375,24 @@
 }
 ```
 
-### 10.11 代理启停
+### 10.11 更新代理备注
+`PUT /api/system/agents/{id}/remark`（权限 `system.agent.update`）
+
+**请求体**:
+```json
+{ "remark": "VIP代理" }
+```
+
+> `remark` 传 `null` 时清空备注。此接口为列表页独立"备注"按钮专用，不走完整编辑表单。
+
+### 10.12 代理启停
 `PUT /api/system/agents/{id}/status`
 
 ```json
 { "status": 1 }
 ```
 
-### 10.12 删除代理
+### 10.13 删除代理
 `DELETE /api/system/agents/{id}`
 
 ---

@@ -77,6 +77,9 @@ export const agentApi = {
   updateStatus: (id: number, data: { status: number }) =>
     http.put(`/api/system/agents/${id}/status`, data),
 
+  updateRemark: (id: number, remark: string | null) =>
+    http.put(`/api/system/agents/${id}/remark`, { remark }),
+
   delete: (id: number) =>
     http.delete(`/api/system/agents/${id}`),
 }
