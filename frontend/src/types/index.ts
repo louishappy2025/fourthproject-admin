@@ -1181,6 +1181,8 @@ export interface BotUserCommand {
   telegramUsername: string
   command: string
   merchantId: number
+  /** merchantId=0 时为 null；有具体商户时为 withdraw_merchant.account */
+  merchantAccount?: string | null
   remark?: string
   createdAt?: string
 }

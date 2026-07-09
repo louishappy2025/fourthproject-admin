@@ -77,10 +77,15 @@
 **响应示例**:
 ```json
 [
-  { "id": 1, "telegramUsername": "alice", "command": "ye",   "merchantId": 0,   "remark": "不限商户",  "createdAt": "2026-07-09T18:07:40" },
-  { "id": 2, "telegramUsername": "alice", "command": "dfcd", "merchantId": 123, "remark": "仅限商户123","createdAt": "2026-07-09T18:07:40" }
+  { "id": 1, "telegramUsername": "alice", "command": "ye",   "merchantId": 0,   "merchantAccount": null,      "remark": "不限商户",  "createdAt": "2026-07-09T18:07:40" },
+  { "id": 2, "telegramUsername": "alice", "command": "dfcd", "merchantId": 123, "merchantAccount": "M-abc123", "remark": "仅限商户",  "createdAt": "2026-07-09T18:07:40" }
 ]
 ```
+
+| 字段 | 说明 |
+|---|---|
+| `merchantId` | `0` = 不限商户；具体数字 = 仅限该商户 ID |
+| `merchantAccount` | 对应商户的账号（`withdraw_merchant.account`）；`merchantId = 0` 时为 `null` |
 
 ### 9.3 授予权限
 `POST /api/bot/user-commands`
@@ -111,10 +116,13 @@
   "telegramUsername": "alice",
   "command": "ye",
   "merchantId": 0,
+  "merchantAccount": null,
   "remark": "不限商户",
   "createdAt": "2026-07-09T10:00:00"
 }
 ```
+
+> `merchantAccount`：`merchantId = 0` 时为 `null`，有具体商户时返回 `withdraw_merchant.account` 账号字符串。
 
 ### 9.4 撤销单条权限
 `DELETE /api/bot/user-commands/{id}`

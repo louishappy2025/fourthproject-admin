@@ -64,7 +64,7 @@
           </el-table-column>
           <el-table-column label="商户范围" min-width="180">
             <template #default="{ row }">
-              {{ merchantLabel(row.merchantId) }}
+              {{ merchantScopeLabel(row) }}
             </template>
           </el-table-column>
           <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip />
@@ -220,9 +220,10 @@ function commandLabel(command: string) {
   return commandLabelMap.value[command] || command
 }
 
-function merchantLabel(merchantId: number) {
-  if (merchantId === 0) return '不限商户'
-  return merchantLabelMap.value[merchantId] || `商户 #${merchantId}`
+function merchantScopeLabel(row: Pick<BotUserCommand, 'merchantId' | 'merchantAccount'>) {
+  if (row.merchantId === 0) return '不限商户'
+  if (row.merchantAccount) return row.merchantAccount
+  return merchantLabelMap.value[row.merchantId] || `商户 #${row.merchantId}`
 }
 
 function normalizeUsername(raw: string) {
