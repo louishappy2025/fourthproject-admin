@@ -300,6 +300,7 @@
   "cancelTimeoutMinutes": 0,
   "usdtMarkup": 0.10,
   "secretKey": "a1b2c3d4e5f6...",
+  "remark": "VIP客户",
   "createdAt": "2026-03-20T10:00:00",
   "updatedAt": "2026-03-20T10:00:00",
   "todaySuccessCount": 5,
@@ -349,13 +350,14 @@
   "status": 1,
   "orderEnabled": 1,
   "realtimeEnabled": 1,
-  "secretKey": "自定义密钥（可选，不传时新增自动生成，更新时保持原值）"
+  "secretKey": "自定义密钥（可选，不传时新增自动生成，更新时保持原值）",
+  "remark": "备注（可选）"
 }
 ```
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`、`remark`
 
 > ⚠️ **`airplaneGroupIds` 字段注意事项**（与供应商易混淆）：
 > - 商户（代收/代付）使用 **`airplaneGroupIds`**（**复数**，类型 `string`），值为逗号分隔的群组 ID，如 `"100"` 或 `"-100123456789"`

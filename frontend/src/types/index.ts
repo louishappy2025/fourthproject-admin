@@ -446,6 +446,7 @@ export interface Merchant {
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
   cancelTimeoutMinutes?: number
   usdtMarkup?: number | string | null
+  remark?: string | null
 }
 
 // ===== 下拉 Options 精简类型 =====
@@ -538,6 +539,7 @@ export interface MerchantForm {
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
   cancelTimeoutMinutes?: number | null
   usdtMarkup?: number | string | null
+  remark?: string | null
 }
 
 export interface MerchantQuery {
@@ -1206,6 +1208,13 @@ export interface BotUserCommandGrantForm {
   remark?: string
 }
 
+export interface BotUserCommandBatchGrantForm {
+  telegramUsername: string
+  commands: string[]
+  merchantId?: number
+  remark?: string
+}
+
 // ===== 系统管理 - 角色 =====
 export interface Role {
   id: number
@@ -1458,6 +1467,8 @@ export interface Agent {
   /** U 充值汇率上浮（元/USDT，在商户上浮之上的代理加价） */
   usdtMarkup?: number | null
   status: number
+  statusName?: string
+  remark?: string | null
   createdAt?: string
 }
 
@@ -1471,6 +1482,7 @@ export interface AgentForm {
   withdrawRate?: number | string | null
   usdtMarkup?: number | string | null
   status: number
+  remark?: string | null
 }
 
 // ===== 代理控制台 =====

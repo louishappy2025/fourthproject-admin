@@ -6,6 +6,7 @@ import type {
   BotUserCommand,
   BotUserCommandAccount,
   BotUserCommandGrantForm,
+  BotUserCommandBatchGrantForm,
   BotUserCommandUserQuery,
   PageResp,
 } from '@/types'
@@ -41,6 +42,9 @@ export const botUserCommandApi = {
 
   grant: (data: BotUserCommandGrantForm) =>
     http.post<BotUserCommand, BotUserCommand>('/api/bot/user-commands', data),
+
+  grantBatch: (data: BotUserCommandBatchGrantForm) =>
+    http.post<BotUserCommand[], BotUserCommand[]>('/api/bot/user-commands/batch', data),
 
   revoke: (id: number) =>
     http.delete(`/api/bot/user-commands/${id}`),

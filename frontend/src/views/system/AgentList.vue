@@ -39,6 +39,11 @@
             <el-tag v-else :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="text-muted">{{ row.remark || '-' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="120" fixed="right">
           <template #default="{ row }">
@@ -79,6 +84,9 @@
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="选填" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -125,6 +133,7 @@ const form = reactive({
   withdrawRate: undefined as number | undefined,
   usdtMarkup: undefined as number | undefined,
   status: 1,
+  remark: '',
 })
 const rules: FormRules = {
   account: [{ required: true, message: '请输入账号' }],
@@ -161,6 +170,7 @@ function openForm(row: Agent | null) {
       withdrawRate: row.withdrawRate ?? undefined,
       usdtMarkup: row.usdtMarkup ?? undefined,
       status: row.status,
+      remark: row.remark ?? '',
     })
   } else {
     editId.value = 0
@@ -172,6 +182,7 @@ function openForm(row: Agent | null) {
       withdrawRate: undefined,
       usdtMarkup: undefined,
       status: 1,
+      remark: '',
     })
   }
   dialogVisible.value = true
@@ -187,6 +198,7 @@ function buildPayload(): AgentForm {
   if (form.payRate != null) payload.payRate = form.payRate
   if (form.withdrawRate != null) payload.withdrawRate = form.withdrawRate
   if (form.usdtMarkup != null) payload.usdtMarkup = form.usdtMarkup
+  if (form.remark != null) payload.remark = form.remark || null
   return payload
 }
 

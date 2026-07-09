@@ -130,6 +130,9 @@
         <el-form-item label="撤单超时(分)">
           <el-input-number v-model="form.cancelTimeoutMinutes" :min="0" :precision="0" style="width: 100%" placeholder="0 表示不启用自动撤单" />
         </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" placeholder="选填" />
+        </el-form-item>
         <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="状态">
@@ -196,7 +199,7 @@ const EMPTY_FORM: MerchantForm = {
   account: '', merchantName: '', agentId: null, orderIpWhitelist: '',
   airplaneGroupIds: '', notifyPersons: '', remindAmount: null, usdtMarkup: '',
   status: 1, orderEnabled: 1, realtimeEnabled: 1,
-  cancelTimeoutMinutes: 0,
+  cancelTimeoutMinutes: 0, remark: '',
 }
 
 const form = reactive<MerchantForm>({ ...EMPTY_FORM })
@@ -218,6 +221,7 @@ function assignFormFromDetail(detail: Merchant) {
     cancelTimeoutMinutes: detail.cancelTimeoutMinutes ?? 0,
     extendMode: detail.extendMode,
     monitorAmount: detail.monitorAmount ?? null,
+    remark: detail.remark ?? '',
   })
 }
 

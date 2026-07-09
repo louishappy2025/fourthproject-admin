@@ -2,12 +2,15 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>机器人命令权限</h2>
-      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openGrantDialog()">授予权限</el-button>
+      <div style="display:flex;gap:8px">
+        <el-button v-if="canManage" @click="openBatchDialog()">批量授权</el-button>
+        <el-button v-if="canManage" type="primary" :icon="Plus" @click="openGrantDialog()">授予权限</el-button>
+      </div>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
       <el-form-item label="Telegram 用户">
-        <el-input v-model="query.username" placeholder="用户名，不含 @" clearable style="width: 200px" />
+        <el-input v-model="query.username" placeholder="用户名（含 @ 或不含）" clearable style="width: 200px" />
       </el-form-item>
     </SearchBar>
 
@@ -82,7 +85,7 @@
     <el-dialog v-model="dialogVisible" title="授予命令权限" width="480px" :close-on-click-modal="false">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
         <el-form-item label="Telegram 用户" prop="telegramUsername">
-          <el-input v-model="form.telegramUsername" placeholder="用户名，不含 @" :disabled="grantUsernameLocked" />
+          <el-input v-model="form.telegramUsername" placeholder="用户名（含 @ 或不含均可）" :disabled="grantUsernameLocked" />
         </el-form-item>
         <el-form-item label="命令" prop="command">
           <el-select v-model="form.command" filterable placeholder="请选择" style="width: 100%">
@@ -132,6 +135,60 @@
       </template>
     </el-dialog>
   </div>
+
+  <!-- 批量授权弹窗 -->
+  <el-dialog v-model="batchDialogVisible" title="批量授予命令权限" width="520px" :close-on-click-modal="false">
+    <el-form ref="batchFormRef" :model="batchForm" :rules="batchRules" label-width="110px">
+      <el-form-item label="Telegram 用户" prop="telegramUsername">
+        <el-input v-model="batchForm.telegramUsername" placeholder="用户名（含 @ 或不含均可）" />
+      </el-form-item>
+      <el-form-item label="命令列表" prop="commands">
+        <el-select v-model="batchForm.commands" multiple filterable placeholder="可多选" style="width: 100%">
+          <el-option-group
+            v-for="group in commandGroups"
+            :key="group.category"
+            :label="group.label"
+          >
+            <el-option
+              v-for="cmd in group.commands"
+              :key="cmd.command"
+              :label="cmd.label"
+              :value="cmd.command"
+            />
+          </el-option-group>
+        </el-select>
+      </el-form-item>
+      <el-form-item label="商户范围">
+        <el-radio-group v-model="batchMerchantScope">
+          <el-radio value="all">不限商户</el-radio>
+          <el-radio value="specific">指定商户</el-radio>
+        </el-radio-group>
+      </el-form-item>
+      <el-form-item v-if="batchMerchantScope === 'specific'" label="指定商户" prop="merchantId">
+        <el-select
+          v-model="batchForm.merchantId"
+          filterable
+          placeholder="请选择商户"
+          style="width: 100%"
+          :loading="loadingMerchants"
+        >
+          <el-option
+            v-for="m in merchantOptions"
+            :key="`${m.type}-${m.id}`"
+            :label="m.label"
+            :value="m.id"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="备注">
+        <el-input v-model="batchForm.remark" type="textarea" :rows="2" placeholder="选填，统一应用到每条权限" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="batchDialogVisible = false">取消</el-button>
+      <el-button type="primary" :loading="batchSaving" @click="handleBatchGrant">批量授予</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -148,6 +205,7 @@ import type {
   BotUserCommand,
   BotUserCommandAccount,
   BotUserCommandGrantForm,
+  BotUserCommandBatchGrantForm,
   BotUserCommandUserQuery,
 } from '@/types'
 
@@ -166,10 +224,13 @@ const list = ref<BotUserCommandAccount[]>([])
 const total = ref(0)
 const loading = ref(false)
 const saving = ref(false)
+const batchSaving = ref(false)
 const loadingMerchants = ref(false)
 const dialogVisible = ref(false)
+const batchDialogVisible = ref(false)
 const grantUsernameLocked = ref(false)
 const formRef = ref<FormInstance>()
+const batchFormRef = ref<FormInstance>()
 
 const detailVisible = ref(false)
 const detailLoading = ref(false)
@@ -181,9 +242,16 @@ const merchantOptions = ref<MerchantPickOption[]>([])
 
 const query = reactive<BotUserCommandUserQuery>({ pageNumber: 1, pageSize: 20, username: '' })
 const merchantScope = ref<'all' | 'specific'>('all')
+const batchMerchantScope = ref<'all' | 'specific'>('all')
 const form = reactive<BotUserCommandGrantForm>({
   telegramUsername: '',
   command: '',
+  merchantId: 0,
+  remark: '',
+})
+const batchForm = reactive<BotUserCommandBatchGrantForm & { commands: string[] }>({
+  telegramUsername: '',
+  commands: [],
   merchantId: 0,
   remark: '',
 })
@@ -192,6 +260,14 @@ const rules = computed<FormRules>(() => ({
   telegramUsername: [{ required: true, message: '请输入 Telegram 用户名' }],
   command: [{ required: true, message: '请选择命令' }],
   merchantId: merchantScope.value === 'specific'
+    ? [{ required: true, message: '请选择商户', trigger: 'change' }]
+    : [],
+}))
+
+const batchRules = computed<FormRules>(() => ({
+  telegramUsername: [{ required: true, message: '请输入 Telegram 用户名' }],
+  commands: [{ required: true, type: 'array', min: 1, message: '请至少选择一条命令', trigger: 'change' }],
+  merchantId: batchMerchantScope.value === 'specific'
     ? [{ required: true, message: '请选择商户', trigger: 'change' }]
     : [],
 }))
@@ -305,6 +381,42 @@ function openDetail(row: BotUserCommandAccount) {
   detailUsername.value = row.telegramUsername
   detailVisible.value = true
   loadDetail(row.telegramUsername)
+}
+
+function openBatchDialog(presetUsername?: string) {
+  const username = typeof presetUsername === 'string' ? normalizeUsername(presetUsername) : ''
+  Object.assign(batchForm, {
+    telegramUsername: username,
+    commands: [],
+    merchantId: 0,
+    remark: '',
+  })
+  batchMerchantScope.value = 'all'
+  batchDialogVisible.value = true
+}
+
+async function handleBatchGrant() {
+  const valid = await batchFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  const telegramUsername = normalizeUsername(batchForm.telegramUsername)
+  if (!telegramUsername) {
+    ElMessage.warning('请输入 Telegram 用户名')
+    return
+  }
+  batchSaving.value = true
+  try {
+    const result = await botUserCommandApi.grantBatch({
+      telegramUsername,
+      commands: batchForm.commands,
+      merchantId: batchMerchantScope.value === 'all' ? 0 : (batchForm.merchantId ?? 0),
+      remark: batchForm.remark || undefined,
+    })
+    ElMessage.success(`批量授权成功，共授予 ${result.length} 条权限`)
+    batchDialogVisible.value = false
+    await loadList()
+  } finally {
+    batchSaving.value = false
+  }
 }
 
 function openGrantDialog(presetUsername?: string) {

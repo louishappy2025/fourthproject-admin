@@ -118,6 +118,9 @@
         <el-form-item v-if="!isEdit" label="API密钥">
           <el-input v-model="form.secretKey" placeholder="留空则后端自动生成" show-password />
         </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" placeholder="选填" />
+        </el-form-item>
         <el-row :gutter="16">
           <el-col :span="8">
             <el-form-item label="状态">
@@ -178,7 +181,7 @@ const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 const EMPTY_FORM: MerchantForm = {
   account: '', merchantName: '', agentId: null, orderIpWhitelist: '',
   airplaneGroupIds: '', notifyPersons: '', remindAmount: null, usdtMarkup: '',
-  status: 1, orderEnabled: 1, realtimeEnabled: 1,
+  status: 1, orderEnabled: 1, realtimeEnabled: 1, remark: '',
 }
 
 const form = reactive<MerchantForm>({ ...EMPTY_FORM })
@@ -197,6 +200,7 @@ function assignFormFromDetail(detail: Merchant) {
     status: detail.status,
     orderEnabled: detail.orderEnabled,
     realtimeEnabled: detail.realtimeEnabled,
+    remark: detail.remark ?? '',
   })
 }
 

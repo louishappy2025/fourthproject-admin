@@ -87,7 +87,7 @@
 | `merchantId` | `0` = 不限商户；具体数字 = 仅限该商户 ID |
 | `merchantAccount` | 对应商户的账号（`withdraw_merchant.account`）；`merchantId = 0` 时为 `null` |
 
-### 9.3 授予权限
+### 9.3 授予权限（单条）
 `POST /api/bot/user-commands`
 
 ```json
@@ -101,28 +101,39 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `telegramUsername` | string | ✅ | Telegram 用户名，**不含 @** |
+| `telegramUsername` | string | ✅ | Telegram 用户名，含 @ 或不含均可 |
 | `command` | string | ✅ | 命令名，如 `ye`、`dfcd`、`bindsh` |
-| `merchantId` | number | ✅ | `0` = 不限商户；具体数字 = 仅限该商户 ID |
+| `merchantId` | number | | `0` 或不传 = 不限商户；具体数字 = 仅限该商户 ID |
 | `remark` | string | | 备注 |
 
-> 幂等：相同 `(tenantId, telegramUsername, command, merchantId)` 重复提交会返回已有记录，不会报错。
+> 幂等：相同 `(tenantId, telegramUsername, command, merchantId)` 重复提交返回已有记录，不报错。
 
-**响应示例**:
+**响应**：单条 `BotUserCommandResp`（同 §9.2 明细列表中的元素）。
+
+### 9.3.1 批量授予权限
+`POST /api/bot/user-commands/batch`
+
+一次为同一账号、同一商户范围授予多条命令权限，适合初始化配置场景。
+
 ```json
 {
-  "id": 1,
-  "tenantId": 1,
   "telegramUsername": "alice",
-  "command": "ye",
+  "commands": ["ye", "dfcd", "dffl", "dfrb", "dfback"],
   "merchantId": 0,
-  "merchantAccount": null,
-  "remark": "不限商户",
-  "createdAt": "2026-07-09T10:00:00"
+  "remark": "初始化授权"
 }
 ```
 
-> `merchantAccount`：`merchantId = 0` 时为 `null`，有具体商户时返回 `withdraw_merchant.account` 账号字符串。
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `telegramUsername` | string | ✅ | Telegram 用户名，含 @ 或不含均可 |
+| `commands` | string[] | ✅ | 命令名列表，不能为空 |
+| `merchantId` | number | | `0` 或不传 = 不限商户；具体数字 = 仅限该商户 ID |
+| `remark` | string | | 备注（统一应用到每条权限） |
+
+> 幂等：已存在的条目直接跳过，不影响其他条目写入。
+
+**响应**：`BotUserCommandResp[]`，顺序与入参 `commands` 一致。
 
 ### 9.4 撤销单条权限
 `DELETE /api/bot/user-commands/{id}`
@@ -329,6 +340,8 @@
   "withdrawRate": 0.004,
   "usdtMarkup": 0.20,
   "status": 1,
+  "statusName": "启用",
+  "remark": "VIP代理",
   "createdAt": "2026-03-20T10:00:00"
 }
 ```
@@ -346,7 +359,7 @@
 ### 10.10b 编辑代理
 `PUT /api/system/agents/{id}`（权限 `system.agent.update`）
 
-> **代理无独立详情接口（无 `GET /{id}`）**，编辑前所需数据直接取自 `GET /api/system/agents` 列表中的对应记录。列表已返回全部可编辑字段（`payRate`、`withdrawRate`、`usdtMarkup`、`balance`、`status`）。
+> **代理无独立详情接口（无 `GET /{id}`）**，编辑前所需数据直接取自 `GET /api/system/agents` 列表中的对应记录。列表已返回全部可编辑字段（`payRate`、`withdrawRate`、`usdtMarkup`、`balance`、`status`、`remark`）。
 >
 > PUT 时仅传需要修改的字段即可，未传字段保留数据库原值（MyBatis-Flex 默认忽略 null）。`password` 不传时密码不变。
 
@@ -357,7 +370,8 @@
   "payRate": 0.003,
   "withdrawRate": 0.004,
   "usdtMarkup": 0.20,
-  "status": 1
+  "status": 1,
+  "remark": "备注（可选）"
 }
 ```
 
