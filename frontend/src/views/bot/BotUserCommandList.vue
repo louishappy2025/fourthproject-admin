@@ -157,6 +157,11 @@ interface MerchantPickOption {
   label: string
 }
 
+interface MerchantBrief {
+  merchantName: string
+  account: string
+}
+
 const authStore = useAuthStore()
 const canManage = computed(() =>
   authStore.hasPermission('system.robot.manage') && !authStore.isSuperAdmin,
@@ -178,6 +183,8 @@ const detailList = ref<BotUserCommand[]>([])
 
 const commandDefs = ref<BotCommandDef[]>([])
 const merchantOptions = ref<MerchantPickOption[]>([])
+const withdrawMerchantById = ref<Map<number, MerchantBrief>>(new Map())
+const payMerchantById = ref<Map<number, MerchantBrief>>(new Map())
 
 const query = reactive<BotUserCommandUserQuery>({ pageNumber: 1, pageSize: 20, username: '' })
 const merchantScope = ref<'all' | 'specific'>('all')
@@ -212,18 +219,43 @@ const commandLabelMap = computed(() =>
   Object.fromEntries(commandDefs.value.map((c) => [c.command, c.label || c.description])),
 )
 
-const merchantLabelMap = computed(() =>
-  Object.fromEntries(merchantOptions.value.map((m) => [m.id, m.label])),
-)
-
 function commandLabel(command: string) {
   return commandLabelMap.value[command] || command
 }
 
+function formatMerchantBrief(brief: MerchantBrief, type?: 'pay' | 'withdraw') {
+  const prefix = type === 'pay' ? '[代收] ' : type === 'withdraw' ? '[代付] ' : ''
+  return `${prefix}${brief.merchantName}（${brief.account}）`
+}
+
+function findMerchantByAccount(account: string): { brief: MerchantBrief; type: 'pay' | 'withdraw' } | null {
+  for (const brief of withdrawMerchantById.value.values()) {
+    if (brief.account === account) return { brief, type: 'withdraw' }
+  }
+  for (const brief of payMerchantById.value.values()) {
+    if (brief.account === account) return { brief, type: 'pay' }
+  }
+  return null
+}
+
 function merchantScopeLabel(row: Pick<BotUserCommand, 'merchantId' | 'merchantAccount'>) {
   if (row.merchantId === 0) return '不限商户'
-  if (row.merchantAccount) return row.merchantAccount
-  return merchantLabelMap.value[row.merchantId] || `商户 #${row.merchantId}`
+
+  const withdraw = withdrawMerchantById.value.get(row.merchantId)
+  const pay = payMerchantById.value.get(row.merchantId)
+
+  if (row.merchantAccount) {
+    if (withdraw?.account === row.merchantAccount) return formatMerchantBrief(withdraw, 'withdraw')
+    if (pay?.account === row.merchantAccount) return formatMerchantBrief(pay, 'pay')
+    const matched = findMerchantByAccount(row.merchantAccount)
+    if (matched) return formatMerchantBrief(matched.brief, matched.type)
+    return row.merchantAccount
+  }
+
+  // 文档：merchantId 对应 withdraw_merchant；迁移数据 merchantAccount 可能为 null
+  if (withdraw) return formatMerchantBrief(withdraw, 'withdraw')
+  if (pay) return formatMerchantBrief(pay, 'pay')
+  return `商户 #${row.merchantId}`
 }
 
 function normalizeUsername(raw: string) {
@@ -261,6 +293,24 @@ async function loadDetail(username: string) {
     detailList.value = (await botUserCommandApi.getByUser(username)) || []
   } finally {
     detailLoading.value = false
+  }
+}
+
+async function loadMerchantLookups() {
+  try {
+    const [payRes, withdrawRes] = await Promise.all([
+      payMerchantApi.getList({ pageNumber: 1, pageSize: 500 }),
+      withdrawMerchantApi.getList({ pageNumber: 1, pageSize: 500 }),
+    ])
+    withdrawMerchantById.value = new Map(
+      (withdrawRes.records || []).map((m) => [m.id, { merchantName: m.merchantName, account: m.account }]),
+    )
+    payMerchantById.value = new Map(
+      (payRes.records || []).map((m) => [m.id, { merchantName: m.merchantName, account: m.account }]),
+    )
+  } catch {
+    withdrawMerchantById.value = new Map()
+    payMerchantById.value = new Map()
   }
 }
 
@@ -309,7 +359,7 @@ function onPageChange(page: number, size: number) {
 function openDetail(row: BotUserCommandAccount) {
   detailUsername.value = row.telegramUsername
   detailVisible.value = true
-  loadDetail(row.telegramUsername)
+  void Promise.all([loadMerchantLookups(), loadDetail(row.telegramUsername)])
 }
 
 function openGrantDialog(presetUsername?: string) {
@@ -387,7 +437,7 @@ async function revokeAll(username: string) {
 }
 
 onMounted(async () => {
-  await Promise.all([loadCommands(), loadMerchantOptions()])
+  await Promise.all([loadCommands(), loadMerchantOptions(), loadMerchantLookups()])
   await loadList()
 })
 </script>
