@@ -218,7 +218,7 @@ const router = createRouter({
           path: 'bot-user-commands',
           name: 'BotUserCommands',
           component: () => import('@/views/bot/BotUserCommandList.vue'),
-          meta: { title: '命令权限', icon: 'ChatDotRound', group: '配置管理' },
+          meta: { title: '机器人命令权限', icon: 'ChatDotRound', group: '配置管理' },
         },
         // 安全 & 监控
         {

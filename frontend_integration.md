@@ -98,7 +98,7 @@
 | `system.monitor.view` | 查看监控日志 | system.monitor | GET /api/monitor/** |
 | `system.config.platform_manage` | 管理平台级配置 ⚠️**总台专属** | system.config | /api/system/config/platform/** |
 | `system.config.tenant_manage` | 管理租户级配置 | system.config | /api/system/config/tenant/** |
-| `system.robot.manage` | 管理机器人配置与Bot命令权限 | system.robot | GET/POST/DELETE /api/system/robots/**、/api/bot/user-commands/** |
+| `system.robot.manage` | 机器人命令权限 | system.robot | GET/POST/DELETE /api/system/robots/**、/api/bot/user-commands/** |
 | `system.ip_lock.manage` | 管理IP封锁 ⚠️**总台专属** | system.ip_lock | GET/POST/DELETE /api/security/ip-lock/** |
 
 **代收（pay）**

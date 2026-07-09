@@ -1,8 +1,8 @@
 <template>
   <div class="page-container">
     <div class="page-title-bar">
-      <h2>Bot 命令权限</h2>
-      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openGrantDialog">授予权限</el-button>
+      <h2>机器人命令权限</h2>
+      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openGrantDialog()">授予权限</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -312,7 +312,7 @@ function openDetail(row: BotUserCommandAccount) {
 }
 
 function openGrantDialog(presetUsername?: string) {
-  const username = presetUsername ? normalizeUsername(presetUsername) : ''
+  const username = typeof presetUsername === 'string' ? normalizeUsername(presetUsername) : ''
   Object.assign(form, {
     telegramUsername: username,
     command: '',

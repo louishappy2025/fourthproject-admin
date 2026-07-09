@@ -119,7 +119,7 @@
           </template>
           <el-menu-item v-if="showSystemConfig" index="/config/sys">系统配置</el-menu-item>
           <el-menu-item v-if="showSystemRobot"  index="/config/robot">机器人配置</el-menu-item>
-          <el-menu-item v-if="showSystemRobot"  index="/bot-user-commands">命令权限</el-menu-item>
+          <el-menu-item v-if="showSystemRobot"  index="/bot-user-commands">机器人命令权限</el-menu-item>
         </el-sub-menu>
       </template>
 
@@ -206,7 +206,7 @@
           </template>
           <el-menu-item v-if="showSystemConfig" index="/config/sys">系统配置</el-menu-item>
           <el-menu-item v-if="showSystemRobot"  index="/config/robot">机器人配置</el-menu-item>
-          <el-menu-item v-if="showSystemRobot"  index="/bot-user-commands">命令权限</el-menu-item>
+          <el-menu-item v-if="showSystemRobot"  index="/bot-user-commands">机器人命令权限</el-menu-item>
         </el-sub-menu>
 
         <!-- 系统监控 -->

@@ -311,7 +311,7 @@ const GROUP_LABELS: Record<string, string> = {
   'system.role': '角色管理',
   'system.agent': '代理管理',
   'system.config': '系统配置',
-  'system.robot': '机器人配置',
+  'system.robot': '机器人命令权限',
   'system.ip_lock': 'IP 封锁',
   'system.monitor': '监控日志',
   'pay.supplier': '代收供应商',
