@@ -1168,6 +1168,8 @@ export interface AnalyticsItem {
 // ===== Bot 用户命令权限 =====
 export interface BotCommandDef {
   command: string
+  /** 下拉展示文案，如 `/ye 查询商户余额` */
+  label: string
   description: string
   category: string
   categoryDisplayName: string

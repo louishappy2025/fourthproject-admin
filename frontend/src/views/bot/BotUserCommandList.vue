@@ -60,7 +60,7 @@
               <el-option
                 v-for="cmd in group.commands"
                 :key="cmd.command"
-                :label="cmd.description"
+                :label="cmd.label"
                 :value="cmd.command"
               />
             </el-option-group>
@@ -165,8 +165,8 @@ const commandGroups = computed(() => {
   return [...map.values()]
 })
 
-const commandDescMap = computed(() =>
-  Object.fromEntries(commandDefs.value.map((c) => [c.command, c.description])),
+const commandLabelMap = computed(() =>
+  Object.fromEntries(commandDefs.value.map((c) => [c.command, c.label || c.description])),
 )
 
 const merchantLabelMap = computed(() =>
@@ -186,7 +186,7 @@ const filteredGroups = computed(() => {
 })
 
 function commandLabel(command: string) {
-  return commandDescMap.value[command] || command
+  return commandLabelMap.value[command] || command
 }
 
 function merchantLabel(merchantId: number) {

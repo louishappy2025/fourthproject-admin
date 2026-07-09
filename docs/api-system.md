@@ -18,19 +18,21 @@
 **响应示例**:
 ```json
 [
-  { "command": "ye",      "description": "查询商户余额",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
-  { "command": "dfcd",    "description": "查询代付订单",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
-  { "command": "dfrb",    "description": "查询代付日报",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
-  { "command": "dfback",  "description": "代付回单查询（成功订单）", "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
-  { "command": "dffl",    "description": "查询代付费率",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
-  { "command": "dscd",    "description": "查询代收订单",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
-  { "command": "dsrb",    "description": "查询代收日报",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
-  { "command": "dsfl",    "description": "查询代收费率",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
-  { "command": "bindsh",  "description": "绑定商户到当前群",       "category": "ADMIN",          "categoryDisplayName": "管理" },
-  { "command": "unbindsh","description": "解绑商户与当前群",       "category": "ADMIN",          "categoryDisplayName": "管理" },
-  { "command": "shlist",  "description": "查询当前群绑定的商户列表", "category": "ADMIN",          "categoryDisplayName": "管理" }
+  { "command": "ye",      "label": "/ye 查询商户余额",                  "description": "查询商户余额",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dfcd",    "label": "/dfcd 查询代付订单",                 "description": "查询代付订单",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dfrb",    "label": "/dfrb 查询代付日报",                 "description": "查询代付日报",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dfback",  "label": "/dfback 代付回单查询（成功订单）",    "description": "代付回单查询（成功订单）", "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dffl",    "label": "/dffl 查询代付费率",                 "description": "查询代付费率",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dscd",    "label": "/dscd 查询代收订单",                 "description": "查询代收订单",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dsrb",    "label": "/dsrb 查询代收日报",                 "description": "查询代收日报",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "dsfl",    "label": "/dsfl 查询代收费率",                 "description": "查询代收费率",          "category": "MERCHANT_QUERY", "categoryDisplayName": "商户查询" },
+  { "command": "bindsh",  "label": "/bindsh 绑定商户到当前群",            "description": "绑定商户到当前群",       "category": "ADMIN",          "categoryDisplayName": "管理" },
+  { "command": "unbindsh","label": "/unbindsh 解绑商户与当前群",          "description": "解绑商户与当前群",       "category": "ADMIN",          "categoryDisplayName": "管理" },
+  { "command": "shlist",  "label": "/shlist 查询当前群绑定的商户列表",     "description": "查询当前群绑定的商户列表", "category": "ADMIN",          "categoryDisplayName": "管理" }
 ]
 ```
+
+> **前端使用建议**：下拉 select option 直接用 `label` 字段展示；选中后提交 `command` 字段的值。
 
 > **命令分类说明**：
 > | 分类 | 含义 | merchant_id 建议 |
