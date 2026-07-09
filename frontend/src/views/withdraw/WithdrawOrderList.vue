@@ -283,6 +283,16 @@
               @click="handleSplitMarkFailed(row.platformOrderNo)"
             >标记失败</el-button>
 
+            <!-- 驳回：waiting_callback 且未转发（productId 为 null） -->
+            <el-button
+              v-if="canReject && row.status === 'waiting_callback' && row.productId == null"
+              text
+              type="danger"
+              size="small"
+              :loading="rejectingId === row.platformOrderNo"
+              @click="handleReject(row.platformOrderNo)"
+            >驳回</el-button>
+
             <!-- 催驳回：待回调且已绑定通道供应商 -->
             <el-button
               v-if="canUrgeReject && canShowWithdrawUrgeReject(row)"
@@ -455,6 +465,7 @@ const canUrgeReject = computed(() => authStore.hasPermission('withdraw.order.urg
 const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
+const canReject = computed(() => authStore.hasPermission('withdraw.order.reject'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
 const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
 // 父单标记：优先用独立权限，兜底复用普通 mark 权限（后端未配置新权限时仍可用）
@@ -476,6 +487,7 @@ const retryingId = ref<string | null>(null)
 const urgingRejectId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 const reversingId = ref<string | null>(null)
+const rejectingId = ref<string | null>(null)
 
 // 拆单
 const splitDialogVisible = ref(false)
@@ -819,6 +831,36 @@ async function handleMarkFailed(platformOrderNo: string) {
     ElMessage.error('操作失败，请稍后重试')
   } finally {
     markingId.value = null
+  }
+}
+
+async function handleReject(platformOrderNo: string) {
+  let reason = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '请输入驳回原因（将通知商户并退还余额，操作不可逆）',
+      '驳回代付订单',
+      {
+        inputPlaceholder: '请输入驳回原因',
+        confirmButtonText: '确认驳回',
+        cancelButtonText: '取消',
+        type: 'warning',
+        inputValidator: (v) => (v?.trim() ? true : '驳回原因不能为空'),
+      },
+    )
+    reason = value?.trim() ?? ''
+  } catch {
+    return
+  }
+  rejectingId.value = platformOrderNo
+  try {
+    await withdrawApi.reject(platformOrderNo, reason)
+    ElMessage.success('已驳回，商户余额已退还')
+    loadData()
+  } catch {
+    ElMessage.error('驳回失败，请稍后重试')
+  } finally {
+    rejectingId.value = null
   }
 }
 

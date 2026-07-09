@@ -175,6 +175,7 @@
 | `withdraw.order.forward` | 手动转发代付订单 | withdraw.order | POST /api/withdraw/orders/{no}/forward |
 | `withdraw.order.mark_success` | 手动标记代付订单成功 | withdraw.order | POST /api/withdraw/orders/{no}/mark-success |
 | `withdraw.order.mark_failed` | 手动标记代付订单失败 | withdraw.order | POST /api/withdraw/orders/{no}/mark-failed |
+| `withdraw.order.reject` | 驳回代付订单（转发前） | withdraw.order | POST /api/withdraw/orders/{no}/reject |
 | `withdraw.order.reverse` | 代付订单冲正（success 状态） | withdraw.order | POST /api/withdraw/orders/{no}/reverse |
 | `withdraw.order.split` | 代付订单拆单（forward_failed 或 waiting_callback+无产品） | withdraw.order | POST /api/withdraw/orders/{no}/split |
 | `withdraw.order.split_mark_success` | 拆单父单标记成功（所有子单终态后运营手动触发商户通知） | withdraw.order | POST /api/withdraw/orders/{no}/split-mark-success |
