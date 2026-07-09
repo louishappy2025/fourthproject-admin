@@ -4,8 +4,10 @@ import type {
   RobotConfigForm,
   BotCommandDef,
   BotUserCommand,
+  BotUserCommandAccount,
   BotUserCommandGrantForm,
-  BotUserCommandMap,
+  BotUserCommandUserQuery,
+  PageResp,
 } from '@/types'
 
 export const robotConfigApi = {
@@ -26,8 +28,11 @@ export const botUserCommandApi = {
   getCommands: () =>
     http.get<BotCommandDef[], BotCommandDef[]>('/api/bot/user-commands/commands'),
 
-  getAll: () =>
-    http.get<BotUserCommandMap, BotUserCommandMap>('/api/bot/user-commands'),
+  getUsers: (params: BotUserCommandUserQuery) =>
+    http.get<PageResp<BotUserCommandAccount>, PageResp<BotUserCommandAccount>>(
+      '/api/bot/user-commands/users',
+      { params },
+    ),
 
   getByUser: (username: string) =>
     http.get<BotUserCommand[], BotUserCommand[]>(

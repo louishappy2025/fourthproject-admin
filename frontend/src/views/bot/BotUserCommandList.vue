@@ -11,19 +11,53 @@
       </el-form-item>
     </SearchBar>
 
-    <div v-loading="loading" class="user-list">
-      <div v-for="group in filteredGroups" :key="group.username" class="user-card">
-        <div class="user-header">
-          <div class="user-name">@{{ group.username }}</div>
-          <div class="user-meta">
-            <span class="perm-count">{{ group.permissions.length }} 条权限</span>
-            <el-button v-if="canManage" text type="danger" size="small" @click="revokeAll(group.username)">
+    <div class="table-card">
+      <PageTable
+        :data="list"
+        :total="total"
+        :loading="loading"
+        :page="query.pageNumber"
+        :size="query.pageSize"
+        @page-change="onPageChange"
+        @row-click="openDetail"
+      >
+        <el-table-column label="Telegram 用户" min-width="180">
+          <template #default="{ row }">
+            <span class="username-cell">@{{ row.telegramUsername }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="命令数" prop="commandCount" width="100" align="center" />
+        <el-table-column label="最近授权" prop="lastGrantedAt" min-width="160" />
+        <el-table-column label="操作" width="160" fixed="right">
+          <template #default="{ row }">
+            <el-button text type="primary" size="small" @click.stop="openDetail(row)">查看权限</el-button>
+            <el-button
+              v-if="canManage"
+              text
+              type="danger"
+              size="small"
+              @click.stop="revokeAll(row.telegramUsername)"
+            >
               撤销全部
             </el-button>
-          </div>
+          </template>
+        </el-table-column>
+      </PageTable>
+    </div>
+
+    <el-drawer
+      v-model="detailVisible"
+      :title="detailUsername ? `@${detailUsername} 的命令权限` : '命令权限明细'"
+      size="640px"
+      :destroy-on-close="true"
+    >
+      <div v-loading="detailLoading" class="detail-body">
+        <div v-if="canManage" class="detail-toolbar">
+          <el-button type="primary" :icon="Plus" @click="openGrantDialog(detailUsername)">授予权限</el-button>
+          <el-button type="danger" @click="revokeAll(detailUsername)">撤销全部</el-button>
         </div>
-        <el-table :data="group.permissions" size="small" style="width: 100%" :border="false">
-          <el-table-column label="命令" min-width="140">
+        <el-table :data="detailList" size="small" style="width: 100%" :border="false">
+          <el-table-column label="命令" min-width="200">
             <template #default="{ row }">
               {{ commandLabel(row.command) }}
             </template>
@@ -33,22 +67,22 @@
               {{ merchantLabel(row.merchantId) }}
             </template>
           </el-table-column>
-          <el-table-column label="备注" prop="remark" min-width="140" show-overflow-tooltip />
-          <el-table-column label="创建时间" prop="createdAt" min-width="160" />
+          <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip />
+          <el-table-column label="授权时间" prop="createdAt" min-width="160" />
           <el-table-column v-if="canManage" label="操作" width="80" fixed="right">
             <template #default="{ row }">
               <el-button text type="danger" size="small" @click="revokeOne(row)">撤销</el-button>
             </template>
           </el-table-column>
         </el-table>
+        <el-empty v-if="!detailLoading && detailList.length === 0" description="该账号暂无命令权限" />
       </div>
-      <el-empty v-if="!loading && filteredGroups.length === 0" description="暂无命令权限配置" />
-    </div>
+    </el-drawer>
 
     <el-dialog v-model="dialogVisible" title="授予命令权限" width="480px" :close-on-click-modal="false">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
         <el-form-item label="Telegram 用户" prop="telegramUsername">
-          <el-input v-model="form.telegramUsername" placeholder="用户名，不含 @" />
+          <el-input v-model="form.telegramUsername" placeholder="用户名，不含 @" :disabled="grantUsernameLocked" />
         </el-form-item>
         <el-form-item label="命令" prop="command">
           <el-select v-model="form.command" filterable placeholder="请选择" style="width: 100%">
@@ -105,15 +139,17 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
+import PageTable from '@/components/common/PageTable.vue'
 import { botUserCommandApi } from '@/api/robot'
 import { payMerchantApi, withdrawMerchantApi } from '@/api/merchant'
 import { useAuthStore } from '@/stores/auth'
-import type { BotCommandDef, BotUserCommand, BotUserCommandGrantForm } from '@/types'
-
-interface UserPermissionGroup {
-  username: string
-  permissions: BotUserCommand[]
-}
+import type {
+  BotCommandDef,
+  BotUserCommand,
+  BotUserCommandAccount,
+  BotUserCommandGrantForm,
+  BotUserCommandUserQuery,
+} from '@/types'
 
 interface MerchantPickOption {
   id: number
@@ -126,17 +162,24 @@ const canManage = computed(() =>
   authStore.hasPermission('system.robot.manage') && !authStore.isSuperAdmin,
 )
 
+const list = ref<BotUserCommandAccount[]>([])
+const total = ref(0)
 const loading = ref(false)
 const saving = ref(false)
 const loadingMerchants = ref(false)
 const dialogVisible = ref(false)
+const grantUsernameLocked = ref(false)
 const formRef = ref<FormInstance>()
 
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const detailUsername = ref('')
+const detailList = ref<BotUserCommand[]>([])
+
 const commandDefs = ref<BotCommandDef[]>([])
-const permissionMap = ref<Record<string, BotUserCommand[]>>({})
 const merchantOptions = ref<MerchantPickOption[]>([])
 
-const query = reactive({ username: '' })
+const query = reactive<BotUserCommandUserQuery>({ pageNumber: 1, pageSize: 20, username: '' })
 const merchantScope = ref<'all' | 'specific'>('all')
 const form = reactive<BotUserCommandGrantForm>({
   telegramUsername: '',
@@ -173,18 +216,6 @@ const merchantLabelMap = computed(() =>
   Object.fromEntries(merchantOptions.value.map((m) => [m.id, m.label])),
 )
 
-const userGroups = computed<UserPermissionGroup[]>(() =>
-  Object.entries(permissionMap.value)
-    .map(([username, permissions]) => ({ username, permissions }))
-    .sort((a, b) => a.username.localeCompare(b.username)),
-)
-
-const filteredGroups = computed(() => {
-  const kw = query.username.trim().toLowerCase().replace(/^@+/, '')
-  if (!kw) return userGroups.value
-  return userGroups.value.filter((g) => g.username.toLowerCase().includes(kw))
-})
-
 function commandLabel(command: string) {
   return commandLabelMap.value[command] || command
 }
@@ -202,12 +233,33 @@ async function loadCommands() {
   commandDefs.value = (await botUserCommandApi.getCommands()) || []
 }
 
-async function loadPermissions() {
+async function loadList() {
   loading.value = true
   try {
-    permissionMap.value = (await botUserCommandApi.getAll()) || {}
+    const params: BotUserCommandUserQuery = {
+      pageNumber: query.pageNumber,
+      pageSize: query.pageSize,
+    }
+    const username = normalizeUsername(query.username || '')
+    if (username) params.username = username
+    const res = await botUserCommandApi.getUsers(params)
+    list.value = res.records || []
+    total.value = res.totalRow || 0
   } finally {
     loading.value = false
+  }
+}
+
+async function loadDetail(username: string) {
+  if (!username) {
+    detailList.value = []
+    return
+  }
+  detailLoading.value = true
+  try {
+    detailList.value = (await botUserCommandApi.getByUser(username)) || []
+  } finally {
+    detailLoading.value = false
   }
 }
 
@@ -238,16 +290,37 @@ async function loadMerchantOptions() {
 }
 
 function onSearch() {
-  // 客户端筛选，无需请求
+  query.pageNumber = 1
+  loadList()
 }
 
 function onReset() {
-  query.username = ''
+  Object.assign(query, { pageNumber: 1, pageSize: 20, username: '' })
+  loadList()
 }
 
-function openGrantDialog() {
-  Object.assign(form, { telegramUsername: '', command: '', merchantId: 0, remark: '' })
+function onPageChange(page: number, size: number) {
+  query.pageNumber = page
+  query.pageSize = size
+  loadList()
+}
+
+function openDetail(row: BotUserCommandAccount) {
+  detailUsername.value = row.telegramUsername
+  detailVisible.value = true
+  loadDetail(row.telegramUsername)
+}
+
+function openGrantDialog(presetUsername?: string) {
+  const username = presetUsername ? normalizeUsername(presetUsername) : ''
+  Object.assign(form, {
+    telegramUsername: username,
+    command: '',
+    merchantId: 0,
+    remark: '',
+  })
   merchantScope.value = 'all'
+  grantUsernameLocked.value = !!username
   dialogVisible.value = true
 }
 
@@ -269,7 +342,10 @@ async function handleGrant() {
     })
     ElMessage.success('授权成功')
     dialogVisible.value = false
-    await loadPermissions()
+    await loadList()
+    if (detailVisible.value && detailUsername.value === telegramUsername) {
+      await loadDetail(telegramUsername)
+    }
   } finally {
     saving.value = false
   }
@@ -287,60 +363,49 @@ async function revokeOne(row: BotUserCommand) {
   }
   await botUserCommandApi.revoke(row.id)
   ElMessage.success('已撤销')
-  await loadPermissions()
+  await loadList()
+  if (detailVisible.value && detailUsername.value === row.telegramUsername) {
+    await loadDetail(row.telegramUsername)
+  }
 }
 
 async function revokeAll(username: string) {
+  const normalized = normalizeUsername(username)
+  if (!normalized) return
   try {
-    await ElMessageBox.confirm(`确认撤销用户「@${username}」的全部命令权限？`, '撤销确认', {
+    await ElMessageBox.confirm(`确认撤销用户「@${normalized}」的全部命令权限？`, '撤销确认', {
       type: 'warning',
     })
   } catch {
     return
   }
-  await botUserCommandApi.revokeAll(username)
+  await botUserCommandApi.revokeAll(normalized)
   ElMessage.success('已全部撤销')
-  await loadPermissions()
+  detailVisible.value = false
+  await loadList()
 }
 
 onMounted(async () => {
   await Promise.all([loadCommands(), loadMerchantOptions()])
-  await loadPermissions()
+  await loadList()
 })
 </script>
 
 <style scoped>
-.user-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.user-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 16px 20px;
-}
-.user-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.user-name {
-  font-size: 15px;
-  font-weight: 600;
+.username-cell {
+  font-weight: 500;
   color: #1e293b;
 }
-.user-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.detail-body {
+  min-height: 200px;
 }
-.perm-count {
-  color: #64748b;
-  font-size: 13px;
+.detail-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+:deep(.el-table__row) {
+  cursor: pointer;
 }
 </style>

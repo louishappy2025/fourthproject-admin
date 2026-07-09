@@ -43,25 +43,44 @@
 > | `TENANT_OP` | 余额增减等租户级操作 | 填 0 |
 > | `ADMIN` | 绑群、Bot 管理 | 填 0 |
 
-### 9.1 查询所有用户权限（按用户名分组）
-`GET /api/bot/user-commands`
+### 9.1 账号分页列表（列表页）
+`GET /api/bot/user-commands/users`
 
-**响应**：Map，key 为 Telegram 用户名，value 为该用户的权限列表。
+**查询参数**：
 
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `username` | string | | 用户名关键词，模糊搜索 |
+| `pageNumber` | int | | 页码，从 1 开始，默认 1 |
+| `pageSize` | int | | 每页条数，默认 20 |
+
+**响应示例**（标准分页结构）:
 ```json
 {
-  "alice": [
-    { "id": 1, "telegramUsername": "alice", "command": "ye",   "merchantId": 0,   "remark": "不限商户" },
-    { "id": 2, "telegramUsername": "alice", "command": "dfcd", "merchantId": 123, "remark": "仅限商户123" }
-  ],
-  "bob": [
-    { "id": 3, "telegramUsername": "bob", "command": "bindsh", "merchantId": 0, "remark": "绑群管理员" }
+  "pageNumber": 1,
+  "pageSize": 20,
+  "totalRow": 3,
+  "totalPage": 1,
+  "records": [
+    { "telegramUsername": "alice",   "commandCount": 9, "lastGrantedAt": "2026-07-09T18:07:40" },
+    { "telegramUsername": "bob",     "commandCount": 3, "lastGrantedAt": "2026-07-09T17:30:00" },
+    { "telegramUsername": "charlie", "commandCount": 1, "lastGrantedAt": "2026-07-09T16:00:00" }
   ]
 }
 ```
 
-### 9.2 查询指定用户权限
+点击账号行后，调用下面的**权限明细**接口展示该账号拥有的具体命令。
+
+### 9.2 查询账号权限明细（详情页）
 `GET /api/bot/user-commands/user/{username}`
+
+**响应示例**:
+```json
+[
+  { "id": 1, "telegramUsername": "alice", "command": "ye",   "merchantId": 0,   "remark": "不限商户",  "createdAt": "2026-07-09T18:07:40" },
+  { "id": 2, "telegramUsername": "alice", "command": "dfcd", "merchantId": 123, "remark": "仅限商户123","createdAt": "2026-07-09T18:07:40" }
+]
+```
 
 ### 9.3 授予权限
 `POST /api/bot/user-commands`

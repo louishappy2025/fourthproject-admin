@@ -1185,14 +1185,24 @@ export interface BotUserCommand {
   createdAt?: string
 }
 
+export interface BotUserCommandAccount {
+  telegramUsername: string
+  commandCount: number
+  lastGrantedAt?: string
+}
+
+export interface BotUserCommandUserQuery {
+  pageNumber?: number
+  pageSize?: number
+  username?: string
+}
+
 export interface BotUserCommandGrantForm {
   telegramUsername: string
   command: string
   merchantId: number
   remark?: string
 }
-
-export type BotUserCommandMap = Record<string, BotUserCommand[]>
 
 // ===== 系统管理 - 角色 =====
 export interface Role {
