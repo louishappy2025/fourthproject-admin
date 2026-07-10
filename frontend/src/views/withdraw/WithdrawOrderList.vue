@@ -185,6 +185,11 @@
             <el-tag :type="row.isTest ? 'warning' : 'success'" size="small">{{ row.isTest ? '测试' : '正式' }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="text-muted">{{ row.remark || '-' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="时间" width="200" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="time-col">
@@ -292,6 +297,16 @@
               :loading="rejectingId === row.platformOrderNo"
               @click="handleReject(row.platformOrderNo)"
             >驳回</el-button>
+
+            <!-- 备注 -->
+            <el-button
+              v-if="canManage"
+              text
+              type="info"
+              size="small"
+              :loading="remarkingId === row.platformOrderNo"
+              @click="openRemarkDialog(row)"
+            >备注</el-button>
 
             <!-- 催驳回：待回调且已绑定通道供应商 -->
             <el-button
@@ -422,6 +437,19 @@
     </template>
   </el-dialog>
 
+  <!-- 备注弹窗 -->
+  <el-dialog v-model="remarkDialogVisible" title="修改订单备注" width="400px" :close-on-click-modal="false">
+    <el-form label-width="60px">
+      <el-form-item label="备注">
+        <el-input v-model="remarkText" type="textarea" :rows="3" placeholder="留空则清空备注" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="remarkDialogVisible = false">取消</el-button>
+      <el-button type="primary" :loading="remarkSaving" @click="handleSaveRemark">保存</el-button>
+    </template>
+  </el-dialog>
+
   <!-- 订单详情弹窗 -->
   <WithdrawOrderDetail ref="detailDialogRef" @refreshList="loadData" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="withdrawApi.getOpLogs" />
@@ -466,6 +494,7 @@ const canForward = computed(() => authStore.hasPermission('withdraw.order.forwar
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
 const canReject = computed(() => authStore.hasPermission('withdraw.order.reject'))
+const canManage = computed(() => authStore.hasPermission('withdraw.order.manage'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
 const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
 // 父单标记：优先用独立权限，兜底复用普通 mark 权限（后端未配置新权限时仍可用）
@@ -488,6 +517,11 @@ const urgingRejectId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 const reversingId = ref<string | null>(null)
 const rejectingId = ref<string | null>(null)
+const remarkingId = ref<string | null>(null)
+const remarkDialogVisible = ref(false)
+const remarkOrderNo = ref('')
+const remarkText = ref('')
+const remarkSaving = ref(false)
 
 // 拆单
 const splitDialogVisible = ref(false)
@@ -861,6 +895,26 @@ async function handleReject(platformOrderNo: string) {
     ElMessage.error('驳回失败，请稍后重试')
   } finally {
     rejectingId.value = null
+  }
+}
+
+function openRemarkDialog(row: WithdrawOrder) {
+  remarkOrderNo.value = row.platformOrderNo
+  remarkText.value = row.remark ?? ''
+  remarkDialogVisible.value = true
+}
+
+async function handleSaveRemark() {
+  remarkSaving.value = true
+  remarkingId.value = remarkOrderNo.value
+  try {
+    await withdrawApi.updateRemark(remarkOrderNo.value, remarkText.value || null)
+    ElMessage.success('备注已更新')
+    remarkDialogVisible.value = false
+    loadData()
+  } finally {
+    remarkSaving.value = false
+    remarkingId.value = null
   }
 }
 

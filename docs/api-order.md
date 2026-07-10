@@ -740,6 +740,7 @@
   "requestPayload": "{\"amount\":50000,...}",
   "callbackPayload": "{\"status\":\"FAILED\",...}",
   "failReason": "账户余额不足",
+  "remark": "运营备注内容",
   "callbackAt": "2026-03-20T15:31:00",
   "forwardedAt": "2026-03-20T15:30:05",
   "finishedAt": "2026-03-20T15:31:00",
@@ -762,6 +763,17 @@
 | `notifyStatus` | string | 商户通知状态：`pending`（待通知）、`success`（已通知成功）、`failed`（通知失败） |
 
 > **子单的 notifyStatus**：子单本身的 `notifyStatus` 始终为 `pending`（子单不通知商户）；商户通知通过父单触发，查询父单的 `notifyStatus` 可了解通知结果。
+
+### 3.9.1 更新代付订单备注
+`PUT /api/withdraw/orders/{platformOrderNo}/remark`  
+**权限**：`withdraw.order.manage`
+
+**请求体**：
+```json
+{ "remark": "备注内容" }
+```
+
+> 此接口为列表/详情页独立"备注"按钮专用。`remark` 传 `null` 时清空备注。
 
 ### 3.10 查询可用转发通道（代付）
 

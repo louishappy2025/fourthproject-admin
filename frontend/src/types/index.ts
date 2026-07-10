@@ -339,6 +339,7 @@ export interface WithdrawOrder {
   isTest: number
   isReversed?: boolean
   failReason?: string | null
+  remark?: string | null
   callbackAt?: string | null
   forwardedAt?: string | null
   finishedAt?: string | null

@@ -53,6 +53,9 @@ export const withdrawApi = {
   reject: (platformOrderNo: string, reason: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/reject`, { reason }),
 
+  updateRemark: (platformOrderNo: string, remark: string | null) =>
+    http.put(`/api/withdraw/orders/${platformOrderNo}/remark`, { remark }),
+
   reverse: (platformOrderNo: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/reverse`),
 
