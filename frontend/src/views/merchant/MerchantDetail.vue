@@ -25,6 +25,7 @@
             <div class="detail-row"><span class="label">提醒金额</span><span class="value">{{ merchant.remindAmount != null ? `¥${merchant.remindAmount.toFixed(2)}` : '-' }}</span></div>
             <div class="detail-row"><span class="label">飞机群ID</span><span class="value mono">{{ merchant.airplaneGroupIds || '-' }}</span></div>
             <div class="detail-row"><span class="label">IP 白名单</span><span class="value small">{{ merchant.orderIpWhitelist || '-' }}</span></div>
+            <div v-if="merchant.remark" class="detail-row"><span class="label">备注</span><span class="value">{{ merchant.remark }}</span></div>
             <div class="detail-row"><span class="label">创建时间</span><span class="value">{{ merchant.createdAt }}</span></div>
           </div>
         </div>
