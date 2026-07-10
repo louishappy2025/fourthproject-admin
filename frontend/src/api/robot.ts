@@ -5,7 +5,6 @@ import type {
   BotCommandDef,
   BotUserCommand,
   BotUserCommandAccount,
-  BotUserCommandGrantForm,
   BotUserCommandBatchGrantForm,
   BotUserCommandUserQuery,
   PageResp,
@@ -26,8 +25,11 @@ export const robotConfigApi = {
 }
 
 export const botUserCommandApi = {
-  getCommands: () =>
-    http.get<BotCommandDef[], BotCommandDef[]>('/api/bot/user-commands/commands'),
+  /** username 传入后自动过滤该账号已有权限的命令，不传返回全部命令 */
+  getCommands: (username?: string) =>
+    http.get<BotCommandDef[], BotCommandDef[]>('/api/bot/user-commands/commands', {
+      params: username ? { username } : undefined,
+    }),
 
   getUsers: (params: BotUserCommandUserQuery) =>
     http.get<PageResp<BotUserCommandAccount>, PageResp<BotUserCommandAccount>>(
@@ -39,9 +41,6 @@ export const botUserCommandApi = {
     http.get<BotUserCommand[], BotUserCommand[]>(
       `/api/bot/user-commands/user/${encodeURIComponent(username)}`,
     ),
-
-  grant: (data: BotUserCommandGrantForm) =>
-    http.post<BotUserCommand, BotUserCommand>('/api/bot/user-commands', data),
 
   grantBatch: (data: BotUserCommandBatchGrantForm) =>
     http.post<BotUserCommand[], BotUserCommand[]>('/api/bot/user-commands/batch', data),

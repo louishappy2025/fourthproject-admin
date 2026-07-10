@@ -15,6 +15,14 @@
 
 返回系统注册的所有**非公开**命令及其分类，供前端配置权限时展示下拉列表。
 
+**查询参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `username` | string | | 飞机账号用户名；**传入后自动过滤该账号已有权限的命令**，下拉框只展示尚未授权的命令 |
+
+> **使用建议**：打开"为某账号授权"弹窗时，带上该账号的 `username` 请求此接口，前端下拉框就不会出现已有权限的命令，避免重复授权。不传 `username` 时返回全部命令。
+
 **响应示例**:
 ```json
 [
@@ -87,33 +95,10 @@
 | `merchantId` | `0` = 不限商户；具体数字 = 仅限该商户 ID |
 | `merchantAccount` | 对应商户的账号（`withdraw_merchant.account`）；`merchantId = 0` 时为 `null` |
 
-### 9.3 授予权限（单条）
-`POST /api/bot/user-commands`
-
-```json
-{
-  "telegramUsername": "alice",
-  "command": "ye",
-  "merchantId": 0,
-  "remark": "备注（可选）"
-}
-```
-
-| 字段 | 类型 | 必填 | 说明 |
-|---|---|---|---|
-| `telegramUsername` | string | ✅ | Telegram 用户名，含 @ 或不含均可 |
-| `command` | string | ✅ | 命令名，如 `ye`、`dfcd`、`bindsh` |
-| `merchantId` | number | | `0` 或不传 = 不限商户；具体数字 = 仅限该商户 ID |
-| `remark` | string | | 备注 |
-
-> 幂等：相同 `(tenantId, telegramUsername, command, merchantId)` 重复提交返回已有记录，不报错。
-
-**响应**：单条 `BotUserCommandResp`（同 §9.2 明细列表中的元素）。
-
-### 9.3.1 批量授予权限
+### 9.3 批量授予权限
 `POST /api/bot/user-commands/batch`
 
-一次为同一账号、同一商户范围授予多条命令权限，适合初始化配置场景。
+一次为同一账号、同一商户范围授予多条命令权限。
 
 ```json
 {
