@@ -703,6 +703,17 @@ html, body {
   vertical-align: middle;
 }
 
+/* 操作列按钮较多时允许换行，避免 fixed 列裁切 */
+.table-actions--wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: 100%;
+  white-space: normal;
+}
+
 /* ─────────────────────────────────────────
    堆叠列通用：!important 防止 Element Plus 覆盖
 ───────────────────────────────────────── */
