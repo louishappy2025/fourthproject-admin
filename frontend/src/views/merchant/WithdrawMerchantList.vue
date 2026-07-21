@@ -74,9 +74,9 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="320" fixed="right" align="center" class-name="merchant-op-col">
+        <el-table-column label="操作" width="220" fixed="right" align="center" class-name="merchant-op-col">
           <template #default="{ row }">
-            <div class="table-actions table-actions--wrap">
+            <div class="table-actions">
               <el-button text type="primary" size="small" @click="router.push(`/withdraw/merchants/${row.id}`)">详情</el-button>
               <el-button v-if="canUpdate" text type="primary" size="small" @click="openForm(row)">编辑</el-button>
               <el-button
@@ -86,13 +86,6 @@
                 size="small"
                 @click="openRemarkDialog(row)"
               >备注</el-button>
-              <el-button
-                v-if="canViewApiInfo"
-                text
-                type="primary"
-                size="small"
-                @click="openApiInfoDialog(row.id)"
-              >对接信息</el-button>
               <el-dropdown
                 v-if="hasMoreActions(row)"
                 trigger="click"
@@ -103,6 +96,7 @@
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
+                    <el-dropdown-item v-if="canViewApiInfo" command="apiInfo">对接信息</el-dropdown-item>
                     <el-dropdown-item v-if="hasDfAdminAccess" command="dfAdmin">管理员</el-dropdown-item>
                     <el-dropdown-item v-if="canDelete" command="delete" class="dropdown-item-danger">删除</el-dropdown-item>
                   </el-dropdown-menu>
@@ -395,11 +389,13 @@ function buildApiInfoText(info: WithdrawMerchantApiInfo) {
 }
 
 function hasMoreActions(_row: Merchant) {
-  return hasDfAdminAccess.value || canDelete.value
+  return canViewApiInfo.value || hasDfAdminAccess.value || canDelete.value
 }
 
 function handleRowCommand(command: string, row: Merchant) {
-  if (command === 'dfAdmin') {
+  if (command === 'apiInfo') {
+    openApiInfoDialog(row.id)
+  } else if (command === 'dfAdmin') {
     router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })
   } else if (command === 'delete') {
     handleDelete(row)
@@ -466,6 +462,7 @@ onMounted(() => { loadData(); loadAgentOptions() })
 .withdraw-merchant-table :deep(.merchant-op-col .cell) {
   padding-top: 6px;
   padding-bottom: 6px;
+  overflow: visible;
 }
 
 .api-info-body { min-height: 120px; }
