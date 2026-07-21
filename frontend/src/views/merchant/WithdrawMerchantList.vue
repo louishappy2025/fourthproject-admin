@@ -80,15 +80,34 @@
               <el-button text type="primary" size="small" @click="router.push(`/withdraw/merchants/${row.id}`)">详情</el-button>
               <el-button v-if="canUpdate" text type="primary" size="small" @click="openForm(row)">编辑</el-button>
               <el-button
-                v-if="hasDfAdminAccess"
+                v-if="canUpdate"
+                text
+                type="info"
+                size="small"
+                @click="openRemarkDialog(row)"
+              >备注</el-button>
+              <el-button
+                v-if="canViewApiInfo"
                 text
                 type="primary"
                 size="small"
-                @click="router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })"
-              >管理员</el-button>
-              <el-button v-if="canUpdate" text type="primary" size="small" @click="openRemarkDialog(row)">备注</el-button>
-              <el-button v-if="canViewApiInfo" text type="primary" size="small" @click="openApiInfoDialog(row.id)">对接信息</el-button>
-              <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+                @click="openApiInfoDialog(row.id)"
+              >对接信息</el-button>
+              <el-dropdown
+                v-if="hasMoreActions(row)"
+                trigger="click"
+                @command="(cmd: string) => handleRowCommand(cmd, row)"
+              >
+                <el-button text type="primary" size="small">
+                  更多<el-icon style="margin-left:2px"><ArrowDown /></el-icon>
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item v-if="hasDfAdminAccess" command="dfAdmin">管理员</el-dropdown-item>
+                    <el-dropdown-item v-if="canDelete" command="delete" class="dropdown-item-danger">删除</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </div>
           </template>
         </el-table-column>
@@ -219,7 +238,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { withdrawMerchantApi } from '@/api/merchant'
@@ -375,6 +394,18 @@ function buildApiInfoText(info: WithdrawMerchantApiInfo) {
   ].join('\n')
 }
 
+function hasMoreActions(_row: Merchant) {
+  return hasDfAdminAccess.value || canDelete.value
+}
+
+function handleRowCommand(command: string, row: Merchant) {
+  if (command === 'dfAdmin') {
+    router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })
+  } else if (command === 'delete') {
+    handleDelete(row)
+  }
+}
+
 async function openApiInfoDialog(merchantId: number) {
   apiInfoDialogVisible.value = true
   apiInfo.value = null
@@ -427,6 +458,11 @@ onMounted(() => { loadData(); loadAgentOptions() })
 .prepay-debt { color: #d97706; font-weight: 600; }
 .form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
 
+.withdraw-merchant-table :deep(.el-table .cell) {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
 .withdraw-merchant-table :deep(.merchant-op-col .cell) {
   padding-top: 6px;
   padding-bottom: 6px;
@@ -455,4 +491,8 @@ onMounted(() => { loadData(); loadAgentOptions() })
 .api-info-value.mono { font-family: 'Courier New', monospace; font-size: 12px; }
 .api-info-value.secret { color: #b45309; }
 .api-info-hint { margin: 16px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+</style>
+
+<style>
+.dropdown-item-danger { color: #f87171 !important; }
 </style>
