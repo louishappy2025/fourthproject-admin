@@ -35,13 +35,6 @@
       <div class="batch-toolbar">
         <el-button type="primary" plain :icon="Plus" @click="addRow">添加一行</el-button>
         <span class="toolbar-tip">只下一笔时保留一行即可</span>
-        <el-input
-          v-model="googleCode"
-          class="google-code-input"
-          placeholder="谷歌验证码（选填）"
-          maxlength="6"
-          clearable
-        />
       </div>
 
       <div class="table-scroll-wrap">
@@ -132,6 +125,12 @@
         </el-table>
       </div>
 
+      <div v-if="rows.length > 1" class="amount-summary">
+        <span class="amount-summary-label">金额合计</span>
+        <span class="amount-summary-value">¥{{ totalAmount.toFixed(2) }}</span>
+        <span class="amount-summary-meta">共 {{ rows.length }} 笔</span>
+      </div>
+
       <div class="batch-actions">
         <el-button type="primary" size="large" :loading="submitting" @click="submit">提交下单</el-button>
         <el-button size="large" @click="reset">重置</el-button>
@@ -155,6 +154,35 @@
         </div>
       </div>
     </div>
+
+    <el-dialog
+      v-model="confirmVisible"
+      title="确认提交"
+      width="420px"
+      :close-on-click-modal="false"
+      destroy-on-close
+      @closed="googleCode = ''"
+    >
+      <div class="confirm-summary">
+        <span>共 <b>{{ rows.length }}</b> 笔</span>
+        <span v-if="rows.length > 1">，合计 <b class="confirm-amount">¥{{ totalAmount.toFixed(2) }}</b></span>
+      </div>
+      <el-form label-width="96px" @submit.prevent="confirmSubmit">
+        <el-form-item label="谷歌验证码">
+          <el-input
+            v-model="googleCode"
+            placeholder="请输入 6 位验证码（选填）"
+            maxlength="6"
+            clearable
+            @keyup.enter="confirmSubmit"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="confirmVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="confirmSubmit">确认提交</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -190,11 +218,16 @@ interface OrderRow {
 
 const merchantId = ref<number | undefined>(undefined)
 const testOrder = ref(false)
+const confirmVisible = ref(false)
 const googleCode = ref('')
 const rows = ref<OrderRow[]>([])
 const results = ref<CashierBatchItemResult[]>([])
 
 const hasErrors = computed(() => rows.value.some((r) => !!r.errorMessage))
+
+const totalAmount = computed(() =>
+  rows.value.reduce((sum, row) => sum + (Number(row.amount) || 0), 0),
+)
 
 function defaultCardType(method: PaymentMethod): string {
   if (method === 'bank_card') return '0'
@@ -302,16 +335,22 @@ async function submit() {
   })
   results.value = []
 
-  const items: WithdrawCashierCreateRequest[] = []
   for (let i = 0; i < rows.value.length; i++) {
-    const row = rows.value[i]
-    const err = validateRow(row, i)
+    const err = validateRow(rows.value[i], i)
     if (err) {
       ElMessage.warning(err)
       return
     }
+  }
+
+  googleCode.value = ''
+  confirmVisible.value = true
+}
+
+function buildSubmitPayload(): Parameters<typeof withdrawApi.cashierBatch>[0] {
+  const items: WithdrawCashierCreateRequest[] = rows.value.map((row) => {
     const item: WithdrawCashierCreateRequest = {
-      merchantId: merchantId.value,
+      merchantId: merchantId.value!,
       paymentMethod: row.paymentMethod,
       amount: row.amount,
       merchantOrderNo: row.merchantOrderNo.trim(),
@@ -323,23 +362,28 @@ async function submit() {
     if (row.subbranch.trim()) item.subbranch = row.subbranch.trim()
     const cardType = row.cardType.trim() || defaultCardType(row.paymentMethod)
     if (cardType) item.cardType = cardType
-    items.push(item)
-  }
+    return item
+  })
 
   const payload: Parameters<typeof withdrawApi.cashierBatch>[0] = { items }
   const code = googleCode.value.trim()
   if (code) payload.googleCode = code
+  return payload
+}
 
+async function confirmSubmit() {
   submitting.value = true
   try {
-    const res = await withdrawApi.cashierBatch(payload)
+    const res = await withdrawApi.cashierBatch(buildSubmitPayload())
     applyResults(res.results ?? [])
     const okCount = (res.results ?? []).filter((r) => r.success).length
     const failCount = (res.results ?? []).length - okCount
     if (failCount === 0) {
       ElMessage.success(`全部下单成功，共 ${okCount} 笔`)
+      confirmVisible.value = false
     } else if (okCount > 0) {
       ElMessage.warning(`成功 ${okCount} 笔，失败 ${failCount} 笔`)
+      confirmVisible.value = false
     } else {
       ElMessage.error('全部下单失败')
     }
@@ -351,6 +395,7 @@ async function submit() {
 function reset() {
   merchantId.value = undefined
   testOrder.value = false
+  confirmVisible.value = false
   googleCode.value = ''
   rows.value = [createEmptyRow()]
   results.value = []
@@ -396,9 +441,37 @@ onMounted(() => {
   font-size: 13px;
   color: #94a3b8;
 }
-.google-code-input {
-  width: 180px;
-  margin-left: auto;
+.amount-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: -8px 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.18);
+}
+.amount-summary-label {
+  font-size: 13px;
+  color: #94a3b8;
+}
+.amount-summary-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #34d399;
+}
+.amount-summary-meta {
+  font-size: 13px;
+  color: #64748b;
+}
+.confirm-summary {
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.6;
+}
+.confirm-amount {
+  color: #34d399;
 }
 .table-scroll-wrap {
   width: 100%;
