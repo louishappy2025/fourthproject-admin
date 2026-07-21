@@ -74,9 +74,9 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" width="260" fixed="right">
+        <el-table-column label="操作" min-width="280" fixed="right" align="center" class-name="merchant-op-col">
           <template #default="{ row }">
-            <div class="op-actions">
+            <div class="table-actions table-actions--wrap">
               <el-button text type="primary" size="small" @click="router.push(`/withdraw/merchants/${row.id}`)">详情</el-button>
               <el-button
                 v-if="hasDfAdminAccess"
@@ -354,11 +354,8 @@ onMounted(() => { loadData(); loadAgentOptions() })
 .text-muted { color: #6b7280; }
 .prepay-debt { color: #d97706; font-weight: 600; }
 .form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
-.op-actions {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 6px;
-  align-items: center;
-  white-space: nowrap;
+:deep(.merchant-op-col .cell) {
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 </style>
