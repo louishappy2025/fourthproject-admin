@@ -11,6 +11,7 @@ import type {
   MerchantBalanceAdjustReq,
   MerchantBalanceAdjustResp,
   MerchantOption,
+  WithdrawMerchantApiInfo,
 } from '@/types'
 
 export const payMerchantApi = {
@@ -106,6 +107,9 @@ export const withdrawMerchantApi = {
 
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/withdraw/merchants/${id}/adjust-balance`, data),
+
+  getApiInfo: (id: number) =>
+    http.get<WithdrawMerchantApiInfo, WithdrawMerchantApiInfo>(`/api/withdraw/merchants/${id}/api-info`),
 }
 
 /** @deprecated 旧路径，已拆分为 payMerchantApi / withdrawMerchantApi */

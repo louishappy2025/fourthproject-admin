@@ -489,3 +489,31 @@
 ```
 
 > 调账成功后会在账本流水（`ledger_transaction`）中写入一条 `bizType=manual_adjust` 的记录，可通过 `/api/ledger/transactions` 查询。
+
+#### 4.B.15 查看代付商户对接信息
+`GET /api/withdraw/merchants/{id}/api-info`
+
+**权限**：`withdraw.merchant.view_api_info`（涉及密钥，需独立授权）
+
+**响应**：
+
+```json
+{
+  "merchantId": 6,
+  "account": "xinhadf",
+  "merchantName": "信合代付",
+  "secretKey": "u0ImAZoT5nz70p5rh4iFlSAXeFpC8Vvx...",
+  "withdrawApiGateway": "https://api.huixinpay.com",
+  "serverIp": "45.58.177.108"
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `account` | 商户号，商户用于对接平台 API 的唯一标识 |
+| `secretKey` | API 密钥，商户用于 MD5 签名 |
+| `withdrawApiGateway` | 代付网关基地址，商户提交代付订单的目标 URL |
+| `serverIp` | 平台服务器公网 IP，商户需将此 IP 加入回调/下发 IP 白名单 |
+
+> 网关地址和服务器 IP 由部署侧在 `application.yml` 中的 `app.platform.withdraw-api-gateway` / `app.platform.server-ip` 统一维护。
+

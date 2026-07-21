@@ -170,6 +170,7 @@
 | `withdraw.merchant.adjust_balance` | 代付商户余额调账 | withdraw.merchant | POST /api/withdraw/merchants/{id}/adjust-balance |
 | `withdraw.merchant.set_rate` | 配置代付商户产品费率 | withdraw.merchant | POST /api/withdraw/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
 | `withdraw.merchant.set_channel` | 配置代付商户产品通道优先绑定 | withdraw.merchant | POST /api/withdraw/merchants/{id}/products/{productId}/channels、DELETE /{id}/products/{productId}/channels/{channelId} |
+| `withdraw.merchant.view_api_info` | 查看代付商户对接信息 | withdraw.merchant | GET /api/withdraw/merchants/{id}/api-info（含密钥，需独立授权） |
 | `withdraw.order.view` | 查看代付订单/查询可用通道 | withdraw.order | GET /api/withdraw/orders（支持 supplierOrderNo / accountNo / accountName / bankName 等筛选）、GET /api/withdraw/orders/{no}/available-channels |
 | `withdraw.order.manage` | 代付下单/补单（收银台） | withdraw.order | POST /api/withdraw/cashier |
 | `withdraw.order.forward` | 手动转发代付订单 | withdraw.order | POST /api/withdraw/orders/{no}/forward |

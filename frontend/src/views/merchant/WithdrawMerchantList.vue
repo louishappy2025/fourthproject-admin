@@ -74,20 +74,28 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="280" fixed="right" align="center" class-name="merchant-op-col">
+        <el-table-column label="操作" width="150" fixed="right" align="center">
           <template #default="{ row }">
-            <div class="table-actions table-actions--wrap">
+            <div class="table-actions">
               <el-button text type="primary" size="small" @click="router.push(`/withdraw/merchants/${row.id}`)">详情</el-button>
-              <el-button
-                v-if="hasDfAdminAccess"
-                text
-                type="info"
-                size="small"
-                @click="router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })"
-              >管理员</el-button>
-              <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-              <el-button v-if="canUpdate" text type="info" size="small" @click="openRemarkDialog(row)">备注</el-button>
-              <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+              <el-button v-if="canUpdate" text type="primary" size="small" @click="openForm(row)">编辑</el-button>
+              <el-dropdown
+                v-if="hasRowMoreActions(row)"
+                trigger="click"
+                @command="(cmd: string) => handleRowCommand(cmd, row)"
+              >
+                <el-button text type="primary" size="small">
+                  更多<el-icon style="margin-left:2px"><ArrowDown /></el-icon>
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item v-if="hasDfAdminAccess" command="dfAdmin">管理员</el-dropdown-item>
+                    <el-dropdown-item v-if="canUpdate" command="remark">备注</el-dropdown-item>
+                    <el-dropdown-item v-if="canViewApiInfo" command="apiInfo">对接信息</el-dropdown-item>
+                    <el-dropdown-item v-if="canDelete" command="delete" class="dropdown-item-danger">删除</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </div>
           </template>
         </el-table-column>
@@ -104,6 +112,45 @@
       <template #footer>
         <el-button @click="remarkDialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="remarkSaving" @click="handleSaveRemark">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 对接信息弹窗 -->
+    <el-dialog v-model="apiInfoDialogVisible" title="代付商户对接信息" width="560px" :close-on-click-modal="false">
+      <div v-loading="apiInfoLoading" class="api-info-body">
+        <template v-if="apiInfo">
+          <el-alert type="warning" title="含 API 密钥等敏感信息，请勿外泄" :closable="false" show-icon style="margin-bottom: 16px" />
+          <div class="api-info-rows">
+            <div class="api-info-row">
+              <span class="api-info-label">商户号</span>
+              <span class="api-info-value mono">{{ apiInfo.account }}</span>
+              <el-button text type="primary" size="small" @click="copyText(apiInfo.account, '商户号')">复制</el-button>
+            </div>
+            <div class="api-info-row">
+              <span class="api-info-label">商户名称</span>
+              <span class="api-info-value">{{ apiInfo.merchantName }}</span>
+            </div>
+            <div class="api-info-row">
+              <span class="api-info-label">API 密钥</span>
+              <span class="api-info-value mono secret">{{ apiInfo.secretKey }}</span>
+              <el-button text type="primary" size="small" @click="copyText(apiInfo.secretKey, 'API 密钥')">复制</el-button>
+            </div>
+            <div class="api-info-row">
+              <span class="api-info-label">代付网关</span>
+              <span class="api-info-value mono">{{ apiInfo.withdrawApiGateway }}</span>
+              <el-button text type="primary" size="small" @click="copyText(apiInfo.withdrawApiGateway, '代付网关')">复制</el-button>
+            </div>
+            <div class="api-info-row">
+              <span class="api-info-label">平台 IP</span>
+              <span class="api-info-value mono">{{ apiInfo.serverIp }}</span>
+              <el-button text type="primary" size="small" @click="copyText(apiInfo.serverIp, '平台 IP')">复制</el-button>
+            </div>
+          </div>
+          <p class="api-info-hint">商户需将平台 IP 加入回调/下发白名单；代付网关为商户提交代付订单的目标地址。</p>
+        </template>
+      </div>
+      <template #footer>
+        <el-button @click="apiInfoDialogVisible = false">关闭</el-button>
       </template>
     </el-dialog>
 
@@ -182,14 +229,14 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendUsdt } from '@/utils/amountFormat'
-import type { Merchant, MerchantForm, MerchantQuery, AgentOption } from '@/types'
+import type { Merchant, MerchantForm, MerchantQuery, AgentOption, WithdrawMerchantApiInfo } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const hasDfAdminAccess = computed(() =>
@@ -201,6 +248,7 @@ const hasDfAdminAccess = computed(() =>
 const canCreate = computed(() => canWrite.value && hasPermission('withdraw.merchant.create'))
 const canUpdate = computed(() => canWrite.value && hasPermission('withdraw.merchant.update'))
 const canDelete = computed(() => canWrite.value && hasPermission('withdraw.merchant.delete'))
+const canViewApiInfo = computed(() => hasPermission('withdraw.merchant.view_api_info'))
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
@@ -215,6 +263,9 @@ const remarkDialogVisible = ref(false)
 const remarkSaving = ref(false)
 const remarkTargetId = ref(0)
 const remarkText = ref('')
+const apiInfoDialogVisible = ref(false)
+const apiInfoLoading = ref(false)
+const apiInfo = ref<WithdrawMerchantApiInfo | null>(null)
 
 const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 
@@ -324,6 +375,42 @@ async function handleDelete(row: Merchant) {
   loadData()
 }
 
+function hasRowMoreActions(_row: Merchant) {
+  return hasDfAdminAccess.value || canUpdate.value || canViewApiInfo.value || canDelete.value
+}
+
+function handleRowCommand(command: string, row: Merchant) {
+  if (command === 'dfAdmin') {
+    router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })
+  } else if (command === 'remark') {
+    openRemarkDialog(row)
+  } else if (command === 'apiInfo') {
+    openApiInfoDialog(row.id)
+  } else if (command === 'delete') {
+    handleDelete(row)
+  }
+}
+
+async function openApiInfoDialog(merchantId: number) {
+  apiInfoDialogVisible.value = true
+  apiInfo.value = null
+  apiInfoLoading.value = true
+  try {
+    apiInfo.value = await withdrawMerchantApi.getApiInfo(merchantId)
+  } finally {
+    apiInfoLoading.value = false
+  }
+}
+
+async function copyText(text: string, label: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    ElMessage.success(`${label}已复制`)
+  } catch {
+    ElMessage.error('复制失败')
+  }
+}
+
 function openRemarkDialog(row: Merchant) {
   remarkTargetId.value = row.id
   remarkText.value = row.remark ?? ''
@@ -354,8 +441,32 @@ onMounted(() => { loadData(); loadAgentOptions() })
 .text-muted { color: #6b7280; }
 .prepay-debt { color: #d97706; font-weight: 600; }
 .form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
-:deep(.merchant-op-col .cell) {
-  padding-top: 6px;
-  padding-bottom: 6px;
+
+.api-info-body { min-height: 120px; }
+.api-info-rows { display: flex; flex-direction: column; gap: 12px; }
+.api-info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
 }
+.api-info-label {
+  width: 72px;
+  flex-shrink: 0;
+  color: #64748b;
+  line-height: 24px;
+}
+.api-info-value {
+  flex: 1;
+  color: #1e293b;
+  word-break: break-all;
+  line-height: 24px;
+}
+.api-info-value.mono { font-family: 'Courier New', monospace; font-size: 12px; }
+.api-info-value.secret { color: #b45309; }
+.api-info-hint { margin: 16px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+</style>
+
+<style>
+.dropdown-item-danger { color: #f87171 !important; }
 </style>
