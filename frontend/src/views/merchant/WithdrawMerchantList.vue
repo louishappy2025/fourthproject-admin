@@ -74,9 +74,9 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" width="220" fixed="right" align="center" class-name="merchant-op-col">
+        <el-table-column label="操作" min-width="320" fixed="right" align="center" class-name="merchant-op-col">
           <template #default="{ row }">
-            <div class="table-actions">
+            <div class="table-actions table-actions--wrap">
               <el-button text type="primary" size="small" @click="router.push(`/withdraw/merchants/${row.id}`)">详情</el-button>
               <el-button v-if="canUpdate" text type="primary" size="small" @click="openForm(row)">编辑</el-button>
               <el-button
@@ -460,8 +460,8 @@ onMounted(() => { loadData(); loadAgentOptions() })
 }
 
 .withdraw-merchant-table :deep(.merchant-op-col .cell) {
-  padding-top: 6px;
-  padding-bottom: 6px;
+  padding-top: 8px;
+  padding-bottom: 8px;
   overflow: visible;
 }
 

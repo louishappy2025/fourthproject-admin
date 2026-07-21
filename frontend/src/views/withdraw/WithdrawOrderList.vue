@@ -1068,8 +1068,8 @@ onMounted(() => { loadData(); loadOptions() })
 }
 
 .withdraw-order-table :deep(.withdraw-order-op-col .cell) {
-  padding-top: 6px;
-  padding-bottom: 6px;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
 /* order-nos / order-no-* 已移至全局 style.css */

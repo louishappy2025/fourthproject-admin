@@ -709,7 +709,7 @@ html, body {
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 4px 8px;
+  gap: 6px 8px;
   max-width: 100%;
   white-space: normal;
 }
