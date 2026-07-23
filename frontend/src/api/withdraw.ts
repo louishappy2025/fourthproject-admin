@@ -47,8 +47,8 @@ export const withdrawApi = {
   markSuccess: (platformOrderNo: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/mark-success`),
 
-  markFailed: (platformOrderNo: string) =>
-    http.post(`/api/withdraw/orders/${platformOrderNo}/mark-failed`),
+  markFailed: (platformOrderNo: string, reason: string) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/mark-failed`, { reason }),
 
   reject: (platformOrderNo: string, reason: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/reject`, { reason }),

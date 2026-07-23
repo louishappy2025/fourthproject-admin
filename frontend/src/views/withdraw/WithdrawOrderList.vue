@@ -847,18 +847,26 @@ async function handleMarkSuccess(platformOrderNo: string) {
 }
 
 async function handleMarkFailed(platformOrderNo: string) {
+  let reason = ''
   try {
-    await ElMessageBox.confirm('确认将此订单标记为失败？此操作不可逆，商户余额将退还。', '标记失败', {
-      type: 'error',
-      confirmButtonText: '确认标记',
-      cancelButtonText: '取消',
-    })
+    const { value } = await ElMessageBox.prompt(
+      '请输入失败原因（将通知商户并退还余额，操作不可逆）',
+      '标记失败',
+      {
+        inputPlaceholder: '请输入失败原因',
+        confirmButtonText: '确认标记',
+        cancelButtonText: '取消',
+        type: 'warning',
+        inputValidator: (v) => (v?.trim() ? true : '失败原因不能为空'),
+      },
+    )
+    reason = value?.trim() ?? ''
   } catch {
     return
   }
   markingId.value = platformOrderNo + '_failed'
   try {
-    await withdrawApi.markFailed(platformOrderNo)
+    await withdrawApi.markFailed(platformOrderNo, reason)
     ElMessage.success('已标记为失败')
     loadData()
   } catch {
