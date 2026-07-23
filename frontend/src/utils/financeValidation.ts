@@ -97,10 +97,11 @@ export function repayMethodLabel(_method?: string | null) {
   return '-'
 }
 
-/** 租户后台：是否可取消 U 充值订单 */
-export function canCancelUsdtOrder(status: string, _purpose?: string | null) {
+/** 租户后台：是否可取消 U 充值订单（已完成仅 purpose=recharge 可冲回） */
+export function canCancelUsdtOrder(status: string, purpose?: string | null) {
   if (status === 'cancelled') return false
-  return status === 'pending_rate' || status === 'pending_transfer' || status === 'pending_confirm' || status === 'completed'
+  if (status === 'completed') return !purpose || purpose === 'recharge'
+  return status === 'pending_rate' || status === 'pending_transfer' || status === 'pending_confirm'
 }
 
 /** 是否展示「完成转账」 */

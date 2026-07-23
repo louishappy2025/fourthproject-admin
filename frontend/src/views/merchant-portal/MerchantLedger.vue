@@ -132,6 +132,7 @@ const bizTypeMap: Record<string, string> = {
   prepay_borrow: '预付借款',
   prepay_repay: '预付还款',
   usdt_recharge: 'U充值上分',
+  usdt_recharge_reverse: 'U充值取消冲正',
 }
 
 function bizTypeLabel(t: string) { return bizTypeMap[t] ?? t }

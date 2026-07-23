@@ -46,23 +46,21 @@
         <el-table-column label="ID" prop="id" width="80" />
         <el-table-column label="流向" prop="flowType" min-width="80" align="center">
           <template #default="{ row }">
-            <el-tag :type="isCredit(row.flowType) ? 'success' : 'danger'" size="small">
-              {{ isCredit(row.flowType) ? '入账' : '出账' }}
+            <el-tag :type="flowTypeTagType(row.flowType)" size="small">
+              {{ flowTypeLabel(row.flowType, row.flowTypeName) }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="变动金额" min-width="120" align="right">
           <template #default="{ row }">
-            <span :class="isCredit(row.flowType) ? 'amount-green' : 'amount-red'">
-              {{ isCredit(row.flowType) ? '+' : '-' }}{{ Math.abs(toNum(row.amountChange)).toFixed(2) }}
-            </span>
+            <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="变动前余额" min-width="120" align="right">
-          <template #default="{ row }">{{ toNum(row.amountBefore).toFixed(2) }}</template>
+          <template #default="{ row }">{{ formatDisplayBefore(row) }}</template>
         </el-table-column>
         <el-table-column label="变动后余额" min-width="120" align="right">
-          <template #default="{ row }">{{ toNum(row.amountAfter).toFixed(2) }}</template>
+          <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
         </el-table-column>
         <el-table-column label="业务类型" prop="bizType" min-width="120">
           <template #default="{ row }">{{ bizTypeLabel(row.bizType) }}</template>
@@ -81,6 +79,14 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { agentPortalApi } from '@/api/agentPortal'
 import { dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
+import {
+  displayAmountChangeClass,
+  formatDisplayBefore,
+  formatDisplayAfter,
+  formatDisplayChange,
+  flowTypeTagType,
+  flowTypeLabel,
+} from '@/utils/ledgerDisplay'
 import type { AgentPortalLedgerEntry, AgentPortalLedgerQuery } from '@/types'
 
 const loading = ref(false)
@@ -101,11 +107,6 @@ const bizTypeMap: Record<string, string> = {
 }
 
 function bizTypeLabel(t: string) { return bizTypeMap[t] ?? t }
-function isCredit(flowType: string) { return flowType === 'credit' || flowType === 'in' }
-function toNum(v: number | string | undefined) {
-  if (v == null) return 0
-  return typeof v === 'number' ? v : parseFloat(v)
-}
 
 function buildListParams(): AgentPortalLedgerQuery {
   const params: AgentPortalLedgerQuery = {

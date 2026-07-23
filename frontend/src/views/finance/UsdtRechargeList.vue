@@ -97,7 +97,7 @@
             <el-button v-if="canSetUsdtRate(row)" text type="primary" size="small" @click="openSetRate(row)">设汇率</el-button>
             <el-button v-if="canSubmitTransferUsdt(row)" text type="primary" size="small" @click="openTransfer(row)">完成转账</el-button>
             <el-button v-if="row.status === 'pending_confirm'" text type="success" size="small" @click="handleConfirm(row)">确认上分</el-button>
-            <el-button v-if="canCancelUsdtOrder(row.status)" text type="danger" size="small" @click="handleCancel(row)">取消</el-button>
+            <el-button v-if="canCancelUsdtOrder(row.status, row.purpose)" text type="danger" size="small" @click="handleCancel(row)">取消</el-button>
           </template>
         </el-table-column>
       </PageTable>
@@ -605,7 +605,7 @@ async function handleConfirm(row: UsdtRechargeOrder) {
 }
 
 async function handleCancel(row: UsdtRechargeOrder) {
-  if (!canCancelUsdtOrder(row.status)) return
+  if (!canCancelUsdtOrder(row.status, row.purpose)) return
   if (row.status === 'completed') {
     await ElMessageBox.confirm(
       `该订单已完成上分（¥${formatBackendCny(row.cnyAmount) ?? '-'}），取消将冲回商户余额，确认继续？`,

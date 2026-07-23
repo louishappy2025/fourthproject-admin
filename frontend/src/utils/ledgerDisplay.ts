@@ -1,57 +1,122 @@
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
 
-/** 账本流水仅展示 CNY 余额变动 */
-export function formatLedgerBefore(amountBefore?: number | null): string {
-  if (amountBefore == null) return '-'
-  return `¥${formatBackendCny(amountBefore)}`
+/** 账本流水展示行（优先使用 displayAmount* 字段） */
+export interface LedgerDisplayAmountRow {
+  flowType?: string | null
+  flowTypeName?: string | null
+  changeScope?: string | null
+  amountBefore?: number | null
+  amountChange?: number | null
+  amountAfter?: number | null
+  prepayUsdtBefore?: number | null
+  prepayUsdtChange?: number | null
+  prepayUsdtAfter?: number | null
+  displayAmountBefore?: number | null
+  displayAmountChange?: number | null
+  displayAmountAfter?: number | null
+  displayAmountUnit?: string | null
+  prepayFlowType?: string | null
 }
 
-export function formatLedgerAfter(amountAfter?: number | null): string {
-  if (amountAfter == null) return '-'
-  return `¥${formatBackendCny(amountAfter)}`
+export function isLedgerCredit(flowType?: string | null) {
+  return flowType === 'credit' || flowType === 'in'
 }
 
-export function formatLedgerChange(flowType?: string | null, amountChange?: number | null): string {
-  if (amountChange == null) return '-'
-  const sign = amountChange >= 0 ? '+' : '-'
-  return `${sign}¥${formatBackendCny(Math.abs(amountChange))}`
+export function isLedgerDebit(flowType?: string | null) {
+  return flowType === 'debit' || flowType === 'out'
 }
 
-export function ledgerChangeClass(flowType?: string | null): string {
-  if (flowType === 'credit' || flowType === 'in') return 'amount-green'
-  if (flowType === 'debit' || flowType === 'out') return 'amount-red'
-  return 'amount-neutral'
+export function isLedgerNeutral(flowType?: string | null) {
+  return flowType === 'neutral'
 }
 
 export function flowTypeTagType(flowType?: string | null): 'success' | 'danger' | 'info' {
-  if (flowType === 'neutral') return 'info'
-  if (flowType === 'credit' || flowType === 'in') return 'success'
+  if (isLedgerNeutral(flowType)) return 'info'
+  if (isLedgerCredit(flowType)) return 'success'
   return 'danger'
 }
 
 export function flowTypeLabel(flowType?: string | null, flowTypeName?: string | null) {
   if (flowTypeName) return flowTypeName
-  if (flowType === 'neutral') return '余额不变'
-  if (flowType === 'credit' || flowType === 'in') return '入账'
-  if (flowType === 'debit' || flowType === 'out') return '出账'
+  if (isLedgerNeutral(flowType)) return '余额不变'
+  if (isLedgerCredit(flowType)) return '入账'
+  if (isLedgerDebit(flowType)) return '出账'
   return flowType ?? '-'
 }
 
-// --- 兼容旧引用（映射到 CNY 展示） ---
-export function formatDisplayBefore(row: { amountBefore?: number | null }) {
-  return formatLedgerBefore(row.amountBefore)
+/** 解析展示用变动前余额（优先 displayAmountBefore） */
+export function resolveDisplayBefore(row: LedgerDisplayAmountRow): number | null {
+  if (row.displayAmountBefore != null) return row.displayAmountBefore
+  return row.amountBefore ?? null
 }
 
-export function formatDisplayAfter(row: { amountAfter?: number | null }) {
-  return formatLedgerAfter(row.amountAfter)
+/**
+ * 解析展示用变动金额（优先 displayAmountChange）。
+ * amountChange 为库内绝对值，不含方向；无 display 字段时按 flowType 推导符号。
+ */
+export function resolveDisplayChange(row: LedgerDisplayAmountRow): number | null {
+  if (row.displayAmountChange != null) return row.displayAmountChange
+  if (row.amountChange == null) return null
+  const abs = Math.abs(row.amountChange)
+  if (isLedgerDebit(row.flowType)) return -abs
+  if (isLedgerCredit(row.flowType)) return abs
+  return row.amountChange
 }
 
-export function formatDisplayChange(row: { flowType?: string | null; amountChange?: number | null }) {
-  return formatLedgerChange(row.flowType, row.amountChange)
+/** 解析展示用变动后余额（优先 displayAmountAfter） */
+export function resolveDisplayAfter(row: LedgerDisplayAmountRow): number | null {
+  if (row.displayAmountAfter != null) return row.displayAmountAfter
+  return row.amountAfter ?? null
 }
 
-export function displayAmountChangeClass(row: { flowType?: string | null }) {
-  return ledgerChangeClass(row.flowType)
+export function formatDisplayBefore(row: LedgerDisplayAmountRow): string {
+  const val = resolveDisplayBefore(row)
+  if (val == null) return '-'
+  return `¥${formatBackendCny(val)}`
+}
+
+export function formatDisplayAfter(row: LedgerDisplayAmountRow): string {
+  const val = resolveDisplayAfter(row)
+  if (val == null) return '-'
+  return `¥${formatBackendCny(val)}`
+}
+
+export function formatDisplayChange(row: LedgerDisplayAmountRow): string {
+  const change = resolveDisplayChange(row)
+  if (change == null) return '-'
+  const sign = change >= 0 ? '+' : '-'
+  return `${sign}¥${formatBackendCny(Math.abs(change))}`
+}
+
+export function displayAmountChangeClass(row: LedgerDisplayAmountRow): string {
+  if (isLedgerNeutral(row.flowType)) return 'amount-neutral'
+  const change = resolveDisplayChange(row)
+  if (change != null) {
+    if (change > 0) return 'amount-green'
+    if (change < 0) return 'amount-red'
+    return 'amount-neutral'
+  }
+  if (isLedgerCredit(row.flowType)) return 'amount-green'
+  if (isLedgerDebit(row.flowType)) return 'amount-red'
+  return 'amount-neutral'
+}
+
+// --- 兼容旧引用 ---
+
+export function formatLedgerBefore(amountBefore?: number | null): string {
+  return formatDisplayBefore({ amountBefore })
+}
+
+export function formatLedgerAfter(amountAfter?: number | null): string {
+  return formatDisplayAfter({ amountAfter })
+}
+
+export function formatLedgerChange(flowType?: string | null, amountChange?: number | null): string {
+  return formatDisplayChange({ flowType, amountChange })
+}
+
+export function ledgerChangeClass(flowType?: string | null): string {
+  return displayAmountChangeClass({ flowType })
 }
 
 export function showPrepaySubRow(_row: unknown) {
@@ -75,11 +140,11 @@ export function prepaySubChangeClass(_row: unknown) {
 }
 
 export function formatCnyChange(flowType?: string | null, amountChange?: number | null) {
-  return formatLedgerChange(flowType, amountChange)
+  return formatDisplayChange({ flowType, amountChange })
 }
 
 export function cnyChangeClass(flowType?: string | null) {
-  return ledgerChangeClass(flowType)
+  return displayAmountChangeClass({ flowType })
 }
 
 export function showsCnyChange(_changeScope?: string | null, amountChange?: number | null) {
@@ -98,6 +163,6 @@ export function prepayUsdtChangeClass(_prepayFlowType?: string | null, change?: 
   return 'amount-neutral'
 }
 
-export function formatUsdtAmount(_n: number): string {
-  return ''
+export function formatUsdtAmount(n: number): string {
+  return `${formatBackendUsdt(n)} USDT`
 }

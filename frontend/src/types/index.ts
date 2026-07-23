@@ -868,6 +868,7 @@ export interface LedgerTransaction {
   displayAmountChange?: number
   displayAmountAfter?: number
   displayAmountUnit?: string
+  operatorUserId?: number | null
   operatorUsername?: string
   operatorName?: string
   operatedAt: string
@@ -963,6 +964,8 @@ export interface UsdtRechargeOrder {
   usdtWalletAddress?: string | null
   receiptUrl?: string | null
   status: string
+  /** 固定为 recharge；已完成订单仅 recharge 可取消冲回 */
+  purpose?: 'recharge' | string
   createdBy: string
   note?: string | null
   confirmedAt?: string | null
@@ -1535,9 +1538,14 @@ export interface AgentPortalMerchantQuery {
 export interface AgentPortalLedgerEntry {
   id: number
   flowType: string
+  flowTypeName?: string
   amountBefore: number | string
   amountChange: number | string
   amountAfter: number | string
+  displayAmountBefore?: number
+  displayAmountChange?: number
+  displayAmountAfter?: number
+  displayAmountUnit?: string
   bizType: string
   bizRef?: string
   operatedAt: string

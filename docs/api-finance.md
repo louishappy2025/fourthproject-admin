@@ -70,23 +70,40 @@
 **响应示例**（`records` 内每条记录）:
 ```json
 {
-  "id": 1,
-  "ownerType": "platform",
-  "ownerId": null,
-  "flowType": "credit",
-  "flowTypeName": "入账",
-  "amountBefore": 0,
-  "amountChange": 100.00,
+  "id": 1536,
+  "ownerType": "withdraw_merchant",
+  "ownerTypeName": "代付商户",
+  "ownerId": 7,
+  "flowType": "debit",
+  "flowTypeName": "出账",
+  "amountBefore": 800.00,
+  "amountChange": 700.00,
   "amountAfter": 100.00,
-  "bizType": "pay",
-  "bizTypeName": "代收平台收益",
-  "bizRef": "P2026-...",
-  "operatorUsername": null,
-  "operatedAt": "2026-03-20T15:31:00"
+  "bizType": "usdt_recharge_reverse",
+  "bizTypeName": "U充值取消冲正",
+  "bizRef": "UC2026072300000001",
+  "bizPayload": null,
+  "displayAmountBefore": 800.00,
+  "displayAmountChange": -700.00,
+  "displayAmountAfter": 100.00,
+  "displayAmountUnit": "CNY",
+  "operatorUserId": null,
+  "operatorUsername": "system",
+  "operatedAt": "2026-07-23T13:00:00"
 }
 ```
 
-> **流向说明**：`flowType` 为 `credit`（入账）/ `debit`（出账，`amountChange` 为负数）。  
+> ⚠️ **前端展示变动金额必须使用 `displayAmountChange`，不能使用 `amountChange`。**
+>
+> | 字段 | 说明 |
+> |---|---|
+> | `amountChange` | **数据库存储值，永远为正数（绝对值）**，不含方向信息，禁止直接展示给用户 |
+> | `displayAmountChange` | **前端展示专用**：入账为正（`+700.00`），出账为负（`-700.00`），直接渲染即可 |
+> | `displayAmountBefore` / `displayAmountAfter` | 变动前后余额快照，可直接展示 |
+> | `displayAmountUnit` | 货币单位，当前固定为 `"CNY"` |
+> | `flowType` | `credit`=入账 / `debit`=出账 / `neutral`=余额不变；可作为行颜色的判断依据（绿/红/灰） |
+
+> **流向说明**：`flowType` 为 `credit`（入账）/ `debit`（出账）/ `neutral`（余额不变）。  
 > 账本流水**只记录 CNY 余额变动**；还预付·还 U（仅扣减 USDT 欠款，余额不变）不产生流水记录，相关前后值在预付记录接口查询。  
 > 枚举见 `GET /api/enums?types=ledger_flow_type,ledger_biz_type`。
 >
@@ -106,8 +123,10 @@
 > | `prepay_borrow` | `pay_merchant` / `withdraw_merchant` | 预付借款上分，余额入账 |
 > | `prepay_repay` | `pay_merchant` / `withdraw_merchant` | 还预付·还CNY，余额扣款（还U不产生此记录） |
 >
-> **展示建议**：前端直接使用响应中的 `bizTypeName` / `flowTypeName` 渲染。  
-> 下拉筛选框可选项通过 `GET /api/enums?types=ledger_owner_type,ledger_flow_type,ledger_biz_type` 动态获取。
+ > **展示建议**：
+> - **变动金额列**：使用 `displayAmountChange`，出账自动为负，结合 `flowType` 加颜色（`credit`=绿，`debit`=红）
+> - **流向/业务类型列**：直接使用 `flowTypeName` / `bizTypeName`（已本地化）
+> - **下拉筛选**：通过 `GET /api/enums?types=ledger_owner_type,ledger_flow_type,ledger_biz_type` 动态获取选项
 >
 > **`amountBefore` / `amountAfter`**：余额快照，`pay_merchant`、`withdraw_merchant`、`agent`、`pay_supplier`、`withdraw_supplier` 均有准确前后值；
 > `platform` 类型仅记录 `amountChange`，前后值为 0（平台不维护单一余额账户）。
@@ -184,7 +203,7 @@
 | 字段 | 说明 |
 |---|---|
 | `amountBefore/Change/After` | **CNY 余额**变动快照 |
-| `bizType` | `prepay_borrow`=借款上分（credit）；`prepay_repay`=还CNY（debit，amountChange 为负数） |
+| `bizType` | `prepay_borrow`=借款上分（credit，`displayAmountChange` 为正）；`prepay_repay`=还CNY（debit，`displayAmountChange` 为负） |
 
 > **前端「预付记录」页建议**：预付订单详情（含借款和还预付，以及 USDT 欠款前后变动）用 `GET /api/prepay/orders`；账本流水（仅 CNY 变动）用本接口。
 
@@ -628,7 +647,7 @@ pending_rate → pending_transfer → pending_confirm → completed
 ]
 ```
 
-**说明**：调用欧易 P2P 公开 API，实时返回 USDT/CNY 买入前 N 档报价，按单价**升序**排列（与 Telegram `/okxs` 一致），供租户参考设置汇率。无需认证，网络不可达时返回空数组。
+**说明**：调用欧易 C2C P2P 订单簿接口（`tradingOrders/books`，`side=sell`，`userType=all`），查询商家**出售 USDT** 的报价（即购买 1 USDT 需支付的 CNY），单次获取约 200 条，从中取**最高价前 N 档**，返回结果按单价**升序**排列（从低到高，与 Telegram `/okxs` 一致），供租户参考设置汇率。无需认证，网络不可达时返回空数组。
 
 ### 10.8 商户上浮配置
 
