@@ -543,8 +543,6 @@ export interface MerchantForm {
   orderEnabled: number
   realtimeEnabled: number
   notifyUrl?: string
-  /** 新建可选（不传则后端自动生成）；编辑时不提交 */
-  secretKey?: string
   extendMode?: string
   monitorAmount?: number | null
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */

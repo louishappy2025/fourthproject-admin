@@ -193,9 +193,6 @@
           <el-input v-model="form.usdtMarkup" placeholder="如 0.10" style="width: 100%" />
           <div class="form-hint">商户 U 充值实际汇率 = 租户底价 + 此上浮；代理加价在代理配置中维护</div>
         </el-form-item>
-        <el-form-item v-if="!isEdit" label="API密钥">
-          <el-input v-model="form.secretKey" placeholder="留空则后端自动生成" show-password />
-        </el-form-item>
         <el-form-item label="撤单超时(分)">
           <el-input-number v-model="form.cancelTimeoutMinutes" :min="0" :precision="0" style="width: 100%" placeholder="0 表示不启用自动撤单" />
         </el-form-item>
@@ -305,7 +302,6 @@ function assignFormFromDetail(detail: Merchant) {
 function buildSavePayload(): MerchantForm {
   const payload: MerchantForm = { ...form }
   delete payload.id
-  if (isEdit.value) delete payload.secretKey
   return payload
 }
 
@@ -360,7 +356,6 @@ async function handleSave() {
     if (isEdit.value && form.id) {
       await withdrawMerchantApi.update(form.id, payload)
     } else {
-      if (!payload.secretKey) delete payload.secretKey
       await withdrawMerchantApi.create(payload)
     }
     ElMessage.success('保存成功')

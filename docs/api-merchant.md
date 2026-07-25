@@ -94,11 +94,12 @@
 #### 4.A.3 新增代收商户
 `POST /api/pay/merchants`（权限 `pay.merchant.create`）
 
-**更新代收商户**请使用 `PUT /api/pay/merchants/{id}`（权限 `pay.merchant.update`）。
+#### 4.A.4 更新代收商户
+`PUT /api/pay/merchants/{id}`（权限 `pay.merchant.update`）
 
-> PUT 时 id 在路径中，body 中不传 id。未传的字段（如 `secretKey`）数据库保持原值不变。
+> `id` 在路径中，body 中不传 id。`secretKey` 由后端管理，**新增/更新均不可传**。
 
-**请求体**:
+**新增/更新请求体**：
 ```json
 {
   "account": "pm001",
@@ -111,31 +112,32 @@
   "usdtMarkup": 0.20,
   "status": 1,
   "orderEnabled": 1,
-  "realtimeEnabled": 1,
-  "secretKey": "自定义密钥（可选，不传时新增自动生成，更新时保持原值）"
+  "realtimeEnabled": 1
 }
 ```
 
-字段分组（按当前接口 DTO）：
+字段分组：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`
+
+> ⚠️ `secretKey` 新增时由后端自动生成，更新接口不接受此字段。如需重置密钥，请使用专用的重置接口（待定）。
 
 > ⚠️ **`airplaneGroupIds` 字段注意事项**（与供应商易混淆）：
 > - 商户（代收/代付）使用 **`airplaneGroupIds`**（**复数**，类型 `string`），值为逗号分隔的群组 ID，如 `"100"` 或 `"-100123456789,-100987654321"`
 > - 供应商（代收/代付）使用 **`airplaneGroupId`**（**单数**，类型 `number`），值为单个整数
 > - 两者字段名不同、类型不同，**前端发请求时必须确认字段名带/不带 `s`**
 
-#### 4.A.4 代收商户启停
+#### 4.A.5 代收商户启停
 `PUT /api/pay/merchants/{id}/status`
 
 ```json
 { "status": 1, "orderEnabled": 1, "realtimeEnabled": 0 }
 ```
 
-#### 4.A.5 删除代收商户
+#### 4.A.6 删除代收商户
 `DELETE /api/pay/merchants/{id}`
 
-#### 4.A.6 代收商户产品费率列表
+#### 4.A.7 代收商户产品费率列表
 `GET /api/pay/merchants/{id}/rates`
 
 **权限**：`pay.merchant.view`
@@ -160,7 +162,7 @@
 | `merchantRate` | number | 商户该产品费率，如 `0.0100` = 1% |
 | `singleFee` | number | 单笔固定费用（元），0 表示无固定费 |
 
-#### 4.A.7 新增/更新代收商户产品费率
+#### 4.A.8 新增/更新代收商户产品费率
 `POST /api/pay/merchants/{id}/rate`
 
 **权限**：`pay.merchant.set_rate`
@@ -182,7 +184,7 @@
 > - 若商户与该产品已有绑定则更新费率，否则新建绑定（**upsert**）
 > - 手续费计算公式：`fee = amount × merchantRate + singleFee`
 
-#### 4.A.8 删除代收商户产品费率
+#### 4.A.9 删除代收商户产品费率
 `DELETE /api/pay/merchants/{id}/rates/{rateId}`
 
 **权限**：`pay.merchant.set_rate`
@@ -193,7 +195,7 @@
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.A.9 查看代收商户产品通道绑定
+#### 4.A.10 查看代收商户产品通道绑定
 `GET /api/pay/merchants/{id}/products/{productId}/channels`
 
 **权限**：`pay.merchant.view`
@@ -212,7 +214,7 @@
 
 > 权重仅在选路时使用，不影响通道自身的 `weight` 字段。
 
-#### 4.A.10 绑定/更新代收商户产品通道
+#### 4.A.11 绑定/更新代收商户产品通道
 `POST /api/pay/merchants/{id}/products/{productId}/channels`
 
 **权限**：`pay.merchant.set_channel`
@@ -225,14 +227,14 @@
 
 > 已绑定则更新权重（upsert）。
 
-#### 4.A.11 解绑代收商户产品通道
+#### 4.A.12 解绑代收商户产品通道
 `DELETE /api/pay/merchants/{id}/products/{productId}/channels/{channelId}`
 
 **权限**：`pay.merchant.set_channel`
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.A.12 代收商户余额调账
+#### 4.A.13 代收商户余额调账
 `POST /api/pay/merchants/{id}/adjust-balance`
 
 **请求体**（正数增加余额，负数减少余额）:
@@ -331,7 +333,7 @@
 
 **更新代付商户**请使用 `PUT /api/withdraw/merchants/{id}`（权限 `withdraw.merchant.update`）。
 
-> PUT 时 id 在路径中，body 中不传 id。未传的字段（如 `secretKey`）数据库保持原值不变。
+> PUT 时 id 在路径中，body 中不传 id。`secretKey` 由后端管理，**新增/更新均不可传**。
 
 **请求体**:
 ```json
@@ -350,14 +352,15 @@
   "status": 1,
   "orderEnabled": 1,
   "realtimeEnabled": 1,
-  "secretKey": "自定义密钥（可选，不传时新增自动生成，更新时保持原值）",
   "remark": "备注（可选）"
 }
 ```
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`secretKey`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`、`remark`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`、`remark`
+
+> ⚠️ `secretKey` 新增时由后端自动生成，更新接口不接受此字段。如需重置密钥，请使用专用的重置接口（待定）。
 
 > ⚠️ **`airplaneGroupIds` 字段注意事项**（与供应商易混淆）：
 > - 商户（代收/代付）使用 **`airplaneGroupIds`**（**复数**，类型 `string`），值为逗号分隔的群组 ID，如 `"100"` 或 `"-100123456789"`
@@ -375,6 +378,13 @@
 ```
 
 > `remark` 传 `null` 或空字符串时清空备注。此接口为列表页独立"备注"按钮专用，不走完整编辑表单。
+
+#### 4.B.5 更新代付商户（完整编辑）
+`PUT /api/withdraw/merchants/{id}`（权限 `withdraw.merchant.update`）
+
+> `id` 在路径中，body 中不传 id。未传的字段（如 `secretKey`）数据库保持原值不变。
+>
+> 请求体字段与 4.B.3 新增接口相同，不再重复列出。
 
 #### 4.B.6 代付商户启停
 `PUT /api/withdraw/merchants/{id}/status`
