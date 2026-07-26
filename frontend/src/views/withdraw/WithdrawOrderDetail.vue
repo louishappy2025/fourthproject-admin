@@ -204,13 +204,13 @@
             type="success"
             :loading="marking === 'success'"
             @click="handleMarkSuccess"
-          >强制标记成功</el-button>
+          >成功</el-button>
           <el-button
             v-if="canMarkFailed && order && canShowWithdrawMarkFailed(order)"
             type="danger"
             :loading="marking === 'failed'"
             @click="handleMarkFailed"
-          >强制标记失败</el-button>
+          >失败</el-button>
           <!-- 父单拆单标记（status=split，notifyStatus=pending 时才显示，触发一次后隐藏） -->
           <el-button
             v-if="canSplitMarkSuccess && order?.status === 'split' && order?.parentOrderNo == null && order?.notifyStatus === 'pending'"

@@ -262,7 +262,7 @@
               size="small"
               :loading="markingId === row.platformOrderNo + '_success'"
               @click="handleMarkSuccess(row.platformOrderNo)"
-            >强制标记成功</el-button>
+            >成功</el-button>
             <el-button
               v-if="canMarkFailed && canShowWithdrawMarkFailed(row)"
               text
@@ -270,7 +270,7 @@
               size="small"
               :loading="markingId === row.platformOrderNo + '_failed'"
               @click="handleMarkFailed(row.platformOrderNo)"
-            >强制标记失败</el-button>
+            >失败</el-button>
             <el-button
               v-if="canSplitMarkSuccess && row.status === 'split' && row.parentOrderNo == null && row.notifyStatus === 'pending'"
               text

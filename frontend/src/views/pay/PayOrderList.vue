@@ -220,12 +220,12 @@
                     v-if="canMarkSuccess && canShowPayMarkSuccess(row)"
                     command="markSuccess"
                     class="dropdown-item-success"
-                  >强制标记成功</el-dropdown-item>
+                  >成功</el-dropdown-item>
                   <el-dropdown-item
                     v-if="canMarkFailed && canShowPayMarkFailed(row)"
                     command="markFailed"
                     class="dropdown-item-danger"
-                  >强制标记失败</el-dropdown-item>
+                  >失败</el-dropdown-item>
                   <el-dropdown-item
                     v-if="canNotifyRetry && canShowPayNotifyRetry(row)"
                     command="notifyRetry"
