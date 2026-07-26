@@ -187,17 +187,17 @@
             @click="openForwardSubDialog"
           >转发</el-button>
           <el-button
-            v-if="canMarkSuccess && order?.status === 'forward_failed'"
+            v-if="canMarkSuccess && order && canShowPayMarkSuccess(order)"
             type="success"
             :loading="marking === 'success'"
             @click="handleMarkSuccess"
-          >标记成功</el-button>
+          >强制标记成功</el-button>
           <el-button
-            v-if="canMarkFailed && order?.status === 'forward_failed'"
+            v-if="canMarkFailed && order && canShowPayMarkFailed(order)"
             type="danger"
             :loading="marking === 'failed'"
             @click="handleMarkFailed"
-          >标记失败</el-button>
+          >强制标记失败</el-button>
           <el-button
             v-if="canNotifyRetry && order && canShowPayNotifyRetry(order)"
             type="warning"
@@ -266,7 +266,7 @@ import { payApi } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowPayNotifyRetry } from '@/utils/order'
+import { canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed } from '@/utils/order'
 
 const emit = defineEmits<{ refreshList: [] }>()
 

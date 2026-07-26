@@ -326,7 +326,10 @@
 > | `failed` | 支付失败 | ✅ |
 > | `expired` | 等待超时，系统自动过期 | ✅ |
 >
-> `forward_failed` 是非终态：运营可对该状态订单执行**再次转发**（重新选通道提交三方）、**手动标记成功**或**手动标记失败**三种操作（见 3.3～3.5）。
+> **非终态处置入口**：
+> - `waiting_callback`（已转发三方，等待回调）：若三方已处理但回调未到导致卡单，运营可**强制标记成功**或**强制标记失败**（见 3.5～3.6）。
+> - `forward_failed`：三方明确通知失败，运营可**再次转发**（见 3.4）、**强制标记成功**或**强制标记失败**（见 3.5～3.6）。
+> - `expired`：系统超时过期，运营确认实际已付款时可**强制标记成功**（见 3.5）。
 
 ### 3.2 支付订单详情
 `GET /api/pay/orders/{platformOrderNo}`  
@@ -432,13 +435,18 @@
 
 响应 `200` 无响应体。
 
-### 3.5 手动标记代收订单成功
+### 3.5 强制标记代收订单成功
 
 `POST /api/pay/orders/{platformOrderNo}/mark-success`  
 **权限**：`pay.order.mark_success`  
-**适用状态**：`forward_failed`
+**适用状态**：`waiting_callback` / `forward_failed` / `expired`
 
-运营确认收款后手动将订单标记为成功。后端执行完整成功流程：
+**使用场景**：
+- `waiting_callback`：订单已转发三方，三方实际已收款但回调未到，导致卡单。
+- `forward_failed`：三方通知失败，但运营核实确认实际已收款成功。
+- `expired`：订单已超时过期，但运营核实确认实际已付款到账。
+
+后端执行完整成功流程：
 - 商户余额入账
 - 写账本 + 代理佣金
 - 供应商账本记录
@@ -446,15 +454,21 @@
 
 > ⚠️ 操作不可逆。执行后订单进入终态 `success`，商户将收到支付成功回调。
 
+**前端按钮显示条件**：`status == "waiting_callback" || status == "forward_failed" || status == "expired"`
+
 响应 `200` 无响应体。
 
-### 3.6 手动标记代收订单失败
+### 3.6 强制标记代收订单失败
 
 `POST /api/pay/orders/{platformOrderNo}/mark-failed`  
 **权限**：`pay.order.mark_failed`  
-**适用状态**：`forward_failed`
+**适用状态**：`waiting_callback` / `forward_failed`
 
-运营确认收款不成功后手动将订单标记为失败。后端执行：
+**使用场景**：
+- `waiting_callback`：订单已转发三方，三方实际已拒绝但回调未到，导致卡单。
+- `forward_failed`：三方通知失败，运营确认无法继续处理，需关闭此单。
+
+后端执行：
 - 写失败原因（`fail_reason = "operator_mark_failed: {reason}"`）
 - 写失败账本
 - 异步通知商户失败
@@ -472,12 +486,14 @@
 
 > ⚠️ 操作不可逆。执行后订单进入终态 `failed`，商户将收到支付失败回调。
 
+**前端按钮显示条件**：`status == "waiting_callback" || status == "forward_failed"`
+
 **常见错误**：
 
 | HTTP 状态 | message |
 |---|---|
 | 400 | `失败原因不能为空` |
-| 400 | `只有 forward_failed 状态的订单才能手动标记失败` |
+| 400 | `只有 waiting_callback 或 forward_failed 状态的订单才能强制标记失败` |
 
 响应 `200` 无响应体。
 
@@ -710,9 +726,10 @@
 > | `cancelled` | 已取消 | ✅ |
 > | `expired` | 等待超时，系统自动过期 | ✅ |
 >
-> `waiting_callback` 且 `productId == null`（从未转发）是特殊非终态：运营可**驳回**（见 3.13.1）或**拆单**（见 3.15），也可直接**转发**至通道。
->
-> `forward_failed` 是非终态，与代收侧含义相同：运营可**再次转发**、**手动标记成功**、**手动标记失败**或**拆单**（见 3.9～3.11、3.15）。
+> **非终态处置入口**：
+> - `waiting_callback`（已转发三方，等待回调）：若三方已处理但回调未到导致卡单，运营可**强制标记成功**或**强制标记失败**（见 3.12～3.13）。
+> - `waiting_callback` 且 `productId == null`（从未转发）：运营可**驳回**（见 3.13.1）或**拆单**（见 3.15），也可直接**转发**至通道。
+> - `forward_failed`：三方明确通知失败，运营可**再次转发**、**强制标记成功**、**强制标记失败**或**拆单**（见 3.10～3.13、3.15）。
 >
 > **子单说明**：通过 `parentOrderNo` 字段判断该订单是否为子单。子单**只和三方交互**（接收三方回调、由运营转发给三方、运营手动确认三方结果），**不与商户有任何交互**。商户通知由父单统一负责：父单所有子单终态后，运营在父单上手动标记成功/失败，触发商户回调。子单**不允许**再次拆单。
 
@@ -833,27 +850,40 @@
 
 无产品订单转发时，系统将根据所选通道绑定的产品自动计算费率，并**补扣手续费**（下单时仅预扣本金）。
 
-### 3.12 手动标记代付订单成功
+### 3.12 强制标记代付订单成功
 
 `POST /api/withdraw/orders/{platformOrderNo}/mark-success`  
 **权限**：`withdraw.order.mark_success`  
-**适用状态**：`forward_failed`
+**适用状态**：`waiting_callback` / `forward_failed`
 
-运营确认打款到账后手动标记成功。后端执行：
+**使用场景**：
+- `waiting_callback`：订单已转发三方，三方实际已打款但回调未到，导致卡单。
+- `forward_failed`：三方通知失败，但运营核实确认实际已打款到账。
+
+后端执行：
 - 写账本 + 代理佣金 + 供应商账本
 - 异步通知商户成功（商户余额已在下单时预扣，此处**不再重复扣款**）
 
 > ⚠️ 操作不可逆，订单进入终态 `success`。
 
+**前端按钮显示条件**（额外要求 `parentOrderNo == null` 时通知商户；子单仅更新状态不通知）：
+`(status == "waiting_callback" || status == "forward_failed") && parentOrderNo == null`
+
+> 子单（`parentOrderNo != null`）同样可以执行此操作更新状态，但不会触发商户回调，商户通知由父单统一负责。
+
 响应 `200` 无响应体。
 
-### 3.13 手动标记代付订单失败
+### 3.13 强制标记代付订单失败
 
 `POST /api/withdraw/orders/{platformOrderNo}/mark-failed`  
 **权限**：`withdraw.order.mark_failed`  
-**适用状态**：`forward_failed`
+**适用状态**：`waiting_callback` / `forward_failed`
 
-运营确认打款失败后手动标记。后端执行：
+**使用场景**：
+- `waiting_callback`：订单已转发三方，三方实际已拒绝出款但回调未到，导致卡单。
+- `forward_failed`：三方通知失败，运营确认无法继续处理，需关闭此单。
+
+后端执行：
 - 写失败原因（`fail_reason = "operator_mark_failed: {reason}"`）
 - 退还商户余额（金额 + 手续费）
 - 写失败账本
@@ -870,14 +900,18 @@
 |---|---|---|---|
 | `reason` | string | ✅ | 失败原因，写入订单 `failReason` 并记录操作日志 |
 
-> ⚠️ 操作不可逆，订单进入终态 `failed`。
+> ⚠️ 操作不可逆，订单进入终态 `failed`。商户余额将退还。
+
+**前端按钮显示条件**：`(status == "waiting_callback" || status == "forward_failed") && parentOrderNo == null`
+
+> 子单（`parentOrderNo != null`）同样可以执行此操作更新状态和退余额，但不会触发商户回调。
 
 **常见错误**：
 
 | HTTP 状态 | message |
 |---|---|
 | 400 | `失败原因不能为空` |
-| 400 | `只有 forward_failed 状态的订单才能手动标记失败` |
+| 400 | `只有 waiting_callback 或 forward_failed 状态的订单才能强制标记失败` |
 
 响应 `200` 无响应体。
 

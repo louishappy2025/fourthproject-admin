@@ -46,3 +46,31 @@ export function canShowWithdrawUrgeReject(row: {
 }): boolean {
   return row.status === 'waiting_callback' && row.supplierId != null
 }
+
+/** 代收强制标记成功（docs 3.5）：waiting_callback / forward_failed / expired */
+export function canShowPayMarkSuccess(row: { status: string }): boolean {
+  return row.status === 'waiting_callback' || row.status === 'forward_failed' || row.status === 'expired'
+}
+
+/** 代收强制标记失败（docs 3.6）：waiting_callback / forward_failed */
+export function canShowPayMarkFailed(row: { status: string }): boolean {
+  return row.status === 'waiting_callback' || row.status === 'forward_failed'
+}
+
+/** 代付强制标记成功（docs 3.12）：非子单 + waiting_callback / forward_failed */
+export function canShowWithdrawMarkSuccess(row: {
+  status: string
+  parentOrderNo?: string | null
+}): boolean {
+  if (row.parentOrderNo != null) return false
+  return row.status === 'waiting_callback' || row.status === 'forward_failed'
+}
+
+/** 代付强制标记失败（docs 3.13）：非子单 + waiting_callback / forward_failed */
+export function canShowWithdrawMarkFailed(row: {
+  status: string
+  parentOrderNo?: string | null
+}): boolean {
+  if (row.parentOrderNo != null) return false
+  return row.status === 'waiting_callback' || row.status === 'forward_failed'
+}

@@ -256,21 +256,21 @@
             </el-popover>
 
             <el-button
-              v-if="canMarkSuccess && row.parentOrderNo == null && row.status === 'forward_failed'"
+              v-if="canMarkSuccess && canShowWithdrawMarkSuccess(row)"
               text
               type="success"
               size="small"
               :loading="markingId === row.platformOrderNo + '_success'"
               @click="handleMarkSuccess(row.platformOrderNo)"
-            >标记成功</el-button>
+            >强制标记成功</el-button>
             <el-button
-              v-if="canMarkFailed && row.parentOrderNo == null && row.status === 'forward_failed'"
+              v-if="canMarkFailed && canShowWithdrawMarkFailed(row)"
               text
               type="danger"
               size="small"
               :loading="markingId === row.platformOrderNo + '_failed'"
               @click="handleMarkFailed(row.platformOrderNo)"
-            >标记失败</el-button>
+            >强制标记失败</el-button>
             <el-button
               v-if="canSplitMarkSuccess && row.status === 'split' && row.parentOrderNo == null && row.notifyStatus === 'pending'"
               text
@@ -485,7 +485,7 @@ import type {
   AvailableChannel,
 } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject } from '@/utils/order'
+import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject, canShowWithdrawMarkSuccess, canShowWithdrawMarkFailed } from '@/utils/order'
 
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))

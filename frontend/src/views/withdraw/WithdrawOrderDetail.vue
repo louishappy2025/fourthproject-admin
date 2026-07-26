@@ -198,19 +198,19 @@
           :loading="forwardChannelsLoading"
             @click="openForwardSubDialog"
           >转发</el-button>
-          <!-- 普通标记（非子单，forward_failed 状态） -->
+          <!-- 强制标记（非子单，waiting_callback / forward_failed） -->
           <el-button
-            v-if="canMarkSuccess && order?.parentOrderNo == null && order?.status === 'forward_failed'"
+            v-if="canMarkSuccess && order && canShowWithdrawMarkSuccess(order)"
             type="success"
             :loading="marking === 'success'"
             @click="handleMarkSuccess"
-          >标记成功</el-button>
+          >强制标记成功</el-button>
           <el-button
-            v-if="canMarkFailed && order?.parentOrderNo == null && order?.status === 'forward_failed'"
+            v-if="canMarkFailed && order && canShowWithdrawMarkFailed(order)"
             type="danger"
             :loading="marking === 'failed'"
             @click="handleMarkFailed"
-          >标记失败</el-button>
+          >强制标记失败</el-button>
           <!-- 父单拆单标记（status=split，notifyStatus=pending 时才显示，触发一次后隐藏） -->
           <el-button
             v-if="canSplitMarkSuccess && order?.status === 'split' && order?.parentOrderNo == null && order?.notifyStatus === 'pending'"
@@ -382,7 +382,7 @@ import { withdrawApi } from '@/api/withdraw'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, WithdrawOrderSplitItem, AvailableChannel } from '@/types'
-import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject } from '@/utils/order'
+import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject, canShowWithdrawMarkSuccess, canShowWithdrawMarkFailed } from '@/utils/order'
 
 const emit = defineEmits<{ refreshList: [] }>()
 

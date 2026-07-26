@@ -217,15 +217,15 @@
                     command="opLogs"
                   >操作记录</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="canMarkSuccess && row.status === 'forward_failed'"
+                    v-if="canMarkSuccess && canShowPayMarkSuccess(row)"
                     command="markSuccess"
                     class="dropdown-item-success"
-                  >标记成功</el-dropdown-item>
+                  >强制标记成功</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="canMarkFailed && row.status === 'forward_failed'"
+                    v-if="canMarkFailed && canShowPayMarkFailed(row)"
                     command="markFailed"
                     class="dropdown-item-danger"
-                  >标记失败</el-dropdown-item>
+                  >强制标记失败</el-dropdown-item>
                   <el-dropdown-item
                     v-if="canNotifyRetry && canShowPayNotifyRetry(row)"
                     command="notifyRetry"
@@ -264,7 +264,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { canShowPayNotifyRetry } from '@/utils/order'
+import { canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed } from '@/utils/order'
 
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
@@ -398,8 +398,8 @@ function openOpLogs(platformOrderNo: string) {
 function hasMoreActions(row: PayOrder): boolean {
   return (
     canOpLog.value ||
-    (canMarkSuccess.value && row.status === 'forward_failed') ||
-    (canMarkFailed.value && row.status === 'forward_failed') ||
+    (canMarkSuccess.value && canShowPayMarkSuccess(row)) ||
+    (canMarkFailed.value && canShowPayMarkFailed(row)) ||
     (canNotifyRetry.value && canShowPayNotifyRetry(row))
   )
 }
