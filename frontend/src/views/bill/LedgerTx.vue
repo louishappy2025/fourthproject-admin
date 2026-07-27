@@ -40,44 +40,47 @@
 
     <div class="table-card">
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
-        <el-table-column label="ID" prop="id" width="80" />
-        <el-table-column label="账户类型" min-width="110" align="center">
+        <el-table-column label="ID" prop="id" width="72" />
+        <el-table-column label="账户类型" min-width="100" align="center">
           <template #default="{ row }">
             <el-tag size="small" type="info">{{ row.ownerTypeName || row.ownerType }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="账户ID" prop="ownerId" width="90" align="center">
+        <el-table-column label="账户ID" prop="ownerId" width="80" align="center">
           <template #default="{ row }">{{ row.ownerId ?? '-' }}</template>
         </el-table-column>
-        <el-table-column label="业务类型" min-width="100">
+        <el-table-column label="业务类型" min-width="140">
           <template #default="{ row }">{{ row.bizTypeName || row.bizType }}</template>
         </el-table-column>
-        <el-table-column label="平台单号" prop="bizRef" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }"><span class="mono-text">{{ row.bizRef ?? '-' }}</span></template>
+        <el-table-column label="关联单号" min-width="200" show-overflow-tooltip>
+          <template #default="{ row }">
+            <div v-if="row.bizRef || row.merchantOrderNo" class="order-nos">
+              <span v-if="row.bizRef" class="order-no-platform">{{ row.bizRef }}</span>
+              <span v-if="row.merchantOrderNo" class="order-no-sub">商户：{{ row.merchantOrderNo }}</span>
+            </div>
+            <span v-else>-</span>
+          </template>
         </el-table-column>
-        <el-table-column label="商户单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }"><span class="mono-text">{{ row.merchantOrderNo ?? '-' }}</span></template>
-        </el-table-column>
-        <el-table-column label="流向" min-width="80" align="center">
+        <el-table-column label="流向" width="72" align="center">
           <template #default="{ row }">
             <el-tag :type="flowTypeTagType(row.flowType)" size="small">
               {{ flowTypeLabel(row.flowType, row.flowTypeName) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="变动金额" min-width="130" align="right">
+        <el-table-column label="变动金额" min-width="120" align="right">
           <template #default="{ row }">
             <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="变前余额" min-width="130" align="right">
+        <el-table-column label="变前余额" min-width="115" align="right">
           <template #default="{ row }">{{ formatDisplayBefore(row) }}</template>
         </el-table-column>
-        <el-table-column label="变后余额" min-width="130" align="right">
+        <el-table-column label="变后余额" min-width="115" align="right">
           <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
         </el-table-column>
-        <el-table-column label="操作人" prop="operatorUsername" min-width="120" />
-        <el-table-column label="操作时间" prop="operatedAt" min-width="160" />
+        <el-table-column label="操作人" prop="operatorUsername" min-width="100" show-overflow-tooltip />
+        <el-table-column label="操作时间" prop="operatedAt" width="160" />
       </PageTable>
     </div>
   </div>
@@ -147,7 +150,6 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .amount-green { color: #10b981; font-weight: 600; }
 .amount-red { color: #ef4444; font-weight: 600; }
 .amount-neutral { color: #64748b; font-weight: 600; }

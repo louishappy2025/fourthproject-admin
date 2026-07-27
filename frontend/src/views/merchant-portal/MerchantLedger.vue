@@ -55,42 +55,45 @@
         :size="query.pageSize"
         @page-change="onPageChange"
       >
-        <el-table-column label="ID" prop="id" width="80" />
-        <el-table-column label="账户类型" prop="ownerType" min-width="120" align="center">
+        <el-table-column label="ID" prop="id" width="72" />
+        <el-table-column label="账户类型" min-width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="row.ownerType === 'pay_merchant' ? 'primary' : 'success'" size="small">
               {{ row.ownerTypeName || (row.ownerType === 'pay_merchant' ? '代收商户' : '代付商户') }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="流向" prop="flowType" min-width="80" align="center">
+        <el-table-column label="业务类型" min-width="130">
+          <template #default="{ row }">{{ row.bizTypeName || bizTypeLabel(row.bizType) }}</template>
+        </el-table-column>
+        <el-table-column label="关联单号" min-width="200" show-overflow-tooltip>
+          <template #default="{ row }">
+            <div v-if="row.bizRef || row.merchantOrderNo" class="order-nos">
+              <span v-if="row.bizRef" class="order-no-platform">{{ row.bizRef }}</span>
+              <span v-if="row.merchantOrderNo" class="order-no-sub">商户：{{ row.merchantOrderNo }}</span>
+            </div>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="流向" width="72" align="center">
           <template #default="{ row }">
             <el-tag :type="flowTypeTagType(row.flowType)" size="small">
               {{ flowTypeLabel(row.flowType, row.flowTypeName) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="变动金额" min-width="130" align="right">
+        <el-table-column label="变动金额" min-width="120" align="right">
           <template #default="{ row }">
             <span :class="displayAmountChangeClass(row)">{{ formatDisplayChange(row) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="变动前余额" min-width="130" align="right">
+        <el-table-column label="变动前余额" min-width="115" align="right">
           <template #default="{ row }">{{ formatDisplayBefore(row) }}</template>
         </el-table-column>
-        <el-table-column label="变动后余额" min-width="130" align="right">
+        <el-table-column label="变动后余额" min-width="115" align="right">
           <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
         </el-table-column>
-        <el-table-column label="业务类型" prop="bizType" min-width="120">
-          <template #default="{ row }">{{ row.bizTypeName || bizTypeLabel(row.bizType) }}</template>
-        </el-table-column>
-        <el-table-column label="平台单号" prop="bizRef" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.bizRef ?? '-' }}</template>
-        </el-table-column>
-        <el-table-column label="商户单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.merchantOrderNo ?? '-' }}</template>
-        </el-table-column>
-        <el-table-column label="操作时间" prop="operatedAt" min-width="160" />
+        <el-table-column label="操作时间" prop="operatedAt" width="160" />
       </PageTable>
     </div>
   </div>
