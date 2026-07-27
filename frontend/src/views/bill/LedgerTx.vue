@@ -24,8 +24,11 @@
           <el-option v-for="e in enumsStore.getOptions('ledger_biz_type')" :key="e.code" :label="e.name" :value="e.code" />
         </el-select>
       </el-form-item>
-      <el-form-item label="业务参考">
+      <el-form-item label="平台单号">
         <el-input v-model="query.bizRef" placeholder="模糊搜索" clearable style="width: 160px" />
+      </el-form-item>
+      <el-form-item label="商户单号">
+        <el-input v-model="query.merchantOrderNo" placeholder="模糊搜索" clearable style="width: 160px" />
       </el-form-item>
       <el-form-item label="操作人">
         <el-input v-model="query.operatorUsername" placeholder="用户名模糊搜索" clearable style="width: 150px" />
@@ -49,8 +52,11 @@
         <el-table-column label="业务类型" min-width="100">
           <template #default="{ row }">{{ row.bizTypeName || row.bizType }}</template>
         </el-table-column>
-        <el-table-column label="业务参考" prop="bizRef" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }"><span class="mono-text">{{ row.bizRef }}</span></template>
+        <el-table-column label="平台单号" prop="bizRef" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }"><span class="mono-text">{{ row.bizRef ?? '-' }}</span></template>
+        </el-table-column>
+        <el-table-column label="商户单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }"><span class="mono-text">{{ row.merchantOrderNo ?? '-' }}</span></template>
         </el-table-column>
         <el-table-column label="流向" min-width="80" align="center">
           <template #default="{ row }">
@@ -122,7 +128,7 @@ async function loadData() {
 
 function onSearch() { query.pageNumber = 1; loadData() }
 function onReset() {
-  Object.assign(query, { pageNumber: 1, pageSize: 20, ownerType: undefined, ownerId: undefined, flowType: undefined, bizType: undefined, bizRef: '', operatorUsername: '', startAt: undefined, endAt: undefined })
+  Object.assign(query, { pageNumber: 1, pageSize: 20, ownerType: undefined, ownerId: undefined, flowType: undefined, bizType: undefined, bizRef: '', merchantOrderNo: '', operatorUsername: '', startAt: undefined, endAt: undefined })
   dateRange.value = null
   loadData()
 }

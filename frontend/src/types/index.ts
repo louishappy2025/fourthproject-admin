@@ -849,6 +849,8 @@ export interface LedgerTransaction {
   bizType: string
   bizTypeName?: string
   bizRef?: string
+  /** 商户单号（仅订单类流水有值） */
+  merchantOrderNo?: string | null
   bizPayload?: string
   flowType: string
   flowTypeName?: string
@@ -881,6 +883,8 @@ export interface LedgerQuery {
   flowType?: string
   bizType?: string
   bizRef?: string
+  /** 商户单号模糊搜索（仅订单类流水有值） */
+  merchantOrderNo?: string
   /** 按操作人用户名模糊搜索（如 admin、system） */
   operatorUsername?: string
   startAt?: string
@@ -1372,6 +1376,7 @@ export interface MerchantWithdrawSubmitResp {
 export interface MerchantLedgerEntry {
   id: number
   ownerType: string
+  ownerTypeName?: string
   flowType: string
   flowTypeName?: string
   changeScope?: string
@@ -1388,7 +1393,10 @@ export interface MerchantLedgerEntry {
   prepayUsdtAfter?: number
   prepayFlowType?: string
   bizType: string
+  bizTypeName?: string
   bizRef?: string
+  /** 商户单号（仅订单类流水有值） */
+  merchantOrderNo?: string | null
   operatedAt: string
 }
 
@@ -1398,6 +1406,7 @@ export interface MerchantLedgerQuery {
   side?: string
   bizType?: string
   bizRef?: string
+  merchantOrderNo?: string
   startAt?: string
   endAt?: string
 }

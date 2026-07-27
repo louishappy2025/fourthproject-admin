@@ -450,7 +450,9 @@ POST /api/auth/login
 |---|---|---|
 | `pageNumber` / `pageSize` | long | 分页 |
 | `side` | string | `pay` / `withdraw` / 留空表示两侧 |
-| `bizType` | string | `pay_credit` / `withdraw_deduct` / `withdraw_refund` / `manual_adjust` / `prepay_borrow` / `prepay_repay` / `usdt_recharge` 等 || `bizRef` | string | 模糊匹配业务单号 |
+| `bizType` | string | `pay_credit` / `withdraw_deduct` / `withdraw_refund` / `manual_adjust` / `prepay_borrow` / `prepay_repay` / `usdt_recharge` 等 |
+| `bizRef` | string | 平台单号模糊搜索 |
+| `merchantOrderNo` | string | **商户单号模糊搜索**（订单类流水含此字段，调账等非订单场景为 null） |
 | `startAt` / `endAt` | ISO datetime | `operated_at` 范围 |
 
 **响应** `records` 单条：
@@ -458,17 +460,25 @@ POST /api/auth/login
 {
   "id": 5001,
   "ownerType": "pay_merchant",
+  "ownerTypeName": "代收商户",
   "flowType": "credit",
+  "flowTypeName": "入账",
   "amountBefore": 10000.00,
   "amountChange": 99.00,
   "amountAfter": 10099.00,
+  "displayAmountBefore": 10000.00,
+  "displayAmountChange": 99.00,
+  "displayAmountAfter": 10099.00,
+  "displayAmountUnit": "CNY",
   "bizType": "pay_credit",
+  "bizTypeName": "代收入账",
   "bizRef": "P20260401001",
+  "merchantOrderNo": "MCHT-ORDER-001",
   "operatedAt": "2026-04-01T15:00:00"
 }
 ```
 
-> 账本流水**只记录 CNY 余额变动**；`amountChange` 为正表示入账，为负表示出账。
+> 账本流水**只记录 CNY 余额变动**；展示变动金额请用 `displayAmountChange`（入账为正，出账为负）。
 
 > 商户侧 **不透出** 操作人（operator）信息，避免暴露租户内部账号。
 
@@ -477,10 +487,10 @@ POST /api/auth/login
 `GET /api/merchant/ledger/export`  
 **权限**：`merchant.ledger.export`。
 
-查询参数与 15.13 相同（无需传分页参数），最多导出 **50000 条**。  
+查询参数与 15.13 相同（无需传分页参数，含 `merchantOrderNo`），最多导出 **50000 条**。  
 响应为 `.xlsx` 二进制流，文件名 `资金流水.xlsx`。
 
-**导出列**：账户类型、流向、变动前余额（元）、变动金额（元）、变动后余额（元）、业务类型、关联单号、操作时间。
+**导出列**：账户类型、流向、变动前余额（元）、变动金额（元）、变动后余额（元）、业务类型、平台单号、商户单号、操作时间。
 
 > 与列表接口一致，商户视角不含操作人字段。
 

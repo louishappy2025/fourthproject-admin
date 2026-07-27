@@ -59,7 +59,8 @@
 | `ownerId` | bigint | 精确匹配所有者 ID（商户/供应商/代理 ID） |
 | `flowType` | string | 精确匹配，`credit`（入账）/ `debit`（出账）/ `neutral`（余额不变），枚举见 `ledger_flow_type` |
 | `bizType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_biz_type` |
-| `bizRef` | string | 业务单号模糊搜索 |
+| `bizRef` | string | 平台单号模糊搜索 |
+| `merchantOrderNo` | string | 商户单号模糊搜索（仅订单类流水有值，非订单类如调账为 null） |
 | `operatorUsername` | string | 操作人用户名模糊搜索（如 `admin`、`system`） |
 | `startAt` | ISO DateTime | 操作时间起始（含） |
 | `endAt` | ISO DateTime | 操作时间截止（含，建议传 `.999` 以覆盖毫秒精度记录） |
@@ -79,9 +80,10 @@
   "amountBefore": 800.00,
   "amountChange": 700.00,
   "amountAfter": 100.00,
-  "bizType": "usdt_recharge_reverse",
-  "bizTypeName": "U充值取消冲正",
-  "bizRef": "UC2026072300000001",
+  "bizType": "withdraw_deduct",
+  "bizTypeName": "代付扣款",
+  "bizRef": "DF2026072300000001",
+  "merchantOrderNo": "MCHT-ORDER-001",
   "bizPayload": null,
   "displayAmountBefore": 800.00,
   "displayAmountChange": -700.00,
@@ -92,6 +94,8 @@
   "operatedAt": "2026-07-23T13:00:00"
 }
 ```
+
+> `merchantOrderNo`：仅订单类流水（`pay_credit`、`withdraw_deduct`、`withdraw_refund`、`withdraw_reverse` 等）写入；人工调账、U充值、预付等非订单场景为 `null`。
 
 > ⚠️ **前端展示变动金额必须使用 `displayAmountChange`，不能使用 `amountChange`。**
 >
@@ -143,7 +147,9 @@
 
 查询参数与对应列表接口完全相同，**不需要** `pageNumber` / `pageSize`（忽略）。
 
-**导出列**：流水 ID、账户类型、账户 ID、流向、变动前余额（元）、变动金额（元）、变动后余额（元）、业务类型、关联单号、操作人、操作时间。
+**导出列**：流水 ID、账户类型、账户 ID、流向、变动前余额（元）、变动金额（元）、变动后余额（元）、业务类型、平台单号、商户单号、操作人、操作时间。
+
+查询参数同 `/api/ledger/transactions`，含 `merchantOrderNo` 参数。
 
 **按钮显示条件**：有 `ledger.export` 权限时在各流水列表顶部显示「导出 Excel」按钮。
 

@@ -25,8 +25,11 @@
           <el-option label="U充值上分" value="usdt_recharge" />
         </el-select>
       </el-form-item>
-      <el-form-item label="业务单号">
+      <el-form-item label="平台单号">
         <el-input v-model="query.bizRef" placeholder="请输入" clearable style="width: 180px" />
+      </el-form-item>
+      <el-form-item label="商户单号">
+        <el-input v-model="query.merchantOrderNo" placeholder="请输入" clearable style="width: 180px" />
       </el-form-item>
       <el-form-item label="时间">
         <el-date-picker
@@ -56,7 +59,7 @@
         <el-table-column label="账户类型" prop="ownerType" min-width="120" align="center">
           <template #default="{ row }">
             <el-tag :type="row.ownerType === 'pay_merchant' ? 'primary' : 'success'" size="small">
-              {{ row.ownerType === 'pay_merchant' ? '代收' : '代付' }}
+              {{ row.ownerTypeName || (row.ownerType === 'pay_merchant' ? '代收商户' : '代付商户') }}
             </el-tag>
           </template>
         </el-table-column>
@@ -79,9 +82,14 @@
           <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
         </el-table-column>
         <el-table-column label="业务类型" prop="bizType" min-width="120">
-          <template #default="{ row }">{{ bizTypeLabel(row.bizType) }}</template>
+          <template #default="{ row }">{{ row.bizTypeName || bizTypeLabel(row.bizType) }}</template>
         </el-table-column>
-        <el-table-column label="业务单号" prop="bizRef" min-width="160" show-overflow-tooltip />
+        <el-table-column label="平台单号" prop="bizRef" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.bizRef ?? '-' }}</template>
+        </el-table-column>
+        <el-table-column label="商户单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.merchantOrderNo ?? '-' }}</template>
+        </el-table-column>
         <el-table-column label="操作时间" prop="operatedAt" min-width="160" />
       </PageTable>
     </div>
@@ -121,6 +129,7 @@ const query = reactive<MerchantLedgerQuery>({
   side: '',
   bizType: '',
   bizRef: '',
+  merchantOrderNo: '',
 })
 
 const bizTypeMap: Record<string, string> = {
@@ -146,6 +155,7 @@ function buildListParams(): MerchantLedgerQuery {
   if (!params.side) delete params.side
   if (!params.bizType) delete params.bizType
   if (!params.bizRef) delete params.bizRef
+  if (!params.merchantOrderNo) delete params.merchantOrderNo
   return params
 }
 
@@ -180,6 +190,7 @@ function onReset() {
   query.side = ''
   query.bizType = ''
   query.bizRef = ''
+  query.merchantOrderNo = ''
   dateRange.value = null
   query.pageNumber = 1
   loadData()
