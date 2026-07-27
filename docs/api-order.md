@@ -283,6 +283,7 @@
   "merchantRate": 0.006,
   "fee": 0.60,
   "singleFee": 0.00,
+  "channelSingleFee": 0.50,
   "cost": 0.40,
   "agentRate": 0.002,
   "agentCommission": 0.20,
@@ -310,6 +311,7 @@
 | `merchantRate` | 商户费率快照（下单时锁定） |
 | `singleFee` | 商户单笔固定费用快照（下单时从产品绑定复制，历史订单为 0） |
 | `fee` | 商户被收取的总手续费 = `amount × merchantRate + singleFee` |
+| `channelSingleFee` | 通道单笔固定成本快照（下单/转发时从通道配置复制，历史订单为 0）；已计入 `cost`，单独存储便于拆解 |
 | `cost` | 平台付给供应商的成本 = `amount × channelRate + channelSingleFee` |
 | `agentRate` | 代理费率快照（来源：下单时从 `agent.payRate` / `agent.withdrawRate` 读取并锁定） |
 | `agentCommission` | 代理佣金 = `amount × agentRate`，成功时打入代理余额 |
@@ -682,6 +684,7 @@
   "merchantRate": 0.005,
   "fee": 2.50,
   "singleFee": 0.00,
+  "channelSingleFee": 1.00,
   "cost": 1.50,
   "agentRate": 0.002,
   "agentCommission": 1.00,
@@ -758,6 +761,7 @@
   "merchantRate": 0.005,
   "fee": 2.50,
   "singleFee": 0.00,
+  "channelSingleFee": 1.00,
   "cost": 1.50,
   "agentRate": 0.002,
   "agentCommission": 1.00,

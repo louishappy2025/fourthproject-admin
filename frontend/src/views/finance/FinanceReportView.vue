@@ -29,7 +29,11 @@
         <el-tab-pane v-if="canMerchantView" label="商户报表" name="merchants" />
         <el-tab-pane v-if="canAgentView" label="代理报表" name="agents" />
       </el-tabs>
-      <FinanceReportTable :data="list" :loading="loading" />
+      <FinanceReportTable
+        :data="list"
+        :loading="loading"
+        :fee-mode="activeTab === 'agents' ? 'agent' : 'merchant'"
+      />
     </div>
   </div>
 </template>

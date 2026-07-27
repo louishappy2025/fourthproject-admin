@@ -1024,6 +1024,7 @@ pending_rate → pending_confirm → completed
 **说明**：按代理合并代收 + 代付数据，每个代理一行，`orderType` = 「合计」。
 - `creditAmount` = 该代理名下所有商户的代收成功金额
 - `debitAmount` = 该代理名下所有商户的代付成功金额
+- `totalFee` / `avgFee` = 代理佣金合计（`agentCommission` 之和），**不是**商户手续费
 
 **响应示例**
 

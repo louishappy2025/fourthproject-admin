@@ -153,6 +153,10 @@
               <span class="value fee">{{ formatCnyYuan(order.fee) }}</span>
             </div>
             <div class="detail-row">
+              <span class="label">通道单笔费</span>
+              <span class="value">{{ order.channelSingleFee != null && order.channelSingleFee > 0 ? formatCnyYuan(order.channelSingleFee) : '-' }}</span>
+            </div>
+            <div class="detail-row">
               <span class="label">通道成本</span>
               <span class="value cost">{{ formatCnyYuan(order.cost) }}</span>
             </div>

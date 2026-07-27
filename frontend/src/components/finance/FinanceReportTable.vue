@@ -6,10 +6,10 @@
     <el-table-column label="总金额" min-width="110" align="right">
       <template #default="{ row }"><span class="amount-text">¥{{ formatMoney(row.totalAmount) }}</span></template>
     </el-table-column>
-    <el-table-column label="总手续费" min-width="110" align="right">
+    <el-table-column :label="feeTotalLabel" min-width="110" align="right">
       <template #default="{ row }"><span class="fee-text">¥{{ formatMoney(row.totalFee) }}</span></template>
     </el-table-column>
-    <el-table-column label="单笔手续费" min-width="110" align="right">
+    <el-table-column :label="feeAvgLabel" min-width="110" align="right">
       <template #default="{ row }">{{ formatMoney(row.avgFee, 4) }}</template>
     </el-table-column>
     <el-table-column label="入款金额" min-width="110" align="right">
@@ -22,13 +22,21 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { formatBackendCny } from '@/utils/amountFormat'
 import type { FinanceReportRow } from '@/types'
 
-defineProps<{
+const props = withDefaults(defineProps<{
   data: FinanceReportRow[]
   loading?: boolean
-}>()
+  /** agent：totalFee/avgFee 为代理佣金；merchant/channel：商户手续费 */
+  feeMode?: 'merchant' | 'agent'
+}>(), {
+  feeMode: 'merchant',
+})
+
+const feeTotalLabel = computed(() => props.feeMode === 'agent' ? '总佣金' : '总手续费')
+const feeAvgLabel = computed(() => props.feeMode === 'agent' ? '单笔佣金' : '单笔手续费')
 
 /** 报表金额为后端汇总，截断展示 */
 function formatMoney(n: number | string | null | undefined, digits = 2) {

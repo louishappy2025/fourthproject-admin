@@ -140,6 +140,8 @@ export interface PayOrder {
   merchantRate?: number
   singleFee?: number
   fee?: number
+  /** 通道单笔固定成本快照（已计入 cost） */
+  channelSingleFee?: number
   cost?: number
   agentRate?: number
   agentCommission?: number
@@ -323,6 +325,8 @@ export interface WithdrawOrder {
   merchantRate?: number
   singleFee?: number
   fee?: number
+  /** 通道单笔固定成本快照（已计入 cost） */
+  channelSingleFee?: number
   cost?: number
   agentRate?: number
   agentCommission?: number
