@@ -979,7 +979,7 @@
 ### 3.15 代付订单补偿退款
 
 `POST /api/withdraw/orders/{platformOrderNo}/compensate-refund`  
-**权限**：`withdraw.order.compensate_refund`（⚠️ 不纳入租户管理员默认可授权集合，需超管手动授权）  
+**权限**：`withdraw.order.compensate_refund`  
 **适用状态**：`failed` / `cancelled` / `reversed`
 
 #### 使用场景

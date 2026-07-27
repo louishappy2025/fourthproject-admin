@@ -63,7 +63,7 @@
 | 文档 | 内容 |
 |------|------|
 | [全局约定与权限体系](docs/api-overview.md) | 认证、多租户路由、RBAC 权限码、越权防护、费用模型、枚举规范、错误码、架构说明 |
-| [订单管理](docs/api-order.md) | 收银台下单（代收/代付）、订单列表详情（含三方单号/账号/收款人/银行名称筛选）、手动转发/标记成功/失败、手动重推回调 |
+| [订单管理](docs/api-order.md) | 收银台下单（代收/代付）、订单列表详情（含三方单号/账号/收款人/银行名称筛选）、手动转发/标记成功/失败、冲正/补偿退款、手动重推回调 |
 | [代付超时与自动撤单](docs/withdraw-order-timeout-and-cancel.md) | 代付等待回调阶段的 Redis 延迟队列：超时提醒、自动撤单（按状态分支）、与代收过期的差异 |
 | [商户管理](docs/api-merchant.md) | 代收商户、代付商户的 CRUD、费率配置、余额调账 |
 | [供应链管理](docs/api-supply-chain.md) | 代收/代付供应商、通道、产品及代付管理员 |
@@ -178,6 +178,7 @@
 | `withdraw.order.mark_failed` | 手动标记代付订单失败 | withdraw.order | POST /api/withdraw/orders/{no}/mark-failed |
 | `withdraw.order.reject` | 驳回代付订单（转发前） | withdraw.order | POST /api/withdraw/orders/{no}/reject |
 | `withdraw.order.reverse` | 代付订单冲正（success 状态） | withdraw.order | POST /api/withdraw/orders/{no}/reverse |
+| `withdraw.order.compensate_refund` | 代付补偿退款（修复重启脏数据，操作前须核实账本无退款记录） | withdraw.order | POST /api/withdraw/orders/{no}/compensate-refund |
 | `withdraw.order.split` | 代付订单拆单（forward_failed 或 waiting_callback+无产品） | withdraw.order | POST /api/withdraw/orders/{no}/split |
 | `withdraw.order.split_mark_success` | 拆单父单标记成功（所有子单终态后运营手动触发商户通知） | withdraw.order | POST /api/withdraw/orders/{no}/split-mark-success |
 | `withdraw.order.split_mark_failed` | 拆单父单标记失败（所有子单终态后运营手动触发商户通知） | withdraw.order | POST /api/withdraw/orders/{no}/split-mark-failed |
