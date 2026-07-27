@@ -32,7 +32,7 @@
       <FinanceReportTable
         :data="list"
         :loading="loading"
-        :fee-mode="activeTab === 'agents' ? 'agent' : 'merchant'"
+        :fee-mode="activeTab === 'agents' ? 'agent' : activeTab === 'channels' ? 'channel' : 'merchant'"
       />
     </div>
   </div>

@@ -9,8 +9,19 @@
     <el-table-column :label="feeTotalLabel" min-width="110" align="right">
       <template #default="{ row }"><span class="fee-text">¥{{ formatMoney(row.totalFee) }}</span></template>
     </el-table-column>
-    <el-table-column :label="feeAvgLabel" min-width="110" align="right">
+    <el-table-column :label="feeAvgLabel" min-width="120" align="right">
       <template #default="{ row }">{{ formatMoney(row.avgFee, 4) }}</template>
+    </el-table-column>
+    <el-table-column
+      v-if="feeMode === 'channel'"
+      label="通道单笔费"
+      min-width="120"
+      align="right"
+    >
+      <template #default="{ row }">
+        <span v-if="row.totalChannelSingleFee != null" class="fee-text">¥{{ formatMoney(row.totalChannelSingleFee) }}</span>
+        <span v-else>-</span>
+      </template>
     </el-table-column>
     <el-table-column label="入款金额" min-width="110" align="right">
       <template #default="{ row }"><span class="amount-green">¥{{ formatMoney(row.creditAmount) }}</span></template>
@@ -29,14 +40,22 @@ import type { FinanceReportRow } from '@/types'
 const props = withDefaults(defineProps<{
   data: FinanceReportRow[]
   loading?: boolean
-  /** agent：totalFee/avgFee 为代理佣金；merchant/channel：商户手续费 */
-  feeMode?: 'merchant' | 'agent'
+  /** channel：通道总成本；agent：代理佣金；merchant：商户手续费 */
+  feeMode?: 'merchant' | 'agent' | 'channel'
 }>(), {
   feeMode: 'merchant',
 })
 
-const feeTotalLabel = computed(() => props.feeMode === 'agent' ? '总佣金' : '总手续费')
-const feeAvgLabel = computed(() => props.feeMode === 'agent' ? '单笔佣金' : '单笔手续费')
+const feeTotalLabel = computed(() => {
+  if (props.feeMode === 'agent') return '总佣金'
+  if (props.feeMode === 'channel') return '通道总成本'
+  return '总手续费'
+})
+const feeAvgLabel = computed(() => {
+  if (props.feeMode === 'agent') return '单笔佣金'
+  if (props.feeMode === 'channel') return '单笔通道成本'
+  return '单笔手续费'
+})
 
 /** 报表金额为后端汇总，截断展示 */
 function formatMoney(n: number | string | null | undefined, digits = 2) {

@@ -1033,6 +1033,8 @@ export interface FinanceReportRow {
   totalAmount: number | string
   totalFee: number | string
   avgFee: number | string
+  /** 通道报表：通道单笔固定费合计；其余报表为 null */
+  totalChannelSingleFee?: number | string | null
   creditAmount: number | string
   debitAmount: number | string
 }

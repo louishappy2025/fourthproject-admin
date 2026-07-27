@@ -927,10 +927,11 @@ pending_rate → pending_confirm → completed
 | `orderType` | String | 「代收」/「代付」/「合计」 |
 | `totalCount` | long | 总笔数 |
 | `totalAmount` | BigDecimal | 总金额（元） |
-| `totalFee` | BigDecimal | 总手续费（元） |
-| `avgFee` | BigDecimal | 总单笔手续费 = totalFee/totalCount，精度 4 位 |
+| `totalFee` | BigDecimal | 费用合计（含义见各报表说明） |
+| `avgFee` | BigDecimal | 单笔平均费用 = totalFee/totalCount，精度 4 位 |
 | `creditAmount` | BigDecimal | 后台入款金额（代收成功金额，元） |
 | `debitAmount` | BigDecimal | 后台扣款金额（代付成功金额，元） |
+| `totalChannelSingleFee` | BigDecimal | 通道单笔固定费合计（元），**仅通道报表**填充，其余报表为 null |
 
 ---
 
@@ -945,7 +946,12 @@ pending_rate → pending_confirm → completed
 | `startAt` | ISO-8601 datetime | 否 | 开始时间，默认今日 00:00 |
 | `endAt` | ISO-8601 datetime | 否 | 结束时间，默认明日 00:00 |
 
-**说明**：代收通道与代付通道各出一行，`orderType` 分别为 「代收」/ 「代付」。代收通道的 `creditAmount` = 成功订单金额，`debitAmount` = 0；代付通道反之。
+**字段说明（通道报表特有语义）**
+
+- `totalFee` = 成功订单 `cost` 之和（**通道总花费** = 比例费 + 单笔固定费）
+- `avgFee` = 单笔平均通道成本
+- `totalChannelSingleFee` = 成功订单 `channel_single_fee` 之和（固定费用分量，嵌入在 `totalFee` 内）
+- `creditAmount` / `debitAmount`：代收订单金额 / 代付订单金额合计
 
 **响应示例**
 
@@ -956,8 +962,9 @@ pending_rate → pending_confirm → completed
     "orderType": "代收",
     "totalCount": 120,
     "totalAmount": 60000.00,
-    "totalFee": 600.00,
-    "avgFee": 5.0000,
+    "totalFee": 720.00,
+    "avgFee": 6.0000,
+    "totalChannelSingleFee": 120.00,
     "creditAmount": 60000.00,
     "debitAmount": 0.00
   },
@@ -966,8 +973,9 @@ pending_rate → pending_confirm → completed
     "orderType": "代付",
     "totalCount": 30,
     "totalAmount": 15000.00,
-    "totalFee": 150.00,
-    "avgFee": 5.0000,
+    "totalFee": 195.00,
+    "avgFee": 6.5000,
+    "totalChannelSingleFee": 45.00,
     "creditAmount": 0.00,
     "debitAmount": 15000.00
   }
