@@ -42,7 +42,7 @@
             </div>
             <div class="detail-row">
               <span class="label">支付金额</span>
-              <span class="value amount">¥{{ order.amount?.toFixed(2) }}</span>
+              <span class="value amount">{{ formatCnyYuan(order.amount) }}</span>
             </div>
             <div class="detail-row">
               <span class="label">创建时间</span>
@@ -115,15 +115,15 @@
             </div>
             <div class="detail-row">
               <span class="label">单笔固定费</span>
-              <span class="value">{{ order.singleFee != null && order.singleFee > 0 ? '¥' + order.singleFee.toFixed(2) : '-' }}</span>
+              <span class="value">{{ order.singleFee != null && order.singleFee > 0 ? formatCnyYuan(order.singleFee) : '-' }}</span>
             </div>
             <div class="detail-row">
               <span class="label">总手续费</span>
-              <span class="value fee">{{ order.fee != null ? '¥' + order.fee.toFixed(2) : '-' }}</span>
+              <span class="value fee">{{ formatCnyYuan(order.fee) }}</span>
             </div>
             <div class="detail-row">
               <span class="label">通道成本</span>
-              <span class="value cost">{{ order.cost != null ? '¥' + order.cost.toFixed(2) : '-' }}</span>
+              <span class="value cost">{{ formatCnyYuan(order.cost) }}</span>
             </div>
             <div class="detail-row">
               <span class="label">代理费率</span>
@@ -131,11 +131,11 @@
             </div>
             <div class="detail-row">
               <span class="label">代理佣金</span>
-              <span class="value cost">{{ order.agentCommission != null ? '¥' + order.agentCommission.toFixed(2) : '-' }}</span>
+              <span class="value cost">{{ formatCnyYuan(order.agentCommission) }}</span>
             </div>
             <div class="detail-row">
               <span class="label">平台净收益</span>
-              <span class="value income">{{ order.income != null ? '¥' + order.income.toFixed(2) : '-' }}</span>
+              <span class="value income">{{ formatCnyYuan(order.income) }}</span>
             </div>
           </div>
         </div>
@@ -228,10 +228,10 @@
           :loading="forwardChannelsLoading"
       >
         <el-option v-for="c in forwardChannels" :key="c.id" :value="c.id"
-            :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? '¥' + c.supplierBalance.toFixed(2) : '未知'}`">
+            :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? formatBackendCnyYuan(c.supplierBalance) : '未知'}`">
           <div class="ch-option">
             <span class="ch-name">{{ c.channelName }}（{{ c.supplierName }}）</span>
-            <span class="ch-meta">费率{{ (c.rate * 100).toFixed(2) }}% · 余额<b :class="c.supplierBalance != null && c.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ c.supplierBalance != null ? `¥${c.supplierBalance.toFixed(2)}` : '未知' }}</b></span>
+            <span class="ch-meta">费率{{ (c.rate * 100).toFixed(2) }}% · 余额<b :class="c.supplierBalance != null && c.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ c.supplierBalance != null ? formatBackendCnyYuan(c.supplierBalance) : '未知' }}</b></span>
           </div>
         </el-option>
       </el-select>
@@ -267,6 +267,7 @@ import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
 import { canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed } from '@/utils/order'
+import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()
 
@@ -303,7 +304,7 @@ async function syncForwardBalance() {
     forwardChannels.value = forwardChannels.value.map(c =>
       c.supplierId === ch.supplierId ? { ...c, supplierBalance: balance } : c,
     )
-    ElMessage.success(`余额已同步：¥${Number(balance).toFixed(2)}`)
+    ElMessage.success(`余额已同步：${formatBackendCnyYuan(Number(balance))}`)
   } catch {
     ElMessage.error('余额同步失败')
   } finally {

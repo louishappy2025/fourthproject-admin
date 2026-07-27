@@ -22,7 +22,7 @@
         <el-table-column label="ID" prop="id" width="70" />
         <el-table-column label="账号" prop="account" min-width="140" />
         <el-table-column label="余额" prop="balance" min-width="110" align="right">
-          <template #default="{ row }"><span class="amount-blue">¥{{ row.balance?.toFixed(2) }}</span></template>
+          <template #default="{ row }"><span class="amount-blue">{{ formatCnyYuan(row.balance) }}</span></template>
         </el-table-column>
         <el-table-column label="代收费率" min-width="90" align="right">
           <template #default="{ row }">{{ formatRate(row.payRate) }}</template>
@@ -121,6 +121,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Agent, AgentForm, AgentQuery } from '@/types'
+import { formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
 const { canWrite } = useTenantBusinessWrite()

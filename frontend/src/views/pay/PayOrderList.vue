@@ -92,18 +92,18 @@
         <el-table-column label="通道" prop="channelName" min-width="120" show-overflow-tooltip />
         <el-table-column label="订单金额" prop="amount" min-width="100" align="right">
           <template #default="{ row }">
-            <span class="amount-text">¥{{ row.amount?.toFixed(2) }}</span>
+            <span class="amount-text">{{ formatCnyYuan(row.amount) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="手续费" prop="fee" min-width="100" align="right">
           <template #default="{ row }">
-            <span v-if="row.fee != null" class="fee-text">¥{{ row.fee.toFixed(2) }}</span>
+            <span v-if="row.fee != null" class="fee-text">{{ formatCnyYuan(row.fee) }}</span>
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
         <el-table-column label="平台收益" prop="income" min-width="100" align="right">
           <template #default="{ row }">
-            <span v-if="row.income != null" class="income-text">¥{{ row.income.toFixed(2) }}</span>
+            <span v-if="row.income != null" class="income-text">{{ formatCnyYuan(row.income) }}</span>
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
@@ -172,11 +172,11 @@
                       v-for="c in forwardChannels"
                       :key="c.id"
                       :value="c.id"
-                      :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? '¥' + c.supplierBalance.toFixed(2) : '未知'}`"
+                      :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? formatBackendCnyYuan(c.supplierBalance) : '未知'}`"
                     >
                       <div class="ch-option">
                         <span class="ch-name">{{ c.channelName }}（{{ c.supplierName }}）</span>
-                        <span class="ch-meta">费率{{ (c.rate * 100).toFixed(2) }}% · 余额<b :class="c.supplierBalance != null && c.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ c.supplierBalance != null ? `¥${c.supplierBalance.toFixed(2)}` : '未知' }}</b></span>
+                        <span class="ch-meta">费率{{ (c.rate * 100).toFixed(2) }}% · 余额<b :class="c.supplierBalance != null && c.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ c.supplierBalance != null ? formatBackendCnyYuan(c.supplierBalance) : '未知' }}</b></span>
                       </div>
                     </el-option>
                   </el-select>
@@ -265,6 +265,7 @@ import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
 import { canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed } from '@/utils/order'
+import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
@@ -300,7 +301,7 @@ async function syncForwardBalance() {
     forwardChannels.value = forwardChannels.value.map(c =>
       c.supplierId === ch.supplierId ? { ...c, supplierBalance: balance } : c,
     )
-    ElMessage.success(`余额已同步：¥${Number(balance).toFixed(2)}`)
+    ElMessage.success(`余额已同步：${formatBackendCnyYuan(Number(balance))}`)
   } catch {
     ElMessage.error('余额同步失败')
   } finally {

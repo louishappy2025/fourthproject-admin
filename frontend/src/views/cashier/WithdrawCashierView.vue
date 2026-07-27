@@ -127,7 +127,7 @@
 
       <div v-if="rows.length > 1" class="amount-summary">
         <span class="amount-summary-label">金额合计</span>
-        <span class="amount-summary-value">¥{{ totalAmount.toFixed(2) }}</span>
+        <span class="amount-summary-value">{{ formatCalcCnyYuanOrDash(totalAmount) }}</span>
         <span class="amount-summary-meta">共 {{ rows.length }} 笔</span>
       </div>
 
@@ -165,7 +165,7 @@
     >
       <div class="confirm-summary">
         <span>共 <b>{{ rows.length }}</b> 笔</span>
-        <span v-if="rows.length > 1">，合计 <b class="confirm-amount">¥{{ totalAmount.toFixed(2) }}</b></span>
+        <span v-if="rows.length > 1">，合计 <b class="confirm-amount">{{ formatCalcCnyYuanOrDash(totalAmount) }}</b></span>
       </div>
       <el-form label-width="96px" @submit.prevent="confirmSubmit">
         <el-form-item label="谷歌验证码">
@@ -193,6 +193,7 @@ import { Plus } from '@element-plus/icons-vue'
 import { withdrawApi } from '@/api/withdraw'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { PAYMENT_METHOD_OPTIONS } from '@/utils/product'
+import { formatCalcCnyYuanOrDash } from '@/utils/amountFormat'
 import type {
   MerchantOption,
   PaymentMethod,

@@ -46,6 +46,7 @@ import { Refresh } from '@element-plus/icons-vue'
 import { analyticsApi } from '@/api/analytics'
 import type { AnalyticsItem } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
+import { formatCnyYuan } from '@/utils/amountFormat'
 
 const dateRange = ref<[string, string] | null>(null)
 const orderType = ref<'pay' | 'withdraw'>('pay')
@@ -63,7 +64,7 @@ const loadingMap = reactive<{ pay: LoadingGroup; withdraw: LoadingGroup }>({
 
 const currentData = computed(() => orderType.value === 'pay' ? payData : withdrawData)
 
-const fmtAmt = (v: number | undefined) => v != null ? `¥${v.toFixed(2)}` : '-'
+const fmtAmt = (v: number | undefined) => formatCnyYuan(v)
 
 const AnalyticsTable = defineComponent({
   props: { data: Array, nameLabel: String, loading: Boolean },

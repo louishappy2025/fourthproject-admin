@@ -39,7 +39,7 @@
           </template>
         </el-table-column>
         <el-table-column label="余额" prop="balance" min-width="100" align="right">
-          <template #default="{ row }">{{ row.balance != null ? `¥${row.balance.toFixed(2)}` : '-' }}</template>
+          <template #default="{ row }">{{ formatCnyYuan(row.balance) }}</template>
         </el-table-column>
         <el-table-column label="USDT 欠款" prop="prepayUsdt" min-width="110" align="right">
           <template #default="{ row }">
@@ -50,13 +50,13 @@
         </el-table-column>
         <el-table-column label="今日成功金额" prop="todaySuccessAmount" min-width="120" align="right">
           <template #default="{ row }">
-            <span v-if="row.todaySuccessAmount != null" class="today-amount">¥{{ row.todaySuccessAmount.toFixed(2) }}</span>
+            <span v-if="row.todaySuccessAmount != null" class="today-amount">{{ formatCnyYuan(row.todaySuccessAmount) }}</span>
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
         <el-table-column label="今日平台收益" prop="todayPlatformIncome" min-width="120" align="right">
           <template #default="{ row }">
-            <span v-if="row.todayPlatformIncome != null" class="today-income">¥{{ row.todayPlatformIncome.toFixed(2) }}</span>
+            <span v-if="row.todayPlatformIncome != null" class="today-income">{{ formatCnyYuan(row.todayPlatformIncome) }}</span>
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
@@ -235,7 +235,7 @@ import PageTable from '@/components/common/PageTable.vue'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import { formatBackendUsdt } from '@/utils/amountFormat'
+import { formatBackendUsdt, formatCnyYuan } from '@/utils/amountFormat'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption, WithdrawMerchantApiInfo } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()

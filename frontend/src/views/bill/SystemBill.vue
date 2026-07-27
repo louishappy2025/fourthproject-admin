@@ -18,17 +18,17 @@
       <div v-if="bill" class="bill-cards">
         <div class="bill-card">
           <div class="bill-label">支付成功金额</div>
-          <div class="bill-value green">¥{{ bill.paySuccessAmount?.toFixed(2) }}</div>
+          <div class="bill-value green">{{ formatCnyYuan(bill.paySuccessAmount) }}</div>
           <div class="bill-sub">笔数: {{ bill.paySuccessCount }}</div>
         </div>
         <div class="bill-card">
           <div class="bill-label">代付成功金额</div>
-          <div class="bill-value blue">¥{{ bill.withdrawSuccessAmount?.toFixed(2) }}</div>
+          <div class="bill-value blue">{{ formatCnyYuan(bill.withdrawSuccessAmount) }}</div>
           <div class="bill-sub">笔数: {{ bill.withdrawSuccessCount }}</div>
         </div>
         <div class="bill-card">
           <div class="bill-label">总手续费</div>
-          <div class="bill-value orange">¥{{ bill.totalFee?.toFixed(2) }}</div>
+          <div class="bill-value orange">{{ formatCnyYuan(bill.totalFee) }}</div>
           <div class="bill-sub">日期: {{ bill.date }}</div>
         </div>
       </div>
@@ -42,6 +42,7 @@ import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { billApi } from '@/api/bill'
 import type { SystemBill } from '@/types'
+import { formatCnyYuan } from '@/utils/amountFormat'
 
 const date = ref(new Date().toISOString().slice(0, 10))
 const loading = ref(false)

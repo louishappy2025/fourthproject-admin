@@ -41,7 +41,7 @@
         </el-table-column>
         <el-table-column label="今日金额" min-width="110" align="right">
           <template #default="{ row }">
-            <span v-if="row.todaySuccessAmount != null" class="amount-text">¥{{ Number(row.todaySuccessAmount).toFixed(2) }}</span>
+            <span v-if="row.todaySuccessAmount != null" class="amount-text">{{ formatCnyYuan(Number(row.todaySuccessAmount)) }}</span>
             <span v-else class="text-muted">—</span>
           </template>
         </el-table-column>
@@ -115,6 +115,7 @@ import { withdrawProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { PAYMENT_METHOD_OPTIONS } from '@/utils/product'
 import type { Product, ProductForm, ProductQuery } from '@/types'
+import { formatCnyYuan } from '@/utils/amountFormat'
 
 const { canWrite } = useTenantBusinessWrite()
 const list = ref<Product[]>([])

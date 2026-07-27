@@ -23,15 +23,15 @@
         <el-table-column label="商户名称" prop="merchantName" min-width="140" show-overflow-tooltip />
         <el-table-column label="日期" prop="date" min-width="110" />
         <el-table-column label="支付金额" prop="payAmount" min-width="120" align="right">
-          <template #default="{ row }"><span class="amount-green">¥{{ row.payAmount?.toFixed(2) }}</span></template>
+          <template #default="{ row }"><span class="amount-green">{{ formatCnyYuan(row.payAmount) }}</span></template>
         </el-table-column>
         <el-table-column label="支付笔数" prop="payCount" min-width="90" align="center" />
         <el-table-column label="代付金额" prop="withdrawAmount" min-width="120" align="right">
-          <template #default="{ row }"><span class="amount-blue">¥{{ row.withdrawAmount?.toFixed(2) }}</span></template>
+          <template #default="{ row }"><span class="amount-blue">{{ formatCnyYuan(row.withdrawAmount) }}</span></template>
         </el-table-column>
         <el-table-column label="代付笔数" prop="withdrawCount" min-width="90" align="center" />
         <el-table-column label="手续费" prop="fee" min-width="100" align="right">
-          <template #default="{ row }"><span class="amount-orange">¥{{ row.fee?.toFixed(2) }}</span></template>
+          <template #default="{ row }"><span class="amount-orange">{{ formatCnyYuan(row.fee) }}</span></template>
         </el-table-column>
       </el-table>
     </div>
@@ -44,6 +44,7 @@ import { ElMessage } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import { billApi } from '@/api/bill'
 import type { CustomerBill } from '@/types'
+import { formatCnyYuan } from '@/utils/amountFormat'
 
 const merchantId = ref<number | undefined>(undefined)
 const date = ref(new Date().toISOString().slice(0, 10))

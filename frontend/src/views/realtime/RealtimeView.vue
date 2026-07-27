@@ -16,7 +16,7 @@
               <template #default="{ row }"><span class="mono-text">{{ row.account }}</span></template>
             </el-table-column>
             <el-table-column label="余额" prop="balance" min-width="110" align="right">
-              <template #default="{ row }"><span class="amount-green">¥{{ row.balance?.toFixed(2) }}</span></template>
+              <template #default="{ row }"><span class="amount-green">{{ formatCnyYuan(row.balance) }}</span></template>
             </el-table-column>
             <el-table-column label="状态" min-width="70" align="center">
               <template #default="{ row }">
@@ -30,10 +30,10 @@
             </el-table-column>
             <el-table-column label="今日成功单数" prop="todaySuccessCount" min-width="110" align="center" />
             <el-table-column label="今日成功金额" prop="todaySuccessAmount" min-width="120" align="right">
-              <template #default="{ row }"><span class="amount-blue">¥{{ row.todaySuccessAmount?.toFixed(2) }}</span></template>
+              <template #default="{ row }"><span class="amount-blue">{{ formatCnyYuan(row.todaySuccessAmount) }}</span></template>
             </el-table-column>
             <el-table-column label="今日平台收益" prop="todayPlatformIncome" min-width="120" align="right">
-              <template #default="{ row }"><span class="amount-orange">¥{{ row.todayPlatformIncome?.toFixed(2) }}</span></template>
+              <template #default="{ row }"><span class="amount-orange">{{ formatCnyYuan(row.todayPlatformIncome) }}</span></template>
             </el-table-column>
             <el-table-column label="近1h成功率" min-width="110" align="center">
               <template #default="{ row }">
@@ -54,7 +54,7 @@
             <el-table-column label="供应商ID" prop="supplierId" width="90" />
             <el-table-column label="供应商名称" prop="supplierName" min-width="140" show-overflow-tooltip />
             <el-table-column label="余额" prop="balance" min-width="110" align="right">
-              <template #default="{ row }"><span class="amount-green">¥{{ row.balance?.toFixed(2) }}</span></template>
+              <template #default="{ row }"><span class="amount-green">{{ formatCnyYuan(row.balance) }}</span></template>
             </el-table-column>
             <el-table-column label="状态" min-width="70" align="center">
               <template #default="{ row }">
@@ -63,10 +63,10 @@
             </el-table-column>
             <el-table-column label="今日成功单数" prop="todaySuccessCount" min-width="110" align="center" />
             <el-table-column label="今日成功金额" prop="todaySuccessAmount" min-width="120" align="right">
-              <template #default="{ row }"><span class="amount-blue">¥{{ row.todaySuccessAmount?.toFixed(2) }}</span></template>
+              <template #default="{ row }"><span class="amount-blue">{{ formatCnyYuan(row.todaySuccessAmount) }}</span></template>
             </el-table-column>
             <el-table-column label="今日平台收益" prop="todayPlatformIncome" min-width="120" align="right">
-              <template #default="{ row }"><span class="amount-orange">¥{{ row.todayPlatformIncome?.toFixed(2) }}</span></template>
+              <template #default="{ row }"><span class="amount-orange">{{ formatCnyYuan(row.todayPlatformIncome) }}</span></template>
             </el-table-column>
             <el-table-column label="近1h成功率" min-width="110" align="center">
               <template #default="{ row }">
@@ -88,6 +88,7 @@ import { ref, computed, onMounted } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { realtimeApi } from '@/api/realtime'
 import type { RealtimeMerchant, RealtimeSupplier } from '@/types'
+import { formatCnyYuan } from '@/utils/amountFormat'
 
 const activeTab = ref('merchants')
 const merchants = ref<RealtimeMerchant[]>([])

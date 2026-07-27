@@ -27,7 +27,7 @@
         </el-table-column>
         <el-table-column label="余额" prop="balance" min-width="100" align="right">
           <template #default="{ row }">
-            <span v-if="row.balance != null" class="amount-green">¥{{ row.balance.toFixed(2) }}</span>
+            <span v-if="row.balance != null" class="amount-green">{{ formatCnyYuan(row.balance) }}</span>
             <span v-else class="text-muted">—</span>
           </template>
         </el-table-column>
@@ -134,6 +134,7 @@ import PageTable from '@/components/common/PageTable.vue'
 import { paySupplierApi } from '@/api/supplier'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Supplier, SupplierForm, SupplierQuery } from '@/types'
+import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const { canWrite } = useTenantBusinessWrite()
 const list = ref<Supplier[]>([])
@@ -244,7 +245,7 @@ async function handleSyncBalance(row: Supplier & { _syncing?: boolean }) {
   try {
     const balance = await paySupplierApi.syncBalance(row.id)
     row.balance = balance
-    ElMessage.success(`余额已同步：¥${Number(balance).toFixed(2)}`)
+    ElMessage.success(`余额已同步：${formatBackendCnyYuan(Number(balance))}`)
   } finally { row._syncing = false }
 }
 

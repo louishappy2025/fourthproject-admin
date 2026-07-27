@@ -83,6 +83,7 @@ import { analyticsApi } from '@/api/analytics'
 import type { AnalyticsItem } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
 import { Money, TrendCharts, CreditCard, Wallet } from '@element-plus/icons-vue'
+import { formatCalcCny } from '@/utils/amountFormat'
 
 use([CanvasRenderer, BarChart, PieChart, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent, DataZoomComponent])
 
@@ -267,7 +268,7 @@ const channelRateOption = computed(() => ({
 function formatAmount(v: number): string {
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`
   if (v >= 1_000) return `${(v / 1_000).toFixed(1)}K`
-  return v.toFixed(2)
+  return formatCalcCny(v)
 }
 
 async function loadAnalytics() {

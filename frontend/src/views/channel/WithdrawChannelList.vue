@@ -44,7 +44,7 @@
         </el-table-column>
         <el-table-column label="权重" prop="weight" min-width="70" align="center" />
         <el-table-column label="单笔费" prop="singleFee" min-width="80" align="right">
-          <template #default="{ row }">{{ row.singleFee > 0 ? `¥${row.singleFee}` : '-' }}</template>
+          <template #default="{ row }">{{ row.singleFee > 0 ? formatBackendCnyYuan(row.singleFee) : '-' }}</template>
         </el-table-column>
         <el-table-column label="单笔限额" min-width="120" align="right">
           <template #default="{ row }">
@@ -176,6 +176,7 @@ import { withdrawSupplierApi } from '@/api/supplier'
 import { withdrawProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, SupplierOption, ProductOption } from '@/types'
+import { formatBackendCnyYuan } from '@/utils/amountFormat'
 
 const { canWrite } = useTenantBusinessWrite()
 const list = ref<Channel[]>([])

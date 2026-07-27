@@ -2,6 +2,7 @@
  * 金额展示规范（CNY / USDT 均适用）：
  * - 后端返回值：截断至 2 位小数（不四舍五入）
  * - 前端计算值：四舍五入至 2 位小数
+ * - 展示时整数部分加千分位逗号
  */
 
 export const AMOUNT_DECIMALS = 2
@@ -11,6 +12,16 @@ export const CNY_DECIMALS = AMOUNT_DECIMALS
 
 /** @deprecated 使用 AMOUNT_DECIMALS */
 export const USDT_DECIMALS = AMOUNT_DECIMALS
+
+/** 为数字字符串整数部分添加千分位 */
+export function addThousandsSeparator(numStr: string): string {
+  const negative = numStr.startsWith('-')
+  const body = negative ? numStr.slice(1) : numStr
+  const [intPart, fracPart] = body.split('.')
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  const out = fracPart !== undefined ? `${grouped}.${fracPart}` : grouped
+  return negative ? `-${out}` : out
+}
 
 /**
  * 截断小数位（字符串方式，避免 33.91 * 100 → 3390.999… 的浮点误差）
@@ -34,28 +45,32 @@ function roundToDecimals(n: number, digits: number): string {
   return (sign * rounded).toFixed(digits)
 }
 
-/** 展示后端返回的 CNY 金额（截断 2 位） */
+function formatDecimalString(raw: string): string {
+  return addThousandsSeparator(raw)
+}
+
+/** 展示后端返回的 CNY 金额（截断 2 位 + 千分位） */
 export function formatBackendCny(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
   if (n == null || Number.isNaN(n)) return ''
-  return truncateToDecimals(n, digits)
+  return formatDecimalString(truncateToDecimals(n, digits))
 }
 
-/** 展示前端计算得到的 CNY 金额（四舍五入 2 位） */
+/** 展示前端计算得到的 CNY 金额（四舍五入 2 位 + 千分位） */
 export function formatCalcCny(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
   if (n == null || Number.isNaN(n)) return ''
-  return roundToDecimals(n, digits)
+  return formatDecimalString(roundToDecimals(n, digits))
 }
 
-/** 展示后端返回的 USDT 金额（截断 2 位） */
+/** 展示后端返回的 USDT 金额（截断 2 位 + 千分位） */
 export function formatBackendUsdt(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
   if (n == null || Number.isNaN(n)) return ''
-  return truncateToDecimals(n, digits)
+  return formatDecimalString(truncateToDecimals(n, digits))
 }
 
-/** 展示前端计算得到的 USDT 金额（四舍五入 2 位） */
+/** 展示前端计算得到的 USDT 金额（四舍五入 2 位 + 千分位） */
 export function formatCalcUsdt(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
   if (n == null || Number.isNaN(n)) return ''
-  return roundToDecimals(n, digits)
+  return formatDecimalString(roundToDecimals(n, digits))
 }
 
 /** 带 ¥ 前缀的后端 CNY 展示 */
@@ -68,4 +83,16 @@ export function formatBackendCnyYuan(n: number | null | undefined, digits = AMOU
 export function formatCalcCnyYuan(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
   const s = formatCalcCny(n, digits)
   return s ? `¥${s}` : ''
+}
+
+/** 带 ¥ 前缀的后端 CNY 展示，空值显示 '-'（模板常用） */
+export function formatCnyYuan(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
+  if (n == null || Number.isNaN(n)) return '-'
+  return formatBackendCnyYuan(n, digits)
+}
+
+/** 带 ¥ 前缀的计算 CNY 展示，空值显示 '-' */
+export function formatCalcCnyYuanOrDash(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
+  if (n == null || Number.isNaN(n)) return '-'
+  return formatCalcCnyYuan(n, digits)
 }

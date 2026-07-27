@@ -19,10 +19,10 @@
             <div class="detail-row"><span class="label">实时通知</span><el-tag :type="merchant.realtimeEnabled ? 'success' : 'info'" size="small">{{ merchant.realtimeEnabled ? '开启' : '关闭' }}</el-tag></div>
             <div class="detail-row">
               <span class="label">余额</span>
-              <span class="value amount-green">{{ merchant.balance != null ? `¥${merchant.balance.toFixed(2)}` : '-' }}</span>
+              <span class="value amount-green">{{ formatCnyYuan(merchant.balance) }}</span>
               <el-button v-if="canAdjustBalance" type="primary" size="small" plain style="margin-left: 8px" @click="openAdjustDialog">调账</el-button>
             </div>
-            <div class="detail-row"><span class="label">提醒金额</span><span class="value">{{ merchant.remindAmount != null ? `¥${merchant.remindAmount.toFixed(2)}` : '-' }}</span></div>
+            <div class="detail-row"><span class="label">提醒金额</span><span class="value">{{ formatCnyYuan(merchant.remindAmount) }}</span></div>
             <div class="detail-row"><span class="label">飞机群ID</span><span class="value mono">{{ merchant.airplaneGroupIds || '-' }}</span></div>
             <div class="detail-row"><span class="label">IP 白名单</span><span class="value small">{{ merchant.orderIpWhitelist || '-' }}</span></div>
             <div v-if="merchant.remark" class="detail-row"><span class="label">备注</span><span class="value">{{ merchant.remark }}</span></div>
@@ -41,7 +41,7 @@
               <template #default="{ row }">{{ (row.merchantRate * 100).toFixed(2) }}%</template>
             </el-table-column>
             <el-table-column label="单笔费" min-width="80" align="right">
-              <template #default="{ row }">{{ row.singleFee > 0 ? `¥${row.singleFee.toFixed(2)}` : '-' }}</template>
+              <template #default="{ row }">{{ row.singleFee > 0 ? formatCnyYuan(row.singleFee) : '-' }}</template>
             </el-table-column>
             <el-table-column label="操作" min-width="180" fixed="right">
               <template #default="{ row }">
@@ -140,6 +140,7 @@ import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import { payChannelApi } from '@/api/channel'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
+import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import type {
   Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq,
   ProductOption, ChannelOption, MerchantProductChannel, MerchantProductChannelForm,
@@ -216,7 +217,7 @@ async function handleAdjust() {
   adjustSaving.value = true
   try {
     const res = await payMerchantApi.adjustBalance(merchantId, adjustForm)
-    ElMessage.success(`调账成功，余额：¥${res.balanceBefore.toFixed(2)} → ¥${res.balanceAfter.toFixed(2)}`)
+    ElMessage.success(`调账成功，余额：${formatBackendCnyYuan(res.balanceBefore)} → ${formatBackendCnyYuan(res.balanceAfter)}`)
     adjustDialogVisible.value = false
     if (merchant.value) merchant.value.balance = res.balanceAfter
   } finally {

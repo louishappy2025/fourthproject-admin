@@ -75,6 +75,7 @@ import { Loading, CreditCard, Money, List, Wallet, TrendCharts } from '@element-
 import { agentPortalApi } from '@/api/agentPortal'
 import { useAuthStore } from '@/stores/auth'
 import type { AgentPortalStats } from '@/types'
+import { formatBackendCny } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
 const loading = ref(false)
@@ -83,7 +84,7 @@ const profile = ref(authStore.agentProfile)
 
 function formatMoney(val?: number | null) {
   if (val == null) return '-'
-  return `¥${val.toFixed(2)}`
+  return `¥${formatBackendCny(val)}`
 }
 
 onMounted(async () => {

@@ -95,12 +95,12 @@
         <el-table-column label="商户单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip />
         <el-table-column label="金额" prop="amount" min-width="100" align="right">
           <template #default="{ row }">
-            <span class="amount-text">¥{{ row.amount?.toFixed(2) }}</span>
+            <span class="amount-text">{{ formatCnyYuan(row.amount) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="手续费" prop="fee" min-width="100" align="right">
           <template #default="{ row }">
-            <span v-if="row.fee != null" class="fee-text">¥{{ row.fee.toFixed(2) }}</span>
+            <span v-if="row.fee != null" class="fee-text">{{ formatCnyYuan(row.fee) }}</span>
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
@@ -248,6 +248,7 @@ import type {
   MerchantWithdrawPaymentType,
   MerchantWithdrawSubmitItem,
 } from '@/types'
+import { formatBackendCny, formatCnyYuan } from '@/utils/amountFormat'
 
 interface SubmitRow {
   paymentType: MerchantWithdrawPaymentType
@@ -313,7 +314,7 @@ const statCards = computed(() => [
 ])
 
 function formatMoney(n: number | string) {
-  return Number(n ?? 0).toFixed(2)
+  return formatBackendCny(Number(n ?? 0))
 }
 
 function buildStatsParams(): MerchantOrderStatsQuery {

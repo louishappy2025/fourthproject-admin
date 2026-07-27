@@ -42,7 +42,7 @@
             </div>
             <div class="detail-row">
               <span class="label">代付金额</span>
-              <span class="value amount">¥{{ order.amount?.toFixed(2) }}</span>
+              <span class="value amount">{{ formatCnyYuan(order.amount) }}</span>
             </div>
             <div class="detail-row">
               <span class="label">创建时间</span>
@@ -146,15 +146,15 @@
             </div>
             <div class="detail-row">
               <span class="label">单笔固定费</span>
-              <span class="value">{{ order.singleFee != null && order.singleFee > 0 ? '¥' + order.singleFee.toFixed(2) : '-' }}</span>
+              <span class="value">{{ order.singleFee != null && order.singleFee > 0 ? formatCnyYuan(order.singleFee) : '-' }}</span>
             </div>
             <div class="detail-row">
               <span class="label">总手续费</span>
-              <span class="value fee">{{ order.fee != null ? '¥' + order.fee.toFixed(2) : '-' }}</span>
+              <span class="value fee">{{ formatCnyYuan(order.fee) }}</span>
             </div>
             <div class="detail-row">
               <span class="label">通道成本</span>
-              <span class="value cost">{{ order.cost != null ? '¥' + order.cost.toFixed(2) : '-' }}</span>
+              <span class="value cost">{{ formatCnyYuan(order.cost) }}</span>
             </div>
             <div class="detail-row">
               <span class="label">代理费率</span>
@@ -162,11 +162,11 @@
             </div>
             <div class="detail-row">
               <span class="label">代理佣金</span>
-              <span class="value cost">{{ order.agentCommission != null ? '¥' + order.agentCommission.toFixed(2) : '-' }}</span>
+              <span class="value cost">{{ formatCnyYuan(order.agentCommission) }}</span>
             </div>
             <div class="detail-row">
               <span class="label">平台净收益</span>
-              <span class="value income">{{ order.income != null ? '¥' + order.income.toFixed(2) : '-' }}</span>
+              <span class="value income">{{ formatCnyYuan(order.income) }}</span>
             </div>
           </div>
         </div>
@@ -281,10 +281,10 @@
           :loading="forwardChannelsLoading"
       >
         <el-option v-for="c in forwardChannels" :key="c.id" :value="c.id"
-            :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? '¥' + c.supplierBalance.toFixed(2) : '未知'}`">
+            :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? formatBackendCnyYuan(c.supplierBalance) : '未知'}`">
           <div class="ch-option">
             <span class="ch-name">{{ c.channelName }}（{{ c.supplierName }}）</span>
-            <span class="ch-meta">费率{{ (c.rate * 100).toFixed(2) }}% · 余额<b :class="c.supplierBalance != null && c.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ c.supplierBalance != null ? `¥${c.supplierBalance.toFixed(2)}` : '未知' }}</b></span>
+            <span class="ch-meta">费率{{ (c.rate * 100).toFixed(2) }}% · 余额<b :class="c.supplierBalance != null && c.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ c.supplierBalance != null ? formatBackendCnyYuan(c.supplierBalance) : '未知' }}</b></span>
           </div>
         </el-option>
       </el-select>
@@ -311,7 +311,7 @@
   <el-dialog v-model="splitSubDialogVisible" title="拆单操作" width="680px" :close-on-click-modal="false" append-to-body>
     <div class="split-header">
       <span>父单号：<b>{{ order?.platformOrderNo }}</b></span>
-      <span style="margin-left:24px">金额：<b style="color:#2563eb">¥{{ order?.amount?.toFixed(2) }}</b></span>
+      <span style="margin-left:24px">金额：<b style="color:#2563eb">{{ formatCnyYuan(order?.amount) }}</b></span>
     </div>
     <div class="split-quick-btns">
       <span class="split-quick-label">快速分笔：</span>
@@ -345,10 +345,10 @@
           :loading="splitChannelsLoading"
         >
           <el-option v-for="c in splitChannels" :key="c.id" :value="c.id"
-            :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? '¥' + c.supplierBalance.toFixed(2) : '未知'}`">
+            :label="`${c.channelName}（${c.supplierName}）费率${(c.rate * 100).toFixed(2)}% 余额${c.supplierBalance != null ? formatBackendCnyYuan(c.supplierBalance) : '未知'}`">
             <div class="ch-option">
               <span class="ch-name">{{ c.channelName }}（{{ c.supplierName }}）</span>
-              <span class="ch-meta">费率{{ (c.rate * 100).toFixed(2) }}% · 余额<b :class="c.supplierBalance != null && c.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ c.supplierBalance != null ? `¥${c.supplierBalance.toFixed(2)}` : '未知' }}</b></span>
+              <span class="ch-meta">费率{{ (c.rate * 100).toFixed(2) }}% · 余额<b :class="c.supplierBalance != null && c.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ c.supplierBalance != null ? formatBackendCnyYuan(c.supplierBalance) : '未知' }}</b></span>
             </div>
           </el-option>
         </el-select>
@@ -365,9 +365,9 @@
     <div class="split-summary">
       <el-button size="small" @click="addSplitItem">+ 增加一笔</el-button>
       <div class="split-summary-nums">
-        <span>已分配：<b style="color:#2563eb">¥{{ splitTotal.toFixed(2) }}</b></span>
+        <span>已分配：<b style="color:#2563eb">{{ formatCalcCnyYuanOrDash(splitTotal) }}</b></span>
         <span :class="['split-remaining', Math.abs(splitRemaining) < 0.01 ? 'ok' : 'err']">
-          剩余：¥{{ splitRemaining.toFixed(2) }}
+          剩余：{{ formatCalcCnyYuanOrDash(splitRemaining) }}
         </span>
       </div>
     </div>
@@ -390,6 +390,7 @@ import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, WithdrawOrderSplitItem, AvailableChannel } from '@/types'
 import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject, canShowWithdrawMarkSuccess, canShowWithdrawMarkFailed, canShowWithdrawCompensateRefund } from '@/utils/order'
+import { formatBackendCnyYuan, formatCalcCnyYuanOrDash, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()
 
@@ -487,7 +488,7 @@ async function syncForwardBalance() {
     forwardChannels.value = forwardChannels.value.map(c =>
       c.supplierId === ch.supplierId ? { ...c, supplierBalance: balance } : c,
     )
-    ElMessage.success(`余额已同步：¥${Number(balance).toFixed(2)}`)
+    ElMessage.success(`余额已同步：${formatBackendCnyYuan(Number(balance))}`)
   } catch {
     ElMessage.error('余额同步失败')
   } finally {
@@ -504,7 +505,7 @@ async function syncSplitBalance(idx: number) {
     splitChannels.value = splitChannels.value.map(c =>
       c.supplierId === ch.supplierId ? { ...c, supplierBalance: balance } : c,
     )
-    ElMessage.success(`余额已同步：¥${Number(balance).toFixed(2)}`)
+    ElMessage.success(`余额已同步：${formatBackendCnyYuan(Number(balance))}`)
   } catch {
     ElMessage.error('余额同步失败')
   } finally {

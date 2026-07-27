@@ -28,7 +28,7 @@
         <el-table-column label="ID" prop="id" width="80" />
         <el-table-column label="账号" prop="account" min-width="140" show-overflow-tooltip />
         <el-table-column label="余额" min-width="120" align="right">
-          <template #default="{ row }">{{ row.balance?.toFixed(2) }}</template>
+          <template #default="{ row }">{{ formatBackendCny(row.balance) }}</template>
         </el-table-column>
         <el-table-column label="状态" width="90" align="center">
           <template #default="{ row }">
@@ -49,6 +49,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { agentPortalApi } from '@/api/agentPortal'
 import type { AgentPortalMerchant, AgentPortalMerchantQuery } from '@/types'
+import { formatBackendCny } from '@/utils/amountFormat'
 
 const loading = ref(false)
 const list = ref<AgentPortalMerchant[]>([])
