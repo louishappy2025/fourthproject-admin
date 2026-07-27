@@ -236,6 +236,13 @@
             :loading="reversing"
             @click="handleReverse"
           >冲正</el-button>
+          <el-button
+            v-if="canCompensateRefund && order && canShowWithdrawCompensateRefund(order)"
+            type="danger"
+            plain
+            :loading="compensating"
+            @click="handleCompensateRefund"
+          >补偿退款</el-button>
           <!-- 重推回调：终态/父单已标记且 notifyStatus != success（见 docs 3.18） -->
           <el-button
             v-if="canNotifyRetry && order && canShowWithdrawNotifyRetry(order)"
@@ -382,7 +389,7 @@ import { withdrawApi } from '@/api/withdraw'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, WithdrawOrderSplitItem, AvailableChannel } from '@/types'
-import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject, canShowWithdrawMarkSuccess, canShowWithdrawMarkFailed } from '@/utils/order'
+import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject, canShowWithdrawMarkSuccess, canShowWithdrawMarkFailed, canShowWithdrawCompensateRefund } from '@/utils/order'
 
 const emit = defineEmits<{ refreshList: [] }>()
 
@@ -395,6 +402,7 @@ const retrying = ref(false)
 const urgingReject = ref(false)
 const marking = ref<'success' | 'failed' | 'split_success' | 'split_failed' | null>(null)
 const reversing = ref(false)
+const compensating = ref(false)
 
 // 拆单子对话框
 const splitSubDialogVisible = ref(false)
@@ -445,6 +453,7 @@ const canForward = computed(() => authStore.hasPermission('withdraw.order.forwar
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
+const canCompensateRefund = computed(() => authStore.hasPermission('withdraw.order.compensate_refund'))
 const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
 const canSplitMarkSuccess = computed(() =>
   authStore.hasPermission('withdraw.order.split_mark_success') ||
@@ -744,6 +753,28 @@ async function handleReverse() {
     ElMessage.error('冲正失败，请稍后重试')
   } finally {
     reversing.value = false
+  }
+}
+
+async function handleCompensateRefund() {
+  try {
+    await ElMessageBox.confirm(
+      '仅在账本流水中确认该订单号缺少「代付退款」条目时使用。\n若已有退款记录，继续操作可能导致双重退款。\n确认执行补偿退款？',
+      '补偿退款',
+      { type: 'error', confirmButtonText: '确认补偿', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  compensating.value = true
+  try {
+    await withdrawApi.compensateRefund(platformOrderNo.value)
+    ElMessage.success('补偿退款成功')
+    reload()
+  } catch {
+    ElMessage.error('补偿退款失败，请确认账本是否已有退款记录')
+  } finally {
+    compensating.value = false
   }
 }
 

@@ -74,3 +74,8 @@ export function canShowWithdrawMarkFailed(row: {
   if (row.parentOrderNo != null) return false
   return row.status === 'waiting_callback' || row.status === 'forward_failed'
 }
+
+/** 代付补偿退款（docs 3.15）：failed / cancelled / reversed，需专用权限 */
+export function canShowWithdrawCompensateRefund(row: { status: string }): boolean {
+  return row.status === 'failed' || row.status === 'cancelled' || row.status === 'reversed'
+}

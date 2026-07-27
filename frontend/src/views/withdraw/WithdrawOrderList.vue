@@ -343,6 +343,11 @@
                     class="dropdown-item-danger"
                   >冲正</el-dropdown-item>
                   <el-dropdown-item
+                    v-if="canCompensateRefund && canShowWithdrawCompensateRefund(row)"
+                    command="compensateRefund"
+                    class="dropdown-item-danger"
+                  >补偿退款</el-dropdown-item>
+                  <el-dropdown-item
                     v-if="canNotifyRetry && canShowWithdrawNotifyRetry(row)"
                     command="notifyRetry"
                     class="dropdown-item-warning"
@@ -485,7 +490,7 @@ import type {
   AvailableChannel,
 } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject, canShowWithdrawMarkSuccess, canShowWithdrawMarkFailed } from '@/utils/order'
+import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject, canShowWithdrawMarkSuccess, canShowWithdrawMarkFailed, canShowWithdrawCompensateRefund } from '@/utils/order'
 
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
@@ -496,6 +501,7 @@ const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mar
 const canReject = computed(() => authStore.hasPermission('withdraw.order.reject'))
 const canManage = computed(() => authStore.hasPermission('withdraw.order.manage'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
+const canCompensateRefund = computed(() => authStore.hasPermission('withdraw.order.compensate_refund'))
 const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
 // 父单标记：优先用独立权限，兜底复用普通 mark 权限（后端未配置新权限时仍可用）
 const canSplitMarkSuccess = computed(() =>
@@ -516,6 +522,7 @@ const retryingId = ref<string | null>(null)
 const urgingRejectId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 const reversingId = ref<string | null>(null)
+const compensatingId = ref<string | null>(null)
 const rejectingId = ref<string | null>(null)
 const remarkingId = ref<string | null>(null)
 const remarkDialogVisible = ref(false)
@@ -750,6 +757,7 @@ function hasMoreActions(row: WithdrawOrder): boolean {
     canOpLog.value ||
     (canSplit.value && !isChild && canForwardRow) ||
     (canReverse.value && row.status === 'success') ||
+    (canCompensateRefund.value && canShowWithdrawCompensateRefund(row)) ||
     notifyRetryVisible
   )
 }
@@ -759,6 +767,7 @@ function handleCommand(command: string, platformOrderNo: string) {
   if (command === 'opLogs') openOpLogs(platformOrderNo)
   else if (command === 'split' && row) openSplitDialog(row)
   else if (command === 'reverse') handleReverse(platformOrderNo)
+  else if (command === 'compensateRefund') handleCompensateRefund(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
 }
 
@@ -1043,6 +1052,28 @@ async function handleReverse(platformOrderNo: string) {
     ElMessage.error('冲正失败，请稍后重试')
   } finally {
     reversingId.value = null
+  }
+}
+
+async function handleCompensateRefund(platformOrderNo: string) {
+  try {
+    await ElMessageBox.confirm(
+      '仅在账本流水中确认该订单号缺少「代付退款」条目时使用。\n若已有退款记录，继续操作可能导致双重退款。\n确认执行补偿退款？',
+      '补偿退款',
+      { type: 'error', confirmButtonText: '确认补偿', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  compensatingId.value = platformOrderNo
+  try {
+    await withdrawApi.compensateRefund(platformOrderNo)
+    ElMessage.success('补偿退款成功')
+    loadData()
+  } catch {
+    ElMessage.error('补偿退款失败，请确认账本是否已有退款记录')
+  } finally {
+    compensatingId.value = null
   }
 }
 

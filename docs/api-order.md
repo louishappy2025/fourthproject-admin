@@ -976,7 +976,45 @@
 
 响应 `200` 无响应体（无需请求体）。
 
-### 3.15 代付订单拆单
+### 3.15 代付订单补偿退款
+
+`POST /api/withdraw/orders/{platformOrderNo}/compensate-refund`  
+**权限**：`withdraw.order.compensate_refund`（⚠️ 不纳入租户管理员默认可授权集合，需超管手动授权）  
+**适用状态**：`failed` / `cancelled` / `reversed`
+
+#### 使用场景
+
+服务器在重启部署过程中被强制 kill，恰好 kill 到「状态已更新为 failed 但余额退款 SQL 尚未执行」的中间状态，导致订单已终态却缺少对应的退款账本记录，商户余额少退。
+
+运营确认以下两点后再操作：
+1. 订单确实处于终态（`failed` / `cancelled` / `reversed`）
+2. 在账本流水中搜索该订单号，**没有**对应的 `代付退款` 条目
+
+#### 幂等保护
+
+接口调用前会检查 `ledger_transaction` 表中是否已存在 `biz_type = 'withdraw_refund'` 且 `biz_ref = {platformOrderNo}` 的记录：
+- **已存在** → 返回 `409 ALREADY_REFUNDED`，不执行补偿，防止双补
+- **不存在** → 幂等执行补退（余额 + 退款账本）
+
+#### 执行结果
+
+1. 商户余额增加：本金 + 手续费（流水类型：`withdraw_refund` 代付退款）
+2. 写入操作日志
+
+**无请求体**，响应 `200` 无响应体。
+
+**补偿退款按钮显示条件**（前端建议隐藏，仅在账本核查确认缺失退款后手动开启）：
+```
+status in ["failed", "cancelled", "reversed"]
+// 且运营核实账本无 withdraw_refund 记录后才操作
+```
+
+> ⚠️ 操作前务必在账本流水页面搜索该订单号确认退款条目缺失，否则可能造成双重退款。
+> 正常情况下前端**不需要展示此按钮**；只在运营排查脏数据时才使用。
+
+---
+
+### 3.16 代付订单拆单
 
 `POST /api/withdraw/orders/{platformOrderNo}/split`  
 **权限**：`withdraw.order.split`  

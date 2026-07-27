@@ -59,6 +59,9 @@ export const withdrawApi = {
   reverse: (platformOrderNo: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/reverse`),
 
+  compensateRefund: (platformOrderNo: string) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/compensate-refund`),
+
   split: (platformOrderNo: string, data: WithdrawOrderSplitRequest) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/split`, data),
 
