@@ -752,6 +752,31 @@ html, body {
 .order-no-platform { font-size: 13px; color: #1e293b; font-weight: 500; word-break: break-all; line-height: 1.55; }
 .order-no-sub { font-size: 12px; color: #64748b; word-break: break-all; line-height: 1.55; }
 
+/* 表格内堆叠列：覆盖 PageTable 单行/固定行高，允许多行展示 */
+.el-table__body tr > td.el-table__cell:has(.order-nos),
+.el-table__body tr > td.el-table__cell:has(.supplier-channel),
+.el-table__body tr > td.el-table__cell:has(.payee-info),
+.el-table__body tr > td.el-table__cell:has(.time-col) {
+  height: auto !important;
+  vertical-align: top !important;
+}
+.el-table__cell:has(.order-nos) .cell,
+.el-table__cell:has(.supplier-channel) .cell,
+.el-table__cell:has(.payee-info) .cell,
+.el-table__cell:has(.time-col) .cell {
+  display: block !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  height: auto !important;
+  align-items: flex-start !important;
+}
+.el-table__cell:has(.order-nos) .order-nos,
+.el-table__cell:has(.supplier-channel) .supplier-channel,
+.el-table__cell:has(.payee-info) .payee-info,
+.el-table__cell:has(.time-col) .time-col {
+  padding: 4px 0;
+}
+
 /* ── 供应商/通道合并列 ── */
 .sc-supplier { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.55; }
 .sc-channel  { font-size: 12px; color: #64748b; line-height: 1.55; }

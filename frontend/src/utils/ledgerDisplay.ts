@@ -30,6 +30,26 @@ export function isLedgerNeutral(flowType?: string | null) {
   return flowType === 'neutral'
 }
 
+/** 订单类账本流水（有平台单号/商户单号） */
+const LEDGER_ORDER_BIZ_TYPES = new Set([
+  'pay_credit',
+  'withdraw_deduct',
+  'withdraw_refund',
+  'withdraw_reverse',
+])
+
+export function isLedgerOrderBiz(row: { bizType?: string | null }): boolean {
+  return row.bizType != null && LEDGER_ORDER_BIZ_TYPES.has(row.bizType)
+}
+
+export function shouldShowLedgerMerchantLine(row: {
+  bizType?: string | null
+  bizRef?: string | null
+  merchantOrderNo?: string | null
+}): boolean {
+  return Boolean(row.merchantOrderNo) || isLedgerOrderBiz(row)
+}
+
 export function flowTypeTagType(flowType?: string | null): 'success' | 'danger' | 'info' {
   if (isLedgerNeutral(flowType)) return 'info'
   if (isLedgerCredit(flowType)) return 'success'

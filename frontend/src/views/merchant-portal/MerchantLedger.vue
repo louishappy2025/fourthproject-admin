@@ -66,11 +66,11 @@
         <el-table-column label="业务类型" min-width="130">
           <template #default="{ row }">{{ row.bizTypeName || bizTypeLabel(row.bizType) }}</template>
         </el-table-column>
-        <el-table-column label="关联单号" min-width="200" show-overflow-tooltip>
+        <el-table-column label="关联单号" min-width="200">
           <template #default="{ row }">
-            <div v-if="row.bizRef || row.merchantOrderNo" class="order-nos">
+            <div v-if="row.bizRef || shouldShowLedgerMerchantLine(row)" class="order-nos">
               <span v-if="row.bizRef" class="order-no-platform">{{ row.bizRef }}</span>
-              <span v-if="row.merchantOrderNo" class="order-no-sub">商户：{{ row.merchantOrderNo }}</span>
+              <span v-if="shouldShowLedgerMerchantLine(row)" class="order-no-sub">商户：{{ row.merchantOrderNo || '-' }}</span>
             </div>
             <span v-else>-</span>
           </template>
@@ -114,6 +114,7 @@ import {
   formatDisplayChange,
   formatDisplayBefore,
   formatDisplayAfter,
+  shouldShowLedgerMerchantLine,
 } from '@/utils/ledgerDisplay'
 import type { MerchantLedgerEntry, MerchantLedgerQuery } from '@/types'
 
