@@ -81,6 +81,8 @@ http.interceptors.response.use(
       ElMessage.error('请求的资源不存在')
     } else if (status === 400) {
       ElMessage.error(message)
+    } else if (status === 503) {
+      ElMessage.warning(typeof message === 'string' && message ? message : '系统正在维护中，请稍后再试')
     } else {
       ElMessage.error(message)
     }

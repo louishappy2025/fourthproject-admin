@@ -491,13 +491,15 @@ POST /api/system/config/tenant
 }
 ```
 
-### 默认平台级配置（schema 自带 9 条）
+### 默认平台级配置（schema 自带 11 条）
 
 | 分组 | configKey | 类型 | 默认值 | 说明 |
 |---|---|---|---|---|
 | feature  | `feature.telegram_bot_enabled` | boolean | `true`  | Telegram 机器人总开关 |
 | feature  | `feature.auto_cancel_enabled`  | boolean | `true`  | 代付自动撤单总开关 |
 | feature  | `feature.google_2fa_required`  | boolean | `false` | 总台登录是否强制 Google 2FA |
+| feature  | `platform.maintenance.enabled` | boolean | `false` | **平台维护模式开关**：开启后除超管外所有入口（租户后台/商户后台/代理后台/商户 API）均被拒绝，返回 503 |
+| feature  | `platform.maintenance.message` | string  | `null`  | 平台维护提示文案（留空使用默认文案「平台正在维护中，暂停服务，请稍后再试」） |
 | security | `security.login_max_failures` | int | `5` | 登录失败 N 次后锁 IP |
 | security | `security.login_lock_minutes` | int | `30` | IP 锁定时长（分钟） |
 | security | `security.api_rate_limit_per_minute` | int | `60` | 单 IP 每分钟请求上限 |
@@ -505,7 +507,7 @@ POST /api/system/config/tenant
 | notify   | `notify.callback_retry_intervals` | json | `[60,180,600,1800,3600]` | 重试间隔秒数 |
 | notify   | `notify.supplier_callback_timeout_minutes` | int | `60` | 三方回调超时分钟 |
 
-### 租户默认配置（新建租户自动预置，3 条）
+### 租户默认配置（新建租户自动预置，7 条）
 
 > **前端说明**：调用 `GET /api/system/config/tenant?group=feature` 或 `?group=finance` 即可拿到，无需额外处理。
 
@@ -513,6 +515,8 @@ POST /api/system/config/tenant
 |---|---|---|---|---|
 | feature | `pay.order.auto_forward_enabled`        | switch   | `true` | 代收订单自动转发三方 |
 | feature | `withdraw.order.auto_forward_enabled`   | switch   | `true` | 代付订单自动转发三方 |
+| feature | `tenant.maintenance.enabled`            | switch   | `false` | **租户维护模式开关**：开启后商户 API（`/open/**`）及手动收银台下单接口（`/api/pay/cashier`、`/api/withdraw/cashier/**`）均被拒绝，返回 503；不影响租户后台本身操作 |
+| feature | `tenant.maintenance.message`            | textarea | `null`  | 租户维护提示文案（留空使用默认文案「系统正在维护中，暂停服务，请稍后再试」） |
 | finance | `usdt_wallet_address`                   | textarea | `null` | USDT 收款钱包地址（TRC20，须为 `T` 开头 34 位 Base58 地址，保存时后端校验） |
 | finance | `usdt_recharge_notify_template`         | textarea | `null` | U充值通知机器人消息模板，支持占位符（见下表） |
 | finance | `usdt_bot_reply_template`               | textarea | `null` | 机器人 `/usdt` 命令回复模板，支持占位符（见下表） |

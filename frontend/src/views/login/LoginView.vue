@@ -107,6 +107,7 @@ async function handleLogin() {
     const redirect = sanitizeLoginRedirect(route.query.redirect as string, defaultHome)
     router.push(redirect)
   } catch (e: unknown) {
+    if (axios.isAxiosError(e) && e.response?.status === 503) return
     const msg = axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message : undefined
     ElMessage.error(msg || '用户名或密码错误')
   } finally {

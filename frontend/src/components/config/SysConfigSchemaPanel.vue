@@ -185,7 +185,14 @@ function maxLengthOf(item: SysConfig) {
 
 function placeholderOf(item: SysConfig) {
   const ph = propsOf(item).placeholder
-  return typeof ph === 'string' ? ph : '请输入配置值'
+  if (typeof ph === 'string') return ph
+  if (item.configKey === 'tenant.maintenance.message') {
+    return '留空使用默认：系统正在维护中，暂停服务，请稍后再试'
+  }
+  if (item.configKey === 'platform.maintenance.message') {
+    return '留空使用默认：平台正在维护中，暂停服务，请稍后再试'
+  }
+  return '请输入配置值'
 }
 
 function textareaRowsOf(item: SysConfig) {
@@ -200,6 +207,12 @@ function templateHintOf(item: SysConfig): string {
   }
   if (item.configKey === 'usdt_bot_reply_template') {
     return '占位符：{walletAddress} {walletPrefix} {walletSuffix}；用于 Telegram 机器人 /usdt 命令回复'
+  }
+  if (item.configKey === 'tenant.maintenance.message') {
+    return '租户维护模式开启后，商户 API 与收银台下单接口返回 503 时展示此文案；留空则使用系统默认提示'
+  }
+  if (item.configKey === 'platform.maintenance.message') {
+    return '平台维护模式开启后，除超管外所有入口返回 503 时展示此文案；留空则使用系统默认提示'
   }
   return ''
 }
