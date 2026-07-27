@@ -1035,8 +1035,10 @@ export interface FinanceReportRow {
   avgFee: number | string
   /** 通道报表：通道单笔固定费合计；其余报表为 null */
   totalChannelSingleFee?: number | string | null
-  creditAmount: number | string
-  debitAmount: number | string
+  /** 通道报表不返回；商户/代理报表为代收/代付成功金额 */
+  creditAmount?: number | string | null
+  /** 通道报表不返回；商户/代理报表为代付成功金额 */
+  debitAmount?: number | string | null
 }
 
 export interface MerchantUsdtRechargeCreateReq {

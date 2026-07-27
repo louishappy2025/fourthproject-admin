@@ -928,9 +928,9 @@ pending_rate → pending_confirm → completed
 | `totalCount` | long | 总笔数 |
 | `totalAmount` | BigDecimal | 总金额（元） |
 | `totalFee` | BigDecimal | 费用合计（含义见各报表说明） |
-| `avgFee` | BigDecimal | 单笔平均费用 = totalFee/totalCount，精度 4 位 |
-| `creditAmount` | BigDecimal | 后台入款金额（代收成功金额，元） |
-| `debitAmount` | BigDecimal | 后台扣款金额（代付成功金额，元） |
+| `avgFee` | BigDecimal | **平均**单笔费用 = totalFee / totalCount，精度 4 位；各报表语义见下 |
+| `creditAmount` | BigDecimal | 入款金额（代收成功金额，元）；**通道报表不返回（null）** |
+| `debitAmount` | BigDecimal | 出款金额（代付成功金额，元）；**通道报表不返回（null）** |
 | `totalChannelSingleFee` | BigDecimal | 通道单笔固定费合计（元），**仅通道报表**填充，其余报表为 null |
 
 ---
@@ -949,9 +949,9 @@ pending_rate → pending_confirm → completed
 **字段说明（通道报表特有语义）**
 
 - `totalFee` = 成功订单 `cost` 之和（**通道总花费** = 比例费 + 单笔固定费）
-- `avgFee` = 单笔平均通道成本
+- `avgFee` = **平均单笔通道成本**（totalFee / totalCount）
 - `totalChannelSingleFee` = 成功订单 `channel_single_fee` 之和（固定费用分量，嵌入在 `totalFee` 内）
-- `creditAmount` / `debitAmount`：代收订单金额 / 代付订单金额合计
+- `creditAmount` / `debitAmount`：**不返回（null）**，方向已由 `orderType` 区分，`totalAmount` 即交易总额
 
 **响应示例**
 
@@ -965,8 +965,8 @@ pending_rate → pending_confirm → completed
     "totalFee": 720.00,
     "avgFee": 6.0000,
     "totalChannelSingleFee": 120.00,
-    "creditAmount": 60000.00,
-    "debitAmount": 0.00
+    "creditAmount": null,
+    "debitAmount": null
   },
   {
     "name": "银行卡代付通道B",
@@ -976,8 +976,8 @@ pending_rate → pending_confirm → completed
     "totalFee": 195.00,
     "avgFee": 6.5000,
     "totalChannelSingleFee": 45.00,
-    "creditAmount": 0.00,
-    "debitAmount": 15000.00
+    "creditAmount": null,
+    "debitAmount": null
   }
 ]
 ```
@@ -997,6 +997,9 @@ pending_rate → pending_confirm → completed
 **查询参数**同 11.1。
 
 **说明**：代收商户与代付商户各出一行（因系统中代收商户与代付商户为独立实体），`orderType` 分别为「代收」/「代付」。
+- `totalFee` = 成功订单 `merchant_fee`（`amount × merchant_rate + single_fee`）之和
+- `avgFee` = **平均单笔商户手续费**（totalFee / totalCount）
+- `creditAmount` = 代收成功订单金额合计；`debitAmount` = 代付成功订单金额合计
 
 **响应示例**
 
@@ -1009,6 +1012,7 @@ pending_rate → pending_confirm → completed
     "totalAmount": 60000.00,
     "totalFee": 600.00,
     "avgFee": 5.0000,
+    "totalChannelSingleFee": null,
     "creditAmount": 60000.00,
     "debitAmount": 0.00
   }
@@ -1032,7 +1036,8 @@ pending_rate → pending_confirm → completed
 **说明**：按代理合并代收 + 代付数据，每个代理一行，`orderType` = 「合计」。
 - `creditAmount` = 该代理名下所有商户的代收成功金额
 - `debitAmount` = 该代理名下所有商户的代付成功金额
-- `totalFee` / `avgFee` = 代理佣金合计（`agentCommission` 之和），**不是**商户手续费
+- `totalFee` = 代理佣金合计（`agentCommission` 之和），**不是**商户手续费
+- `avgFee` = **平均单笔代理佣金**（totalFee / totalCount）
 
 **响应示例**
 

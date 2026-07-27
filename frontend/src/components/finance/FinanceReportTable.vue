@@ -23,11 +23,17 @@
         <span v-else>-</span>
       </template>
     </el-table-column>
-    <el-table-column label="入款金额" min-width="110" align="right">
-      <template #default="{ row }"><span class="amount-green">¥{{ formatMoney(row.creditAmount) }}</span></template>
+    <el-table-column v-if="feeMode !== 'channel'" label="入款金额" min-width="110" align="right">
+      <template #default="{ row }">
+        <span v-if="row.creditAmount != null" class="amount-green">¥{{ formatMoney(row.creditAmount) }}</span>
+        <span v-else>-</span>
+      </template>
     </el-table-column>
-    <el-table-column label="扣款金额" min-width="110" align="right">
-      <template #default="{ row }"><span class="amount-orange">¥{{ formatMoney(row.debitAmount) }}</span></template>
+    <el-table-column v-if="feeMode !== 'channel'" label="出款金额" min-width="110" align="right">
+      <template #default="{ row }">
+        <span v-if="row.debitAmount != null" class="amount-orange">¥{{ formatMoney(row.debitAmount) }}</span>
+        <span v-else>-</span>
+      </template>
     </el-table-column>
   </el-table>
 </template>
@@ -52,9 +58,9 @@ const feeTotalLabel = computed(() => {
   return '总手续费'
 })
 const feeAvgLabel = computed(() => {
-  if (props.feeMode === 'agent') return '单笔佣金'
-  if (props.feeMode === 'channel') return '单笔通道成本'
-  return '单笔手续费'
+  if (props.feeMode === 'agent') return '平均单笔佣金'
+  if (props.feeMode === 'channel') return '平均通道成本'
+  return '平均单笔手续费'
 })
 
 /** 报表金额为后端汇总，截断展示 */
