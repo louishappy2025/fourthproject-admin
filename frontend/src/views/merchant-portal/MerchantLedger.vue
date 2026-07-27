@@ -69,7 +69,7 @@
         <el-table-column label="关联单号" min-width="200">
           <template #default="{ row }">
             <div v-if="row.bizRef || shouldShowLedgerMerchantLine(row)" class="order-nos">
-              <span v-if="row.bizRef" class="order-no-platform">{{ row.bizRef }}</span>
+              <span v-if="row.bizRef" class="order-no-sub">平台：{{ row.bizRef }}</span>
               <span v-if="shouldShowLedgerMerchantLine(row)" class="order-no-sub">商户：{{ row.merchantOrderNo || '-' }}</span>
             </div>
             <span v-else>-</span>
