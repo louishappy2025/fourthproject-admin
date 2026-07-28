@@ -244,6 +244,7 @@ import {
   recalcOnRateChange,
   calcEffectiveRate,
   calcCnyFromUsdtWithMarkup,
+  displayCalcAmount,
   type AmountCalcDriver,
 } from '@/utils/usdtAmountCalc'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
@@ -496,18 +497,18 @@ const rateFormPreviewCny = computed(() => {
     return formatBackendCny(currentOrder.value.cnyAmount)
   }
   if (!currentOrder.value.usdtAmount) return ''
-  return calcCnyFromUsdtWithMarkup(
+  return displayCalcAmount(calcCnyFromUsdtWithMarkup(
     String(currentOrder.value.usdtAmount),
     rateForm.usdtBaseRate,
     rateFormUsdtMarkup.value,
-  )
+  ))
 })
 
 const rateFormUsdtDisplay = computed(() => {
   if (!currentOrder.value) return ''
   if (rateFormCnyLocked.value && currentOrder.value.cnyAmount != null) {
     if (!rateFormHasBaseRate.value) return '?'
-    return calcUsdtFromCny(String(currentOrder.value.cnyAmount), rateFormEffectiveRate.value)
+    return displayCalcAmount(calcUsdtFromCny(String(currentOrder.value.cnyAmount), rateFormEffectiveRate.value))
   }
   const n = currentOrder.value.usdtAmount
   if (n == null) return rateFormCnyLocked.value ? '?' : '-'

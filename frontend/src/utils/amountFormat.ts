@@ -3,6 +3,7 @@
  * - 后端返回值：截断至 2 位小数（不四舍五入）
  * - 前端计算值：四舍五入至 2 位小数
  * - 展示时整数部分加千分位逗号
+ * - 表单 v-model / 提交值：禁止加千分位或货币符号
  */
 
 export const AMOUNT_DECIMALS = 2
@@ -36,13 +37,22 @@ function truncateToDecimals(n: number, digits: number): string {
   return negative ? `-${s}` : s
 }
 
-/** 四舍五入小数位 */
+/** 四舍五入小数位（纯数字字符串，无千分位） */
 function roundToDecimals(n: number, digits: number): string {
   const factor = 10 ** digits
   const sign = n < 0 ? -1 : 1
   const abs = Math.abs(n)
   const rounded = Math.round(abs * factor + Number.EPSILON * 10) / factor
   return (sign * rounded).toFixed(digits)
+}
+
+/**
+ * 前端计算结果 → 可写入输入框 / 提交 API 的纯数字字符串（四舍五入，无千分位）。
+ * 切勿用于列表展示；展示请用 formatCalcCny / formatCalcUsdt。
+ */
+export function toCalcAmountString(n: number, digits = AMOUNT_DECIMALS): string {
+  if (!Number.isFinite(n)) return ''
+  return roundToDecimals(n, digits)
 }
 
 function formatDecimalString(raw: string): string {

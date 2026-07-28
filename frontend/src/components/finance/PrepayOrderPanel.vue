@@ -311,7 +311,7 @@ import {
   displayPrepayRate,
 } from '@/utils/financeValidation'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
-import { calcEffectiveRate, calcCnyFromUsdtWithMarkup, calcUsdtFromCny } from '@/utils/usdtAmountCalc'
+import { calcEffectiveRate, calcCnyFromUsdtWithMarkup, calcUsdtFromCny, displayCalcAmount } from '@/utils/usdtAmountCalc'
 import type { PrepayOrder, PrepayOrderQuery, OkxRateItem, MerchantSelectInfo } from '@/types'
 
 const authStore = useAuthStore()
@@ -417,13 +417,13 @@ const rateFormPreviewCny = computed(() => {
     return displayPrepayCny(currentOrder.value.cnyAmount)
   }
   if (!currentOrder.value.usdtAmount) return ''
-  return calcCnyFromUsdtWithMarkup(String(currentOrder.value.usdtAmount), rateForm.usdtBaseRate, rateFormUsdtMarkup.value)
+  return displayCalcAmount(calcCnyFromUsdtWithMarkup(String(currentOrder.value.usdtAmount), rateForm.usdtBaseRate, rateFormUsdtMarkup.value))
 })
 const rateFormUsdtDisplay = computed(() => {
   if (!currentOrder.value) return ''
   if (rateFormCnyLocked.value && currentOrder.value.cnyAmount != null) {
     if (!rateFormHasBaseRate.value) return '?'
-    return calcUsdtFromCny(String(currentOrder.value.cnyAmount), rateFormEffectiveRate.value)
+    return displayCalcAmount(calcUsdtFromCny(String(currentOrder.value.cnyAmount), rateFormEffectiveRate.value))
   }
   const n = currentOrder.value.usdtAmount
   if (n == null) return rateFormCnyLocked.value ? '?' : '-'
@@ -559,7 +559,7 @@ watch(createBorrowMode, (mode) => {
 
 const createBorrowPreviewCny = computed(() => {
   if (createBorrowMode.value !== 'usdt' || !createBorrowForm.usdtAmount.trim()) return ''
-  return calcCnyFromUsdtWithMarkup(createBorrowForm.usdtAmount, createBorrowForm.usdtBaseRate, createBorrowMerchantMarkup.value)
+  return displayCalcAmount(calcCnyFromUsdtWithMarkup(createBorrowForm.usdtAmount, createBorrowForm.usdtBaseRate, createBorrowMerchantMarkup.value))
 })
 
 const createBorrowRules = computed<FormRules>(() => ({
