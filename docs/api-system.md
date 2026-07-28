@@ -298,6 +298,17 @@
 >
 > **另见 [1.3 修改当前用户密码](api-overview.md#13-修改当前用户密码自助)**：用户自行修改密码（需提供旧密码），总台和租户账号均可调用。
 
+### 10.8b 重置用户谷歌验证（管理员操作）
+`DELETE /api/system/users/{id}/google`
+
+需要 `system.user.reset_google` 权限。清除用户的 Google Authenticator 绑定（将 `google_key` 置空）。  
+重置后，该用户**下次登录**会重新触发绑定二维码流程。
+
+无请求体，成功返回 `200 OK` 无响应体。
+
+> - **超级管理员**可重置任意租户下任意账号的谷歌验证。
+> - **租户管理员**只能重置**本租户内**用户的谷歌验证，操作其他租户用户返回 **403**。
+
 ### 10.9 代理选项列表（下拉专用）
 `GET /api/system/agents/options`
 
@@ -491,7 +502,7 @@ POST /api/system/config/tenant
 }
 ```
 
-### 默认平台级配置（schema 自带 11 条）
+### 默认平台级配置（schema 自带 9 条）
 
 | 分组 | configKey | 类型 | 默认值 | 说明 |
 |---|---|---|---|---|
@@ -507,7 +518,7 @@ POST /api/system/config/tenant
 | notify   | `notify.callback_retry_intervals` | json | `[60,180,600,1800,3600]` | 重试间隔秒数 |
 | notify   | `notify.supplier_callback_timeout_minutes` | int | `60` | 三方回调超时分钟 |
 
-### 租户默认配置（新建租户自动预置，7 条）
+### 租户默认配置（新建租户自动预置，5 条）
 
 > **前端说明**：调用 `GET /api/system/config/tenant?group=feature` 或 `?group=finance` 即可拿到，无需额外处理。
 

@@ -63,7 +63,7 @@
 | 文档 | 内容 |
 |------|------|
 | [全局约定与权限体系](docs/api-overview.md) | 认证、多租户路由、RBAC 权限码、越权防护、费用模型、枚举规范、错误码、架构说明 |
-| [订单管理](docs/api-order.md) | 收银台下单（代收/代付）、订单列表详情（含三方单号/账号/收款人/银行名称筛选）、手动转发/标记成功/失败、冲正/补偿退款、手动重推回调 |
+| [订单管理](docs/api-order.md) | 收银台下单（代收/代付）、订单列表详情（含三方单号/账号/收款人/银行名称筛选）、手动转发/标记成功/失败、手动重推回调 |
 | [代付超时与自动撤单](docs/withdraw-order-timeout-and-cancel.md) | 代付等待回调阶段的 Redis 延迟队列：超时提醒、自动撤单（按状态分支）、与代收过期的差异 |
 | [商户管理](docs/api-merchant.md) | 代收商户、代付商户的 CRUD、费率配置、余额调账 |
 | [供应链管理](docs/api-supply-chain.md) | 代收/代付供应商、通道、产品及代付管理员 |
@@ -75,7 +75,7 @@
 
 ## 快速索引：权限码
 
-> 租户可授权权限共 **101 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
+> 租户可授权权限共 **103 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
 
 **系统管理（system）**
 
@@ -85,6 +85,7 @@
 | `system.user.create` | 新增管理员 | system.user | POST /api/system/users |
 | `system.user.toggle_status` | 启停管理员 | system.user | PUT /api/system/users/{id}/status |
 | `system.user.reset_password` | 重置管理员密码 | system.user | PUT /api/system/users/{id}/reset-password |
+| `system.user.reset_google` | 重置谷歌验证 | system.user | DELETE /api/system/users/{id}/google |
 | `system.role.view` | 查看角色列表 | system.role | GET /api/system/roles |
 | `system.role.create` | 新增角色 | system.role | POST /api/system/roles |
 | `system.role.update` | 编辑角色/启停角色 | system.role | PUT /api/system/roles/{id}、PUT /{id}/status |

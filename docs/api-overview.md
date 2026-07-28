@@ -367,14 +367,71 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
 
 **请求体**:
 ```json
-{ "username": "admin", "password": "password123" }
+{ "username": "admin", "password": "password123", "googleCode": "123456" }
 ```
 
-> 同一个用户名（如 `admin`）可同时存在于多个租户。`{username, password}` 相同但 `X-Tenant-Code` 不同会登录到不同租户的账号，互不串号。超管登录示例（不带 `X-Tenant-Code`）：`{ "username": "superadmin", "password": "super123" }`。
+> - `googleCode`：已绑定 Google Authenticator 时**必填**；首次登录（未绑定）时**可不传**。
+> - 同一个用户名（如 `admin`）可同时存在于多个租户。`{username, password}` 相同但 `X-Tenant-Code` 不同会登录到不同租户的账号，互不串号。
+
+#### 登录两步流程
+
+**情况 A — 已绑定谷歌验证器（正常登录）**：
+同时传 `username`、`password`、`googleCode` → 全部正确即返回 JWT：
+```json
+{
+  "status": "OK",
+  "token": "eyJhbGciOiJIUzI1NiJ9...",
+  "message": "ok",
+  "tenantId": 1,
+  "userType": "tenant_admin"
+}
+```
+
+**情况 B — 未绑定谷歌验证器（首次登录）**：
+只传 `username`、`password`（`googleCode` 不传），账号密码正确后返回：
+```json
+{
+  "status": "NEED_BIND_GOOGLE",
+  "bindToken": "a3f2c1d9...",
+  "qrCodeUri": "otpauth://totp/PaySystem:admin@t1?secret=JBSWY3DP&issuer=PaySystem&..."
+}
+```
+前端据 `qrCodeUri` 生成二维码供用户用 Google Authenticator 扫码，然后调用绑定接口：
+
+### 1.1b 完成谷歌绑定并获取 JWT
+`POST /api/auth/google/bind`
+
+**无需 JWT，无需租户头。**
+
+**请求体**:
+```json
+{ "bindToken": "a3f2c1d9...", "googleCode": "123456" }
+```
+
+- `bindToken`：登录接口返回的临时令牌，5 分钟内有效
+- `googleCode`：用户在 Google Authenticator 中看到的 6 位数字
+
+**成功响应（绑定成功，同时完成登录）**:
+```json
+{
+  "status": "OK",
+  "token": "eyJhbGciOiJIUzI1NiJ9...",
+  "message": "ok",
+  "tenantId": 1,
+  "userType": "tenant_admin"
+}
+```
+
+**常见错误**：
+
+| HTTP | message | 说明 |
+|---|---|---|
+| 401 | 绑定会话已过期，请重新登录 | `bindToken` 不存在或已超过 5 分钟 |
+| 401 | 谷歌验证码错误，无法完成绑定 | OTP 验证码不正确 |
 
 #### 前端实现约定（重要）
 
-`X-Tenant-Code` **由前端自动从访问域名推导**，登录表单只放「用户名 + 密码」两个输入框。**不要**把租户码做成生产环境让用户手填的常驻输入框——真实租户用户不知道自己的租户码，也容易把用户名误填进去。
+`X-Tenant-Code` **由前端自动从访问域名推导**，登录表单放「用户名 + 密码 + 谷歌验证码」三个输入框（谷歌码未绑定时可先隐藏，返回 `NEED_BIND_GOOGLE` 后在 UI 上引导扫码）。**不要**把租户码做成生产环境让用户手填的常驻输入框。
 
 | 场景 | 访问地址 | `X-Tenant-Code` 取值 | 登录界面 |
 |---|---|---|---|
@@ -406,12 +463,13 @@ const headers = { "Content-Type": "application/json" };
 if (tenantCode) {
   headers["X-Tenant-Code"] = tenantCode;
 }
-await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({ username, password }) });
+await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({ username, password, googleCode }) });
 ```
 
 **响应（租户管理员）**:
 ```json
 {
+  "status": "OK",
   "token": "eyJhbGciOiJIUzI1NiJ9...",
   "message": "ok",
   "tenantId": 1,
@@ -422,6 +480,7 @@ await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({
 **响应（超级管理员）**:
 ```json
 {
+  "status": "OK",
   "token": "eyJhbGciOiJIUzI1NiJ9...",
   "message": "ok",
   "tenantId": null,
@@ -432,6 +491,7 @@ await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({
 **响应（商户用户）**:
 ```json
 {
+  "status": "OK",
   "token": "eyJhbGciOiJIUzI1NiJ9...",
   "message": "ok",
   "tenantId": 1,

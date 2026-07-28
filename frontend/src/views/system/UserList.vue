@@ -55,10 +55,11 @@
         </el-table-column>
         <el-table-column label="最后登录" prop="lastLoginAt" min-width="160" />
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="120" fixed="right">
+        <el-table-column label="操作" min-width="200" fixed="right">
           <template #default="{ row }">
             <el-button v-if="canResetPassword" text type="warning" size="small" @click="openResetPwd(row)">重置密码</el-button>
-            <span v-else class="text-muted">—</span>
+            <el-button v-if="canResetGoogle" text type="danger" size="small" @click="handleResetGoogle(row)">重置谷歌</el-button>
+            <span v-if="!canResetPassword && !canResetGoogle" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -142,7 +143,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
-import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
@@ -155,6 +156,7 @@ const authStore = useAuthStore()
 const canCreate = computed(() => authStore.hasPermission('system.user.create'))
 const canToggleStatus = computed(() => authStore.hasPermission('system.user.toggle_status'))
 const canResetPassword = computed(() => authStore.hasPermission('system.user.reset_password'))
+const canResetGoogle = computed(() => authStore.hasPermission('system.user.reset_google'))
 
 const list = ref<SystemUser[]>([])
 const total = ref(0)
@@ -285,6 +287,20 @@ async function handleResetPwd() {
     ElMessage.success('密码重置成功')
     resetPwdVisible.value = false
   } finally { saving.value = false }
+}
+
+async function handleResetGoogle(row: SystemUser) {
+  try {
+    await ElMessageBox.confirm(
+      `确认重置用户「${row.username}」的谷歌验证？重置后该用户下次登录需重新扫码绑定。`,
+      '重置谷歌验证',
+      { type: 'warning', confirmButtonText: '确认重置', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  await userApi.resetGoogle(row.id)
+  ElMessage.success('谷歌验证已重置')
 }
 
 onMounted(() => { loadData(); loadRoleOptions() })

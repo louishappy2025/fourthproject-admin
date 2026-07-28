@@ -54,6 +54,10 @@ export const userApi = {
 
   resetPassword: (id: number, data: { newPassword: string }) =>
     http.put(`/api/system/users/${id}/reset-password`, data),
+
+  /** 重置谷歌验证（清除绑定，下次登录重新扫码）；需 system.user.reset_google */
+  resetGoogle: (id: number) =>
+    http.delete(`/api/system/users/${id}/google`),
 }
 
 export const merchantUserApi = {

@@ -13,13 +13,28 @@ export type UserType = 'super_admin' | 'tenant_admin' | 'merchant_user' | 'agent
 export interface LoginReq {
   username: string
   password: string
+  /** 已绑定 Google Authenticator 时必填；首次未绑定可不传 */
+  googleCode?: string
 }
 
+/** 登录/绑定响应状态：OK=已拿到 JWT；NEED_BIND_GOOGLE=需先扫码绑定 */
+export type LoginStatus = 'OK' | 'NEED_BIND_GOOGLE'
+
 export interface LoginResp {
-  token: string
+  status: LoginStatus
+  token?: string
   message?: string
-  tenantId: number | null
-  userType: UserType
+  tenantId?: number | null
+  userType?: UserType
+  /** status=NEED_BIND_GOOGLE 时返回，5 分钟内有效 */
+  bindToken?: string
+  /** otpauth:// URI，前端据此生成二维码 */
+  qrCodeUri?: string
+}
+
+export interface GoogleBindReq {
+  bindToken: string
+  googleCode: string
 }
 
 export interface AdminUser {

@@ -122,12 +122,36 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function login(username: string, password: string) {
-    const resp = await authApi.login({ username, password }, resolveTenantCodeFromHost())
+  function applyLoginSuccess(resp: LoginResp) {
+    if (!resp.token) throw new Error(resp.message || '登录失败：未返回 token')
     setToken(resp.token)
     agentProfile.value = null
     applyAuthIdentity(resp)
     fetchUserInfo().catch(() => {})
+  }
+
+  /**
+   * 管理员/商户登录。
+   * - status=OK：写入 token 并返回
+   * - status=NEED_BIND_GOOGLE：不写 token，由登录页引导扫码绑定
+   */
+  async function login(username: string, password: string, googleCode?: string): Promise<LoginResp> {
+    const payload = {
+      username,
+      password,
+      ...(googleCode?.trim() ? { googleCode: googleCode.trim() } : {}),
+    }
+    const resp = await authApi.login(payload, resolveTenantCodeFromHost())
+    if (resp.status === 'NEED_BIND_GOOGLE') return resp
+    applyLoginSuccess(resp)
+    return resp
+  }
+
+  /** 首次登录：用 bindToken + 谷歌码完成绑定并获取 JWT */
+  async function bindGoogle(bindToken: string, googleCode: string): Promise<LoginResp> {
+    const resp = await authApi.bindGoogle({ bindToken, googleCode: googleCode.trim() })
+    applyLoginSuccess(resp)
+    return resp
   }
 
   async function loginAgent(account: string, password: string) {
@@ -163,6 +187,7 @@ export const useAuthStore = defineStore('auth', () => {
     clearAuth,
     fetchUserInfo,
     login,
+    bindGoogle,
     loginAgent,
     logout,
   }

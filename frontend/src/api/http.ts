@@ -58,14 +58,16 @@ http.interceptors.response.use(
       const msg = typeof message === 'string' && message ? message : '登录已过期，请重新登录'
       ElMessage.error(msg)
 
+      const pathname = window.location.pathname
+      // 已在登录页（含谷歌绑定流程）：只提示，不硬跳转，避免丢失绑定二维码状态
+      if (pathname === '/login' || pathname === '/agent/login') {
+        isHandling401 = false
+        return Promise.reject(error)
+      }
+
       // 用 window.location 硬跳转，绕开 Vue Router 导航守卫竞态
       setTimeout(() => {
         isHandling401 = false
-        const pathname = window.location.pathname
-        if (pathname === '/login' || pathname === '/agent/login') {
-          window.location.replace(loginPath)
-          return
-        }
         const redirect = encodeURIComponent(pathname + window.location.search)
         window.location.replace(`${loginPath}?redirect=${redirect}`)
       }, 1500)

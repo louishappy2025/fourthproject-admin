@@ -18,46 +18,104 @@
       </div>
 
       <div class="login-card">
-        <div class="card-header">
-          <h2>欢迎回来</h2>
-          <p>请登录您的管理员账户</p>
-        </div>
+        <!-- 正常登录 -->
+        <template v-if="!bindMode">
+          <div class="card-header">
+            <h2>欢迎回来</h2>
+            <p>请登录您的管理员账户</p>
+          </div>
 
-        <el-form
-          ref="formRef"
-          :model="form"
-          :rules="rules"
-          size="large"
-          @keyup.enter="handleLogin"
-        >
-          <el-form-item prop="username">
-            <el-input
-              v-model="form.username"
-              placeholder="用户名"
-              :prefix-icon="User"
-              clearable
-            />
-          </el-form-item>
-          <el-form-item prop="password">
-            <el-input
-              v-model="form.password"
-              type="password"
-              placeholder="密码"
-              :prefix-icon="Lock"
-              show-password
-            />
-          </el-form-item>
-          <el-form-item>
-            <el-button
-              type="primary"
-              class="login-btn"
-              :loading="loading"
-              @click="handleLogin"
-            >
-              {{ loading ? '登录中...' : '登 录' }}
-            </el-button>
-          </el-form-item>
-        </el-form>
+          <el-form
+            ref="formRef"
+            :model="form"
+            :rules="rules"
+            size="large"
+            @keyup.enter="handleLogin"
+          >
+            <el-form-item prop="username">
+              <el-input
+                v-model="form.username"
+                placeholder="用户名"
+                :prefix-icon="User"
+                clearable
+              />
+            </el-form-item>
+            <el-form-item prop="password">
+              <el-input
+                v-model="form.password"
+                type="password"
+                placeholder="密码"
+                :prefix-icon="Lock"
+                show-password
+              />
+            </el-form-item>
+            <el-form-item prop="googleCode">
+              <el-input
+                v-model="form.googleCode"
+                placeholder="谷歌验证码（已绑定则必填）"
+                :prefix-icon="Key"
+                maxlength="6"
+                clearable
+              />
+            </el-form-item>
+            <el-form-item>
+              <el-button
+                type="primary"
+                class="login-btn"
+                :loading="loading"
+                @click="handleLogin"
+              >
+                {{ loading ? '登录中...' : '登 录' }}
+              </el-button>
+            </el-form-item>
+          </el-form>
+        </template>
+
+        <!-- 首次登录：绑定谷歌验证器 -->
+        <template v-else>
+          <div class="card-header">
+            <h2>绑定谷歌验证器</h2>
+            <p>请使用 Google Authenticator 扫描下方二维码，再输入 6 位验证码完成绑定</p>
+          </div>
+
+          <div class="bind-qr">
+            <img v-if="qrDataUrl" :src="qrDataUrl" alt="谷歌验证器二维码" />
+            <p v-else class="qr-fallback">二维码生成中…</p>
+          </div>
+
+          <el-form
+            ref="bindFormRef"
+            :model="bindForm"
+            :rules="bindRules"
+            size="large"
+            @keyup.enter="handleBind"
+          >
+            <el-form-item prop="googleCode">
+              <el-input
+                v-model="bindForm.googleCode"
+                placeholder="请输入 6 位谷歌验证码"
+                :prefix-icon="Key"
+                maxlength="6"
+                clearable
+              />
+            </el-form-item>
+            <el-form-item>
+              <el-button
+                type="primary"
+                class="login-btn"
+                :loading="loading"
+                @click="handleBind"
+              >
+                {{ loading ? '绑定中...' : '完成绑定并登录' }}
+              </el-button>
+            </el-form-item>
+            <el-form-item>
+              <el-button class="login-btn-secondary" :disabled="loading" @click="cancelBind">
+                返回重新登录
+              </el-button>
+            </el-form-item>
+          </el-form>
+        </template>
 
         <div class="login-switch">
           <router-link to="/agent/login">代理登录</router-link>
@@ -73,8 +131,9 @@
 import { ref, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { User, Lock, Money } from '@element-plus/icons-vue'
+import { User, Lock, Money, Key } from '@element-plus/icons-vue'
 import axios from 'axios'
+import QRCode from 'qrcode'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 import { sanitizeLoginRedirect } from '@/utils/tenant'
@@ -85,12 +144,54 @@ const authStore = useAuthStore()
 const appStore = useAppStore()
 
 const formRef = ref<FormInstance>()
+const bindFormRef = ref<FormInstance>()
 const loading = ref(false)
-const form = reactive({ username: '', password: '' })
+const bindMode = ref(false)
+const bindToken = ref('')
+const qrDataUrl = ref('')
+
+const form = reactive({ username: '', password: '', googleCode: '' })
+const bindForm = reactive({ googleCode: '' })
 
 const rules: FormRules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+}
+
+const bindRules: FormRules = {
+  googleCode: [
+    { required: true, message: '请输入谷歌验证码', trigger: 'blur' },
+    { pattern: /^\d{6}$/, message: '请输入 6 位数字验证码', trigger: 'blur' },
+  ],
+}
+
+async function enterBindMode(token: string, qrCodeUri: string) {
+  bindToken.value = token
+  bindForm.googleCode = ''
+  bindMode.value = true
+  try {
+    qrDataUrl.value = await QRCode.toDataURL(qrCodeUri, { width: 220, margin: 2 })
+  } catch {
+    qrDataUrl.value = ''
+    ElMessage.error('二维码生成失败，请返回重新登录')
+  }
+}
+
+function cancelBind() {
+  bindMode.value = false
+  bindToken.value = ''
+  qrDataUrl.value = ''
+  bindForm.googleCode = ''
+  form.googleCode = ''
+}
+
+async function afterLoginSuccess() {
+  await authStore.fetchUserInfo()
+  appStore.resetHomeTab()
+  ElMessage.success('登录成功')
+  const defaultHome = authStore.getPortalHomePath()
+  const redirect = sanitizeLoginRedirect(route.query.redirect as string, defaultHome)
+  router.push(redirect)
 }
 
 async function handleLogin() {
@@ -99,17 +200,39 @@ async function handleLogin() {
 
   loading.value = true
   try {
-    await authStore.login(form.username, form.password)
-    await authStore.fetchUserInfo()
-    appStore.resetHomeTab()
-    ElMessage.success('登录成功')
-    const defaultHome = authStore.getPortalHomePath()
-    const redirect = sanitizeLoginRedirect(route.query.redirect as string, defaultHome)
-    router.push(redirect)
+    const resp = await authStore.login(form.username, form.password, form.googleCode)
+    if (resp.status === 'NEED_BIND_GOOGLE') {
+      if (!resp.bindToken || !resp.qrCodeUri) {
+        ElMessage.error('未返回绑定信息，请重试')
+        return
+      }
+      await enterBindMode(resp.bindToken, resp.qrCodeUri)
+      ElMessage.info('首次登录需绑定谷歌验证器')
+      return
+    }
+    await afterLoginSuccess()
   } catch (e: unknown) {
-    if (axios.isAxiosError(e) && e.response?.status === 503) return
+    if (axios.isAxiosError(e) && (e.response?.status === 503 || e.response?.status === 401)) return
     const msg = axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message : undefined
     ElMessage.error(msg || '用户名或密码错误')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleBind() {
+  const valid = await bindFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+
+  loading.value = true
+  try {
+    await authStore.bindGoogle(bindToken.value, bindForm.googleCode)
+    await afterLoginSuccess()
+  } catch (e: unknown) {
+    // 401/503 已由 http 拦截器提示；登录页不硬跳转，绑定二维码状态可保留
+    if (axios.isAxiosError(e) && (e.response?.status === 503 || e.response?.status === 401)) return
+    const msg = axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message : undefined
+    ElMessage.error(msg || '绑定失败，请重试')
   } finally {
     loading.value = false
   }
@@ -230,6 +353,27 @@ async function handleLogin() {
   font-size: 13px;
   color: #64748b;
   margin: 0;
+  line-height: 1.5;
+}
+
+.bind-qr {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.bind-qr img {
+  width: 220px;
+  height: 220px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.qr-fallback {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 40px 0;
 }
 
 :deep(.el-input__wrapper) {
@@ -280,6 +424,13 @@ async function handleLogin() {
 
 .login-btn:active {
   transform: translateY(0);
+}
+
+.login-btn-secondary {
+  width: 100%;
+  height: 40px;
+  font-size: 14px;
+  border-radius: 8px;
 }
 
 .login-switch {
