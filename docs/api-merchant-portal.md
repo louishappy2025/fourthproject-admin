@@ -569,7 +569,7 @@ POST /api/auth/login
 |---|---|
 | `pageNumber` / `pageSize` | 分页，默认 1/20 |
 
-**响应** `Page<AdminUserResp>`，不含主账号（`merchant_user` 封印角色的账号）。单条字段与 [api-system §10.5 用户列表](api-system.md#105-用户列表) 同构（含 `lastLoginAt`，来源 `admin_user.last_login_at`；登录成功时由 [§1.1 登录](api-overview.md#11-登录) 更新）。
+**响应** `Page<AdminUserResp>`，不含主账号（`merchant_user` 封印角色的账号）。
 
 #### 16.2.2 创建子账号
 

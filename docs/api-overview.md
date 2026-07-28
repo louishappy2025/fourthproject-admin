@@ -461,8 +461,6 @@ await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({
 >
 > **JWT 存活期内状态实时生效**：每次携带 JWT 请求受保护接口时，拦截器都会**实时查库**校验用户/租户/商户状态；禁用后**无需等 JWT 过期**即返回 `401`，`message` 示例：「账号已禁用，请重新登录或联系管理员」「所属租户已禁用，无法继续使用」。前端收到 `401` 时应清除本地 Token 并跳转登录页，并**直接展示 `message`**。
 
-> **最后登录时间（`admin_user.last_login_at`）**：登录**成功**后，后端须在同一事务内将当前账号的 `admin_user.last_login_at` 更新为服务端当前时间（`Asia/Shanghai`），并照常写入 `login_log`（审计流水，字段 `loginAt`）。二者用途不同：`last_login_at` 供用户列表等管理界面展示「最后登录」；`login_log` 保留完整登录历史。适用范围：`POST /api/auth/login` 下所有 `admin_user` 类型（平台超管、租户管理员、商户主账号、商户子账号等）；登录失败**不**更新。用户列表等接口以 JSON 字段 **`lastLoginAt`** 返回（ISO-8601）；未登录过为 `null`。
-
 ### 1.2 获取当前用户信息
 `GET /api/auth/me`  
 需要登录。

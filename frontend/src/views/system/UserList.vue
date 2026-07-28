@@ -53,9 +53,7 @@
             <el-tag v-else :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="最后登录" prop="lastLoginAt" min-width="160">
-          <template #default="{ row }">{{ row.lastLoginAt || '-' }}</template>
-        </el-table-column>
+        <el-table-column label="最后登录" prop="lastLoginAt" min-width="160" />
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="120" fixed="right">
           <template #default="{ row }">
