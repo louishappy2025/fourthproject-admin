@@ -220,6 +220,7 @@
 |---|---|
 | `tenantId` | **租户管理员** 为具体租户 ID；**平台账号（超级管理员等）** 为 `null` |
 | `merchantAccount` | **商户用户** 绑定的商户账号（`pay_merchant.account` / `withdraw_merchant.account`）；其他角色为 `null` |
+| `lastLoginAt` | 对应库表 `admin_user.last_login_at`；**最近一次登录成功**时间（见 [api-overview §1.1 登录](api-overview.md#11-登录)）。从未登录为 `null`；与 `login_log.loginAt`（登录审计流水）不同 |
 
 ### 10.6 新增用户
 `POST /api/system/users`
