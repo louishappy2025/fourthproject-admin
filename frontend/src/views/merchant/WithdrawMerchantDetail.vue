@@ -17,6 +17,7 @@
             <div class="detail-row"><span class="label">状态</span><el-tag :type="merchant.status ? 'success' : 'danger'" size="small">{{ merchant.status ? '启用' : '禁用' }}</el-tag></div>
             <div class="detail-row"><span class="label">接单</span><el-tag :type="merchant.orderEnabled ? 'success' : 'info'" size="small">{{ merchant.orderEnabled ? '开启' : '关闭' }}</el-tag></div>
             <div class="detail-row"><span class="label">实时通知</span><el-tag :type="merchant.realtimeEnabled ? 'success' : 'info'" size="small">{{ merchant.realtimeEnabled ? '开启' : '关闭' }}</el-tag></div>
+            <div class="detail-row"><span class="label">手动提交</span><el-tag :type="merchant.manualSubmitEnabled ? 'success' : 'info'" size="small">{{ merchant.manualSubmitEnabled ? '允许' : '禁止' }}</el-tag></div>
             <div class="detail-row">
               <span class="label">余额</span>
               <span class="value amount-green">{{ formatCnyYuan(merchant.balance) }}</span>

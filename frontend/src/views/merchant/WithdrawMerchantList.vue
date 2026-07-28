@@ -38,6 +38,11 @@
             <el-tag :type="row.realtimeEnabled ? 'success' : 'info'" size="small">{{ row.realtimeEnabled ? '开' : '关' }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="手动提交" min-width="80" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.manualSubmitEnabled ? 'success' : 'info'" size="small">{{ row.manualSubmitEnabled ? '开' : '关' }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="余额" prop="balance" min-width="100" align="right">
           <template #default="{ row }">{{ formatCnyYuan(row.balance) }}</template>
         </el-table-column>
@@ -200,19 +205,25 @@
           <el-input v-model="form.remark" placeholder="选填" />
         </el-form-item>
         <el-row :gutter="16">
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="状态">
               <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="接单">
               <el-switch v-model="form.orderEnabled" :active-value="1" :inactive-value="0" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="12">
             <el-form-item label="实时通知">
               <el-switch v-model="form.realtimeEnabled" :active-value="1" :inactive-value="0" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="手动提交">
+              <el-switch v-model="form.manualSubmitEnabled" :active-value="1" :inactive-value="0" />
+              <div class="form-hint">关闭后租户后台无法对该商户手动提交代付</div>
             </el-form-item>
           </el-col>
         </el-row>
@@ -272,7 +283,7 @@ const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 const EMPTY_FORM: MerchantForm = {
   account: '', merchantName: '', agentId: null, orderIpWhitelist: '',
   airplaneGroupIds: '', notifyPersons: '', remindAmount: null, usdtMarkup: '',
-  status: 1, orderEnabled: 1, realtimeEnabled: 1,
+  status: 1, orderEnabled: 1, realtimeEnabled: 1, manualSubmitEnabled: 1,
   cancelTimeoutMinutes: 0, remark: '',
 }
 
@@ -292,6 +303,7 @@ function assignFormFromDetail(detail: Merchant) {
     status: detail.status,
     orderEnabled: detail.orderEnabled,
     realtimeEnabled: detail.realtimeEnabled,
+    manualSubmitEnabled: detail.manualSubmitEnabled ?? 1,
     cancelTimeoutMinutes: detail.cancelTimeoutMinutes ?? 0,
     extendMode: detail.extendMode,
     monitorAmount: detail.monitorAmount ?? null,

@@ -76,7 +76,12 @@ export const withdrawMerchantApi = {
   update: (id: number, data: MerchantForm) =>
     http.put<Merchant, Merchant>(`/api/withdraw/merchants/${id}`, data),
 
-  updateStatus: (id: number, data: { status: number; orderEnabled: number; realtimeEnabled: number }) =>
+  updateStatus: (id: number, data: {
+    status?: number
+    orderEnabled?: number
+    realtimeEnabled?: number
+    manualSubmitEnabled?: number
+  }) =>
     http.put(`/api/withdraw/merchants/${id}/status`, data),
 
   updateRemark: (id: number, remark: string | null) =>

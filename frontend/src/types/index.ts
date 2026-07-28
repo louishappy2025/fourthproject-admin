@@ -452,6 +452,9 @@ export interface Merchant {
   orderEnabledName?: string
   realtimeEnabled: number
   realtimeEnabledName?: string
+  /** 代付商户：是否允许租户后台手动提交代付；代收商户无此字段 */
+  manualSubmitEnabled?: number
+  manualSubmitEnabledName?: string
   notifyUrl?: string
   secretKey?: string
   /** 1 表示测试商户；收银台可与测试产品联动 testOrder */
@@ -561,6 +564,8 @@ export interface MerchantForm {
   status: number
   orderEnabled: number
   realtimeEnabled: number
+  /** 代付商户：手动提交代付开关；代收商户勿传 */
+  manualSubmitEnabled?: number
   notifyUrl?: string
   extendMode?: string
   monitorAmount?: number | null

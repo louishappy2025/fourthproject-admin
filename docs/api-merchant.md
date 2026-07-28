@@ -297,6 +297,8 @@
   "orderEnabledName": "开启",
   "realtimeEnabled": 1,
   "realtimeEnabledName": "开启",
+  "manualSubmitEnabled": 1,
+  "manualSubmitEnabledName": "开启",
   "extendMode": "normal",
   "monitorAmount": -1,
   "cancelTimeoutMinutes": 0,
@@ -352,13 +354,14 @@
   "status": 1,
   "orderEnabled": 1,
   "realtimeEnabled": 1,
+  "manualSubmitEnabled": 1,
   "remark": "备注（可选）"
 }
 ```
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`、`remark`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`manualSubmitEnabled`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`、`remark`
 
 > ⚠️ `secretKey` 新增时由后端自动生成，更新接口不接受此字段。如需重置密钥，请使用专用的重置接口（待定）。
 
@@ -389,9 +392,20 @@
 #### 4.B.6 代付商户启停
 `PUT /api/withdraw/merchants/{id}/status`
 
+**权限**：`withdraw.merchant.toggle_status`
+
 ```json
-{ "status": 1, "orderEnabled": 1, "realtimeEnabled": 1 }
+{ "status": 1, "orderEnabled": 1, "realtimeEnabled": 1, "manualSubmitEnabled": 1 }
 ```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `status` | int | 商户总状态：1=启用 0=禁用 |
+| `orderEnabled` | int | 下单开关（API 及所有渠道）：1=开 0=关 |
+| `realtimeEnabled` | int | 实时模式开关：1=开 0=关 |
+| `manualSubmitEnabled` | int | **手动提交代付开关**：1=允许 0=禁止。关闭后租户后台无法对该商户手动提交代付订单；商户开放 API 不受影响 |
+
+> 以上字段均为可选，只传需要变更的字段，其余保持原值不变。
 
 #### 4.B.7 删除代付商户
 `DELETE /api/withdraw/merchants/{id}`

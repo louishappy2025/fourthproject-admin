@@ -309,6 +309,8 @@ U 充值**仅用于充值上分**，无需 `purpose` 筛选列。状态流：设
 
 `GET /api/pay/merchants`、`GET /api/withdraw/merchants` 响应含 `prepayUsdt`，列表建议加一列「USDT 欠款」。
 
+代付商户列表/详情还返回 `manualSubmitEnabled`（1=允许 0=禁止），表示该商户是否允许租户后台手动提交代付订单。前端在代付商户管理页可将此开关与 `orderEnabled`、`realtimeEnabled` 并排展示，通过 `PUT /api/withdraw/merchants/{id}/status` 更新。
+
 ### 商户门户 — 页面建议
 
 **1. 首页 / 账户**
