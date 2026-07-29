@@ -45,10 +45,10 @@
         <el-input v-model.number="query.amountMax" placeholder="最大" style="width: 100px" />
       </el-form-item>
       <el-form-item label="创建时间">
-        <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 300px" />
+        <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" :default-time="defaultDateRangeTime" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 300px" />
       </el-form-item>
       <el-form-item label="完成时间">
-        <el-date-picker v-model="finishedDateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 300px" />
+        <el-date-picker v-model="finishedDateRange" type="daterange" :shortcuts="dateRangeShortcuts" :default-time="defaultDateRangeTime" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 300px" />
       </el-form-item>
       <el-form-item label="商户">
         <el-select v-model="query.merchantId" placeholder="全部" clearable filterable style="width: 160px">
@@ -489,7 +489,7 @@ import type {
   AgentOption,
   AvailableChannel,
 } from '@/types'
-import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
+import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, todayDateRange, defaultDateRangeTime } from '@/utils/date'
 import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject, canShowWithdrawMarkSuccess, canShowWithdrawMarkFailed, canShowWithdrawCompensateRefund } from '@/utils/order'
 import { formatBackendCny, formatBackendCnyYuan, formatCalcCnyYuanOrDash, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -635,7 +635,8 @@ const total = ref(0)
 const loading = ref(false)
 const statsLoading = ref(false)
 const stats = ref<WithdrawOrderStats>({ ...EMPTY_STATS })
-const dateRange = ref<[string, string] | null>(null)
+const initialCreatedRange = todayDateRange()
+const dateRange = ref<[string, string] | null>(initialCreatedRange)
 const finishedDateRange = ref<[string, string] | null>(null)
 
 const statCards = computed(() => [
@@ -668,6 +669,8 @@ const query = reactive<WithdrawOrderQuery>({
   isTest: undefined,
   amountMin: undefined,
   amountMax: undefined,
+  startAt: normalizeRangeStart(initialCreatedRange[0]),
+  endAt: normalizeRangeEnd(initialCreatedRange[1]),
 })
 
 watch(dateRange, (v) => {
@@ -708,6 +711,7 @@ async function onExport() {
 
 function onSearch() { query.pageNumber = 1; loadData() }
 function onReset() {
+  const today = todayDateRange()
   Object.assign(query, {
     pageNumber: 1,
     pageSize: 20,
@@ -722,8 +726,8 @@ function onReset() {
     supplierId: undefined,
     channelId: undefined,
     agentId: undefined,
-    startAt: undefined,
-    endAt: undefined,
+    startAt: normalizeRangeStart(today[0]),
+    endAt: normalizeRangeEnd(today[1]),
     finishedStartAt: undefined,
     finishedEndAt: undefined,
     supplierOrderNo: undefined,
@@ -734,7 +738,7 @@ function onReset() {
     parentOrderNo: undefined,
     isReversed: undefined,
   })
-  dateRange.value = null
+  dateRange.value = today
   finishedDateRange.value = null
   loadData()
 }

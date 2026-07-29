@@ -83,3 +83,22 @@ export const dateRangeShortcuts = [
     },
   },
 ]
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
+/** 本地日期 → value-format 字符串（时分秒固定为传入值） */
+function formatDateTimeLocal(d: Date, h: number, m: number, s: number, ms: number): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(h)}:${pad2(m)}:${pad2(s)}.${String(ms).padStart(3, '0')}`
+}
+
+/**
+ * 今天的创建时间范围（与 dateTimeValueFormat 一致）。
+ * 结束用 00:00:00.000，配合 normalizeRangeEnd 展开为当天 23:59:59.999。
+ */
+export function todayDateRange(): [string, string] {
+  const d = new Date()
+  const start = formatDateTimeLocal(d, 0, 0, 0, 0)
+  return [start, start]
+}
