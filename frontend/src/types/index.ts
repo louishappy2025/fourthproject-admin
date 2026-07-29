@@ -224,10 +224,8 @@ export interface WithdrawOrderStats {
   failed: WithdrawOrderStatsGroup
 }
 
-export interface WithdrawOrderStatsQuery {
-  startAt?: string
-  endAt?: string
-}
+/** 代付订单统计查询：与列表（3.9）筛选条件完全一致，不含分页 */
+export type WithdrawOrderStatsQuery = Omit<WithdrawOrderQuery, 'pageNumber' | 'pageSize'>
 
 /** 管理端收银台下单（POST /api/pay/cashier、/api/withdraw/cashier） */
 /** 支付收银台下单请求 POST /api/pay/cashier */

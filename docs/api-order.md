@@ -585,14 +585,36 @@
 `GET /api/withdraw/orders/stats`  
 **权限**：`withdraw.order.view`（复用列表权限）
 
-搜索框与订单列表之间展示的汇总卡片接口，按 `created_at` 范围对 4 个业务状态分别统计笔数、总金额、总手续费。
+搜索框与订单列表之间展示的汇总卡片接口。**查询参数与列表接口（3.9）完全一致**，前端应将搜索框当前所有筛选条件同时传给本接口，保证统计数据与列表始终对齐。
+
+若 `startAt` / `endAt` 均未传，默认统计当天数据。
 
 | 查询参数 | 类型 | 说明 |
 |---|---|---|
-| `startAt` | ISO datetime | 统计起始时间（含），**不传则默认今日 00:00:00** |
-| `endAt` | ISO datetime | 统计截止时间（含），**不传则默认今日 23:59:59** |
+| `platformOrderNo` | string | 平台单号（模糊） |
+| `merchantOrderNo` | string | 商户单号（模糊） |
+| `supplierOrderNo` | string | 三方单号（精确） |
+| `status` | string | 订单状态（精确） |
+| `notifyStatus` | string | 通知状态 |
+| `isTest` | integer | 是否测试单（0/1） |
+| `merchantId` | long | 商户 ID |
+| `productId` | long | 产品 ID |
+| `supplierId` | long | 供应商 ID |
+| `channelId` | long | **通道 ID**（选通道后必须同步传入） |
+| `amountMin` | decimal | 金额下限 |
+| `amountMax` | decimal | 金额上限 |
+| `agentId` | long | 代理 ID |
+| `accountNo` | string | 收款账号（模糊） |
+| `accountName` | string | 收款人（模糊） |
+| `bankName` | string | 收款行（模糊） |
+| `parentOrderNo` | string | 父单号（精确） |
+| `isReversed` | boolean | 冲正过滤 |
+| `startAt` | ISO datetime | 创建时间起，**不传则默认今日 00:00:00** |
+| `endAt` | ISO datetime | 创建时间止，**不传则默认今日 23:59:59** |
+| `finishedStartAt` | ISO datetime | 完成时间起 |
+| `finishedEndAt` | ISO datetime | 完成时间止 |
 
-> 前端搜索框选择了时间范围后，将相同的 `startAt` / `endAt` 同时传给本接口，实现"统计数据与列表保持同一时间范围"。
+> **重要**：前端搜索后，请将搜索框中所有已填写的条件同时传给统计接口，否则统计卡片数字与列表行数不一致。
 
 **响应示例**：
 ```json

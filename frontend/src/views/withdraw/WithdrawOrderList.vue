@@ -650,10 +650,8 @@ function formatMoney(n: number) {
 }
 
 function buildStatsParams(): WithdrawOrderStatsQuery {
-  const params: WithdrawOrderStatsQuery = {}
-  if (query.startAt) params.startAt = query.startAt
-  if (query.endAt) params.endAt = query.endAt
-  return params
+  const { pageNumber: _page, pageSize: _size, ...filters } = query
+  return { ...filters }
 }
 const merchantOptions = ref<MerchantOption[]>([])
 const productOptions = ref<ProductOption[]>([])
