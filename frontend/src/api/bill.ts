@@ -2,7 +2,7 @@ import http from './http'
 import { downloadExcelExport, toExportParams } from '@/utils/download'
 import type {
   PageResp, SystemBill, CustomerBill, LedgerTransaction, LedgerQuery, LedgerAdjustment, LedgerPrepay,
-  BillGenerateSystemReq, BillGenerateCustomerReq,
+  LedgerOwnerOption, BillGenerateSystemReq, BillGenerateCustomerReq,
 } from '@/types'
 
 export const billApi = {
@@ -26,6 +26,10 @@ export const billApi = {
 
   getLedgerPrepay: (params: LedgerQuery) =>
     http.get<PageResp<LedgerPrepay>, PageResp<LedgerPrepay>>('/api/ledger/prepay', { params }),
+
+  /** 所有者搜索联想（需先选 ownerType）；platform 返回 [{id:null,name:"平台"}] */
+  getOwnerOptions: (params: { ownerType: string; keyword?: string }) =>
+    http.get<LedgerOwnerOption[], LedgerOwnerOption[]>('/api/ledger/owner-options', { params }),
 
   exportLedgerTransactions: (params: LedgerQuery) =>
     downloadExcelExport('/api/ledger/transactions/export', toExportParams(params), '账本流水.xlsx'),

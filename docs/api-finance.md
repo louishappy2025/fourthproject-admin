@@ -56,7 +56,7 @@
 | `pageNumber` | int | 页码，默认 1 |
 | `pageSize` | int | 每页条数，默认 20 |
 | `ownerType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_owner_type` |
-| `ownerId` | bigint | 精确匹配所有者 ID（商户/供应商/代理 ID） |
+| `ownerId` | bigint | 精确匹配所有者 ID；**推荐通过 owner-options 搜索接口选择，见下文** |
 | `flowType` | string | 精确匹配，`credit`（入账）/ `debit`（出账）/ `neutral`（余额不变），枚举见 `ledger_flow_type` |
 | `bizType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_biz_type` |
 | `bizRef` | string | 平台单号模糊搜索 |
@@ -65,9 +65,6 @@
 | `startAt` | ISO DateTime | 操作时间起始（含） |
 | `endAt` | ISO DateTime | 操作时间截止（含，建议传 `.999` 以覆盖毫秒精度记录） |
 
-> ⚠️ **注意**：旧版文档中的 `ownerName` 参数已移除（原实现错误地映射到操作人字段）。  
-> 按所有者搜索请用 `ownerId`（精确）；按操作人搜索请用 `operatorUsername`（模糊）。
-
 **响应示例**（`records` 内每条记录）:
 ```json
 {
@@ -75,6 +72,7 @@
   "ownerType": "withdraw_merchant",
   "ownerTypeName": "代付商户",
   "ownerId": 7,
+  "ownerName": "智付商户",
   "flowType": "debit",
   "flowTypeName": "出账",
   "amountBefore": 800.00,
@@ -94,6 +92,43 @@
   "operatedAt": "2026-07-23T13:00:00"
 }
 ```
+
+新增字段说明：
+
+| 字段 | 说明 |
+|---|---|
+| `ownerName` | 所有者名称（商户名 / 供应商名 / 代理账号 / "平台"），由后端批量填充，前端可直接展示在账户ID旁 |
+
+---
+
+### 7.3.1 所有者搜索（owner-options）
+
+`GET /api/ledger/owner-options`  
+**权限**：`ledger.view`（复用）
+
+用于"所有者 ID"输入框的搜索联想，前端先让用户选择账户类型，再通过关键词搜索对应实体列表，选中后把 `id` 填入查询条件。
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `ownerType` | string（必填）| 账户类型，枚举值同 `ledger_owner_type` |
+| `keyword` | string（可选）| 名称关键词（模糊），为空时返回前 20 条 |
+
+**响应示例**：
+```json
+[
+  { "id": 7,   "name": "智付商户" },
+  { "id": 12,  "name": "快捷商户" }
+]
+```
+
+`platform` 类型时固定返回 `[{"id": null, "name": "平台"}]`，查询时 `ownerId` 不传即可。
+
+**前端交互建议**：
+1. 用户选择账户类型 → 触发 `GET /api/ledger/owner-options?ownerType=xxx`（不传 keyword）
+2. 用户输入关键词 → `GET /api/ledger/owner-options?ownerType=xxx&keyword=关键词`（防抖 300ms）
+3. 用户选中某一项 → 把 `id` 填入 `ownerId`，把 `name` 显示在输入框
+
+---
 
 > `merchantOrderNo`：仅订单类流水（`pay_credit`、`withdraw_deduct`、`withdraw_refund`、`withdraw_reverse` 等）写入；人工调账、U充值、预付等非订单场景为 `null`。
 
@@ -130,6 +165,7 @@
  > **展示建议**：
 > - **变动金额列**：使用 `displayAmountChange`，出账自动为负，结合 `flowType` 加颜色（`credit`=绿，`debit`=红）
 > - **流向/业务类型列**：直接使用 `flowTypeName` / `bizTypeName`（已本地化）
+> - **账户列**：展示 `ownerTypeName` + `ownerName`（如"代付商户 / 智付商户"），不再需要手动查名称
 > - **下拉筛选**：通过 `GET /api/enums?types=ledger_owner_type,ledger_flow_type,ledger_biz_type` 动态获取选项
 >
 > **`amountBefore` / `amountAfter`**：余额快照，`pay_merchant`、`withdraw_merchant`、`agent`、`pay_supplier`、`withdraw_supplier` 均有准确前后值；

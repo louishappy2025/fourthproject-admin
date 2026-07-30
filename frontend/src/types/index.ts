@@ -900,7 +900,7 @@ export interface LedgerQuery {
   pageNumber?: number
   pageSize?: number
   ownerType?: string
-  /** ownerName 已移除，按所有者搜索改用 ownerId（精确） */
+  /** 精确匹配所有者 ID；推荐通过 owner-options 搜索选择 */
   ownerId?: number
   flowType?: string
   bizType?: string
@@ -913,9 +913,17 @@ export interface LedgerQuery {
   endAt?: string
 }
 
+/** GET /api/ledger/owner-options */
+export interface LedgerOwnerOption {
+  /** platform 类型时为 null */
+  id: number | null
+  name: string
+}
+
 export interface LedgerAdjustment {
   id: number
   ownerType: string
+  ownerTypeName?: string
   ownerId: number
   ownerName?: string
   /** 业务类型：调账通常为 manual_adjust */
@@ -947,6 +955,7 @@ export interface LedgerPrepay {
   ownerType: string
   ownerTypeName?: string
   ownerId: number | null
+  ownerName?: string
   bizRef?: string
   flowType?: string
   flowTypeName?: string

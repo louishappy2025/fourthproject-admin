@@ -11,8 +11,8 @@
           <el-option v-for="e in enumsStore.getOptions('ledger_owner_type')" :key="e.code" :label="e.name" :value="e.code" />
         </el-select>
       </el-form-item>
-      <el-form-item label="所有者ID">
-        <el-input v-model.number="query.ownerId" placeholder="精确匹配" clearable style="width: 120px" />
+      <el-form-item label="所有者">
+        <LedgerOwnerSelect v-model="query.ownerId" :owner-type="query.ownerType" />
       </el-form-item>
       <el-form-item label="业务参考">
         <el-input v-model="query.bizRef" placeholder="模糊搜索" clearable style="width: 160px" />
@@ -28,13 +28,8 @@
     <div class="table-card">
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="80" />
-        <el-table-column label="账户类型" min-width="110" align="center">
-          <template #default="{ row }">
-            <el-tag size="small" type="info">{{ row.ownerTypeName || row.ownerType }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="账户ID" prop="ownerId" width="90" align="center">
-          <template #default="{ row }">{{ row.ownerId ?? '-' }}</template>
+        <el-table-column label="账户" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }">{{ formatLedgerOwnerLabel(row) }}</template>
         </el-table-column>
         <el-table-column label="业务类型" min-width="100">
           <template #default="{ row }">{{ row.bizTypeName || row.bizType }}</template>
@@ -74,6 +69,7 @@
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import LedgerOwnerSelect from '@/components/finance/LedgerOwnerSelect.vue'
 import { billApi } from '@/api/bill'
 import { useEnumsStore } from '@/stores/enums'
 import { useAuthStore } from '@/stores/auth'
@@ -86,6 +82,7 @@ import {
   formatDisplayChange,
   formatDisplayBefore,
   formatDisplayAfter,
+  formatLedgerOwnerLabel,
 } from '@/utils/ledgerDisplay'
 
 const enumsStore = useEnumsStore()

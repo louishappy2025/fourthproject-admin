@@ -30,6 +30,20 @@ export function isLedgerNeutral(flowType?: string | null) {
   return flowType === 'neutral'
 }
 
+/** 账户列：账户类型名 + 所有者名称 */
+export function formatLedgerOwnerLabel(row: {
+  ownerType?: string | null
+  ownerTypeName?: string | null
+  ownerId?: number | null
+  ownerName?: string | null
+}): string {
+  const typeLabel = row.ownerTypeName || row.ownerType || '-'
+  const name = row.ownerName?.trim()
+  if (name) return `${typeLabel} / ${name}`
+  if (row.ownerId != null) return `${typeLabel} / #${row.ownerId}`
+  return typeLabel
+}
+
 /** 订单类账本流水（有平台单号/商户单号） */
 const LEDGER_ORDER_BIZ_TYPES = new Set([
   'pay_credit',
