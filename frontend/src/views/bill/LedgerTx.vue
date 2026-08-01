@@ -20,7 +20,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="业务类型">
-        <el-select v-model="query.bizType" placeholder="全部" clearable style="width: 150px">
+        <el-select v-model="query.bizTypes" multiple collapse-tags collapse-tags-tooltip clearable placeholder="全部" style="width: 220px">
           <el-option v-for="e in enumsStore.getOptions('ledger_biz_type')" :key="e.code" :label="e.name" :value="e.code" />
         </el-select>
       </el-form-item>
@@ -111,17 +111,25 @@ const total = ref(0)
 const loading = ref(false)
 const exporting = ref(false)
 const dateRange = ref<[string, string] | null>(null)
-const query = reactive<LedgerQuery>({ pageNumber: 1, pageSize: 20 })
+const query = reactive<LedgerQuery>({ pageNumber: 1, pageSize: 20, bizTypes: [] })
 
 watch(dateRange, (v) => {
   query.startAt = normalizeRangeStart(v?.[0])
   query.endAt = normalizeRangeEnd(v?.[1])
 })
 
+/** 列表/导出参数：空多选不传；bizTypes 用逗号分隔（与 api-finance 约定一致） */
+function buildParams(): LedgerQuery {
+  const { bizTypes, ...rest } = query
+  const params: LedgerQuery = { ...rest }
+  if (Array.isArray(bizTypes) && bizTypes.length) params.bizTypes = bizTypes.join(',')
+  return params
+}
+
 async function loadData() {
   loading.value = true
   try {
-    const res = await billApi.getLedgerTransactions(query)
+    const res = await billApi.getLedgerTransactions(buildParams())
     list.value = res.records
     total.value = res.totalRow
   } finally { loading.value = false }
@@ -129,7 +137,19 @@ async function loadData() {
 
 function onSearch() { query.pageNumber = 1; loadData() }
 function onReset() {
-  Object.assign(query, { pageNumber: 1, pageSize: 20, ownerType: undefined, ownerId: undefined, flowType: undefined, bizType: undefined, bizRef: '', merchantOrderNo: '', operatorUsername: '', startAt: undefined, endAt: undefined })
+  Object.assign(query, {
+    pageNumber: 1,
+    pageSize: 20,
+    ownerType: undefined,
+    ownerId: undefined,
+    flowType: undefined,
+    bizTypes: [],
+    bizRef: '',
+    merchantOrderNo: '',
+    operatorUsername: '',
+    startAt: undefined,
+    endAt: undefined,
+  })
   dateRange.value = null
   loadData()
 }
@@ -138,7 +158,7 @@ function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSi
 async function onExport() {
   exporting.value = true
   try {
-    await billApi.exportLedgerTransactions(query)
+    await billApi.exportLedgerTransactions(buildParams())
   } finally {
     exporting.value = false
   }

@@ -58,7 +58,7 @@
 | `ownerType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_owner_type` |
 | `ownerId` | bigint | 精确匹配所有者 ID；**推荐通过 owner-options 搜索接口选择，见下文** |
 | `flowType` | string | 精确匹配，`credit`（入账）/ `debit`（出账）/ `neutral`（余额不变），枚举见 `ledger_flow_type` |
-| `bizType` | string | 精确匹配，枚举值见 `GET /api/enums?types=ledger_biz_type` |
+| `bizTypes` | string[] | **多选**，可传多个值（逗号分隔或重复参数名），IN 查询；枚举值见 `GET /api/enums?types=ledger_biz_type` |
 | `bizRef` | string | 平台单号模糊搜索 |
 | `merchantOrderNo` | string | 商户单号模糊搜索（仅订单类流水有值，非订单类如调账为 null） |
 | `operatorUsername` | string | 操作人用户名模糊搜索（如 `admin`、`system`） |

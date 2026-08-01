@@ -903,7 +903,8 @@ export interface LedgerQuery {
   /** 精确匹配所有者 ID；推荐通过 owner-options 搜索选择 */
   ownerId?: number
   flowType?: string
-  bizType?: string
+  /** 业务类型多选（IN）；前端多选为 string[]，请求可传逗号分隔字符串 */
+  bizTypes?: string[] | string
   bizRef?: string
   /** 商户单号模糊搜索（仅订单类流水有值） */
   merchantOrderNo?: string
