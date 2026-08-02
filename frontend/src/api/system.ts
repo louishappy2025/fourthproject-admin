@@ -1,5 +1,5 @@
 import http from './http'
-import type { PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery, MerchantUserForm, Agent, AgentForm, AgentQuery, RoleOption, AgentOption, Permission, RolePermissionsSaveResp, RolePermissionsTree } from '@/types'
+import type { PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery, MerchantUserForm, Agent, AgentForm, AgentQuery, RoleOption, AgentOption, Permission, RolePermissionsSaveResp, RolePermissionsTree, OptionsQuery } from '@/types'
 
 export const permissionApi = {
   /** 获取全部权限定义（用于角色权限配置页的勾选列表） */
@@ -66,8 +66,8 @@ export const merchantUserApi = {
 }
 
 export const agentApi = {
-  getOptions: () =>
-    http.get<AgentOption[], AgentOption[]>('/api/system/agents/options'),
+  getOptions: (params?: OptionsQuery) =>
+    http.get<AgentOption[], AgentOption[]>('/api/system/agents/options', { params }),
 
   getList: (params: AgentQuery) =>
     http.get<PageResp<Agent>, PageResp<Agent>>('/api/system/agents', { params }),

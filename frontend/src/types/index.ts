@@ -471,6 +471,11 @@ export interface Merchant {
 }
 
 // ===== 下拉 Options 精简类型 =====
+/** options 接口通用查询：订单筛选传 includeDisabled=true；配置表单不传 */
+export interface OptionsQuery {
+  includeDisabled?: boolean
+}
+
 export interface MerchantOption {
   id: number
   account: string

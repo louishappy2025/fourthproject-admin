@@ -1,9 +1,9 @@
 import http from './http'
-import type { PageResp, Channel, ChannelForm, ChannelQuery, ChannelProduct, ChannelOption } from '@/types'
+import type { PageResp, Channel, ChannelForm, ChannelQuery, ChannelProduct, ChannelOption, OptionsQuery } from '@/types'
 
 export const payChannelApi = {
-  getOptions: () =>
-    http.get<ChannelOption[], ChannelOption[]>('/api/pay/channels/options'),
+  getOptions: (params?: OptionsQuery) =>
+    http.get<ChannelOption[], ChannelOption[]>('/api/pay/channels/options', { params }),
 
   getList: (params: ChannelQuery) =>
     http.get<PageResp<Channel>, PageResp<Channel>>('/api/pay/channels', { params }),
@@ -37,8 +37,8 @@ export const payChannelApi = {
 }
 
 export const withdrawChannelApi = {
-  getOptions: () =>
-    http.get<ChannelOption[], ChannelOption[]>('/api/withdraw/channels/options'),
+  getOptions: (params?: OptionsQuery) =>
+    http.get<ChannelOption[], ChannelOption[]>('/api/withdraw/channels/options', { params }),
 
   getList: (params: ChannelQuery) =>
     http.get<PageResp<Channel>, PageResp<Channel>>('/api/withdraw/channels', { params }),

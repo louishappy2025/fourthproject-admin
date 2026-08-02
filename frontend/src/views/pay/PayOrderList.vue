@@ -505,12 +505,13 @@ async function handleMarkFailed(platformOrderNo: string) {
 }
 
 async function loadOptions() {
+  const opts = { includeDisabled: true }
   const results = await Promise.allSettled([
-    payMerchantApi.getOptions(),
-    payProductApi.getOptions(),
-    paySupplierApi.getOptions(),
-    payChannelApi.getOptions(),
-    agentApi.getOptions(),
+    payMerchantApi.getOptions(opts),
+    payProductApi.getOptions(opts),
+    paySupplierApi.getOptions(opts),
+    payChannelApi.getOptions(opts),
+    agentApi.getOptions(opts),
   ])
   if (results[0].status === 'fulfilled') merchantOptions.value = results[0].value || []
   if (results[1].status === 'fulfilled') productOptions.value = results[1].value || []

@@ -11,12 +11,13 @@ import type {
   MerchantBalanceAdjustReq,
   MerchantBalanceAdjustResp,
   MerchantOption,
+  OptionsQuery,
   WithdrawMerchantApiInfo,
 } from '@/types'
 
 export const payMerchantApi = {
-  getOptions: () =>
-    http.get<MerchantOption[], MerchantOption[]>('/api/pay/merchants/options'),
+  getOptions: (params?: OptionsQuery) =>
+    http.get<MerchantOption[], MerchantOption[]>('/api/pay/merchants/options', { params }),
 
   getList: (params: MerchantQuery) =>
     http.get<PageResp<Merchant>, PageResp<Merchant>>('/api/pay/merchants', { params }),
@@ -61,8 +62,8 @@ export const payMerchantApi = {
 }
 
 export const withdrawMerchantApi = {
-  getOptions: () =>
-    http.get<MerchantOption[], MerchantOption[]>('/api/withdraw/merchants/options'),
+  getOptions: (params?: OptionsQuery) =>
+    http.get<MerchantOption[], MerchantOption[]>('/api/withdraw/merchants/options', { params }),
 
   getList: (params: MerchantQuery) =>
     http.get<PageResp<Merchant>, PageResp<Merchant>>('/api/withdraw/merchants', { params }),

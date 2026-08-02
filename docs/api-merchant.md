@@ -16,10 +16,14 @@
 #### 4.A.0 代收商户选项列表（下拉专用）
 `GET /api/pay/merchants/options`
 
-**无需参数**，返回所有 **status=1（启用中）** 的代收商户（含 `agentName`、`prepayUsdt`、`balance`、`usdtMarkup` 等，不含 today 统计），用于：
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `includeDisabled` | boolean | 是否包含已禁用商户，默认 `false`。**订单查询页**传 `true`；代建弹窗不传（只允许选启用中的商户） |
 
-- 订单列表、统计页面的商户筛选下拉
-- **租户代建 U 充值 / 还预付款**、**代建预付借款**弹窗的商户选择（提交时取 `account` 作为 `merchantAccount`）
+返回代收商户列表（含 `agentName`、`prepayUsdt`、`balance`、`usdtMarkup` 等，不含 today 统计），用于：
+
+- 订单列表、统计页面的商户筛选下拉（传 `includeDisabled=true`）
+- **租户代建 U 充值 / 还预付款**、**代建预付借款**弹窗的商户选择（不传，只显示启用中）
 
 **响应示例**:
 ```json
@@ -249,10 +253,14 @@
 #### 4.B.0 代付商户选项列表（下拉专用）
 `GET /api/withdraw/merchants/options`
 
-**无需参数**，返回所有 **status=1（启用中）** 的代付商户（含 `agentName`、`prepayUsdt`、`balance`、`usdtMarkup` 等，不含 today 统计），用于：
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `includeDisabled` | boolean | 是否包含已禁用商户，默认 `false`。**订单查询页**传 `true`；代建弹窗不传 |
 
-- 订单列表、统计页面的商户筛选下拉
-- **租户代建 U 充值 / 还预付款**、**代建预付借款**弹窗的商户选择（提交时取 `account` 作为 `merchantAccount`）
+返回代付商户列表（含 `agentName`、`prepayUsdt`、`balance`、`usdtMarkup` 等，不含 today 统计），用于：
+
+- 订单列表、统计页面的商户筛选下拉（传 `includeDisabled=true`）
+- **租户代建 U 充值 / 还预付款**、**代建预付借款**弹窗的商户选择（不传）
 
 **响应示例**:
 ```json

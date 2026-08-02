@@ -1,9 +1,9 @@
 import http from './http'
-import type { PageResp, Supplier, SupplierForm, SupplierQuery, WithdrawSupplier, WithdrawSupplierForm, WithdrawSupplierQuery, SupplierOption } from '@/types'
+import type { PageResp, Supplier, SupplierForm, SupplierQuery, WithdrawSupplier, WithdrawSupplierForm, WithdrawSupplierQuery, SupplierOption, OptionsQuery } from '@/types'
 
 export const paySupplierApi = {
-  getOptions: () =>
-    http.get<SupplierOption[], SupplierOption[]>('/api/pay/suppliers/options'),
+  getOptions: (params?: OptionsQuery) =>
+    http.get<SupplierOption[], SupplierOption[]>('/api/pay/suppliers/options', { params }),
 
   getCallbackTypes: () =>
     http.get<string[], string[]>('/api/pay/suppliers/callback-types'),
@@ -34,8 +34,8 @@ export const paySupplierApi = {
 }
 
 export const withdrawSupplierApi = {
-  getOptions: () =>
-    http.get<SupplierOption[], SupplierOption[]>('/api/withdraw/suppliers/options'),
+  getOptions: (params?: OptionsQuery) =>
+    http.get<SupplierOption[], SupplierOption[]>('/api/withdraw/suppliers/options', { params }),
 
   getCallbackTypes: () =>
     http.get<string[], string[]>('/api/withdraw/suppliers/callback-types'),

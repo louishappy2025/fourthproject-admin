@@ -1081,12 +1081,13 @@ async function handleCompensateRefund(platformOrderNo: string) {
 }
 
 async function loadOptions() {
+  const opts = { includeDisabled: true }
   const results = await Promise.allSettled([
-    withdrawMerchantApi.getOptions(),
-    withdrawProductApi.getOptions(),
-    withdrawSupplierApi.getOptions(),
-    withdrawChannelApi.getOptions(),
-    agentApi.getOptions(),
+    withdrawMerchantApi.getOptions(opts),
+    withdrawProductApi.getOptions(opts),
+    withdrawSupplierApi.getOptions(opts),
+    withdrawChannelApi.getOptions(opts),
+    agentApi.getOptions(opts),
   ])
   if (results[0].status === 'fulfilled') merchantOptions.value = results[0].value || []
   if (results[1].status === 'fulfilled') productOptions.value = results[1].value || []
