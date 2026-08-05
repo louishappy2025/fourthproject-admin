@@ -1,5 +1,5 @@
 import http from './http'
-import type { PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery, MerchantUserForm, Agent, AgentForm, AgentQuery, RoleOption, AgentOption, Permission, RolePermissionsSaveResp, RolePermissionsTree, OptionsQuery } from '@/types'
+import type { PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery, MerchantUserForm, DeleteSystemUserReq, Agent, AgentForm, AgentQuery, RoleOption, AgentOption, Permission, RolePermissionsSaveResp, RolePermissionsTree, OptionsQuery } from '@/types'
 
 export const permissionApi = {
   /** 获取全部权限定义（用于角色权限配置页的勾选列表） */
@@ -58,6 +58,10 @@ export const userApi = {
   /** 重置谷歌验证（清除绑定，下次登录重新扫码）；需 system.user.reset_google */
   resetGoogle: (id: number) =>
     http.delete(`/api/system/users/${id}/google`),
+
+  /** 删除管理员账号；需 system.user.delete，请求体为操作人自己的谷歌验证码 */
+  delete: (id: number, data: DeleteSystemUserReq) =>
+    http.delete(`/api/system/users/${id}`, { data }),
 }
 
 export const merchantUserApi = {

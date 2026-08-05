@@ -75,7 +75,7 @@
 
 ## 快速索引：权限码
 
-> 租户可授权权限共 **103 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
+> 租户可授权权限共 **104 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
 
 **系统管理（system）**
 
@@ -86,6 +86,7 @@
 | `system.user.toggle_status` | 启停管理员 | system.user | PUT /api/system/users/{id}/status |
 | `system.user.reset_password` | 重置管理员密码 | system.user | PUT /api/system/users/{id}/reset-password |
 | `system.user.reset_google` | 重置谷歌验证 | system.user | DELETE /api/system/users/{id}/google |
+| `system.user.delete` | 删除管理员 | system.user | DELETE /api/system/users/{id} |
 | `system.role.view` | 查看角色列表 | system.role | GET /api/system/roles |
 | `system.role.create` | 新增角色 | system.role | POST /api/system/roles |
 | `system.role.update` | 编辑角色/启停角色 | system.role | PUT /api/system/roles/{id}、PUT /{id}/status |

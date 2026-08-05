@@ -1327,6 +1327,11 @@ export interface MerchantUserForm {
   tenantId?: number | null
 }
 
+/** DELETE /api/system/users/{id} — 操作人自己的谷歌验证码 */
+export interface DeleteSystemUserReq {
+  googleCode: string
+}
+
 // ===== 商户端（Merchant Portal）=====
 export interface MerchantSelf {
   username: string

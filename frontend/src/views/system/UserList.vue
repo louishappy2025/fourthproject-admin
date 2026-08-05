@@ -55,11 +55,12 @@
         </el-table-column>
         <el-table-column label="最后登录" prop="lastLoginAt" min-width="160" />
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="200" fixed="right">
+        <el-table-column label="操作" min-width="260" fixed="right">
           <template #default="{ row }">
             <el-button v-if="canResetPassword" text type="warning" size="small" @click="openResetPwd(row)">重置密码</el-button>
             <el-button v-if="canResetGoogle" text type="danger" size="small" @click="handleResetGoogle(row)">重置谷歌</el-button>
-            <span v-if="!canResetPassword && !canResetGoogle" class="text-muted">—</span>
+            <el-button v-if="canDeleteRow(row)" text type="danger" size="small" @click="openDelete(row)">删除</el-button>
+            <span v-if="!canResetPassword && !canResetGoogle && !canDeleteRow(row)" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -126,6 +127,27 @@
       </template>
     </el-dialog>
 
+    <!-- 删除用户 -->
+    <el-dialog v-model="deleteVisible" title="删除管理员账号" width="420px" :close-on-click-modal="false">
+      <p class="delete-warning">
+        确认删除用户「{{ deleteTarget?.username }}」？此操作不可恢复。
+      </p>
+      <el-form ref="deleteFormRef" :model="deleteForm" :rules="deleteRules" label-width="110px">
+        <el-form-item label="谷歌验证码" prop="googleCode">
+          <el-input
+            v-model="deleteForm.googleCode"
+            placeholder="请输入您自己的 6 位谷歌验证码"
+            maxlength="6"
+            autocomplete="off"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="deleteVisible = false">取消</el-button>
+        <el-button type="danger" :loading="saving" @click="handleDelete">确认删除</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 重置密码 -->
     <el-dialog v-model="resetPwdVisible" title="重置密码" width="380px">
       <el-form ref="resetFormRef" :model="resetForm" :rules="resetRules" label-width="90px">
@@ -157,6 +179,14 @@ const canCreate = computed(() => authStore.hasPermission('system.user.create'))
 const canToggleStatus = computed(() => authStore.hasPermission('system.user.toggle_status'))
 const canResetPassword = computed(() => authStore.hasPermission('system.user.reset_password'))
 const canResetGoogle = computed(() => authStore.hasPermission('system.user.reset_google'))
+const canDelete = computed(() => authStore.hasPermission('system.user.delete'))
+
+function canDeleteRow(row: SystemUser): boolean {
+  if (!canDelete.value) return false
+  if (row.roleCode === 'super_admin') return false
+  if (authStore.user?.adminUserId === row.id) return false
+  return true
+}
 
 const list = ref<SystemUser[]>([])
 const total = ref(0)
@@ -164,15 +194,19 @@ const loading = ref(false)
 const saving = ref(false)
 const createVisible = ref(false)
 const resetPwdVisible = ref(false)
+const deleteVisible = ref(false)
 const currentUserId = ref(0)
+const deleteTarget = ref<SystemUser | null>(null)
 const createFormRef = ref<FormInstance>()
 const resetFormRef = ref<FormInstance>()
+const deleteFormRef = ref<FormInstance>()
 const merchantUserFormRef = ref<FormInstance>()
 const query = reactive<SystemUserQuery>({ pageNumber: 1, pageSize: 20 })
 const roleOptions = ref<RoleOption[]>([])
 
 const createForm = reactive<SystemUserForm>({ username: '', password: '', roleId: 1, tenantId: undefined })
 const resetForm = reactive({ newPassword: '' })
+const deleteForm = reactive({ googleCode: '' })
 const merchantUserVisible = ref(false)
 const merchantUserForm = reactive<MerchantUserForm>({ username: '', password: '', merchantAccount: '', tenantId: undefined })
 
@@ -184,6 +218,13 @@ const createRules: FormRules = {
 
 const resetRules: FormRules = {
   newPassword: [{ required: true, min: 6, message: '密码至少6位' }],
+}
+
+const deleteRules: FormRules = {
+  googleCode: [
+    { required: true, message: '请输入谷歌验证码', trigger: 'blur' },
+    { pattern: /^\d{6}$/, message: '请输入 6 位数字验证码', trigger: 'blur' },
+  ],
 }
 
 const merchantUserRules = computed<FormRules>(() => {
@@ -303,10 +344,29 @@ async function handleResetGoogle(row: SystemUser) {
   ElMessage.success('谷歌验证已重置')
 }
 
+function openDelete(row: SystemUser) {
+  deleteTarget.value = row
+  deleteForm.googleCode = ''
+  deleteVisible.value = true
+}
+
+async function handleDelete() {
+  const valid = await deleteFormRef.value?.validate().catch(() => false)
+  if (!valid || !deleteTarget.value) return
+  saving.value = true
+  try {
+    await userApi.delete(deleteTarget.value.id, { googleCode: deleteForm.googleCode.trim() })
+    ElMessage.success('用户已删除')
+    deleteVisible.value = false
+    loadData()
+  } finally { saving.value = false }
+}
+
 onMounted(() => { loadData(); loadRoleOptions() })
 </script>
 
 <style scoped>
 .text-muted { color: #6b7280; font-size: 13px; }
 .form-hint { font-size: 12px; color: #6b7280; margin-top: 6px; line-height: 1.4; }
+.delete-warning { margin: 0 0 16px; color: #374151; line-height: 1.5; }
 </style>
