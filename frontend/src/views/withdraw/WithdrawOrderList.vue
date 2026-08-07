@@ -165,9 +165,9 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" prop="status" width="88" align="center">
+        <el-table-column label="状态" prop="status" min-width="220" align="left" class-name="order-status-col">
           <template #default="{ row }">
-            <StatusTag :status="row.status" />
+            <StatusTag :status="row.status" :fail-reason="row.failReason" />
           </template>
         </el-table-column>
         <el-table-column label="通知状态" prop="notifyStatus" width="88" align="center">
@@ -1108,6 +1108,12 @@ onMounted(() => { loadData(); loadOptions() })
 .withdraw-order-table :deep(.el-table .cell) {
   padding-left: 8px;
   padding-right: 8px;
+}
+
+.withdraw-order-table :deep(.order-status-col .cell) {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.4;
 }
 
 .withdraw-order-table :deep(.withdraw-order-op-col .cell) {

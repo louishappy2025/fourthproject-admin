@@ -23,7 +23,7 @@
             </div>
             <div class="detail-row">
               <span class="label">订单状态</span>
-              <StatusTag :status="order.status" />
+              <StatusTag :status="order.status" :fail-reason="order.failReason" />
             </div>
             <div class="detail-row">
               <span class="label">通知状态</span>
@@ -87,7 +87,7 @@
               <span class="label">父单号</span>
               <span class="value mono">{{ order.parentOrderNo }}</span>
             </div>
-            <div v-if="order.failReason" class="detail-row">
+            <div v-if="order.failReason && order.status !== 'forward_failed'" class="detail-row">
               <span class="label">失败原因</span>
               <span class="value" style="color:#f87171">{{ order.failReason }}</span>
             </div>
