@@ -184,7 +184,7 @@
       <div class="dialog-footer">
         <div class="action-btns">
           <el-button
-            v-if="canForward && (order?.status === 'forward_failed' || (order?.status === 'waiting_callback' && order?.productId == null))"
+            v-if="canForward && order && canShowOrderForward(order)"
             type="primary"
             popper-class="ch-dropdown"
           :loading="forwardChannelsLoading"
@@ -270,7 +270,7 @@ import { payApi } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()

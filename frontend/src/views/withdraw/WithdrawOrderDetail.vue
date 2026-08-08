@@ -196,7 +196,7 @@
       <div class="dialog-footer">
         <div class="action-btns">
           <el-button
-            v-if="canForward && (order?.status === 'forward_failed' || (order?.status === 'waiting_callback' && order?.productId == null))"
+            v-if="canForward && order && canShowOrderForward(order)"
             type="primary"
             popper-class="ch-dropdown"
           :loading="forwardChannelsLoading"
@@ -229,7 +229,7 @@
             @click="handleSplitMarkFailed"
           >标记失败</el-button>
           <el-button
-            v-if="canSplit && order?.parentOrderNo == null && (order?.status === 'forward_failed' || (order?.status === 'waiting_callback' && order?.productId == null))"
+            v-if="canSplit && order && canShowWithdrawSplit(order)"
             type="primary"
             plain
             @click="openSplitSubDialog"
@@ -393,7 +393,15 @@ import { withdrawApi } from '@/api/withdraw'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, WithdrawOrderSplitItem, AvailableChannel } from '@/types'
-import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject, canShowWithdrawMarkSuccess, canShowWithdrawMarkFailed, canShowWithdrawCompensateRefund } from '@/utils/order'
+import {
+  canShowOrderForward,
+  canShowWithdrawNotifyRetry,
+  canShowWithdrawUrgeReject,
+  canShowWithdrawMarkSuccess,
+  canShowWithdrawMarkFailed,
+  canShowWithdrawSplit,
+  canShowWithdrawCompensateRefund,
+} from '@/utils/order'
 import { formatBackendCnyYuan, formatCalcCnyYuanOrDash, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()

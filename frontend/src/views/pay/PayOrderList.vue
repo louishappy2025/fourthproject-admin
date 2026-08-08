@@ -146,7 +146,7 @@
 
             <!-- 转发：内联 popover 选通道 -->
             <el-popover
-              v-if="canForward && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
+              v-if="canForward && canShowOrderForward(row)"
               placement="bottom-end"
               :width="380"
               trigger="click"
@@ -264,7 +264,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()

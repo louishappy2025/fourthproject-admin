@@ -321,14 +321,15 @@
 >
 > | 值 | 含义 | 是否终态 |
 > |----|------|----------|
-> | `created` | 已创建 | 否 |
-> | `waiting_callback` | 等待三方回调（或尚未提交三方，由运营手动选路） | 否 |
+> | `created` | 已创建，待运营手动选路（尚未提交三方） | 否 |
+> | `waiting_callback` | 等待三方回调（已提交三方） | 否 |
 > | `forward_failed` | 三方回调失败，待运营处置 | 否 |
 > | `success` | 支付成功 | ✅ |
 > | `failed` | 支付失败 | ✅ |
 > | `expired` | 等待超时，系统自动过期 | ✅ |
 >
 > **非终态处置入口**：
+> - `created`（已创建，未提交三方）：运营可**手动转发**（见 3.4）或**标记失败**（见 3.6）。
 > - `waiting_callback`（已转发三方，等待回调）：若三方已处理但回调未到导致卡单，运营可**强制标记成功**或**强制标记失败**（见 3.5～3.6）。
 > - `forward_failed`：三方明确通知失败，运营可**再次转发**（见 3.4）、**强制标记成功**或**强制标记失败**（见 3.5～3.6）。
 > - `expired`：系统超时过期，运营确认实际已付款时可**强制标记成功**（见 3.5）。
@@ -379,7 +380,7 @@
 ```
 
 > `requestPayload` / `callbackPayload` 为三方原始 JSON 字符串，列表接口**不返回**这两个字段，仅详情接口返回。  
-> 若订单尚未提交三方（如 `auto_forward_enabled=false` 时的 `waiting_callback` 状态），`requestPayload` 和 `callbackPayload` 均为 `null`。
+> 若订单尚未提交三方（`created` 状态，如 `auto_forward_enabled=false` 或无匹配通道时），`requestPayload` 和 `callbackPayload` 均为 `null`。
 
 ### 3.3 查询可用转发通道（代收）
 
@@ -418,12 +419,14 @@
 `POST /api/pay/orders/{platformOrderNo}/forward`  
 **权限**：`pay.order.forward`  
 **适用状态**：
+- `created`：订单已建单但尚未提交三方（无产品路径 / 无匹配通道），运营手动选路首次提交。
 - `forward_failed`：三方明确通知该订单失败后，运营重新选通道重试。
-- `waiting_callback` + `productId == null`：商户下单时未指定产品，运营首次手动选路提交给三方。
 
 > ⚠️ **转发按钮显示条件（二选一满足即显示）**：
-> 1. `status == "forward_failed"`：三方明确通知该订单失败，运营重新选通道重试。
-> 2. `status == "waiting_callback"` 且 `productId == null`：商户下单时未指定产品，运营首次手动选路提交。
+> 1. `status == "created"`：订单待运营手动选路，首次提交给三方。
+> 2. `status == "forward_failed"`：三方明确通知该订单失败，运营重新选通道重试。
+>
+> 历史兼容：`status == "waiting_callback"` 且 `channelId == null` 的旧数据同样可转发。
 
 **请求体**：
 ```json
@@ -488,7 +491,7 @@
 
 > ⚠️ 操作不可逆。执行后订单进入终态 `failed`，商户将收到支付失败回调。
 
-**前端按钮显示条件**：`status == "waiting_callback" || status == "forward_failed"`
+**前端按钮显示条件**：`status == "created" || status == "waiting_callback" || status == "forward_failed"`
 
 **常见错误**：
 
@@ -741,8 +744,8 @@
 >
 > | 值 | 含义 | 是否终态 |
 > |----|------|----------|
-> | `created` | 已创建 | 否 |
-> | `waiting_callback` | 等待三方回调（或尚未提交三方，由运营手动选路） | 否 |
+> | `created` | 已创建，待运营手动选路（尚未提交三方） | 否 |
+> | `waiting_callback` | 等待三方回调（已提交三方） | 否 |
 > | `forward_failed` | 三方回调失败，待运营处置 | 否 |
 > | `success` | 代付成功 | ✅ |
 > | `failed` | 代付失败 | ✅ |
@@ -752,8 +755,8 @@
 > | `expired` | 等待超时，系统自动过期 | ✅ |
 >
 > **非终态处置入口**：
+> - `created`（已创建，未提交三方）：运营可**手动转发**（见 3.11）、**驳回**（见 3.13.1）或**拆单**（见 3.15）。
 > - `waiting_callback`（已转发三方，等待回调）：若三方已处理但回调未到导致卡单，运营可**强制标记成功**或**强制标记失败**（见 3.12～3.13）。
-> - `waiting_callback` 且 `productId == null`（从未转发）：运营可**驳回**（见 3.13.1）或**拆单**（见 3.15），也可直接**转发**至通道。
 > - `forward_failed`：三方明确通知失败，运营可**再次转发**、**强制标记成功**、**强制标记失败**或**拆单**（见 3.10～3.13、3.15）。
 >
 > **子单说明**：通过 `parentOrderNo` 字段判断该订单是否为子单。子单**只和三方交互**（接收三方回调、由运营转发给三方、运营手动确认三方结果），**不与商户有任何交互**。商户通知由父单统一负责：父单所有子单终态后，运营在父单上手动标记成功/失败，触发商户回调。子单**不允许**再次拆单。
@@ -862,8 +865,8 @@
 `POST /api/withdraw/orders/{platformOrderNo}/forward`  
 **权限**：`withdraw.order.forward`  
 **适用状态**：
+- `created`：订单已建单但尚未提交三方（无产品 / 无匹配通道 / 自动转发关闭），运营手动选路首次提交。
 - `forward_failed`：三方明确通知该订单失败后，运营重新选通道重试。
-- `waiting_callback` + `productId == null`：商户下单时未指定产品，运营首次手动选路提交给三方。
 
 **请求体**：
 ```json
@@ -871,8 +874,10 @@
 ```
 
 > ⚠️ **转发按钮显示条件（二选一满足即显示）**：
-> 1. `status == "forward_failed"`：三方明确通知该订单失败，运营重新选通道重试。
-> 2. `status == "waiting_callback"` 且 `productId == null`：商户下单时未指定产品，运营首次手动选路提交。
+> 1. `status == "created"`：订单待运营手动选路，首次提交给三方。
+> 2. `status == "forward_failed"`：三方明确通知该订单失败，运营重新选通道重试。
+>
+> 历史兼容：`status == "waiting_callback"` 且 `channelId == null` 的旧数据同样可转发。
 
 无产品订单转发时，系统将根据所选通道绑定的产品自动计算费率，并**补扣手续费**（下单时仅预扣本金）。
 
@@ -928,7 +933,7 @@
 
 > ⚠️ 操作不可逆，订单进入终态 `failed`。商户余额将退还。
 
-**前端按钮显示条件**：`(status == "waiting_callback" || status == "forward_failed") && parentOrderNo == null`
+**前端按钮显示条件**：`(status == "created" || status == "waiting_callback" || status == "forward_failed") && parentOrderNo == null`
 
 > 子单（`parentOrderNo != null`）同样可以执行此操作更新状态和退余额，但不会触发商户回调。
 
@@ -937,7 +942,7 @@
 | HTTP 状态 | message |
 |---|---|
 | 400 | `失败原因不能为空` |
-| 400 | `只有 waiting_callback 或 forward_failed 状态的订单才能强制标记失败` |
+| 400 | `只有 created、waiting_callback 或 forward_failed 状态的订单才能强制标记失败` |
 
 响应 `200` 无响应体。
 
@@ -945,10 +950,10 @@
 
 `POST /api/withdraw/orders/{platformOrderNo}/reject`  
 **权限**：`withdraw.order.reject`  
-**适用状态**：`waiting_callback` 且 `productId` 为 null（尚未转发出款）
+**适用状态**：`created`（尚未提交三方）/ `forward_failed`
 
 适用场景：商户提单后，运营发现订单不合规、通道暂不可用等，在转发出款前主动拒单。  
-与"手动标记失败"的区别：本操作针对**从未转发过通道**的订单，更早介入处置。
+与"手动标记失败"的区别：本操作针对**从未转发过通道**的 `created` 订单，更早介入处置。
 
 **请求体**：
 
@@ -961,8 +966,8 @@
 | `reason` | string | ✅ | 驳回原因，会写入订单 `failReason` 并记录操作日志 |
 
 后端执行：
-1. 校验状态为 `waiting_callback` 且 `productId IS NULL`（未转发）
-2. 订单状态：`waiting_callback` → `failed`（终态），`fail_reason = "operator_reject: {reason}"`
+1. 校验状态为 `created`（未提交三方）或 `forward_failed`
+2. 订单状态 → `failed`（终态），`fail_reason = "operator_reject: {reason}"`
 3. 退还商户余额（金额 + 手续费）
 4. 写账本
 5. 异步通知商户失败
@@ -970,14 +975,14 @@
 
 > ⚠️ 操作不可逆，订单进入终态 `failed`。
 
-**前端按钮显示条件**：`status == "waiting_callback" && productId == null`
+**前端按钮显示条件**：`status == "created" || status == "forward_failed"`
 
 **常见错误**：
 
 | HTTP 状态 | message |
 |---|---|
 | 400 | `驳回原因不能为空` |
-| 400 | `只有 waiting_callback 状态的订单才能驳回` |
+| 400 | `只有「待受理」或「转发失败」状态的订单才能驳回` |
 | 400 | `订单已转发出款，无法驳回；如需处置请使用手动标记失败` |
 | 409 | `并发冲突：订单状态已被修改，请刷新后重试` |
 
@@ -1111,8 +1116,10 @@ status in ["failed", "cancelled", "reversed"]
 
 ```
 parentOrderNo == null &&
-((status == "waiting_callback" && productId == null) || status == "forward_failed")
+((status == "created" && productId == null) || status == "forward_failed")
 ```
+
+> 历史兼容：`status == "waiting_callback" && productId == null` 的旧数据同样可拆单。
 
 > ⚠️ 父单一旦拆单（`split`）即为终态，不可再转发/标记成功/标记失败/冲正。
 

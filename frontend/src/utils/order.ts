@@ -47,14 +47,26 @@ export function canShowWithdrawUrgeReject(row: {
   return row.status === 'waiting_callback' && row.supplierId != null
 }
 
+/**
+ * 代收/代付手动转发（docs 3.4 / 3.11）
+ * created / forward_failed；历史兼容 waiting_callback 且 channelId 为空
+ */
+export function canShowOrderForward(row: {
+  status: string
+  channelId?: number | null
+}): boolean {
+  if (row.status === 'created' || row.status === 'forward_failed') return true
+  return row.status === 'waiting_callback' && row.channelId == null
+}
+
 /** 代收强制标记成功（docs 3.5）：waiting_callback / forward_failed / expired */
 export function canShowPayMarkSuccess(row: { status: string }): boolean {
   return row.status === 'waiting_callback' || row.status === 'forward_failed' || row.status === 'expired'
 }
 
-/** 代收强制标记失败（docs 3.6）：waiting_callback / forward_failed */
+/** 代收强制标记失败（docs 3.6）：created / waiting_callback / forward_failed */
 export function canShowPayMarkFailed(row: { status: string }): boolean {
-  return row.status === 'waiting_callback' || row.status === 'forward_failed'
+  return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'
 }
 
 /** 代付强制标记成功（docs 3.12）：非子单 + waiting_callback / forward_failed */
@@ -66,13 +78,33 @@ export function canShowWithdrawMarkSuccess(row: {
   return row.status === 'waiting_callback' || row.status === 'forward_failed'
 }
 
-/** 代付强制标记失败（docs 3.13）：非子单 + waiting_callback / forward_failed */
+/** 代付强制标记失败（docs 3.13）：非子单 + created / waiting_callback / forward_failed */
 export function canShowWithdrawMarkFailed(row: {
   status: string
   parentOrderNo?: string | null
 }): boolean {
   if (row.parentOrderNo != null) return false
-  return row.status === 'waiting_callback' || row.status === 'forward_failed'
+  return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'
+}
+
+/** 代付驳回（docs 3.13.1）：created / forward_failed */
+export function canShowWithdrawReject(row: { status: string }): boolean {
+  return row.status === 'created' || row.status === 'forward_failed'
+}
+
+/**
+ * 代付拆单（docs 3.16）
+ * (created 且无产品) / forward_failed；历史兼容 waiting_callback 且无产品
+ */
+export function canShowWithdrawSplit(row: {
+  status: string
+  productId?: number | null
+  parentOrderNo?: string | null
+}): boolean {
+  if (row.parentOrderNo != null) return false
+  if (row.status === 'forward_failed') return true
+  if (row.status === 'created' && row.productId == null) return true
+  return row.status === 'waiting_callback' && row.productId == null
 }
 
 /** 代付补偿退款（docs 3.15）：failed / cancelled / reversed；权限 withdraw.order.compensate_refund */

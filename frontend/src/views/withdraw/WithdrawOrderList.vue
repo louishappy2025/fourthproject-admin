@@ -207,7 +207,7 @@
 
             <!-- 转发：选通道后自动提交 -->
             <el-popover
-              v-if="canForward && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
+              v-if="canForward && canShowOrderForward(row)"
               placement="bottom-end"
               :width="380"
               trigger="click"
@@ -288,9 +288,9 @@
               @click="handleSplitMarkFailed(row.platformOrderNo)"
             >标记失败</el-button>
 
-            <!-- 驳回：waiting_callback 且未转发（productId 为 null） -->
+            <!-- 驳回：created / forward_failed（尚未提交三方或转发失败待处置） -->
             <el-button
-              v-if="canReject && row.status === 'waiting_callback' && row.productId == null"
+              v-if="canReject && canShowWithdrawReject(row)"
               text
               type="danger"
               size="small"
@@ -334,7 +334,7 @@
                     command="opLogs"
                   >操作记录</el-dropdown-item>
                   <el-dropdown-item
-                    v-if="canSplit && row.parentOrderNo == null && (row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null))"
+                    v-if="canSplit && canShowWithdrawSplit(row)"
                     command="split"
                   >拆单</el-dropdown-item>
                   <el-dropdown-item
@@ -490,7 +490,16 @@ import type {
   AvailableChannel,
 } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, todayDateRange, defaultDateRangeTime } from '@/utils/date'
-import { canShowWithdrawNotifyRetry, canShowWithdrawUrgeReject, canShowWithdrawMarkSuccess, canShowWithdrawMarkFailed, canShowWithdrawCompensateRefund } from '@/utils/order'
+import {
+  canShowOrderForward,
+  canShowWithdrawNotifyRetry,
+  canShowWithdrawUrgeReject,
+  canShowWithdrawMarkSuccess,
+  canShowWithdrawMarkFailed,
+  canShowWithdrawReject,
+  canShowWithdrawSplit,
+  canShowWithdrawCompensateRefund,
+} from '@/utils/order'
 import { formatBackendCny, formatBackendCnyYuan, formatCalcCnyYuanOrDash, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
@@ -753,12 +762,10 @@ function openOpLogs(platformOrderNo: string) {
 }
 
 function hasMoreActions(row: WithdrawOrder): boolean {
-  const canForwardRow = row.status === 'forward_failed' || (row.status === 'waiting_callback' && row.productId == null)
-  const isChild = row.parentOrderNo != null
   const notifyRetryVisible = canNotifyRetry.value && canShowWithdrawNotifyRetry(row)
   return (
     canOpLog.value ||
-    (canSplit.value && !isChild && canForwardRow) ||
+    (canSplit.value && canShowWithdrawSplit(row)) ||
     (canReverse.value && row.status === 'success') ||
     (canCompensateRefund.value && canShowWithdrawCompensateRefund(row)) ||
     notifyRetryVisible
