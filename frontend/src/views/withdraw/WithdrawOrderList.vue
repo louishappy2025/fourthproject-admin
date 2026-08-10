@@ -115,18 +115,9 @@
       </div>
     </div>
 
-    <div class="table-card table-card--scroll">
-      <PageTable
-        class="withdraw-order-table"
-        :fit="false"
-        :data="list"
-        :total="total"
-        :loading="loading"
-        :page="query.pageNumber"
-        :size="query.pageSize"
-        @page-change="onPageChange"
-      >
-        <el-table-column label="订单号" min-width="196">
+    <div class="table-card">
+      <PageTable class="withdraw-order-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
+        <el-table-column label="订单号" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="order-nos">
               <div class="order-no-title-row">
@@ -139,7 +130,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="供应商/通道" min-width="108">
+        <el-table-column label="供应商/通道" width="130" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="supplier-channel">
               <span class="sc-supplier">{{ row.supplierName || '-' }}</span>
@@ -147,8 +138,8 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="商户" prop="merchantName" min-width="88" show-overflow-tooltip />
-        <el-table-column label="收款信息" min-width="132">
+        <el-table-column label="商户" prop="merchantName" width="90" show-overflow-tooltip />
+        <el-table-column label="收款信息" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="payee-info">
               <span class="payee-name">{{ row.accountName || '-' }}</span>
@@ -157,29 +148,29 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="金额" prop="amount" min-width="72" align="right">
+        <el-table-column label="金额" prop="amount" width="88" align="right">
           <template #default="{ row }">
             <span class="amount-text">{{ formatCnyYuan(row.amount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="手续费" prop="fee" min-width="68" align="right">
+        <el-table-column label="手续费" prop="fee" width="80" align="right">
           <template #default="{ row }">
             <span v-if="row.fee != null" class="fee-text">{{ formatCnyYuan(row.fee) }}</span>
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="平台收益" prop="income" min-width="76" align="right">
+        <el-table-column label="平台收益" prop="income" width="88" align="right">
           <template #default="{ row }">
             <span v-if="row.income != null" class="income-text">{{ formatCnyYuan(row.income) }}</span>
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" prop="status" min-width="88" align="left" class-name="order-status-col">
+        <el-table-column label="状态" prop="status" min-width="220" align="left" class-name="order-status-col">
           <template #default="{ row }">
             <StatusTag :status="row.status" :fail-reason="row.failReason" />
           </template>
         </el-table-column>
-        <el-table-column label="通知状态" prop="notifyStatus" min-width="72" align="center">
+        <el-table-column label="通知状态" prop="notifyStatus" width="88" align="center">
           <template #default="{ row }">
             <el-tag
               v-if="row.notifyStatus"
@@ -189,17 +180,17 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="类型" min-width="56" align="center">
+        <el-table-column label="类型" width="64" align="center">
           <template #default="{ row }">
             <el-tag :type="row.isTest ? 'warning' : 'success'" size="small">{{ row.isTest ? '测试' : '正式' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="备注" prop="remark" min-width="64" show-overflow-tooltip>
+        <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="text-muted">{{ row.remark || '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="时间" min-width="156" class-name="order-time-col">
+        <el-table-column label="时间" width="200" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="time-col">
               <span class="time-item"><span class="time-label">创建</span>{{ row.createdAt }}</span>
@@ -209,7 +200,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" min-width="240" fixed="right" align="center" class-name="withdraw-order-op-col">
+        <el-table-column label="操作" min-width="320" fixed="right" align="center" class-name="withdraw-order-op-col">
           <template #default="{ row }">
             <div class="table-actions table-actions--wrap">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
@@ -1126,23 +1117,15 @@ onMounted(() => { loadData(); loadOptions() })
   padding-right: 8px;
 }
 
+.withdraw-order-table :deep(.order-status-col .cell) {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.4;
+}
+
 .withdraw-order-table :deep(.withdraw-order-op-col .cell) {
   padding-top: 8px;
   padding-bottom: 8px;
-}
-
-.withdraw-order-table :deep(.withdraw-order-op-col .cell),
-.withdraw-order-table :deep(.withdraw-order-op-col.el-table-fixed-column--right .cell) {
-  display: flex !important;
-  flex-wrap: wrap;
-  white-space: normal !important;
-  overflow: visible !important;
-  height: auto !important;
-  justify-content: center;
-}
-
-.withdraw-order-table :deep(.withdraw-order-op-col.el-table-fixed-column--right) {
-  height: auto !important;
 }
 
 /* order-nos / order-no-* 已移至全局 style.css */

@@ -129,14 +129,6 @@ html, body {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
-/* 列数较多的宽表格：内容按 min-width 自然排布，窄屏横向滚动 */
-.table-card--scroll {
-  overflow-x: auto;
-}
-.table-card--scroll .page-table {
-  min-width: min-content;
-}
-
 .page-title-bar-actions {
   display: flex;
   gap: 10px;
@@ -730,8 +722,7 @@ html, body {
 .order-nos,
 .supplier-channel,
 .payee-info,
-.time-col,
-.status-cell {
+.time-col {
   display: flex;
   flex-direction: column;
   padding: 8px 12px;
@@ -739,15 +730,13 @@ html, body {
 .order-nos > *,
 .supplier-channel > *,
 .payee-info > *,
-.time-col > *,
-.status-cell > * {
+.time-col > * {
   display: block;
 }
 .order-nos > * + *,
 .supplier-channel > * + *,
 .payee-info > * + *,
-.time-col > * + *,
-.status-cell > * + * {
+.time-col > * + * {
   margin-top: 3px;
 }
 
@@ -767,16 +756,14 @@ html, body {
 .el-table__body tr > td.el-table__cell:has(.order-nos),
 .el-table__body tr > td.el-table__cell:has(.supplier-channel),
 .el-table__body tr > td.el-table__cell:has(.payee-info),
-.el-table__body tr > td.el-table__cell:has(.time-col),
-.el-table__body tr > td.el-table__cell.order-status-col {
+.el-table__body tr > td.el-table__cell:has(.time-col) {
   height: auto !important;
   vertical-align: top !important;
 }
 .el-table__cell:has(.order-nos) .cell,
 .el-table__cell:has(.supplier-channel) .cell,
 .el-table__cell:has(.payee-info) .cell,
-.el-table__cell:has(.time-col) .cell,
-.el-table__cell.order-status-col .cell {
+.el-table__cell:has(.time-col) .cell {
   display: block !important;
   white-space: normal !important;
   overflow: visible !important;
@@ -786,8 +773,7 @@ html, body {
 .el-table__cell:has(.order-nos) .order-nos,
 .el-table__cell:has(.supplier-channel) .supplier-channel,
 .el-table__cell:has(.payee-info) .payee-info,
-.el-table__cell:has(.time-col) .time-col,
-.el-table__cell.order-status-col .status-cell {
+.el-table__cell:has(.time-col) .time-col {
   padding: 4px 0;
 }
 
