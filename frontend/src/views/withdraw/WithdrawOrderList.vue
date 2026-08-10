@@ -165,7 +165,7 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" prop="status" min-width="140" align="center" class-name="order-status-col">
+        <el-table-column label="状态" prop="status" min-width="96" align="center" class-name="order-status-col">
           <template #default="{ row }">
             <StatusTag :status="row.status" :fail-reason="row.failReason" />
           </template>
