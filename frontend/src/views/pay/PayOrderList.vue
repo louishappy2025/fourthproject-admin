@@ -107,7 +107,7 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" prop="status" min-width="220" align="left" class-name="order-status-col">
+        <el-table-column label="状态" prop="status" min-width="88" align="left" class-name="order-status-col">
           <template #default="{ row }">
             <StatusTag :status="row.status" :fail-reason="row.failReason" />
           </template>
@@ -546,12 +546,6 @@ onMounted(() => { loadData(); loadOptions() })
 
 .text-muted {
   color: #6b7280;
-}
-
-:deep(.order-status-col .cell) {
-  white-space: normal;
-  overflow: visible;
-  line-height: 1.4;
 }
 
 .dialog-tip {

@@ -37,11 +37,11 @@ const showFailReason = computed(() =>
 
 <style scoped>
 .status-cell {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  max-width: 100%;
+  max-width: 280px;
   text-align: left;
 }
 
