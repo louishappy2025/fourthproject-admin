@@ -39,10 +39,10 @@ const showFailReason = computed(() =>
 .status-cell {
   display: inline-flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 4px;
   max-width: 100%;
-  text-align: left;
+  text-align: center;
 }
 
 .status-tag {

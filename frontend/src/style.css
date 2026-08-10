@@ -752,25 +752,24 @@ html, body {
 .order-no-platform { font-size: 13px; color: #1e293b; font-weight: 500; word-break: break-all; line-height: 1.55; }
 .order-no-sub { font-size: 12px; color: #64748b; word-break: break-all; line-height: 1.55; }
 
-/* 表格内堆叠列：覆盖 PageTable 单行/固定行高，允许多行展示 */
+/* 表格内堆叠列：行高随内容撑开，单元格内容垂直居中 */
 .el-table__body tr > td.el-table__cell:has(.order-nos),
 .el-table__body tr > td.el-table__cell:has(.supplier-channel),
 .el-table__body tr > td.el-table__cell:has(.payee-info),
-.el-table__body tr > td.el-table__cell:has(.time-col),
-.el-table__body tr > td.el-table__cell.order-status-col {
+.el-table__body tr > td.el-table__cell:has(.time-col) {
   height: auto !important;
-  vertical-align: top !important;
+  vertical-align: middle !important;
 }
 .el-table__cell:has(.order-nos) .cell,
 .el-table__cell:has(.supplier-channel) .cell,
 .el-table__cell:has(.payee-info) .cell,
-.el-table__cell:has(.time-col) .cell,
-.el-table__cell.order-status-col .cell {
-  display: block !important;
+.el-table__cell:has(.time-col) .cell {
+  display: flex !important;
+  align-items: center !important;
   white-space: normal !important;
   overflow: visible !important;
   height: auto !important;
-  align-items: flex-start !important;
+  min-height: 52px;
 }
 .el-table__cell:has(.order-nos) .order-nos,
 .el-table__cell:has(.supplier-channel) .supplier-channel,
@@ -778,8 +777,26 @@ html, body {
 .el-table__cell:has(.time-col) .time-col {
   padding: 4px 0;
 }
+
+/* 状态列：默认垂直居中；有失败原因时允许多行顶对齐 */
+.el-table__cell.order-status-col .cell {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  height: 100% !important;
+}
+.el-table__body tr > td.el-table__cell.order-status-col:has(.status-fail-reason) {
+  height: auto !important;
+  vertical-align: middle !important;
+}
+.el-table__cell.order-status-col:has(.status-fail-reason) .cell {
+  align-items: center !important;
+  height: auto !important;
+  min-height: 52px;
+}
 .el-table__cell.order-status-col .status-cell {
-  padding: 4px 0;
   max-width: 240px;
 }
 
