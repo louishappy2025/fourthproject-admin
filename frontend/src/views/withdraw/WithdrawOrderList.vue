@@ -117,7 +117,7 @@
 
     <div class="table-card">
       <PageTable class="withdraw-order-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
-        <el-table-column label="订单号" min-width="220" show-overflow-tooltip>
+        <el-table-column label="订单号" min-width="220">
           <template #default="{ row }">
             <div class="order-nos">
               <div class="order-no-title-row">
@@ -130,7 +130,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="供应商/通道" width="130" show-overflow-tooltip>
+        <el-table-column label="供应商/通道" min-width="120">
           <template #default="{ row }">
             <div class="supplier-channel">
               <span class="sc-supplier">{{ row.supplierName || '-' }}</span>
@@ -138,8 +138,8 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="商户" prop="merchantName" width="90" show-overflow-tooltip />
-        <el-table-column label="收款信息" min-width="160" show-overflow-tooltip>
+        <el-table-column label="商户" prop="merchantName" min-width="100" show-overflow-tooltip />
+        <el-table-column label="收款信息" min-width="150">
           <template #default="{ row }">
             <div class="payee-info">
               <span class="payee-name">{{ row.accountName || '-' }}</span>
@@ -165,7 +165,7 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" prop="status" min-width="220" align="left" class-name="order-status-col">
+        <el-table-column label="状态" prop="status" min-width="140" align="left" class-name="order-status-col">
           <template #default="{ row }">
             <StatusTag :status="row.status" :fail-reason="row.failReason" />
           </template>
@@ -190,7 +190,7 @@
             <span class="text-muted">{{ row.remark || '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="时间" width="200" show-overflow-tooltip>
+        <el-table-column label="时间" min-width="172">
           <template #default="{ row }">
             <div class="time-col">
               <span class="time-item"><span class="time-label">创建</span>{{ row.createdAt }}</span>
@@ -1115,12 +1115,6 @@ onMounted(() => { loadData(); loadOptions() })
 .withdraw-order-table :deep(.el-table .cell) {
   padding-left: 8px;
   padding-right: 8px;
-}
-
-.withdraw-order-table :deep(.order-status-col .cell) {
-  white-space: normal;
-  overflow: visible;
-  line-height: 1.4;
 }
 
 .withdraw-order-table :deep(.withdraw-order-op-col .cell) {

@@ -756,14 +756,16 @@ html, body {
 .el-table__body tr > td.el-table__cell:has(.order-nos),
 .el-table__body tr > td.el-table__cell:has(.supplier-channel),
 .el-table__body tr > td.el-table__cell:has(.payee-info),
-.el-table__body tr > td.el-table__cell:has(.time-col) {
+.el-table__body tr > td.el-table__cell:has(.time-col),
+.el-table__body tr > td.el-table__cell.order-status-col {
   height: auto !important;
   vertical-align: top !important;
 }
 .el-table__cell:has(.order-nos) .cell,
 .el-table__cell:has(.supplier-channel) .cell,
 .el-table__cell:has(.payee-info) .cell,
-.el-table__cell:has(.time-col) .cell {
+.el-table__cell:has(.time-col) .cell,
+.el-table__cell.order-status-col .cell {
   display: block !important;
   white-space: normal !important;
   overflow: visible !important;
@@ -775,6 +777,10 @@ html, body {
 .el-table__cell:has(.payee-info) .payee-info,
 .el-table__cell:has(.time-col) .time-col {
   padding: 4px 0;
+}
+.el-table__cell.order-status-col .status-cell {
+  padding: 4px 0;
+  max-width: 240px;
 }
 
 /* ── 供应商/通道合并列 ── */
