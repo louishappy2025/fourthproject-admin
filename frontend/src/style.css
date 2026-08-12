@@ -714,6 +714,32 @@ html, body {
   white-space: normal;
 }
 
+/* 操作列：每行 3 个按钮，压缩 fixed 列宽度 */
+.table-actions--cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: center;
+  justify-items: stretch;
+  gap: 4px 4px;
+  width: max-content;
+  max-width: 100%;
+  white-space: normal;
+}
+.table-actions--cols-3 .el-button.is-text {
+  margin: 0;
+  padding: 4px 6px;
+  min-width: 48px;
+  justify-content: center;
+}
+.table-actions--cols-3 .el-dropdown,
+.table-actions--cols-3 > .el-popover {
+  display: block;
+  min-width: 0;
+}
+.table-actions--cols-3 .el-dropdown > .el-button.is-text {
+  width: 100%;
+}
+
 /* ─────────────────────────────────────────
    堆叠列通用：!important 防止 Element Plus 覆盖
 ───────────────────────────────────────── */

@@ -200,9 +200,9 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" min-width="320" fixed="right" align="center" class-name="withdraw-order-op-col">
+        <el-table-column label="操作" min-width="168" fixed="right" align="center" class-name="withdraw-order-op-col">
           <template #default="{ row }">
-            <div class="table-actions table-actions--wrap">
+            <div class="table-actions table-actions--cols-3">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
 
             <!-- 转发：选通道后自动提交 -->
@@ -1117,7 +1117,20 @@ onMounted(() => { loadData(); loadOptions() })
   padding-right: 8px;
 }
 
-.withdraw-order-table :deep(.withdraw-order-op-col .cell) {
+.withdraw-order-table :deep(.withdraw-order-op-col.el-table-fixed-column--right) {
+  height: auto !important;
+}
+
+.withdraw-order-table :deep(.withdraw-order-op-col .cell),
+.withdraw-order-table :deep(.withdraw-order-op-col.el-table-fixed-column--right .cell) {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  height: auto !important;
+  min-height: 52px;
   padding-top: 8px;
   padding-bottom: 8px;
 }
