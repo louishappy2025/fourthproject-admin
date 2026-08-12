@@ -1117,22 +1117,10 @@ onMounted(() => { loadData(); loadOptions() })
   padding-right: 8px;
 }
 
-.withdraw-order-table :deep(.withdraw-order-op-col.el-table-fixed-column--right) {
-  height: auto !important;
-}
-
-.withdraw-order-table :deep(.withdraw-order-op-col .cell),
-.withdraw-order-table :deep(.withdraw-order-op-col.el-table-fixed-column--right .cell) {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  justify-content: center !important;
-  white-space: normal !important;
-  overflow: visible !important;
+.withdraw-order-table :deep(.el-table__body tr > td.el-table__cell) {
   height: auto !important;
   min-height: 52px;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  vertical-align: middle !important;
 }
 
 /* order-nos / order-no-* 已移至全局 style.css */

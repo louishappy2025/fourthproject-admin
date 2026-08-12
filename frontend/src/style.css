@@ -672,7 +672,7 @@ html, body {
   padding: 0 16px !important;
 }
 .el-table .el-table__body td.el-table__cell {
-  vertical-align: top !important;
+  vertical-align: middle !important;
 }
 
 /* 表格操作列：多按钮横排，避免撑高行高 */
@@ -794,7 +794,7 @@ html, body {
   align-items: center !important;
   white-space: normal !important;
   overflow: visible !important;
-  height: auto !important;
+  height: 100% !important;
   min-height: 52px;
 }
 .el-table__cell:has(.order-nos) .order-nos,
@@ -804,7 +804,11 @@ html, body {
   padding: 4px 0;
 }
 
-/* 状态列：默认垂直居中；有失败原因时允许多行顶对齐 */
+/* 状态列：垂直居中 */
+.el-table__body tr > td.el-table__cell.order-status-col {
+  height: auto !important;
+  vertical-align: middle !important;
+}
 .el-table__cell.order-status-col .cell {
   display: flex !important;
   align-items: center !important;
@@ -819,7 +823,24 @@ html, body {
 }
 .el-table__cell.order-status-col:has(.status-fail-reason) .cell {
   align-items: center !important;
+  height: 100% !important;
+  min-height: 52px;
+}
+
+/* 操作列（三列网格）：行高随内容撑开，按钮块垂直居中 */
+.el-table__body tr > td.el-table__cell.withdraw-order-op-col {
   height: auto !important;
+  vertical-align: middle !important;
+}
+.el-table__cell.withdraw-order-op-col .cell,
+.el-table__cell.withdraw-order-op-col.el-table-fixed-column--right .cell {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  height: 100% !important;
   min-height: 52px;
 }
 .el-table__cell.order-status-col .status-cell {
