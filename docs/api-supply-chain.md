@@ -306,7 +306,59 @@
 
 ---
 
-### 5.15 支付产品选项列表（下拉专用）
+### 5.15 查看代收通道-商户绑定列表（通道视角）
+`GET /api/pay/channels/{id}/merchants`
+
+**权限**：`pay.merchant.channel.view`
+
+返回该租户下**所有**代收商户（含已绑定与未绑定），每条含：
+
+| 字段 | 说明 |
+|---|---|
+| `merchantId` | 商户 ID |
+| `merchantAccount` | 商户账号 |
+| `merchantName` | 商户名称 |
+| `agentName` | 上级代理账号 |
+| `merchantStatus` | 商户状态 |
+| `bound` | 是否已绑定到该通道 |
+| `bindingId` | 绑定记录 ID（bound=true 时有值） |
+| `merchantRate` | 通道级费率覆盖（null=回退到产品级） |
+| `singleFee` | 通道级单笔固定费覆盖（null=回退到产品级） |
+
+### 5.16 绑定通道-商户
+`POST /api/pay/channels/{id}/merchants/bind`
+
+**权限**：`pay.merchant.channel.edit`
+
+**请求体**：
+```json
+{ "merchantId": 1, "merchantRate": 0.0200, "singleFee": 1.00 }
+```
+
+### 5.17 解绑通道-商户
+`POST /api/pay/channels/{id}/merchants/unbind`
+
+**权限**：`pay.merchant.channel.edit`
+
+**请求体**：`{ "merchantId": 1 }`
+
+### 5.18 全部绑定（通道视角）
+`POST /api/pay/channels/{id}/merchants/bind-all`
+
+**权限**：`pay.merchant.channel.edit`
+
+将该租户下所有**启用**商户绑定到该通道。
+
+### 5.19 全部解绑（通道视角）
+`POST /api/pay/channels/{id}/merchants/unbind-all`
+
+**权限**：`pay.merchant.channel.edit`
+
+解绑该通道的所有商户绑定。
+
+---
+
+### 5.20 支付产品选项列表（下拉专用）
 `GET /api/pay/products/options`
 
 | 参数 | 类型 | 说明 |

@@ -1,5 +1,15 @@
 import http from './http'
-import type { PageResp, Channel, ChannelForm, ChannelQuery, ChannelProduct, ChannelOption, OptionsQuery } from '@/types'
+import type {
+  PageResp,
+  Channel,
+  ChannelForm,
+  ChannelQuery,
+  ChannelProduct,
+  ChannelOption,
+  OptionsQuery,
+  PayChannelMerchantBinding,
+  PayChannelMerchantBindForm,
+} from '@/types'
 
 export const payChannelApi = {
   getOptions: (params?: OptionsQuery) =>
@@ -34,6 +44,26 @@ export const payChannelApi = {
 
   unlinkProduct: (id: number, productId: number) =>
     http.delete(`/api/pay/channels/${id}/products/${productId}`),
+
+  getMerchants: (channelId: number) =>
+    http.get<PayChannelMerchantBinding[], PayChannelMerchantBinding[]>(
+      `/api/pay/channels/${channelId}/merchants`,
+    ),
+
+  bindMerchant: (channelId: number, data: PayChannelMerchantBindForm) =>
+    http.post<PayChannelMerchantBinding, PayChannelMerchantBinding>(
+      `/api/pay/channels/${channelId}/merchants/bind`,
+      data,
+    ),
+
+  unbindMerchant: (channelId: number, merchantId: number) =>
+    http.post(`/api/pay/channels/${channelId}/merchants/unbind`, { merchantId }),
+
+  bindAllMerchants: (channelId: number) =>
+    http.post(`/api/pay/channels/${channelId}/merchants/bind-all`),
+
+  unbindAllMerchants: (channelId: number) =>
+    http.post(`/api/pay/channels/${channelId}/merchants/unbind-all`),
 }
 
 export const withdrawChannelApi = {

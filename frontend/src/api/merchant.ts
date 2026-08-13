@@ -8,6 +8,9 @@ import type {
   MerchantRateForm,
   MerchantProductChannel,
   MerchantProductChannelForm,
+  PayMerchantChannelBinding,
+  PayMerchantChannelBindForm,
+  PayMerchantChannelRateForm,
   MerchantBalanceAdjustReq,
   MerchantBalanceAdjustResp,
   MerchantOption,
@@ -56,6 +59,29 @@ export const payMerchantApi = {
 
   deleteProductChannel: (merchantId: number, productId: number, channelId: number) =>
     http.delete(`/api/pay/merchants/${merchantId}/products/${productId}/channels/${channelId}`),
+
+  getChannels: (merchantId: number) =>
+    http.get<PayMerchantChannelBinding[], PayMerchantChannelBinding[]>(
+      `/api/pay/merchants/${merchantId}/channels`,
+    ),
+
+  bindChannel: (merchantId: number, data: PayMerchantChannelBindForm) =>
+    http.post<PayMerchantChannelBinding, PayMerchantChannelBinding>(
+      `/api/pay/merchants/${merchantId}/channels/bind`,
+      data,
+    ),
+
+  unbindChannel: (merchantId: number, channelId: number) =>
+    http.post(`/api/pay/merchants/${merchantId}/channels/unbind`, { channelId }),
+
+  bindAllChannels: (merchantId: number) =>
+    http.post(`/api/pay/merchants/${merchantId}/channels/bind-all`),
+
+  unbindAllChannels: (merchantId: number) =>
+    http.post(`/api/pay/merchants/${merchantId}/channels/unbind-all`),
+
+  updateChannelRate: (merchantId: number, channelId: number, data: PayMerchantChannelRateForm) =>
+    http.put(`/api/pay/merchants/${merchantId}/channels/${channelId}/rate`, data),
 
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/pay/merchants/${id}/adjust-balance`, data),

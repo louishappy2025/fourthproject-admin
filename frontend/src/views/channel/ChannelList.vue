@@ -65,12 +65,13 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="200" fixed="right">
+        <el-table-column label="操作" min-width="260" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="openProducts(row)">关联产品</el-button>
+            <el-button v-if="canViewMerchants" text type="primary" size="small" @click="openMerchants(row)">关联商户</el-button>
             <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
-            <span v-if="!canWrite" class="text-muted">—</span>
+            <span v-if="!canWrite && !canViewMerchants" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -162,15 +163,22 @@
         <el-button @click="productsDialogVisible = false">关闭</el-button>
       </template>
     </el-dialog>
+
+    <PayChannelMerchantDialog
+      v-model="merchantsDialogVisible"
+      :channel-id="currentChannel?.id ?? 0"
+      :channel-name="currentChannel?.channelName"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import PayChannelMerchantDialog from '@/components/channel/PayChannelMerchantDialog.vue'
 import { payChannelApi } from '@/api/channel'
 import { paySupplierApi } from '@/api/supplier'
 import { payProductApi } from '@/api/product'
@@ -178,7 +186,8 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, SupplierOption, ProductOption } from '@/types'
 import { formatBackendCnyYuan } from '@/utils/amountFormat'
 
-const { canWrite } = useTenantBusinessWrite()
+const { canWrite, hasPermission } = useTenantBusinessWrite()
+const canViewMerchants = computed(() => hasPermission('pay.merchant.channel.view'))
 const list = ref<Channel[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -256,6 +265,7 @@ function supplierProductIdOf(row: Channel) {
 }
 
 const productsDialogVisible = ref(false)
+const merchantsDialogVisible = ref(false)
 const currentChannel = ref<Channel | null>(null)
 const channelProducts = ref<ChannelProduct[]>([])
 const linkProductId = ref<number | undefined>(undefined)
@@ -304,6 +314,11 @@ async function openProducts(row: Channel) {
   } catch {
     channelProducts.value = []
   }
+}
+
+function openMerchants(row: Channel) {
+  currentChannel.value = row
+  merchantsDialogVisible.value = true
 }
 
 async function handleLink() {
