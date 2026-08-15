@@ -532,15 +532,21 @@
     "userType": "admin",
     "userTypeName": "管理员",
     "bizType": "pay.order.manual_forward",
-    "bizDescription": "admin manual forward pay order",
+    "bizDescription": "manual forward pay order",
     "opStatus": "success",
-    "requestParams": "{\"platformOrderNo\":\"DS2026060400000001\",\"channelId\":1}",
-    "responseResult": null,
+    "requestParams": "{\"channelId\":1,\"channelName\":\"代收通道A\",\"supplierId\":1,\"supplierName\":\"三方供应商X\"}",
+    "responseResult": "\"success\"",
     "operatedAt": "2026-06-04T10:00:00",
     "createdAt": "2026-06-04T10:00:00"
   }
 ]
 ```
+
+> **手动转发记录说明**：`bizType = pay.order.manual_forward` 时，`requestParams` 包含四个字段：
+> - `channelId` / `channelName`：转发到的通道 ID 和通道名称
+> - `supplierId` / `supplierName`：对应的供应商 ID 和供应商名称
+>
+> 前端可直接读取 `requestParams`（JSON 字符串）展示「转发到：{channelName}（{supplierName}）」。
 
 **按钮显示条件**：有 `pay.order.op_log` 权限时显示「操作记录」入口（任何状态均可查询）。
 
@@ -1235,7 +1241,31 @@ status == "split"
 
 查询指定代付订单上的所有运营操作流水，按操作时间倒序返回（最多 200 条）。
 
-**响应字段**与 3.8 相同。
+**响应示例**：
+```json
+[
+  {
+    "id": 2,
+    "username": "yuancheng1",
+    "ip": "14.189.47.253",
+    "userType": "customer_service",
+    "userTypeName": "客服",
+    "bizType": "withdraw.order.manual_forward",
+    "bizDescription": "manual forward withdraw order",
+    "opStatus": "success",
+    "requestParams": "{\"channelId\":3,\"channelName\":\"代付通道A\",\"supplierId\":2,\"supplierName\":\"三方供应商X\"}",
+    "responseResult": "\"success\"",
+    "operatedAt": "2026-08-12T21:47:52",
+    "createdAt": "2026-08-12T21:47:52"
+  }
+]
+```
+
+> **手动转发记录说明**：`bizType = withdraw.order.manual_forward` 时，`requestParams` 包含四个字段：
+> - `channelId` / `channelName`：转发到的通道 ID 和通道名称
+> - `supplierId` / `supplierName`：对应的供应商 ID 和供应商名称
+>
+> 前端可直接读取 `requestParams`（JSON 字符串）展示「转发到：{channelName}（{supplierName}）」。
 
 **按钮显示条件**：有 `withdraw.order.op_log` 权限时显示「操作记录」入口（任何状态均可查询）。
 

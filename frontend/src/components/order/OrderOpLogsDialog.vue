@@ -23,14 +23,14 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="请求参数" prop="requestParams" min-width="180" show-overflow-tooltip>
+      <el-table-column label="请求参数" prop="requestParams" min-width="200" show-overflow-tooltip>
         <template #default="{ row }">
-          <span class="mono-text small">{{ row.requestParams || '-' }}</span>
+          <span :class="isManualForwardOpLog(row) ? '' : 'mono-text small'">{{ formatOpLogRequestParams(row) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="响应结果" prop="responseResult" min-width="140" show-overflow-tooltip>
+      <el-table-column label="响应结果" prop="responseResult" min-width="100" show-overflow-tooltip>
         <template #default="{ row }">
-          <span class="mono-text small">{{ row.responseResult || '-' }}</span>
+          <span class="mono-text small">{{ formatOpLogResponseResult(row.responseResult) }}</span>
         </template>
       </el-table-column>
     </el-table>
@@ -44,6 +44,7 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { OpLog } from '@/types'
+import { formatOpLogRequestParams, formatOpLogResponseResult, isManualForwardOpLog } from '@/utils/opLog'
 
 const props = defineProps<{
   fetchLogs: (platformOrderNo: string) => Promise<OpLog[]>
