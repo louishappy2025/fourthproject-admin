@@ -879,6 +879,32 @@ export interface ProductQuery {
   status?: number
 }
 
+/** 产品下已配置费率的商户（docs/api-supply-chain.md 5.20A） */
+export interface ProductMerchantRate {
+  bindingId: number
+  merchantId: number
+  merchantAccount: string
+  merchantName: string
+  merchantStatus: number
+  agentId?: number | null
+  agentAccount?: string | null
+  merchantRate: number
+  singleFee: number
+  bound: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface ProductMerchantRateQuery {
+  merchantAccount?: string
+  merchantName?: string
+}
+
+export interface ProductMerchantRateUpdateForm {
+  merchantRate: number
+  singleFee?: number
+}
+
 // ===== 账单 =====
 export interface BillGenerateSystemReq {
   billDate: string

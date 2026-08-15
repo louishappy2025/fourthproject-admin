@@ -1,5 +1,15 @@
 import http from './http'
-import type { PageResp, Product, ProductForm, ProductQuery, ProductOption, OptionsQuery } from '@/types'
+import type {
+  PageResp,
+  Product,
+  ProductForm,
+  ProductQuery,
+  ProductOption,
+  OptionsQuery,
+  ProductMerchantRate,
+  ProductMerchantRateQuery,
+  ProductMerchantRateUpdateForm,
+} from '@/types'
 
 export const payProductApi = {
   getOptions: (params?: OptionsQuery) =>
@@ -22,6 +32,15 @@ export const payProductApi = {
 
   delete: (id: number) =>
     http.delete(`/api/pay/products/${id}`),
+
+  getMerchants: (productId: number, params?: ProductMerchantRateQuery) =>
+    http.get<ProductMerchantRate[], ProductMerchantRate[]>(
+      `/api/pay/products/${productId}/merchants`,
+      { params },
+    ),
+
+  updateMerchantRate: (productId: number, merchantId: number, data: ProductMerchantRateUpdateForm) =>
+    http.put(`/api/pay/products/${productId}/merchants/${merchantId}/rate`, data),
 }
 
 export const withdrawProductApi = {

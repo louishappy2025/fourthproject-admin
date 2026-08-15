@@ -455,6 +455,59 @@
 
 ---
 
+### 5.20A 产品-商户费率列表（「调整费率」弹窗）
+`GET /api/pay/products/{id}/merchants`（权限 `pay.product.update`）
+
+展示该产品下所有已配置费率的商户，用于「调整费率」弹窗的数据源。
+
+| 查询参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `merchantAccount` | string | 否 | 商户号模糊过滤 |
+| `merchantName` | string | 否 | 商户名模糊过滤 |
+
+**响应（数组）**：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `bindingId` | number | `pay_merchant_product.id` |
+| `merchantId` | number | 商户 id |
+| `merchantAccount` | string | 商户号 |
+| `merchantName` | string | 商户名 |
+| `merchantStatus` | number | 商户状态：1=正常 0=禁用 |
+| `agentId` | number \| null | 所属代理 id |
+| `agentAccount` | string \| null | 所属代理账号 |
+| `merchantRate` | number | 商户在该产品的费率（如 `0.0220` 表示 2.2%） |
+| `singleFee` | number | 单笔固定费（元） |
+| `bound` | boolean | 是否已绑定（该接口返回的始终为 `true`） |
+| `createdAt` | string | 绑定时间 |
+| `updatedAt` | string | 最后修改时间 |
+
+---
+
+### 5.20B 产品维度修改指定商户费率（「修改」按钮）
+`PUT /api/pay/products/{id}/merchants/{merchantId}/rate`（权限 `pay.product.update`）
+
+修改指定商户在该产品上的费率，对应弹窗中每行的「修改」按钮。  
+底层复用商户维度的 `saveRate` 逻辑（upsert），若商户尚未绑定该产品会自动创建绑定记录。
+
+**请求体**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `merchantRate` | number | 是 | 新费率（如 `0.0220` 表示 2.2%），精度 4 位小数 |
+| `singleFee` | number | 否 | 单笔固定费（元），不传则不更新 |
+
+**响应**：无内容（HTTP 200）。
+
+**常见错误**：
+
+| HTTP | message | 原因 |
+|---|---|---|
+| 404 | 商户不存在 | `merchantId` 无效 |
+| 403 | 无权限 | 账号无 `pay.product.update` 权限 |
+
+---
+
 ## 6. 代付管理（供应商 / 通道 / 产品）
 
 > **路径规则**：代付管理资源以 `/api/withdraw/` 为前缀，与支付管理（`/api/pay/`）完全独立，使用独立的数据库表。

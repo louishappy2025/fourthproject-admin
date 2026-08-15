@@ -55,11 +55,12 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="120" fixed="right">
+        <el-table-column label="操作" min-width="200" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
-            <span v-if="!canWrite" class="text-muted">—</span>
+            <el-button v-if="canUpdate" text type="primary" size="small" @click="openRateDialog(row)">调整费率</el-button>
+            <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canUpdate" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <span v-if="!canUpdate" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -102,26 +103,36 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
+
+    <PayProductMerchantRateDialog
+      v-model="rateDialogVisible"
+      :product-id="rateProduct?.id ?? 0"
+      :product-name="rateProduct?.productName"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import PayProductMerchantRateDialog from '@/components/product/PayProductMerchantRateDialog.vue'
 import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { PAYMENT_METHOD_OPTIONS } from '@/utils/product'
 import type { Product, ProductForm, ProductQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
 
-const { canWrite } = useTenantBusinessWrite()
+const { canWrite, hasPermission } = useTenantBusinessWrite()
+const canUpdate = computed(() => canWrite.value && hasPermission('pay.product.update'))
 const list = ref<Product[]>([])
 const total = ref(0)
 const loading = ref(false)
 const dialogVisible = ref(false)
+const rateDialogVisible = ref(false)
+const rateProduct = ref<Product | null>(null)
 const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
@@ -199,6 +210,11 @@ function openForm(row: Product | null) {
   } else {
     resetForm()
   }
+}
+
+function openRateDialog(row: Product) {
+  rateProduct.value = row
+  rateDialogVisible.value = true
 }
 
 async function handleSave() {
