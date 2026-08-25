@@ -43,8 +43,8 @@
         <el-table-column label="IP" prop="ip" min-width="130">
           <template #default="{ row }"><span class="mono-text">{{ row.ip }}</span></template>
         </el-table-column>
-        <el-table-column label="业务操作" min-width="150" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.bizTypeName || row.bizDescription || row.bizType }}</template>
+        <el-table-column label="业务操作" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.bizTypeName || row.bizType }}</template>
         </el-table-column>
         <el-table-column label="关联单号" prop="businessId" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">{{ row.businessId || '-' }}</template>
@@ -56,9 +56,9 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作详情" min-width="220" show-overflow-tooltip>
+        <el-table-column label="备注" min-width="240" show-overflow-tooltip>
           <template #default="{ row }">
-            <span :class="isFormattedOpLogRequestParams(row) ? '' : 'mono-text small'">{{ formatOpLogRequestParams(row) }}</span>
+            <span :class="isOpLogRemarkLegacyRaw(row) ? 'mono-text small' : ''">{{ formatOpLogRemark(row) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作时间" prop="operatedAt" min-width="160" />
@@ -76,7 +76,7 @@ import { monitorApi } from '@/api/monitor'
 import { useEnumsStore } from '@/stores/enums'
 import type { OpLog, OpLogQuery } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { formatOpLogRequestParams, isFormattedOpLogRequestParams } from '@/utils/opLog'
+import { formatOpLogRemark, isOpLogRemarkLegacyRaw } from '@/utils/opLog'
 
 const enumsStore = useEnumsStore()
 const bizTypeOptions = computed(() => enumsStore.getOptions('op_log_biz_type'))

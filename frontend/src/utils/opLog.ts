@@ -1,6 +1,7 @@
 /** 操作记录展示行（docs/api-order.md §3.8） */
 export type OpLogDisplayRow = {
   bizType: string
+  bizTypeName?: string | null
   opStatus?: string
   channelName?: string | null
   supplierName?: string | null
@@ -28,25 +29,13 @@ const MARK_SUCCESS_BIZ_TYPES = new Set([
   'withdraw.order.mark_success',
 ])
 
-const FORMATTED_BIZ_TYPES = new Set([
-  ...MANUAL_FORWARD_BIZ_TYPES,
-  ...MARK_FAILED_BIZ_TYPES,
-  ...REJECT_BIZ_TYPES,
+const ENGLISH_STATIC_BIZ_TYPES = new Set([
   ...MARK_SUCCESS_BIZ_TYPES,
+  ...REJECT_BIZ_TYPES,
 ])
 
-/** 是否使用友好文案展示（非原始 JSON monospace） */
-export function isFormattedOpLogRequestParams(row: OpLogDisplayRow): boolean {
-  if (!FORMATTED_BIZ_TYPES.has(row.bizType)) return false
-  if (row.channelName || row.supplierName || row.failReason) return true
-  if (row.requestParams) return true
-  if (row.bizDescription?.trim()) return true
-  return false
-}
-
-/** @deprecated 使用 isFormattedOpLogRequestParams */
-export function isManualForwardOpLog(row: { bizType: string }): boolean {
-  return isFormattedOpLogRequestParams(row)
+function hasChinese(text: string): boolean {
+  return /[\u4e00-\u9fff]/.test(text)
 }
 
 function parseJsonValue(raw: string): unknown {
@@ -92,46 +81,8 @@ function formatForwardTarget(
   return ''
 }
 
-function formatFromRequestParams(row: OpLogDisplayRow): string {
-  if (!row.requestParams) return ''
-
-  const parsed = parseJsonValue(row.requestParams)
-
-  if (typeof parsed === 'string') {
-    const text = parsed.trim()
-    if (MARK_SUCCESS_BIZ_TYPES.has(row.bizType)) return text || ''
-    if (REJECT_BIZ_TYPES.has(row.bizType) && text) return `驳回原因：${text}`
-    return text
-  }
-
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    return row.requestParams
-  }
-
-  const params = parsed as Record<string, unknown>
-  const reason = readReasonFromParams(params)
-
-  if (MANUAL_FORWARD_BIZ_TYPES.has(row.bizType)) {
-    const parts: string[] = []
-    const forward = formatForwardTarget(null, null, params)
-    if (forward) parts.push(forward)
-    if (row.opStatus === 'fail' && reason) parts.push(`失败原因：${reason}`)
-    if (parts.length) return parts.join('；')
-  }
-
-  if (MARK_FAILED_BIZ_TYPES.has(row.bizType) && reason) {
-    return `失败原因：${reason}`
-  }
-
-  if (REJECT_BIZ_TYPES.has(row.bizType) && reason) {
-    return `驳回原因：${reason}`
-  }
-
-  return row.requestParams
-}
-
-/** 格式化操作详情：优先顶层 channelName/supplierName/failReason，旧数据回退 requestParams / bizDescription */
-export function formatOpLogRequestParams(row: OpLogDisplayRow): string {
+/** 旧数据回退：无 bizDescription 时从解析字段 / requestParams 拼接 */
+function formatOpLogLegacyDetail(row: OpLogDisplayRow): string {
   if (MANUAL_FORWARD_BIZ_TYPES.has(row.bizType)) {
     const parts: string[] = []
     let forward = formatForwardTarget(row.channelName, row.supplierName)
@@ -155,25 +106,65 @@ export function formatOpLogRequestParams(row: OpLogDisplayRow): string {
     if (reason) return `失败原因：${reason}`
   }
 
-  if (REJECT_BIZ_TYPES.has(row.bizType)) {
-    const fromParams = formatFromRequestParams(row)
-    if (fromParams) return fromParams
-  }
-
-  if (MARK_SUCCESS_BIZ_TYPES.has(row.bizType)) {
-    const fromParams = formatFromRequestParams(row)
-    if (fromParams) return fromParams
-    return '-'
-  }
-
-  if (row.bizDescription?.trim()) return row.bizDescription.trim()
-
   if (row.requestParams) {
-    const legacy = formatFromRequestParams(row)
-    if (legacy) return legacy
+    const parsed = parseJsonValue(row.requestParams)
+    if (typeof parsed === 'string' && parsed.trim()) {
+      if (REJECT_BIZ_TYPES.has(row.bizType)) return `驳回原因：${parsed.trim()}`
+      return parsed.trim()
+    }
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const reason = readReasonFromParams(parsed as Record<string, unknown>)
+      if (MANUAL_FORWARD_BIZ_TYPES.has(row.bizType)) {
+        const parts: string[] = []
+        const forward = formatForwardTarget(null, null, parsed as Record<string, unknown>)
+        if (forward) parts.push(forward)
+        if (row.opStatus === 'fail' && reason) parts.push(`失败原因：${reason}`)
+        if (parts.length) return parts.join('；')
+      }
+      if (MARK_FAILED_BIZ_TYPES.has(row.bizType) && reason) return `失败原因：${reason}`
+      if (REJECT_BIZ_TYPES.has(row.bizType) && reason) return `驳回原因：${reason}`
+    }
+    return row.requestParams
   }
 
-  return '-'
+  return ''
+}
+
+/** 备注列：优先 bizDescription，英文静态描述结合 bizTypeName，旧数据回退 legacy 解析 */
+export function formatOpLogRemark(row: OpLogDisplayRow): string {
+  const desc = row.bizDescription?.trim()
+  if (desc) {
+    if (ENGLISH_STATIC_BIZ_TYPES.has(row.bizType) && row.bizTypeName?.trim() && !hasChinese(desc)) {
+      return row.bizTypeName.trim()
+    }
+    return desc
+  }
+
+  const legacy = formatOpLogLegacyDetail(row)
+  return legacy || '-'
+}
+
+/** 旧数据回退内容是否为原始 JSON（需 monospace 样式） */
+export function isOpLogRemarkLegacyRaw(row: OpLogDisplayRow): boolean {
+  if (row.bizDescription?.trim()) return false
+  const legacy = formatOpLogLegacyDetail(row)
+  if (!legacy) return false
+  return legacy.startsWith('{') || legacy.startsWith('[')
+}
+
+/** @deprecated 使用 formatOpLogRemark */
+export function formatOpLogRequestParams(row: OpLogDisplayRow): string {
+  return formatOpLogRemark(row)
+}
+
+/** @deprecated 使用 isOpLogRemarkLegacyRaw */
+export function isFormattedOpLogRequestParams(row: OpLogDisplayRow): boolean {
+  return !isOpLogRemarkLegacyRaw(row)
+}
+
+/** @deprecated */
+export function isManualForwardOpLog(row: { bizType: string }): boolean {
+  return !isOpLogRemarkLegacyRaw(row)
 }
 
 /** 响应结果可能是 JSON 字符串（如 "\"success\""），解析后展示 */

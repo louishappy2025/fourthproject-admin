@@ -1833,6 +1833,7 @@ export interface OpLog {
   ip: string
   bizType: string
   bizTypeName?: string
+  /** 操作描述（含通道名/失败原因），备注列直接展示 */
   bizDescription?: string
   opStatus: string
   businessId?: string | null

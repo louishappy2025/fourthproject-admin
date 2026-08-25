@@ -10,8 +10,8 @@
       <el-table-column label="IP" prop="ip" min-width="120">
         <template #default="{ row }"><span class="mono-text">{{ row.ip }}</span></template>
       </el-table-column>
-      <el-table-column label="业务操作" min-width="150" show-overflow-tooltip>
-        <template #default="{ row }">{{ row.bizTypeName || row.bizDescription || row.bizType }}</template>
+      <el-table-column label="业务操作" min-width="140" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.bizTypeName || row.bizType }}</template>
       </el-table-column>
       <el-table-column label="关联单号" prop="businessId" min-width="140" show-overflow-tooltip>
         <template #default="{ row }">{{ row.businessId || '-' }}</template>
@@ -23,9 +23,9 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作详情" min-width="220" show-overflow-tooltip>
+      <el-table-column label="备注" min-width="240" show-overflow-tooltip>
         <template #default="{ row }">
-          <span :class="isFormattedOpLogRequestParams(row) ? '' : 'mono-text small'">{{ formatOpLogRequestParams(row) }}</span>
+          <span :class="isOpLogRemarkLegacyRaw(row) ? 'mono-text small' : ''">{{ formatOpLogRemark(row) }}</span>
         </template>
       </el-table-column>
       <el-table-column label="响应结果" prop="responseResult" min-width="100" show-overflow-tooltip>
@@ -44,7 +44,7 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { OpLog } from '@/types'
-import { formatOpLogRequestParams, formatOpLogResponseResult, isFormattedOpLogRequestParams } from '@/utils/opLog'
+import { formatOpLogRemark, formatOpLogResponseResult, isOpLogRemarkLegacyRaw } from '@/utils/opLog'
 
 const props = defineProps<{
   fetchLogs: (platformOrderNo: string) => Promise<OpLog[]>
