@@ -37,14 +37,14 @@
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="80" />
         <el-table-column label="用户名" prop="username" min-width="120" />
-        <el-table-column label="用户类型" min-width="90">
-          <template #default="{ row }">{{ row.userTypeName || '-' }}</template>
+        <el-table-column label="用户类型" min-width="100">
+          <template #default="{ row }">{{ formatOpLogUserTypeName(row) }}</template>
         </el-table-column>
         <el-table-column label="IP" prop="ip" min-width="130">
           <template #default="{ row }"><span class="mono-text">{{ row.ip }}</span></template>
         </el-table-column>
         <el-table-column label="业务操作" min-width="140" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.bizTypeName || row.bizType }}</template>
+          <template #default="{ row }">{{ formatOpLogBizTypeName(row) }}</template>
         </el-table-column>
         <el-table-column label="关联单号" prop="businessId" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">{{ row.businessId || '-' }}</template>
@@ -76,7 +76,7 @@ import { monitorApi } from '@/api/monitor'
 import { useEnumsStore } from '@/stores/enums'
 import type { OpLog, OpLogQuery } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { formatOpLogRemark, isOpLogRemarkLegacyRaw } from '@/utils/opLog'
+import { formatOpLogRemark, formatOpLogUserTypeName, formatOpLogBizTypeName, isOpLogRemarkLegacyRaw } from '@/utils/opLog'
 
 const enumsStore = useEnumsStore()
 const bizTypeOptions = computed(() => enumsStore.getOptions('op_log_biz_type'))

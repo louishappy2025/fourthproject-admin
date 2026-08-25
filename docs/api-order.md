@@ -529,10 +529,10 @@
 | `id` | number | 记录 ID |
 | `username` | string | 操作人账号 |
 | `ip` | string | 操作人 IP |
-| `userType` | string | 用户类型 code（如 `admin`、`customer_service`） |
-| `userTypeName` | string | 用户类型中文名 |
-| `bizType` | string | 业务类型 code（见下表） |
-| `bizTypeName` | string | 业务类型中文名（如「手动转发代收订单」） |
+| `userType` | string | 用户类型 code（勿直接展示，使用 `userTypeName`） |
+| `userTypeName` | string | **用户类型中文名**，直接用于「用户类型」列展示（如"商户API"、"系统"、"管理员"） |
+| `bizType` | string | 业务类型 code（勿直接展示，使用 `bizTypeName`） |
+| `bizTypeName` | string | **业务类型中文名**，直接用于「业务操作」列展示（如"自动转发代付订单"、"手动转发代付订单"） |
 | `bizDescription` | string | **操作描述（含通道名/失败原因），可直接在「备注」列展示** |
 | `opStatus` | string | 操作结果：`success` / `fail` |
 | `channelName` | string \| null | 转发目标通道名称，仅手动转发操作有值 |
@@ -1250,6 +1250,8 @@ status == "split"
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
+| `userTypeName` | string | **用户类型中文名**，直接用于「用户类型」列展示（如"商户API"、"系统"、"管理员"） |
+| `bizTypeName` | string | **业务类型中文名**，直接用于「业务操作」列展示（如"自动转发代付订单"、"手动转发代付订单"） |
 | `bizDescription` | string | **操作描述（含通道名/失败原因），可直接在「备注」列展示** |
 | `channelName` | string \| null | 转发目标通道名称，仅手动转发操作有值 |
 | `supplierName` | string \| null | 转发目标供应商名称，仅手动转发操作有值 |

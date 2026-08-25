@@ -1831,7 +1831,13 @@ export interface OpLog {
   id: number
   username: string
   ip: string
+  /** 用户类型 code，勿直接展示，使用 userTypeName */
+  userType?: string
+  /** 用户类型中文名，用于「用户类型」列 */
+  userTypeName?: string
+  /** 业务类型 code，勿直接展示，使用 bizTypeName */
   bizType: string
+  /** 业务类型中文名，用于「业务操作」列 */
   bizTypeName?: string
   /** 操作描述（含通道名/失败原因），备注列直接展示 */
   bizDescription?: string
@@ -1846,8 +1852,6 @@ export interface OpLog {
   requestParams?: string | null
   responseResult?: string | null
   operatedAt: string
-  userType?: string
-  userTypeName?: string
   createdAt?: string
 }
 

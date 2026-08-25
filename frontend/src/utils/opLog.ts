@@ -130,6 +130,16 @@ function formatOpLogLegacyDetail(row: OpLogDisplayRow): string {
   return ''
 }
 
+/** 用户类型列：仅展示 userTypeName，勿暴露 userType code */
+export function formatOpLogUserTypeName(row: { userTypeName?: string | null }): string {
+  return row.userTypeName?.trim() || '-'
+}
+
+/** 业务操作列：仅展示 bizTypeName，勿暴露 bizType code */
+export function formatOpLogBizTypeName(row: { bizTypeName?: string | null }): string {
+  return row.bizTypeName?.trim() || '-'
+}
+
 /** 备注列：优先 bizDescription，英文静态描述结合 bizTypeName，旧数据回退 legacy 解析 */
 export function formatOpLogRemark(row: OpLogDisplayRow): string {
   const desc = row.bizDescription?.trim()
