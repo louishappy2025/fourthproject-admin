@@ -58,7 +58,7 @@
         </el-table-column>
         <el-table-column label="请求参数" prop="requestParams" min-width="200" show-overflow-tooltip>
           <template #default="{ row }">
-            <span :class="isManualForwardOpLog(row) ? '' : 'mono-text small'">{{ formatOpLogRequestParams(row) }}</span>
+            <span :class="isFormattedOpLogRequestParams(row) ? '' : 'mono-text small'">{{ formatOpLogRequestParams(row) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作时间" prop="operatedAt" min-width="160" />
@@ -76,7 +76,7 @@ import { monitorApi } from '@/api/monitor'
 import { useEnumsStore } from '@/stores/enums'
 import type { OpLog, OpLogQuery } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { formatOpLogRequestParams, isManualForwardOpLog } from '@/utils/opLog'
+import { formatOpLogRequestParams, isFormattedOpLogRequestParams } from '@/utils/opLog'
 
 const enumsStore = useEnumsStore()
 const bizTypeOptions = computed(() => enumsStore.getOptions('op_log_biz_type'))

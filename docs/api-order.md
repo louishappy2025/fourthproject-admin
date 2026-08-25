@@ -522,31 +522,35 @@
 
 查询指定代收订单上的所有运营操作流水，按操作时间倒序返回（最多 200 条）。
 
-**响应示例**：
-```json
-[
-  {
-    "id": 1,
-    "username": "admin",
-    "ip": "127.0.0.1",
-    "userType": "admin",
-    "userTypeName": "管理员",
-    "bizType": "pay.order.manual_forward",
-    "bizDescription": "manual forward pay order",
-    "opStatus": "success",
-    "requestParams": "{\"channelId\":1,\"channelName\":\"代收通道A\",\"supplierId\":1,\"supplierName\":\"三方供应商X\"}",
-    "responseResult": "\"success\"",
-    "operatedAt": "2026-06-04T10:00:00",
-    "createdAt": "2026-06-04T10:00:00"
-  }
-]
-```
+**响应字段**：
 
-> **手动转发记录说明**：`bizType = pay.order.manual_forward` 时，`requestParams` 包含四个字段：
-> - `channelId` / `channelName`：转发到的通道 ID 和通道名称
-> - `supplierId` / `supplierName`：对应的供应商 ID 和供应商名称
->
-> 前端可直接读取 `requestParams`（JSON 字符串）展示「转发到：{channelName}（{supplierName}）」。
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | number | 记录 ID |
+| `username` | string | 操作人账号 |
+| `ip` | string | 操作人 IP |
+| `userType` | string | 用户类型 code（如 `admin`、`customer_service`） |
+| `userTypeName` | string | 用户类型中文名 |
+| `bizType` | string | 业务类型 code（见下表） |
+| `bizTypeName` | string | 业务类型中文名（如「手动转发代收订单」） |
+| `opStatus` | string | 操作结果：`success` / `fail` |
+| `requestParams` | string | **JSON 字符串**，各业务类型含义不同（见下表） |
+| `responseResult` | string | JSON 字符串，一般为 `"success"` 或 `null` |
+| `operatedAt` | string | 操作时间 |
+
+**`bizType` 对照表及 `requestParams` 结构**：
+
+| `bizType` | 中文名 | `opStatus` | `requestParams` 内容 |
+|---|---|---|---|
+| `pay.order.manual_forward` | 手动转发代收订单 | `success` | `{"channelId":1,"channelName":"通道名","supplierId":1,"supplierName":"供应商名"}` |
+| `pay.order.manual_forward` | 手动转发代收订单（三方下单失败） | `fail` | `{"channelId":1,"channelName":"通道名","supplierId":1,"supplierName":"供应商名","failReason":"失败原因"}` |
+| `pay.order.mark_failed` | 手动标记代收失败 | `success` | `{"failReason":"运营输入的失败原因"}` |
+| `pay.order.mark_success` | 手动标记代收成功 | `success` | `null` 或订单号字符串 |
+
+> **前端展示建议**：
+> - 转发操作：解析 `requestParams`，展示「转发到：{channelName}（{supplierName}）」；若 `opStatus=fail` 同时展示「失败原因：{failReason}」
+> - 标记失败操作：解析 `requestParams`，展示「失败原因：{failReason}」
+> - `requestParams` 为 JSON 字符串，需先 `JSON.parse()` 再读取字段
 
 **按钮显示条件**：有 `pay.order.op_log` 权限时显示「操作记录」入口（任何状态均可查询）。
 
@@ -1241,31 +1245,22 @@ status == "split"
 
 查询指定代付订单上的所有运营操作流水，按操作时间倒序返回（最多 200 条）。
 
-**响应示例**：
-```json
-[
-  {
-    "id": 2,
-    "username": "yuancheng1",
-    "ip": "14.189.47.253",
-    "userType": "customer_service",
-    "userTypeName": "客服",
-    "bizType": "withdraw.order.manual_forward",
-    "bizDescription": "manual forward withdraw order",
-    "opStatus": "success",
-    "requestParams": "{\"channelId\":3,\"channelName\":\"代付通道A\",\"supplierId\":2,\"supplierName\":\"三方供应商X\"}",
-    "responseResult": "\"success\"",
-    "operatedAt": "2026-08-12T21:47:52",
-    "createdAt": "2026-08-12T21:47:52"
-  }
-]
-```
+**响应字段**与代收 §3.8 相同（`id`、`username`、`ip`、`userType`、`userTypeName`、`bizType`、`bizTypeName`、`opStatus`、`requestParams`、`responseResult`、`operatedAt`）。
 
-> **手动转发记录说明**：`bizType = withdraw.order.manual_forward` 时，`requestParams` 包含四个字段：
-> - `channelId` / `channelName`：转发到的通道 ID 和通道名称
-> - `supplierId` / `supplierName`：对应的供应商 ID 和供应商名称
->
-> 前端可直接读取 `requestParams`（JSON 字符串）展示「转发到：{channelName}（{supplierName}）」。
+**`bizType` 对照表及 `requestParams` 结构**：
+
+| `bizType` | 中文名 | `opStatus` | `requestParams` 内容 |
+|---|---|---|---|
+| `withdraw.order.manual_forward` | 手动转发代付订单（成功提交三方） | `success` | `{"channelId":3,"channelName":"代付通道A","supplierId":2,"supplierName":"供应商名"}` |
+| `withdraw.order.manual_forward` | 手动转发代付订单（三方下单失败） | `fail` | `{"channelId":3,"channelName":"代付通道A","supplierId":2,"supplierName":"供应商名","failReason":"失败原因"}` |
+| `withdraw.order.mark_failed` | 手动标记代付失败 | `success` | `{"failReason":"运营输入的失败原因"}` |
+| `withdraw.order.mark_success` | 手动标记代付成功 | `success` | `null` 或订单号字符串 |
+| `withdraw.order.reject` | 驳回代付申请 | `success` | 含驳回原因字符串 |
+
+> **前端展示建议**：
+> - 转发操作：解析 `requestParams`，展示「转发到：{channelName}（{supplierName}）」；若 `opStatus=fail` 同时展示「失败原因：{failReason}」
+> - 标记失败操作：解析 `requestParams`，展示「失败原因：{failReason}」
+> - `requestParams` 为 JSON 字符串，需先 `JSON.parse()` 再读取字段
 
 **按钮显示条件**：有 `withdraw.order.op_log` 权限时显示「操作记录」入口（任何状态均可查询）。
 
