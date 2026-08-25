@@ -1836,7 +1836,13 @@ export interface OpLog {
   bizDescription?: string
   opStatus: string
   businessId?: string | null
-  requestParams?: string
+  /** 转发目标通道名称（手动转发，直接展示） */
+  channelName?: string | null
+  /** 转发目标供应商名称（手动转发，直接展示） */
+  supplierName?: string | null
+  /** 失败原因（标记失败或转发失败） */
+  failReason?: string | null
+  requestParams?: string | null
   responseResult?: string | null
   operatedAt: string
   userType?: string

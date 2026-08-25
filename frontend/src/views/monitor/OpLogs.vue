@@ -56,7 +56,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="请求参数" prop="requestParams" min-width="200" show-overflow-tooltip>
+        <el-table-column label="操作详情" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">
             <span :class="isFormattedOpLogRequestParams(row) ? '' : 'mono-text small'">{{ formatOpLogRequestParams(row) }}</span>
           </template>

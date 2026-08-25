@@ -534,23 +534,23 @@
 | `bizType` | string | 业务类型 code（见下表） |
 | `bizTypeName` | string | 业务类型中文名（如「手动转发代收订单」） |
 | `opStatus` | string | 操作结果：`success` / `fail` |
-| `requestParams` | string | **JSON 字符串**，各业务类型含义不同（见下表） |
-| `responseResult` | string | JSON 字符串，一般为 `"success"` 或 `null` |
+| `channelName` | string \| null | **转发目标通道名称**，仅手动转发操作有值（直接展示，无需 parse） |
+| `supplierName` | string \| null | **转发目标供应商名称**，仅手动转发操作有值 |
+| `failReason` | string \| null | **失败原因**，标记失败或转发失败（`opStatus=fail`）时有值（直接展示，无需 parse） |
+| `requestParams` | string \| null | 原始 JSON 字符串（备用，一般优先用上面三个解析字段） |
+| `responseResult` | string \| null | JSON 字符串，一般为 `"success"` 或 `null` |
 | `operatedAt` | string | 操作时间 |
 
-**`bizType` 对照表及 `requestParams` 结构**：
+> ⚠️ **注意**：`channelName`、`supplierName`、`failReason` 均为后端直接解析好的顶层字段，**前端直接读取即可，不需要再 parse `requestParams`**。旧数据（2026-08-15 之前创建的操作记录）这三个字段为 `null`，此时可参考 `bizDescription` 字段。
 
-| `bizType` | 中文名 | `opStatus` | `requestParams` 内容 |
-|---|---|---|---|
-| `pay.order.manual_forward` | 手动转发代收订单 | `success` | `{"channelId":1,"channelName":"通道名","supplierId":1,"supplierName":"供应商名"}` |
-| `pay.order.manual_forward` | 手动转发代收订单（三方下单失败） | `fail` | `{"channelId":1,"channelName":"通道名","supplierId":1,"supplierName":"供应商名","failReason":"失败原因"}` |
-| `pay.order.mark_failed` | 手动标记代收失败 | `success` | `{"failReason":"运营输入的失败原因"}` |
-| `pay.order.mark_success` | 手动标记代收成功 | `success` | `null` 或订单号字符串 |
+**`bizType` 与关键字段对照**：
 
-> **前端展示建议**：
-> - 转发操作：解析 `requestParams`，展示「转发到：{channelName}（{supplierName}）」；若 `opStatus=fail` 同时展示「失败原因：{failReason}」
-> - 标记失败操作：解析 `requestParams`，展示「失败原因：{failReason}」
-> - `requestParams` 为 JSON 字符串，需先 `JSON.parse()` 再读取字段
+| `bizType` | `opStatus` | `channelName` | `supplierName` | `failReason` |
+|---|---|---|---|---|
+| `pay.order.manual_forward` | `success` | ✅ 有值 | ✅ 有值 | `null` |
+| `pay.order.manual_forward` | `fail` | ✅ 有值 | ✅ 有值 | ✅ 有值 |
+| `pay.order.mark_failed` | `success` | `null` | `null` | ✅ 有值 |
+| `pay.order.mark_success` | `success` | `null` | `null` | `null` |
 
 **按钮显示条件**：有 `pay.order.op_log` 权限时显示「操作记录」入口（任何状态均可查询）。
 
@@ -1245,22 +1245,25 @@ status == "split"
 
 查询指定代付订单上的所有运营操作流水，按操作时间倒序返回（最多 200 条）。
 
-**响应字段**与代收 §3.8 相同（`id`、`username`、`ip`、`userType`、`userTypeName`、`bizType`、`bizTypeName`、`opStatus`、`requestParams`、`responseResult`、`operatedAt`）。
+**响应字段**与代收 §3.8 完全相同，含新增的三个解析字段：
 
-**`bizType` 对照表及 `requestParams` 结构**：
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `channelName` | string \| null | **转发目标通道名称**，仅手动转发操作有值（直接展示，无需 parse） |
+| `supplierName` | string \| null | **转发目标供应商名称**，仅手动转发操作有值 |
+| `failReason` | string \| null | **失败原因**，标记失败或转发失败（`opStatus=fail`）时有值 |
 
-| `bizType` | 中文名 | `opStatus` | `requestParams` 内容 |
-|---|---|---|---|
-| `withdraw.order.manual_forward` | 手动转发代付订单（成功提交三方） | `success` | `{"channelId":3,"channelName":"代付通道A","supplierId":2,"supplierName":"供应商名"}` |
-| `withdraw.order.manual_forward` | 手动转发代付订单（三方下单失败） | `fail` | `{"channelId":3,"channelName":"代付通道A","supplierId":2,"supplierName":"供应商名","failReason":"失败原因"}` |
-| `withdraw.order.mark_failed` | 手动标记代付失败 | `success` | `{"failReason":"运营输入的失败原因"}` |
-| `withdraw.order.mark_success` | 手动标记代付成功 | `success` | `null` 或订单号字符串 |
-| `withdraw.order.reject` | 驳回代付申请 | `success` | 含驳回原因字符串 |
+> ⚠️ **注意**：直接读取 `channelName`、`supplierName`、`failReason` 即可，**不需要 parse `requestParams`**。旧数据（2026-08-15 之前的记录）这三个字段为 `null`。
 
-> **前端展示建议**：
-> - 转发操作：解析 `requestParams`，展示「转发到：{channelName}（{supplierName}）」；若 `opStatus=fail` 同时展示「失败原因：{failReason}」
-> - 标记失败操作：解析 `requestParams`，展示「失败原因：{failReason}」
-> - `requestParams` 为 JSON 字符串，需先 `JSON.parse()` 再读取字段
+**`bizType` 与关键字段对照**：
+
+| `bizType` | `opStatus` | `channelName` | `supplierName` | `failReason` |
+|---|---|---|---|---|
+| `withdraw.order.manual_forward` | `success` | ✅ 有值 | ✅ 有值 | `null` |
+| `withdraw.order.manual_forward` | `fail` | ✅ 有值 | ✅ 有值 | ✅ 有值 |
+| `withdraw.order.mark_failed` | `success` | `null` | `null` | ✅ 有值 |
+| `withdraw.order.mark_success` | `success` | `null` | `null` | `null` |
+| `withdraw.order.reject` | `success` | `null` | `null` | `null` |
 
 **按钮显示条件**：有 `withdraw.order.op_log` 权限时显示「操作记录」入口（任何状态均可查询）。
 
