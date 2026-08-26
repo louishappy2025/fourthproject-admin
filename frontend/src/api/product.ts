@@ -44,6 +44,9 @@ export const payProductApi = {
 
   unbindMerchant: (productId: number, merchantId: number) =>
     http.delete(`/api/pay/products/${productId}/merchants/${merchantId}`),
+
+  bindAllMerchants: (productId: number) =>
+    http.post(`/api/pay/products/${productId}/merchants/bind-all`),
 }
 
 export const withdrawProductApi = {

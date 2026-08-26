@@ -46,6 +46,9 @@ export const payMerchantApi = {
   deleteRate: (merchantId: number, rateId: number) =>
     http.delete(`/api/pay/merchants/${merchantId}/rates/${rateId}`),
 
+  bindAllRates: (merchantId: number) =>
+    http.post(`/api/pay/merchants/${merchantId}/rates/bind-all`),
+
   getProductChannels: (merchantId: number, productId: number) =>
     http.get<MerchantProductChannel[], MerchantProductChannel[]>(
       `/api/pay/merchants/${merchantId}/products/${productId}/channels`,

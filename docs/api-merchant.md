@@ -199,6 +199,15 @@
 
 **响应**：`200 OK`，无响应体。
 
+#### 4.A.9A 批量绑定全部产品到商户
+`POST /api/pay/merchants/{id}/rates/bind-all`
+
+**权限**：`pay.merchant.set_rate`
+
+将该租户下所有**启用**产品一键绑定到指定商户。已绑定的记录跳过（不覆盖现有费率），新绑定的费率默认为 **0**，运营后续可在产品「调整费率」弹窗中逐条修改。
+
+**响应**：`200 OK`，无响应体。
+
 #### 4.A.10 查看代收商户产品通道绑定
 `GET /api/pay/merchants/{id}/products/{productId}/channels`
 

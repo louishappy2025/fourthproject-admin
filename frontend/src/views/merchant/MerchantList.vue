@@ -74,9 +74,10 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="180" fixed="right">
+        <el-table-column label="操作" min-width="240" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
+            <el-button v-if="canSetRate" text type="primary" size="small" :loading="bindingAllId === row.id" @click="handleBindAllRates(row)">全部产品</el-button>
             <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
@@ -167,11 +168,13 @@ const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canCreate = computed(() => canWrite.value && hasPermission('pay.merchant.create'))
 const canUpdate = computed(() => canWrite.value && hasPermission('pay.merchant.update'))
 const canDelete = computed(() => canWrite.value && hasPermission('pay.merchant.delete'))
+const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.set_rate'))
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
 const loading = ref(false)
 const dialogVisible = ref(false)
+const bindingAllId = ref<number | null>(null)
 const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
@@ -251,6 +254,25 @@ async function openForm(row: Merchant | null) {
     }
   } else {
     Object.assign(form, { ...EMPTY_FORM, id: null })
+  }
+}
+
+async function handleBindAllRates(row: Merchant) {
+  try {
+    await ElMessageBox.confirm(
+      `将为商户「${row.merchantName}」绑定所有启用的代收产品。已绑定的不覆盖，新绑定默认费率为 0，确定继续？`,
+      '绑定全部产品',
+      { type: 'info' },
+    )
+  } catch {
+    return
+  }
+  bindingAllId.value = row.id
+  try {
+    await payMerchantApi.bindAllRates(row.id)
+    ElMessage.success('已全部绑定')
+  } finally {
+    bindingAllId.value = null
   }
 }
 

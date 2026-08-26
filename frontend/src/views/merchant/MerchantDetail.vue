@@ -33,7 +33,10 @@
         <div class="detail-card">
           <div class="detail-card-title">
             产品费率
-            <el-button v-if="canSetRate" type="primary" size="small" :icon="Plus" style="margin-left: auto" @click="openRateForm(null)">新增费率</el-button>
+            <div v-if="canSetRate" class="detail-card-actions">
+              <el-button type="primary" plain size="small" :loading="bindAllRatesLoading" @click="handleBindAllRates">绑定全部产品</el-button>
+              <el-button type="primary" size="small" :icon="Plus" @click="openRateForm(null)">新增费率</el-button>
+            </div>
           </div>
           <el-table :data="rates" size="small" style="width: 100%" :border="false">
             <el-table-column label="产品" prop="productName" min-width="100" />
@@ -181,6 +184,7 @@ const adjustForm = reactive<MerchantBalanceAdjustReq>({ amount: 0, remark: '' })
 
 const rateDialogVisible = ref(false)
 const rateSaving = ref(false)
+const bindAllRatesLoading = ref(false)
 const editingRate = ref<MerchantRate | null>(null)
 const rateForm = reactive<MerchantRateForm>({ productId: undefined, merchantRate: 0, singleFee: 0 })
 
@@ -266,6 +270,26 @@ async function removeRate(row: MerchantRate) {
   rates.value = await payMerchantApi.getRates(merchantId)
 }
 
+async function handleBindAllRates() {
+  try {
+    await ElMessageBox.confirm(
+      '将绑定所有启用的代收产品到该商户。已绑定的产品不会覆盖现有费率，新绑定默认费率为 0，确定继续？',
+      '绑定全部产品',
+      { type: 'info' },
+    )
+  } catch {
+    return
+  }
+  bindAllRatesLoading.value = true
+  try {
+    await payMerchantApi.bindAllRates(merchantId)
+    ElMessage.success('已全部绑定')
+    rates.value = await payMerchantApi.getRates(merchantId)
+  } finally {
+    bindAllRatesLoading.value = false
+  }
+}
+
 function resetChannelForm() {
   editingChannel.value = null
   Object.assign(channelForm, { channelId: undefined, weight: 100 })
@@ -336,7 +360,8 @@ onMounted(() => {
 .detail-content { min-height: 200px; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .detail-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-.detail-card-title { font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; }
+.detail-card-title { font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.detail-card-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
 .detail-rows { display: flex; flex-direction: column; gap: 12px; }
 .detail-row { display: flex; align-items: center; gap: 16px; }
 .label { font-size: 13px; color: #64748b; width: 80px; flex-shrink: 0; }

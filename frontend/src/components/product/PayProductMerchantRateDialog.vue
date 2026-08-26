@@ -7,6 +7,10 @@
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onOpen"
   >
+    <div v-if="canEdit" class="toolbar">
+      <el-button type="primary" plain size="small" :loading="bindingAll" @click="handleBindAll">绑定全部商户</el-button>
+    </div>
+
     <SearchBar :model="query as Record<string, unknown>" @search="loadMerchants" @reset="resetQuery">
       <el-form-item label="商户号">
         <el-input v-model="query.merchantAccount" placeholder="模糊搜索" clearable style="width: 140px" />
@@ -97,6 +101,7 @@ const canEdit = computed(() => canWrite.value && hasPermission('pay.product.upda
 
 const loading = ref(false)
 const saving = ref(false)
+const bindingAll = ref(false)
 const unbindingId = ref<number | null>(null)
 const merchants = ref<ProductMerchantRate[]>([])
 const query = reactive<ProductMerchantRateQuery>({ merchantAccount: '', merchantName: '' })
@@ -168,8 +173,29 @@ async function handleUnbind(row: ProductMerchantRate) {
     unbindingId.value = null
   }
 }
+
+async function handleBindAll() {
+  try {
+    await ElMessageBox.confirm(
+      '将绑定所有启用的代收商户到该产品。已绑定的商户不会覆盖现有费率，新绑定默认费率为 0，确定继续？',
+      '绑定全部商户',
+      { type: 'info' },
+    )
+  } catch {
+    return
+  }
+  bindingAll.value = true
+  try {
+    await payProductApi.bindAllMerchants(props.productId)
+    ElMessage.success('已全部绑定')
+    await loadMerchants()
+  } finally {
+    bindingAll.value = false
+  }
+}
 </script>
 
 <style scoped>
+.toolbar { margin-bottom: 8px; }
 .empty-tip { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
 </style>
