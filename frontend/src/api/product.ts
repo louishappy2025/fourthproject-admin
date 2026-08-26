@@ -41,6 +41,9 @@ export const payProductApi = {
 
   updateMerchantRate: (productId: number, merchantId: number, data: ProductMerchantRateUpdateForm) =>
     http.put(`/api/pay/products/${productId}/merchants/${merchantId}/rate`, data),
+
+  unbindMerchant: (productId: number, merchantId: number) =>
+    http.delete(`/api/pay/products/${productId}/merchants/${merchantId}`),
 }
 
 export const withdrawProductApi = {

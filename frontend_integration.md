@@ -75,7 +75,7 @@
 
 ## 快速索引：权限码
 
-> 租户可授权权限共 **106 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
+> 租户可授权权限共 **104 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
 
 **系统管理（system）**
 
@@ -133,8 +133,6 @@
 | `pay.merchant.adjust_balance` | 代收商户余额调账 | pay.merchant | POST /api/pay/merchants/{id}/adjust-balance |
 | `pay.merchant.set_rate` | 配置代收商户产品费率 | pay.merchant | POST /api/pay/merchants/{id}/rate、DELETE /{id}/rates/{rateId} |
 | `pay.merchant.set_channel` | 配置代收商户产品通道优先绑定 | pay.merchant | POST /api/pay/merchants/{id}/products/{productId}/channels、DELETE /{id}/products/{productId}/channels/{channelId} |
-| `pay.merchant.channel.view` | 查看代收商户-通道绑定 | pay.merchant | GET /api/pay/merchants/{id}/channels、GET /api/pay/channels/{id}/merchants |
-| `pay.merchant.channel.edit` | 管理代收商户-通道绑定 | pay.merchant | POST/DELETE /api/pay/merchants/{id}/channels/...、PUT .../rate、POST/DELETE /api/pay/channels/{id}/merchants/... |
 | `pay.order.view` | 查看代收订单/查询可用通道 | pay.order | GET /api/pay/orders、GET /api/pay/orders/{no}/available-channels |
 | `pay.order.manage` | 代收下单/补单（收银台） | pay.order | POST /api/pay/cashier |
 | `pay.order.forward` | 手动转发代收订单 | pay.order | POST /api/pay/orders/{no}/forward |

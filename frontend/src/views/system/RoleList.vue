@@ -437,10 +437,8 @@ function toggleGroup(perms: Permission[], checked: boolean) {
   selectedCodes.value = next
 }
 
-/** 商户写子权限（toggle_status/adjust_balance/set_rate/set_channel/channel.edit）依赖 view 权限；勾选时自动联动 */
+/** 商户写子权限（toggle_status/adjust_balance/set_rate/set_channel）依赖 view 权限；勾选时自动联动 */
 const MERCHANT_SUB_ACTIONS = new Set(['toggle_status', 'adjust_balance', 'set_rate', 'set_channel'])
-const MERCHANT_CHANNEL_EDIT = 'pay.merchant.channel.edit'
-const MERCHANT_CHANNEL_VIEW = 'pay.merchant.channel.view'
 const MERCHANT_MODULES = new Set(['pay', 'withdraw'])
 
 function toggleCode(code: string, checked: boolean) {
@@ -457,11 +455,6 @@ function toggleCode(code: string, checked: boolean) {
         const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
         ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（列表页依赖此权限）`)
       }
-    }
-    if (code === MERCHANT_CHANNEL_EDIT && !next.has(MERCHANT_CHANNEL_VIEW)) {
-      next.add(MERCHANT_CHANNEL_VIEW)
-      const viewPerm = allPermissions.value.find(p => p.permissionCode === MERCHANT_CHANNEL_VIEW)
-      ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? MERCHANT_CHANNEL_VIEW}」`)
     }
   } else {
     next.delete(code)

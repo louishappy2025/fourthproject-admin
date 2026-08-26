@@ -34,9 +34,12 @@
         <template #default="{ row }">{{ row.singleFee > 0 ? formatCnyYuan(row.singleFee) : '—' }}</template>
       </el-table-column>
       <el-table-column label="更新时间" prop="updatedAt" min-width="150" show-overflow-tooltip />
-      <el-table-column v-if="canEdit" label="操作" width="80" fixed="right" align="center">
+      <el-table-column v-if="canEdit" label="操作" width="120" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button text type="warning" size="small" @click="openEditForm(row)">修改</el-button>
+          <div class="table-actions">
+            <el-button text type="warning" size="small" @click="openEditForm(row)">修改</el-button>
+            <el-button text type="danger" size="small" :loading="unbindingId === row.merchantId" @click="handleUnbind(row)">解绑</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -74,7 +77,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
@@ -94,6 +97,7 @@ const canEdit = computed(() => canWrite.value && hasPermission('pay.product.upda
 
 const loading = ref(false)
 const saving = ref(false)
+const unbindingId = ref<number | null>(null)
 const merchants = ref<ProductMerchantRate[]>([])
 const query = reactive<ProductMerchantRateQuery>({ merchantAccount: '', merchantName: '' })
 
@@ -142,6 +146,26 @@ async function saveRate() {
     await loadMerchants()
   } finally {
     saving.value = false
+  }
+}
+
+async function handleUnbind(row: ProductMerchantRate) {
+  try {
+    await ElMessageBox.confirm(
+      `确定解绑商户「${row.merchantName}」？解绑后该商户将无法使用此产品下单。`,
+      '解绑确认',
+      { type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  unbindingId.value = row.merchantId
+  try {
+    await payProductApi.unbindMerchant(props.productId, row.merchantId)
+    ElMessage.success('已解绑')
+    await loadMerchants()
+  } finally {
+    unbindingId.value = null
   }
 }
 </script>

@@ -620,51 +620,6 @@ export interface MerchantProductChannelForm {
   weight: number
 }
 
-/** 代收商户-通道绑定（商户视角，docs/api-merchant.md 4.A.13） */
-export interface PayMerchantChannelBinding {
-  channelId: number
-  channelName: string
-  supplierName: string
-  channelStatus: number
-  channelRate: number
-  channelSingleFee: number
-  bound: boolean
-  bindingId?: number
-  bindingStatus?: number
-  merchantRate?: number | null
-  singleFee?: number | null
-}
-
-export interface PayMerchantChannelBindForm {
-  channelId: number
-  merchantRate?: number | null
-  singleFee?: number | null
-}
-
-export interface PayMerchantChannelRateForm {
-  merchantRate?: number | null
-  singleFee?: number | null
-}
-
-/** 代收通道-商户绑定（通道视角，docs/api-supply-chain.md 5.15） */
-export interface PayChannelMerchantBinding {
-  merchantId: number
-  merchantAccount: string
-  merchantName: string
-  agentName?: string
-  merchantStatus: number
-  bound: boolean
-  bindingId?: number
-  merchantRate?: number | null
-  singleFee?: number | null
-}
-
-export interface PayChannelMerchantBindForm {
-  merchantId: number
-  merchantRate?: number | null
-  singleFee?: number | null
-}
-
 // ===== 代收供应商（/api/pay/suppliers）=====
 export interface Supplier {
   id: number

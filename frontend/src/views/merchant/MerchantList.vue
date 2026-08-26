@@ -74,10 +74,9 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="240" fixed="right">
+        <el-table-column label="操作" min-width="180" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
-            <el-button v-if="canViewChannels" text type="primary" size="small" @click="openChannelBind(row)">通道绑定</el-button>
             <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
@@ -147,12 +146,6 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
-
-    <PayMerchantChannelDialog
-      v-model="channelBindDialogVisible"
-      :merchant-id="channelBindMerchant?.id ?? 0"
-      :merchant-name="channelBindMerchant?.merchantName"
-    />
   </div>
 </template>
 
@@ -163,7 +156,6 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
-import PayMerchantChannelDialog from '@/components/merchant/PayMerchantChannelDialog.vue'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
@@ -175,14 +167,11 @@ const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canCreate = computed(() => canWrite.value && hasPermission('pay.merchant.create'))
 const canUpdate = computed(() => canWrite.value && hasPermission('pay.merchant.update'))
 const canDelete = computed(() => canWrite.value && hasPermission('pay.merchant.delete'))
-const canViewChannels = computed(() => hasPermission('pay.merchant.channel.view'))
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
 const loading = ref(false)
 const dialogVisible = ref(false)
-const channelBindDialogVisible = ref(false)
-const channelBindMerchant = ref<Merchant | null>(null)
 const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
@@ -263,11 +252,6 @@ async function openForm(row: Merchant | null) {
   } else {
     Object.assign(form, { ...EMPTY_FORM, id: null })
   }
-}
-
-function openChannelBind(row: Merchant) {
-  channelBindMerchant.value = row
-  channelBindDialogVisible.value = true
 }
 
 async function handleSave() {

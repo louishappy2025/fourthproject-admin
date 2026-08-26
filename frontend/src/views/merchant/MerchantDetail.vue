@@ -5,7 +5,6 @@
         <el-button text :icon="ArrowLeft" @click="$router.back()">返回</el-button>
         <h2>支付商户详情</h2>
       </div>
-      <el-button v-if="canViewChannels" type="primary" plain @click="channelBindDialogVisible = true">通道绑定</el-button>
     </div>
 
     <div v-loading="loading" class="detail-content">
@@ -129,12 +128,6 @@
       </el-table>
       <p v-if="!channelLoading && productChannels.length === 0" class="channel-empty">暂无通道绑定，选路时将按系统默认规则</p>
     </el-dialog>
-
-    <PayMerchantChannelDialog
-      v-model="channelBindDialogVisible"
-      :merchant-id="merchantId"
-      :merchant-name="merchant?.merchantName"
-    />
   </div>
 </template>
 
@@ -146,7 +139,6 @@ import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import { payChannelApi } from '@/api/channel'
-import PayMerchantChannelDialog from '@/components/merchant/PayMerchantChannelDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import type {
@@ -158,7 +150,6 @@ const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.merchant.adjust_balance'))
 const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.set_rate'))
 const canSetChannel = computed(() => canWrite.value && hasPermission('pay.merchant.set_channel'))
-const canViewChannels = computed(() => hasPermission('pay.merchant.channel.view'))
 const route = useRoute()
 const merchantId = Number(route.params.id)
 
@@ -169,7 +160,6 @@ const productOptions = ref<ProductOption[]>([])
 const channelOptions = ref<ChannelOption[]>([])
 
 const channelDialogVisible = ref(false)
-const channelBindDialogVisible = ref(false)
 const channelLoading = ref(false)
 const channelSaving = ref(false)
 const channelProductId = ref(0)
