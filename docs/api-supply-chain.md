@@ -473,10 +473,25 @@
 
 ---
 
-### 5.20D 产品维度批量绑定全部商户
-`POST /api/pay/products/{id}/merchants/bind-all`（权限 `pay.product.update`）
+### 5.20D 产品维度批量绑定/更新商户费率
+`POST /api/pay/products/{id}/merchants/batch`（权限 `pay.product.update`）
 
-将该租户下所有**启用**商户一键绑定到指定产品。已绑定的记录跳过（不覆盖现有费率），新绑定费率默认为 **0**，运营后续可在「调整费率」弹窗中逐条修改。
+一次提交多个商户的费率绑定（upsert：已绑定则更新费率，未绑定则新建绑定）。前端可在弹窗中勾选多个商户并逐一填写费率后统一提交。
+
+**请求体（数组）**：
+
+```json
+[
+  { "merchantId": 10, "merchantRate": 0.0200, "singleFee": 1.00 },
+  { "merchantId": 11, "merchantRate": 0.0250, "singleFee": 0.00 }
+]
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `merchantId` | Long | 是 | 代收商户 ID |
+| `merchantRate` | number | 是 | 商户费率（如 `0.0200` 表示 2%） |
+| `singleFee` | number | 否 | 单笔固定费（元），不传默认 0 |
 
 **响应**：`200 OK`，无响应体。
 

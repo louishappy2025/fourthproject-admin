@@ -34,7 +34,7 @@
           <div class="detail-card-title">
             产品费率
             <div v-if="canSetRate" class="detail-card-actions">
-              <el-button type="primary" plain size="small" :loading="bindAllRatesLoading" @click="handleBindAllRates">绑定全部产品</el-button>
+              <el-button type="primary" plain size="small" @click="batchRateDialogVisible = true">批量绑定</el-button>
               <el-button type="primary" size="small" :icon="Plus" @click="openRateForm(null)">新增费率</el-button>
             </div>
           </div>
@@ -131,6 +131,13 @@
       </el-table>
       <p v-if="!channelLoading && productChannels.length === 0" class="channel-empty">暂无通道绑定，选路时将按系统默认规则</p>
     </el-dialog>
+
+    <PayMerchantBatchRateDialog
+      v-model="batchRateDialogVisible"
+      :merchant-id="merchantId"
+      :merchant-name="merchant?.merchantName"
+      @success="onBatchRatesSuccess"
+    />
   </div>
 </template>
 
@@ -142,6 +149,7 @@ import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import { payChannelApi } from '@/api/channel'
+import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import type {
@@ -184,7 +192,7 @@ const adjustForm = reactive<MerchantBalanceAdjustReq>({ amount: 0, remark: '' })
 
 const rateDialogVisible = ref(false)
 const rateSaving = ref(false)
-const bindAllRatesLoading = ref(false)
+const batchRateDialogVisible = ref(false)
 const editingRate = ref<MerchantRate | null>(null)
 const rateForm = reactive<MerchantRateForm>({ productId: undefined, merchantRate: 0, singleFee: 0 })
 
@@ -270,24 +278,8 @@ async function removeRate(row: MerchantRate) {
   rates.value = await payMerchantApi.getRates(merchantId)
 }
 
-async function handleBindAllRates() {
-  try {
-    await ElMessageBox.confirm(
-      '将绑定所有启用的代收产品到该商户。已绑定的产品不会覆盖现有费率，新绑定默认费率为 0，确定继续？',
-      '绑定全部产品',
-      { type: 'info' },
-    )
-  } catch {
-    return
-  }
-  bindAllRatesLoading.value = true
-  try {
-    await payMerchantApi.bindAllRates(merchantId)
-    ElMessage.success('已全部绑定')
-    rates.value = await payMerchantApi.getRates(merchantId)
-  } finally {
-    bindAllRatesLoading.value = false
-  }
+async function onBatchRatesSuccess() {
+  rates.value = await payMerchantApi.getRates(merchantId)
 }
 
 function resetChannelForm() {

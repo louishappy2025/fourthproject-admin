@@ -9,6 +9,7 @@ import type {
   ProductMerchantRate,
   ProductMerchantRateQuery,
   ProductMerchantRateUpdateForm,
+  ProductMerchantRateBatchItem,
 } from '@/types'
 
 export const payProductApi = {
@@ -45,8 +46,8 @@ export const payProductApi = {
   unbindMerchant: (productId: number, merchantId: number) =>
     http.delete(`/api/pay/products/${productId}/merchants/${merchantId}`),
 
-  bindAllMerchants: (productId: number) =>
-    http.post(`/api/pay/products/${productId}/merchants/bind-all`),
+  batchMerchants: (productId: number, data: ProductMerchantRateBatchItem[]) =>
+    http.post(`/api/pay/products/${productId}/merchants/batch`, data),
 }
 
 export const withdrawProductApi = {

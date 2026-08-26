@@ -605,6 +605,13 @@ export interface MerchantRateForm {
   singleFee?: number
 }
 
+/** 商户维度批量绑定/更新产品费率（docs/api-merchant.md 4.A.9A） */
+export interface MerchantRateBatchItem {
+  productId: number
+  merchantRate: number
+  singleFee?: number
+}
+
 /** 商户产品通道优先绑定（docs/api-merchant.md 4.A.9） */
 export interface MerchantProductChannel {
   id: number
@@ -856,6 +863,13 @@ export interface ProductMerchantRateQuery {
 }
 
 export interface ProductMerchantRateUpdateForm {
+  merchantRate: number
+  singleFee?: number
+}
+
+/** 产品维度批量绑定/更新商户费率（docs/api-supply-chain.md 5.20D） */
+export interface ProductMerchantRateBatchItem {
+  merchantId: number
   merchantRate: number
   singleFee?: number
 }

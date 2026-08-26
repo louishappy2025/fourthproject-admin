@@ -199,12 +199,27 @@
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.A.9A 批量绑定全部产品到商户
-`POST /api/pay/merchants/{id}/rates/bind-all`
+#### 4.A.9A 批量绑定/更新产品费率
+`POST /api/pay/merchants/{id}/rates/batch`
 
 **权限**：`pay.merchant.set_rate`
 
-将该租户下所有**启用**产品一键绑定到指定商户。已绑定的记录跳过（不覆盖现有费率），新绑定的费率默认为 **0**，运营后续可在产品「调整费率」弹窗中逐条修改。
+一次提交多个产品的费率绑定（upsert：已绑定则更新费率，未绑定则新建绑定）。前端可在弹窗中勾选多个产品并逐一填写费率后统一提交。
+
+**请求体（数组）**：
+
+```json
+[
+  { "productId": 1, "merchantRate": 0.0200, "singleFee": 1.00 },
+  { "productId": 2, "merchantRate": 0.0250, "singleFee": 0.00 }
+]
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `productId` | Long | 是 | 代收产品 ID |
+| `merchantRate` | number | 是 | 商户费率（如 `0.0200` 表示 2%） |
+| `singleFee` | number | 否 | 单笔固定费（元），不传默认 0 |
 
 **响应**：`200 OK`，无响应体。
 

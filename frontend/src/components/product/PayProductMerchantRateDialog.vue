@@ -8,7 +8,7 @@
     @open="onOpen"
   >
     <div v-if="canEdit" class="toolbar">
-      <el-button type="primary" plain size="small" :loading="bindingAll" @click="handleBindAll">绑定全部商户</el-button>
+      <el-button type="primary" plain size="small" @click="batchDialogVisible = true">批量绑定</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="loadMerchants" @reset="resetQuery">
@@ -77,12 +77,20 @@
       </template>
     </el-dialog>
   </el-dialog>
+
+  <PayProductBatchMerchantDialog
+    v-model="batchDialogVisible"
+    :product-id="productId"
+    :product-name="productName"
+    @success="loadMerchants"
+  />
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
+import PayProductBatchMerchantDialog from '@/components/product/PayProductBatchMerchantDialog.vue'
 import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
@@ -101,7 +109,7 @@ const canEdit = computed(() => canWrite.value && hasPermission('pay.product.upda
 
 const loading = ref(false)
 const saving = ref(false)
-const bindingAll = ref(false)
+const batchDialogVisible = ref(false)
 const unbindingId = ref<number | null>(null)
 const merchants = ref<ProductMerchantRate[]>([])
 const query = reactive<ProductMerchantRateQuery>({ merchantAccount: '', merchantName: '' })
@@ -171,26 +179,6 @@ async function handleUnbind(row: ProductMerchantRate) {
     await loadMerchants()
   } finally {
     unbindingId.value = null
-  }
-}
-
-async function handleBindAll() {
-  try {
-    await ElMessageBox.confirm(
-      '将绑定所有启用的代收商户到该产品。已绑定的商户不会覆盖现有费率，新绑定默认费率为 0，确定继续？',
-      '绑定全部商户',
-      { type: 'info' },
-    )
-  } catch {
-    return
-  }
-  bindingAll.value = true
-  try {
-    await payProductApi.bindAllMerchants(props.productId)
-    ElMessage.success('已全部绑定')
-    await loadMerchants()
-  } finally {
-    bindingAll.value = false
   }
 }
 </script>

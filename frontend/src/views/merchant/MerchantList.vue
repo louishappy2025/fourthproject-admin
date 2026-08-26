@@ -77,7 +77,7 @@
         <el-table-column label="操作" min-width="240" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
-            <el-button v-if="canSetRate" text type="primary" size="small" :loading="bindingAllId === row.id" @click="handleBindAllRates(row)">全部产品</el-button>
+            <el-button v-if="canSetRate" text type="primary" size="small" @click="openBatchRates(row)">批量费率</el-button>
             <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
@@ -147,6 +147,12 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
+
+    <PayMerchantBatchRateDialog
+      v-model="batchRateDialogVisible"
+      :merchant-id="batchRateMerchantId"
+      :merchant-name="batchRateMerchantName"
+    />
   </div>
 </template>
 
@@ -157,6 +163,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
@@ -174,7 +181,9 @@ const list = ref<Merchant[]>([])
 const total = ref(0)
 const loading = ref(false)
 const dialogVisible = ref(false)
-const bindingAllId = ref<number | null>(null)
+const batchRateDialogVisible = ref(false)
+const batchRateMerchantId = ref(0)
+const batchRateMerchantName = ref('')
 const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
@@ -257,23 +266,10 @@ async function openForm(row: Merchant | null) {
   }
 }
 
-async function handleBindAllRates(row: Merchant) {
-  try {
-    await ElMessageBox.confirm(
-      `将为商户「${row.merchantName}」绑定所有启用的代收产品。已绑定的不覆盖，新绑定默认费率为 0，确定继续？`,
-      '绑定全部产品',
-      { type: 'info' },
-    )
-  } catch {
-    return
-  }
-  bindingAllId.value = row.id
-  try {
-    await payMerchantApi.bindAllRates(row.id)
-    ElMessage.success('已全部绑定')
-  } finally {
-    bindingAllId.value = null
-  }
+function openBatchRates(row: Merchant) {
+  batchRateMerchantId.value = row.id
+  batchRateMerchantName.value = row.merchantName
+  batchRateDialogVisible.value = true
 }
 
 async function handleSave() {
