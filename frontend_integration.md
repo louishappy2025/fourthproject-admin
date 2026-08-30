@@ -105,9 +105,14 @@
 
 **代收（pay）**
 
+> **代收供应商 `callbackType` 下拉**：调用 `GET /api/pay/suppliers/callback-types`（无需权限）动态获取，无需前端硬编码。
+> 其中 `mock_pay`（**模拟代收**）为测试专用通道，下单后自动延迟回调，**仅供测试环境使用**，
+> 生产环境请勿将真实商户路由到此通道。配置方法见 [供应链文档 · 模拟代收通道](docs/api-supply-chain.md#附录模拟代收通道测试用)。
+> 搭建测试通道所需权限与真实通道相同（`pay.supplier.create` + `pay.channel.create` + `pay.channel.manage_products`），无需额外权限。
+
 | 权限码 | 名称 | groupCode | 覆盖接口 |
 |---|---|---|---|
-| `pay.supplier.view` | 查看代收供应商 | pay.supplier | GET /api/pay/suppliers、/{id} |
+| `pay.supplier.view` | 查看代收供应商 | pay.supplier | GET /api/pay/suppliers、/{id}、`/callback-types`（callbackType 下拉，无需权限） |
 | `pay.supplier.create` | 新增代收供应商 | pay.supplier | POST /api/pay/suppliers |
 | `pay.supplier.update` | 编辑代收供应商 | pay.supplier | PUT /api/pay/suppliers/{id} |
 | `pay.supplier.toggle_status` | 启停代收供应商 | pay.supplier | PUT /api/pay/suppliers/{id}/status |

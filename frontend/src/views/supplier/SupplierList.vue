@@ -31,6 +31,12 @@
             <span v-else class="text-muted">—</span>
           </template>
         </el-table-column>
+        <el-table-column label="回调类型" prop="callbackType" min-width="120">
+          <template #default="{ row }">
+            <span>{{ row.callbackTypeName || callbackTypeLabel(row.callbackType) }}</span>
+            <el-tag v-if="row.callbackType === 'mock_pay'" type="warning" size="small" style="margin-left: 4px">测试</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="回调超时(分)" prop="callbackTimeoutMinutes" min-width="110" align="center" />
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
@@ -63,7 +69,11 @@
           <el-input v-model="form.merchantIdentifier" placeholder="请输入" />
         </el-form-item>
         <el-form-item v-if="!isEdit" label="密钥" prop="secretKey">
-          <el-input v-model="form.secretKey" placeholder="请输入" show-password />
+          <el-input
+            v-model="form.secretKey"
+            :placeholder="isMockPay ? '如 success、success:10、fail、none' : '请输入'"
+            show-password
+          />
         </el-form-item>
         <el-form-item v-else label="密钥">
           <span class="text-muted" style="font-size:12px">编辑时密钥不可修改，请使用「改密钥」功能</span>
@@ -82,9 +92,24 @@
         </el-form-item>
         <el-form-item label="回调类型">
           <el-select v-model="form.callbackType" style="width: 100%" :loading="loadingCallbackTypes" placeholder="请选择">
-            <el-option v-for="t in callbackTypes" :key="t" :label="t" :value="t" />
+            <el-option v-for="t in callbackTypes" :key="t" :label="callbackTypeLabel(t)" :value="t" />
           </el-select>
         </el-form-item>
+        <el-alert
+          v-if="isMockPay"
+          type="warning"
+          :closable="false"
+          show-icon
+          class="mock-pay-alert"
+          title="模拟代收（mock_pay）仅供测试"
+        >
+          <ul class="mock-pay-hints">
+            <li><strong>密钥 secretKey</strong>：<code>success</code> / <code>success:10</code>（延迟秒数）自动回调成功；<code>fail</code> / <code>fail:3</code> 回调失败；<code>none</code> 不自动回调</li>
+            <li><strong>回调地址</strong>：留空，系统自动生成 <code>/api/thirdparty/pay/mock_pay/callback</code></li>
+            <li><strong>回调 IP 白名单</strong>：必须留空，否则本机回调会被拦截</li>
+            <li>提单/查询等 URL 可留空；生产环境请勿将真实商户路由到此通道</li>
+          </ul>
+        </el-alert>
         <el-form-item label="回调超时(分)">
           <el-input-number v-model="form.callbackTimeoutMinutes" :min="1" style="width: 100%" />
         </el-form-item>
@@ -126,7 +151,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -155,9 +180,30 @@ const secretKeyRules: FormRules = {
   secretKey: [{ required: true, message: '请输入新密钥', trigger: 'blur' }],
 }
 
-// callbackType 可用值应从后端动态获取（见 frontend_integration.md）
+// callbackType 可用值应从后端动态获取（见 frontend_integration.md §1.2）
+const CALLBACK_TYPE_LABELS: Record<string, string> = {
+  mock_pay: 'mock_pay（模拟代收·仅测试）',
+  abpay: 'abpay（AB支付）',
+  default: 'default（测试/未配置）',
+}
+
+function callbackTypeLabel(code?: string | null): string {
+  if (!code) return '—'
+  return CALLBACK_TYPE_LABELS[code] ?? code
+}
+
 const callbackTypes = ref<string[]>([])
 const loadingCallbackTypes = ref(false)
+const isMockPay = computed(() => form.callbackType === 'mock_pay')
+
+watch(() => form.callbackType, (type) => {
+  if (type !== 'mock_pay') return
+  form.callbackUrl = ''
+  form.callbackIpWhitelist = ''
+  if (!isEdit.value && !form.secretKey?.trim()) {
+    form.secretKey = 'success'
+  }
+})
 
 const EMPTY_FORM: SupplierForm = {
   supplierName: '', serviceName: '', merchantIdentifier: '',
@@ -276,4 +322,7 @@ onMounted(() => { loadData(); loadCallbackTypes() })
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
 .amount-green { color: #10b981; font-weight: 600; }
+.mock-pay-alert { margin-bottom: 16px; }
+.mock-pay-hints { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+.mock-pay-hints code { font-size: 12px; }
 </style>
