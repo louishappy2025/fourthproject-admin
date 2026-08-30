@@ -326,6 +326,53 @@
 ### 5.11 删除支付通道
 `DELETE /api/pay/channels/{id}`
 
+### 5.11A 代收通道拉单测试
+`POST /api/pay/channels/{id}/test-order`
+
+需要 `pay.channel.test` 权限。
+
+**功能**：直接向该通道对应的三方供应商发起一次测试下单，验证通道连通性与收款码格式。**不创建真实订单，不写库，不扣款**。
+
+**请求体（可选）**：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `amount` | number | 测试金额（元），不传时默认 1.00 |
+
+**响应示例（成功）**：
+
+```json
+{
+  "channelId": 3,
+  "channelName": "测试通道-AbPay",
+  "supplierId": 1,
+  "supplierName": "AbPay代收",
+  "callbackType": "abpay",
+  "testOrderNo": "TEST1722345678901234",
+  "testAmount": 1.00,
+  "success": true,
+  "payUrl": "https://pay.example.com/qr?token=abc123",
+  "message": "下单成功",
+  "rawResponse": { ... }
+}
+```
+
+**响应示例（失败）**：
+
+```json
+{
+  "channelId": 3,
+  "channelName": "测试通道-AbPay",
+  ...
+  "success": false,
+  "payUrl": null,
+  "message": "下单失败: AbPay 下单失败: code=500",
+  "rawResponse": null
+}
+```
+
+> **提示**：若通道使用 `mock_pay`（模拟代收），`payUrl` 会返回 `/mock/pay?orderNo=xxx&amount=1`，并在 `secret_key` 配置的延迟秒数后自动触发回调。详见 [附录：模拟代收通道](#附录模拟代收通道测试用)。
+
 ### 5.12 查看支付通道已关联产品
 `GET /api/pay/channels/{id}/products`
 

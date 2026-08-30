@@ -1,5 +1,5 @@
 import http from './http'
-import type { PageResp, Channel, ChannelForm, ChannelQuery, ChannelProduct, ChannelOption, OptionsQuery } from '@/types'
+import type { PageResp, Channel, ChannelForm, ChannelQuery, ChannelProduct, ChannelOption, OptionsQuery, ChannelTestOrderForm, ChannelTestOrderResult } from '@/types'
 
 export const payChannelApi = {
   getOptions: (params?: OptionsQuery) =>
@@ -34,6 +34,9 @@ export const payChannelApi = {
 
   unlinkProduct: (id: number, productId: number) =>
     http.delete(`/api/pay/channels/${id}/products/${productId}`),
+
+  testOrder: (id: number, data?: ChannelTestOrderForm) =>
+    http.post<ChannelTestOrderResult, ChannelTestOrderResult>(`/api/pay/channels/${id}/test-order`, data ?? {}),
 }
 
 export const withdrawChannelApi = {

@@ -65,12 +65,13 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="200" fixed="right">
+        <el-table-column label="操作" min-width="260" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="openProducts(row)">关联产品</el-button>
+            <el-button v-if="canTest" text type="primary" size="small" @click="openTestDialog(row)">拉单测试</el-button>
             <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
-            <span v-if="!canWrite" class="text-muted">—</span>
+            <span v-if="!canWrite && !canTest" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -162,11 +163,62 @@
         <el-button @click="productsDialogVisible = false">关闭</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog
+      v-model="testDialogVisible"
+      :title="`拉单测试 — ${testChannel?.channelName ?? ''}`"
+      width="560px"
+      :close-on-click-modal="false"
+      @closed="resetTestDialog"
+    >
+      <p class="test-hint">向三方供应商发起测试下单，不创建真实订单、不写库、不扣款。</p>
+      <el-form label-width="90px">
+        <el-form-item label="测试金额">
+          <el-input-number v-model="testAmount" :min="0.01" :precision="2" :step="1" style="width: 100%" />
+        </el-form-item>
+      </el-form>
+
+      <div v-if="testResult" class="test-result" :class="testResult.success ? 'is-success' : 'is-fail'">
+        <div class="result-row">
+          <span class="result-label">结果</span>
+          <el-tag :type="testResult.success ? 'success' : 'danger'" size="small">
+            {{ testResult.success ? '成功' : '失败' }}
+          </el-tag>
+        </div>
+        <div class="result-row">
+          <span class="result-label">测试单号</span>
+          <span class="mono-text">{{ testResult.testOrderNo }}</span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">供应商</span>
+          <span>{{ testResult.supplierName }}（{{ testResult.callbackType }}）</span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">说明</span>
+          <span>{{ testResult.message }}</span>
+        </div>
+        <div v-if="testResult.payUrl" class="result-row">
+          <span class="result-label">payUrl</span>
+          <a v-if="isExternalUrl(testResult.payUrl)" :href="testResult.payUrl" target="_blank" rel="noopener" class="pay-url-link">{{ testResult.payUrl }}</a>
+          <span v-else class="mono-text">{{ testResult.payUrl }}</span>
+        </div>
+        <el-collapse v-if="testResult.rawResponse != null" class="raw-collapse">
+          <el-collapse-item title="原始响应 rawResponse" name="raw">
+            <pre class="raw-json">{{ formatRawResponse(testResult.rawResponse) }}</pre>
+          </el-collapse-item>
+        </el-collapse>
+      </div>
+
+      <template #footer>
+        <el-button @click="testDialogVisible = false">关闭</el-button>
+        <el-button type="primary" :loading="testLoading" @click="handleTestOrder">发起测试</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -175,10 +227,11 @@ import { payChannelApi } from '@/api/channel'
 import { paySupplierApi } from '@/api/supplier'
 import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, SupplierOption, ProductOption } from '@/types'
+import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, SupplierOption, ProductOption, ChannelTestOrderResult } from '@/types'
 import { formatBackendCnyYuan } from '@/utils/amountFormat'
 
-const { canWrite } = useTenantBusinessWrite()
+const { canWrite, hasPermission } = useTenantBusinessWrite()
+const canTest = computed(() => canWrite.value && hasPermission('pay.channel.test'))
 const list = ref<Channel[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -261,6 +314,56 @@ const channelProducts = ref<ChannelProduct[]>([])
 const linkProductId = ref<number | undefined>(undefined)
 const linking = ref(false)
 const unlinkingId = ref<number | null>(null)
+
+const testDialogVisible = ref(false)
+const testChannel = ref<Channel | null>(null)
+const testAmount = ref(1)
+const testLoading = ref(false)
+const testResult = ref<ChannelTestOrderResult | null>(null)
+
+function isExternalUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url)
+}
+
+function formatRawResponse(raw: unknown): string {
+  if (raw == null) return ''
+  if (typeof raw === 'string') return raw
+  try {
+    return JSON.stringify(raw, null, 2)
+  } catch {
+    return String(raw)
+  }
+}
+
+function openTestDialog(row: Channel) {
+  testChannel.value = row
+  testAmount.value = row.testAmount != null && row.testAmount > 0 ? row.testAmount : 1
+  testResult.value = null
+  testDialogVisible.value = true
+}
+
+function resetTestDialog() {
+  testChannel.value = null
+  testResult.value = null
+  testAmount.value = 1
+}
+
+async function handleTestOrder() {
+  if (!testChannel.value) return
+  testLoading.value = true
+  try {
+    testResult.value = await payChannelApi.testOrder(testChannel.value.id, {
+      amount: testAmount.value,
+    })
+    if (testResult.value.success) {
+      ElMessage.success('拉单测试成功')
+    } else {
+      ElMessage.warning(testResult.value.message || '拉单测试失败')
+    }
+  } finally {
+    testLoading.value = false
+  }
+}
 
 async function loadData() {
   loading.value = true
@@ -375,4 +478,14 @@ onMounted(() => { loadData(); loadOptions() })
 .empty-tip { font-size: 13px; color: #6b7280; padding: 8px 0; }
 .product-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; color: #e2e8f0; }
 .link-section { padding-top: 4px; }
+.test-hint { margin: 0 0 16px; font-size: 13px; color: #64748b; line-height: 1.5; }
+.test-result { margin-top: 8px; padding: 12px; border-radius: 8px; font-size: 13px; }
+.test-result.is-success { background: #f0fdf4; border: 1px solid #bbf7d0; }
+.test-result.is-fail { background: #fef2f2; border: 1px solid #fecaca; }
+.result-row { display: flex; gap: 12px; margin-bottom: 8px; line-height: 1.5; }
+.result-row:last-child { margin-bottom: 0; }
+.result-label { flex-shrink: 0; width: 72px; color: #64748b; }
+.pay-url-link { color: #2563eb; word-break: break-all; }
+.raw-collapse { margin-top: 10px; border: none; }
+.raw-json { margin: 0; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto; }
 </style>

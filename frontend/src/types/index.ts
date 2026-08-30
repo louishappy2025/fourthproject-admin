@@ -828,6 +828,25 @@ export interface ChannelProduct {
   createdAt?: string
 }
 
+/** 代收通道拉单测试（docs/api-supply-chain.md 5.11A） */
+export interface ChannelTestOrderForm {
+  amount?: number
+}
+
+export interface ChannelTestOrderResult {
+  channelId: number
+  channelName: string
+  supplierId: number
+  supplierName: string
+  callbackType: string
+  testOrderNo: string
+  testAmount: number
+  success: boolean
+  payUrl: string | null
+  message: string
+  rawResponse?: unknown | null
+}
+
 // ===== 产品（代收/代付共用结构，路径不同）=====
 export type PaymentMethod = 'alipay' | 'bank_card' | 'reserve' | 'wechat' | 'digital_rmb' | 'usdt'
 
