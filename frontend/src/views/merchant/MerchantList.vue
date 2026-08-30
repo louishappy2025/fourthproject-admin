@@ -79,7 +79,7 @@
             <div class="table-actions table-actions--cols-3">
               <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
               <el-button v-if="canSetRate" text type="primary" size="small" @click="openBatchRates(row)">费率</el-button>
-              <el-button v-if="canSetChannel" text type="primary" size="small" @click="openChannelBind(row)">通道</el-button>
+              <el-button v-if="canViewChannels" text type="primary" size="small" @click="openChannelBind(row)">通道</el-button>
               <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
               <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
             </div>
@@ -161,6 +161,7 @@
       v-model="channelDialogVisible"
       :merchant-id="channelMerchantId"
       :merchant-name="channelMerchantName"
+      :can-edit="canSetChannel"
     />
   </div>
 </template>
@@ -186,6 +187,7 @@ const canCreate = computed(() => canWrite.value && hasPermission('pay.merchant.c
 const canUpdate = computed(() => canWrite.value && hasPermission('pay.merchant.update'))
 const canDelete = computed(() => canWrite.value && hasPermission('pay.merchant.delete'))
 const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.set_rate'))
+const canViewChannels = computed(() => hasPermission('pay.merchant.view'))
 const canSetChannel = computed(() => canWrite.value && hasPermission('pay.merchant.set_channel'))
 const router = useRouter()
 const list = ref<Merchant[]>([])
