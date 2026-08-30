@@ -159,8 +159,9 @@ function onPageChange() {
    操作列（右固定列）：横排布局 + 徽章风格按钮
    ───────────────────────────────────────────────────────── */
 
-/* 强制横排，防止按钮换行导致行高膨胀 */
-:deep(.el-table__cell.el-table-fixed-column--right .cell) {
+/* 操作列（右固定列）：横排布局 + 徽章风格按钮
+   三列网格操作列（withdraw-order-op-col）允许换行，见 style.css */
+:deep(.el-table__cell.el-table-fixed-column--right:not(.withdraw-order-op-col) .cell) {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;

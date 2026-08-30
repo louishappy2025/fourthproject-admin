@@ -116,7 +116,7 @@
     </div>
 
     <div class="table-card">
-      <PageTable class="withdraw-order-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
+      <PageTable class="table-op-grid-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="订单号" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="order-nos">
@@ -1111,17 +1111,6 @@ onMounted(() => { loadData(); loadOptions() })
 .income-text { color: #10b981; font-weight: 600; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
-
-.withdraw-order-table :deep(.el-table .cell) {
-  padding-left: 8px;
-  padding-right: 8px;
-}
-
-.withdraw-order-table :deep(.el-table__body tr > td.el-table__cell) {
-  height: auto !important;
-  min-height: 52px;
-  vertical-align: middle !important;
-}
 
 /* order-nos / order-no-* 已移至全局 style.css */
 

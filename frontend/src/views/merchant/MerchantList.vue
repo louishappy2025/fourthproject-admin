@@ -18,7 +18,7 @@
     </SearchBar>
 
     <div class="table-card">
-      <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
+      <PageTable class="table-op-grid-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="70" />
         <el-table-column label="账号" prop="account" min-width="130" show-overflow-tooltip />
         <el-table-column label="商户名称" prop="merchantName" min-width="140" show-overflow-tooltip />

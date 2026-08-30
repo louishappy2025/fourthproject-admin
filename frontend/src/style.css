@@ -720,7 +720,7 @@ html, body {
   grid-template-columns: repeat(3, auto);
   justify-content: center;
   justify-items: stretch;
-  gap: 4px 4px;
+  gap: 6px 4px;
   width: max-content;
   max-width: 100%;
   white-space: normal;
@@ -840,11 +840,33 @@ html, body {
   justify-content: center !important;
   white-space: normal !important;
   overflow: visible !important;
-  height: 100% !important;
+  height: auto !important;
   min-height: 52px;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+  box-sizing: border-box;
 }
 .el-table__cell.order-status-col .status-cell {
   max-width: 240px;
+}
+
+/* 含三列网格操作列的表格：行高随按钮内容撑开（代付订单、支付商户等） */
+.page-table.table-op-grid-table .el-table .cell {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.page-table.table-op-grid-table .el-table__body tr > td.el-table__cell {
+  height: auto !important;
+  min-height: 52px;
+  vertical-align: middle !important;
+}
+
+.page-table.table-op-grid-table .el-table__cell.el-table-fixed-column--right .cell {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  height: auto !important;
+  white-space: normal !important;
 }
 
 /* ── 供应商/通道合并列 ── */
