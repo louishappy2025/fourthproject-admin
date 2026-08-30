@@ -32,7 +32,15 @@
         </template>
       </el-table-column>
       <el-table-column label="商户费率" width="88" align="right">
-        <template #default="{ row }">{{ (row.merchantRate * 100).toFixed(2) }}%</template>
+        <template #default="{ row }">
+          {{ formatPayMerchantRatePct(displayPayMerchantRate(row.merchantRate, row.agentPayRate)) }}
+        </template>
+      </el-table-column>
+      <el-table-column label="代理佣金" width="88" align="right">
+        <template #default="{ row }">
+          <span v-if="row.agentPayRate != null && row.agentPayRate > 0">{{ formatPayMerchantRatePct(row.agentPayRate) }}</span>
+          <span v-else class="text-muted">—</span>
+        </template>
       </el-table-column>
       <el-table-column label="单笔费" width="80" align="right">
         <template #default="{ row }">{{ row.singleFee > 0 ? formatCnyYuan(row.singleFee) : '—' }}</template>
@@ -66,6 +74,7 @@
             :precision="4"
             style="width: 100%"
           />
+          <p v-if="editAgentHint" class="form-hint">{{ editAgentHint }}</p>
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="editForm.singleFee" :min="0" :precision="2" style="width: 100%" />
@@ -94,6 +103,11 @@ import PayProductBatchMerchantDialog from '@/components/product/PayProductBatchM
 import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import {
+  displayPayMerchantRate,
+  formatPayMerchantRatePct,
+  formatAgentPayRateHint,
+} from '@/utils/payMerchantRate'
 import type { ProductMerchantRate, ProductMerchantRateQuery } from '@/types'
 
 const props = defineProps<{
@@ -118,6 +132,8 @@ const editDialogVisible = ref(false)
 const editingRow = ref<ProductMerchantRate | null>(null)
 const editForm = reactive({ merchantRate: 0, singleFee: 0 })
 
+const editAgentHint = computed(() => formatAgentPayRateHint(editingRow.value?.agentPayRate))
+
 function resetQuery() {
   Object.assign(query, { merchantAccount: '', merchantName: '' })
   loadMerchants()
@@ -141,7 +157,7 @@ function onOpen() {
 
 function openEditForm(row: ProductMerchantRate) {
   editingRow.value = row
-  editForm.merchantRate = row.merchantRate
+  editForm.merchantRate = displayPayMerchantRate(row.merchantRate, row.agentPayRate)
   editForm.singleFee = row.singleFee ?? 0
   editDialogVisible.value = true
 }
@@ -186,4 +202,6 @@ async function handleUnbind(row: ProductMerchantRate) {
 <style scoped>
 .toolbar { margin-bottom: 8px; }
 .empty-tip { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
+.text-muted { color: #94a3b8; font-size: 12px; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
 </style>

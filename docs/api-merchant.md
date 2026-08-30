@@ -165,6 +165,9 @@
 |---|---|---|
 | `merchantRate` | number | 商户该产品费率，如 `0.0100` = 1% |
 | `singleFee` | number | 单笔固定费用（元），0 表示无固定费 |
+| `productDefaultRate` | number \| null | 产品配置的默认建议费率，**批量绑定时可用此值预填**；null 表示产品未设置建议值 |
+| `productDefaultSingleFee` | number \| null | 产品配置的默认建议单笔手续费；null 表示无建议值 |
+| `agentPayRate` | number \| null | 该商户所属代理的代收佣金费率；**前端展示费率 = merchantRate + agentPayRate**；运营输入时应填写并提交该累加值（后端直接存储，账单按此费率收取）；无代理时为 null |
 
 #### 4.A.8 新增/更新代收商户产品费率
 `POST /api/pay/merchants/{id}/rate`

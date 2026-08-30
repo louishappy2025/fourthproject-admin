@@ -2,12 +2,15 @@
   <el-dialog
     :model-value="modelValue"
     :title="`批量绑定产品费率${merchantName ? ` — ${merchantName}` : ''}`"
-    width="720px"
+    width="780px"
     :close-on-click-modal="false"
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onOpen"
   >
-    <p class="hint">修改顶部默认费率/单笔费会同步到下方未手动调整的行；勾选后统一提交，已绑定会更新、未绑定会新建。</p>
+    <p class="hint">
+      修改顶部默认费率/单笔费会同步到下方未手动调整的行；费率输入为含代理佣金的合计值。
+      未绑定产品会按产品默认建议值 + 代理佣金预填。
+    </p>
 
     <el-form inline class="default-form" label-width="88px">
       <el-form-item label="默认费率">
@@ -66,6 +69,14 @@
           />
         </template>
       </el-table-column>
+      <el-table-column label="代理" width="80" align="right">
+        <template #default="{ row }">
+          <span v-if="row.agentPayRate != null && row.agentPayRate > 0" class="agent-tag">
+            {{ formatPayMerchantRatePct(row.agentPayRate) }}
+          </span>
+          <span v-else class="text-muted">—</span>
+        </template>
+      </el-table-column>
     </el-table>
 
     <template #footer>
@@ -83,7 +94,12 @@ import { ElMessage } from 'element-plus'
 import type { TableInstance } from 'element-plus'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
-import type { MerchantRate, MerchantRateBatchForm } from '@/types'
+import {
+  displayPayMerchantRate,
+  formatPayMerchantRatePct,
+  suggestPayMerchantRate,
+} from '@/utils/payMerchantRate'
+import type { MerchantRate, MerchantRateBatchForm, Product } from '@/types'
 
 interface BatchRow {
   productId: number
@@ -91,6 +107,7 @@ interface BatchRow {
   status: number
   merchantRate: number
   singleFee: number
+  agentPayRate: number | null
   rateManual: boolean
   feeManual: boolean
   bound: boolean
@@ -114,9 +131,22 @@ const rows = ref<BatchRow[]>([])
 const selectedRows = ref<BatchRow[]>([])
 const tableRef = ref<TableInstance>()
 let syncingDefaults = false
+let merchantAgentPayRate: number | null = null
 
 function rateLineProductId(rate: MerchantRate): number {
   return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
+}
+
+function resolveRowRate(existing: MerchantRate | undefined, productDefaultRate?: number | null): number {
+  if (existing) {
+    return displayPayMerchantRate(existing.merchantRate, existing.agentPayRate)
+  }
+  return suggestPayMerchantRate(productDefaultRate, merchantAgentPayRate)
+}
+
+function resolveRowFee(existing: MerchantRate | undefined, productDefaultSingleFee?: number | null): number {
+  if (existing) return existing.singleFee ?? 0
+  return productDefaultSingleFee ?? defaults.singleFee
 }
 
 function onSelectionChange(selection: BatchRow[]) {
@@ -149,24 +179,36 @@ async function onOpen() {
   loading.value = true
   selectedRows.value = []
   Object.assign(defaults, { merchantRate: 0, singleFee: 0 })
+  merchantAgentPayRate = null
   try {
-    const [products, rates] = await Promise.all([
+    const [products, rates, productPage] = await Promise.all([
       payProductApi.getOptions(),
       payMerchantApi.getRates(props.merchantId),
+      payProductApi.getList({ pageNumber: 1, pageSize: 500 }),
     ])
+    const productDefaultMap = new Map<number, Product>()
+    for (const p of productPage.records) productDefaultMap.set(p.id, p)
+
     const rateMap = new Map<number, MerchantRate>()
     for (const rate of rates) {
       const pid = rateLineProductId(rate)
       if (pid > 0) rateMap.set(pid, rate)
     }
+    merchantAgentPayRate = rates.find(r => r.agentPayRate != null)?.agentPayRate ?? null
+
     rows.value = (products || []).map(p => {
       const existing = rateMap.get(p.id)
+      const productMeta = productDefaultMap.get(p.id)
+      const productDefaultRate = existing?.productDefaultRate ?? productMeta?.defaultMerchantRate
+      const productDefaultSingleFee = existing?.productDefaultSingleFee ?? productMeta?.defaultSingleFee
+      const agentPayRate = existing?.agentPayRate ?? merchantAgentPayRate
       return {
         productId: p.id,
         productName: p.productName,
         status: p.status,
-        merchantRate: existing?.merchantRate ?? defaults.merchantRate,
-        singleFee: existing?.singleFee ?? defaults.singleFee,
+        merchantRate: resolveRowRate(existing, productDefaultRate),
+        singleFee: resolveRowFee(existing, productDefaultSingleFee),
+        agentPayRate,
         rateManual: false,
         feeManual: false,
         bound: !!existing,
@@ -217,4 +259,5 @@ async function handleSubmit() {
 .hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
 .default-form { margin-bottom: 12px; }
 .text-muted { color: #94a3b8; font-size: 12px; }
+.agent-tag { font-size: 12px; color: #64748b; }
 </style>

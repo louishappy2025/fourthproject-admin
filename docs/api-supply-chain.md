@@ -376,7 +376,9 @@
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`productName`、`productIdentifier`、`status`
 - 可选字段：`paymentMethod`（支付方式分类，见下表）、`minAmount`（最低限额，元）、`maxAmount`（最高限额，元）、`iconCodes`、`limitRules`、`openTimeRules`
+- 默认费率字段（可选）：`defaultMerchantRate`（绑定新商户时的建议费率）、`defaultSingleFee`（建议单笔手续费，元）
 - 说明：`minAmount` / `maxAmount` 为 null 表示不限制；下单时若金额超出范围，接口返回 400
+- 说明：`defaultMerchantRate` / `defaultSingleFee` 仅作为前端批量绑定时的预填参考值，不影响已有绑定；null 表示无建议值
 
 **`paymentMethod` 枚举值**：
 
@@ -426,6 +428,9 @@
 | `agentAccount` | string \| null | 所属代理账号 |
 | `merchantRate` | number | 商户在该产品的费率（如 `0.0220` 表示 2.2%） |
 | `singleFee` | number | 单笔固定费（元） |
+| `productDefaultRate` | number \| null | 产品的默认建议费率（来自 `pay_product.default_merchant_rate`），**批量绑定时可用此值预填费率框**；null 表示产品未设置建议值 |
+| `productDefaultSingleFee` | number \| null | 产品的默认建议单笔手续费（来自 `pay_product.default_single_fee`），批量绑定预填用；null 表示无建议值 |
+| `agentPayRate` | number \| null | 该商户所属代理的代收佣金费率；**前端展示费率 = merchantRate + agentPayRate**；运营输入时应填写并提交该累加值（后端直接存储，账单按此费率收取）；无代理时为 null |
 | `bound` | boolean | 是否已绑定（该接口返回的始终为 `true`） |
 | `createdAt` | string | 绑定时间 |
 | `updatedAt` | string | 最后修改时间 |

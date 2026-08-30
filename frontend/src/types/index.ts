@@ -596,6 +596,11 @@ export interface MerchantRate {
   productName?: string
   merchantRate: number
   singleFee: number
+  /** 产品建议默认费率，批量绑定时预填用 */
+  productDefaultRate?: number | null
+  productDefaultSingleFee?: number | null
+  /** 所属代理代收佣金；展示/输入 = merchantRate + agentPayRate */
+  agentPayRate?: number | null
   createdAt?: string
 }
 
@@ -847,6 +852,10 @@ export interface Product {
   todaySuccessCount?: number
   todaySuccessAmount?: number | string
   successRate1h?: string
+  /** 绑定新商户时的建议费率 */
+  defaultMerchantRate?: number | null
+  /** 建议单笔手续费（元） */
+  defaultSingleFee?: number | null
   createdAt?: string
 }
 
@@ -863,6 +872,8 @@ export interface ProductForm {
   limitRules?: unknown | null
   openTimeRules?: unknown | null
   status: number
+  defaultMerchantRate?: number | null
+  defaultSingleFee?: number | null
 }
 
 export interface ProductQuery {
@@ -884,6 +895,9 @@ export interface ProductMerchantRate {
   agentAccount?: string | null
   merchantRate: number
   singleFee: number
+  productDefaultRate?: number | null
+  productDefaultSingleFee?: number | null
+  agentPayRate?: number | null
   bound: boolean
   createdAt?: string
   updatedAt?: string

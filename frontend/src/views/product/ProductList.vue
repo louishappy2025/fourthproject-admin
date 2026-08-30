@@ -85,6 +85,27 @@
         <el-form-item label="最高限额">
           <el-input v-model="form.maxAmount" placeholder="如: 50000.00（留空不限）" />
         </el-form-item>
+        <el-form-item label="默认费率">
+          <el-input-number
+            v-model="form.defaultMerchantRate"
+            :min="0"
+            :max="1"
+            :step="0.001"
+            :precision="4"
+            placeholder="批量绑定预填"
+            style="width: 100%"
+          />
+          <p class="form-hint">绑定新商户时的建议费率，不影响已有绑定</p>
+        </el-form-item>
+        <el-form-item label="默认单笔费">
+          <el-input-number
+            v-model="form.defaultSingleFee"
+            :min="0"
+            :precision="2"
+            placeholder="批量绑定预填"
+            style="width: 100%"
+          />
+        </el-form-item>
         <el-form-item label="图标代码">
           <el-input v-model="form.iconCodes" placeholder="可选" />
         </el-form-item>
@@ -141,6 +162,7 @@ const query = reactive<ProductQuery>({ pageNumber: 1, pageSize: 20 })
 const form = reactive<ProductForm>({
   productName: '', productIdentifier: '', paymentMethod: null, minAmount: null, maxAmount: null,
   iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
+  defaultMerchantRate: null, defaultSingleFee: null,
 })
 const formLimitRules = ref('')
 const formOpenTimeRules = ref('')
@@ -168,6 +190,8 @@ function assignFormFromDetail(detail: Product) {
     limitRules: detail.limitRules ?? null,
     openTimeRules: detail.openTimeRules ?? null,
     status: detail.status,
+    defaultMerchantRate: detail.defaultMerchantRate ?? null,
+    defaultSingleFee: detail.defaultSingleFee ?? null,
   })
   formLimitRules.value = jsonToText(detail.limitRules)
   formOpenTimeRules.value = jsonToText(detail.openTimeRules)
@@ -177,6 +201,7 @@ function resetForm() {
   Object.assign(form, {
     id: null, productName: '', productIdentifier: '', paymentMethod: null, minAmount: null, maxAmount: null,
     iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
+    defaultMerchantRate: null, defaultSingleFee: null,
   })
   formLimitRules.value = ''
   formOpenTimeRules.value = ''
@@ -258,4 +283,5 @@ onMounted(loadData)
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
 .amount-text { color: #10b981; font-weight: 600; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
 </style>

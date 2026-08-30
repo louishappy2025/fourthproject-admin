@@ -40,8 +40,14 @@
           </div>
           <el-table :data="rates" size="small" style="width: 100%" :border="false">
             <el-table-column label="产品" prop="productName" min-width="100" />
-            <el-table-column label="商户费率" min-width="90">
-              <template #default="{ row }">{{ (row.merchantRate * 100).toFixed(2) }}%</template>
+            <el-table-column label="商户费率" min-width="100">
+              <template #default="{ row }">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.merchantRate, row.agentPayRate)) }}</template>
+            </el-table-column>
+            <el-table-column label="代理佣金" min-width="88" align="right">
+              <template #default="{ row }">
+                <span v-if="row.agentPayRate != null && row.agentPayRate > 0">{{ formatPayMerchantRatePct(row.agentPayRate) }}</span>
+                <span v-else class="text-muted">—</span>
+              </template>
             </el-table-column>
             <el-table-column label="单笔费" min-width="80" align="right">
               <template #default="{ row }">{{ row.singleFee > 0 ? formatCnyYuan(row.singleFee) : '-' }}</template>
@@ -77,12 +83,20 @@
     <el-dialog v-model="rateDialogVisible" :title="editingRate?.id ? '编辑费率' : '新增费率'" width="400px" :close-on-click-modal="false">
       <el-form ref="rateFormRef" :model="rateForm" label-width="90px">
         <el-form-item label="支付产品" prop="productId">
-          <el-select v-model="rateForm.productId" filterable placeholder="请选择" style="width: 100%" :disabled="!!editingRate?.id">
+          <el-select
+            v-model="rateForm.productId"
+            filterable
+            placeholder="请选择"
+            style="width: 100%"
+            :disabled="!!editingRate?.id"
+            @change="onRateProductChange"
+          >
             <el-option v-for="p in productOptionsForForm" :key="p.id" :label="p.productName" :value="p.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="商户费率">
           <el-input-number v-model="rateForm.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
+          <p v-if="rateAgentHint" class="form-hint">{{ rateAgentHint }}</p>
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="rateForm.singleFee" :min="0" :precision="2" style="width: 100%" />
@@ -113,6 +127,12 @@ import { payProductApi } from '@/api/product'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
+import {
+  displayPayMerchantRate,
+  formatPayMerchantRatePct,
+  formatAgentPayRateHint,
+  suggestPayMerchantRate,
+} from '@/utils/payMerchantRate'
 import type {
   Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq,
   ProductOption,
@@ -152,6 +172,10 @@ const productOptionsForForm = computed(() => {
   return productOptions.value.filter(p => !boundProductIds.value.has(p.id))
 })
 
+const merchantAgentPayRate = computed(() => rates.value.find(r => r.agentPayRate != null)?.agentPayRate ?? null)
+
+const rateAgentHint = computed(() => formatAgentPayRateHint(merchantAgentPayRate.value))
+
 async function loadData() {
   loading.value = true
   try {
@@ -188,13 +212,24 @@ function openRateForm(rate: MerchantRate | null) {
   if (rate) {
     Object.assign(rateForm, {
       productId: rateLineProductId(rate),
-      merchantRate: rate.merchantRate,
+      merchantRate: displayPayMerchantRate(rate.merchantRate, rate.agentPayRate),
       singleFee: rate.singleFee ?? 0,
     })
   } else {
     Object.assign(rateForm, { productId: undefined, merchantRate: 0, singleFee: 0 })
   }
   rateDialogVisible.value = true
+}
+
+async function onRateProductChange(productId: number) {
+  if (editingRate.value || !productId) return
+  try {
+    const detail = await payProductApi.getDetail(productId)
+    rateForm.merchantRate = suggestPayMerchantRate(detail.defaultMerchantRate, merchantAgentPayRate.value)
+    rateForm.singleFee = detail.defaultSingleFee ?? 0
+  } catch {
+    /* 预填失败不影响手动输入 */
+  }
 }
 
 async function saveRate() {
@@ -247,4 +282,6 @@ onMounted(() => {
 .value.mono { font-family: 'Courier New', monospace; font-size: 12px; color: #64748b; }
 .value.small { font-size: 12px; word-break: break-all; }
 .amount-green { color: #10b981; font-weight: 600; }
+.text-muted { color: #94a3b8; font-size: 12px; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
 </style>
