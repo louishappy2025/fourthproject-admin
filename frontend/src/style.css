@@ -717,19 +717,22 @@ html, body {
 /* 操作列：每行 3 个按钮，压缩 fixed 列宽度 */
 .table-actions--cols-3 {
   display: grid;
-  grid-template-columns: repeat(3, auto);
+  grid-template-columns: repeat(3, minmax(52px, auto));
   justify-content: center;
   justify-items: stretch;
-  gap: 6px 4px;
+  gap: 6px 6px;
   width: max-content;
   max-width: 100%;
   white-space: normal;
 }
 .table-actions--cols-3 .el-button.is-text {
   margin: 0;
-  padding: 4px 6px;
-  min-width: 48px;
+  padding: 0 10px !important;
+  min-width: 52px;
+  width: 100%;
+  box-sizing: border-box;
   justify-content: center;
+  white-space: nowrap;
 }
 .table-actions--cols-3 .el-dropdown,
 .table-actions--cols-3 > .el-popover {

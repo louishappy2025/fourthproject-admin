@@ -78,7 +78,7 @@
           <template #default="{ row }">
             <div class="table-actions table-actions--cols-3">
               <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
-              <el-button v-if="canSetRate" text type="primary" size="small" @click="openBatchRates(row)">批量费率</el-button>
+              <el-button v-if="canSetRate" text type="primary" size="small" @click="openBatchRates(row)">费率</el-button>
               <el-button v-if="canSetChannel" text type="primary" size="small" @click="openChannelBind(row)">通道</el-button>
               <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
               <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
