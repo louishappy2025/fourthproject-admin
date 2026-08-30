@@ -7,7 +7,7 @@
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onOpen"
   >
-    <p class="hint">勾选产品后统一提交；顶部默认费率应用于未单独填写的项，已绑定的会更新、未绑定的会新建。</p>
+    <p class="hint">修改顶部默认费率/单笔费会同步到下方未手动调整的行；勾选后统一提交，已绑定会更新、未绑定会新建。</p>
 
     <el-form inline class="default-form" label-width="88px">
       <el-form-item label="默认费率">
@@ -50,7 +50,7 @@
             :precision="4"
             size="small"
             style="width: 100%"
-            placeholder="默认"
+            @change="markRateManual(row)"
           />
         </template>
       </el-table-column>
@@ -62,7 +62,7 @@
             :precision="2"
             size="small"
             style="width: 100%"
-            placeholder="默认"
+            @change="markFeeManual(row)"
           />
         </template>
       </el-table-column>
@@ -78,7 +78,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, nextTick } from 'vue'
+import { ref, reactive, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { TableInstance } from 'element-plus'
 import { payMerchantApi } from '@/api/merchant'
@@ -89,8 +89,10 @@ interface BatchRow {
   productId: number
   productName: string
   status: number
-  merchantRate: number | undefined
-  singleFee: number | undefined
+  merchantRate: number
+  singleFee: number
+  rateManual: boolean
+  feeManual: boolean
   bound: boolean
 }
 
@@ -111,6 +113,7 @@ const defaults = reactive({ merchantRate: 0, singleFee: 0 })
 const rows = ref<BatchRow[]>([])
 const selectedRows = ref<BatchRow[]>([])
 const tableRef = ref<TableInstance>()
+let syncingDefaults = false
 
 function rateLineProductId(rate: MerchantRate): number {
   return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
@@ -119,6 +122,28 @@ function rateLineProductId(rate: MerchantRate): number {
 function onSelectionChange(selection: BatchRow[]) {
   selectedRows.value = selection
 }
+
+function markRateManual(row: BatchRow) {
+  if (syncingDefaults) return
+  row.rateManual = true
+}
+
+function markFeeManual(row: BatchRow) {
+  if (syncingDefaults) return
+  row.feeManual = true
+}
+
+function syncDefaultsToRows() {
+  syncingDefaults = true
+  for (const row of rows.value) {
+    if (!row.rateManual) row.merchantRate = defaults.merchantRate
+    if (!row.feeManual) row.singleFee = defaults.singleFee
+  }
+  nextTick(() => { syncingDefaults = false })
+}
+
+watch(() => defaults.merchantRate, syncDefaultsToRows)
+watch(() => defaults.singleFee, syncDefaultsToRows)
 
 async function onOpen() {
   loading.value = true
@@ -140,8 +165,10 @@ async function onOpen() {
         productId: p.id,
         productName: p.productName,
         status: p.status,
-        merchantRate: existing?.merchantRate,
-        singleFee: existing?.singleFee,
+        merchantRate: existing?.merchantRate ?? defaults.merchantRate,
+        singleFee: existing?.singleFee ?? defaults.singleFee,
+        rateManual: false,
+        feeManual: false,
         bound: !!existing,
       }
     })
@@ -165,10 +192,10 @@ async function handleSubmit() {
     defaultSingleFee: defaults.singleFee,
     items: selectedRows.value.map(row => {
       const item: MerchantRateBatchForm['items'][number] = { productId: row.productId }
-      if (row.merchantRate != null && row.merchantRate !== defaults.merchantRate) {
+      if (row.merchantRate !== defaults.merchantRate) {
         item.merchantRate = row.merchantRate
       }
-      if (row.singleFee != null && row.singleFee !== defaults.singleFee) {
+      if (row.singleFee !== defaults.singleFee) {
         item.singleFee = row.singleFee
       }
       return item

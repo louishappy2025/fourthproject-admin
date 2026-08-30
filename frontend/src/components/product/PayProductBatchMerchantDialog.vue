@@ -8,7 +8,7 @@
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onOpen"
   >
-    <p class="hint">勾选商户后统一提交；顶部默认费率应用于未单独填写的项，已绑定的会更新、未绑定的会新建。</p>
+    <p class="hint">修改顶部默认费率/单笔费会同步到下方未手动调整的行；勾选后统一提交，已绑定会更新、未绑定会新建。</p>
 
     <el-form inline class="default-form" label-width="88px">
       <el-form-item label="默认费率">
@@ -54,12 +54,28 @@
       </el-table-column>
       <el-table-column label="商户费率" min-width="130">
         <template #default="{ row }">
-          <el-input-number v-model="row.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" size="small" style="width: 100%" />
+          <el-input-number
+            v-model="row.merchantRate"
+            :min="0"
+            :max="1"
+            :step="0.001"
+            :precision="4"
+            size="small"
+            style="width: 100%"
+            @change="markRateManual(row)"
+          />
         </template>
       </el-table-column>
       <el-table-column label="单笔费" min-width="110">
         <template #default="{ row }">
-          <el-input-number v-model="row.singleFee" :min="0" :precision="2" size="small" style="width: 100%" />
+          <el-input-number
+            v-model="row.singleFee"
+            :min="0"
+            :precision="2"
+            size="small"
+            style="width: 100%"
+            @change="markFeeManual(row)"
+          />
         </template>
       </el-table-column>
     </el-table>
@@ -74,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, nextTick } from 'vue'
+import { ref, reactive, computed, watch, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { TableInstance } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -87,8 +103,10 @@ interface BatchRow {
   merchantAccount: string
   merchantName: string
   merchantStatus: number
-  merchantRate: number | undefined
-  singleFee: number | undefined
+  merchantRate: number
+  singleFee: number
+  rateManual: boolean
+  feeManual: boolean
   bound: boolean
 }
 
@@ -110,6 +128,7 @@ const rows = ref<BatchRow[]>([])
 const selectedRows = ref<BatchRow[]>([])
 const tableRef = ref<TableInstance>()
 const query = reactive({ merchantAccount: '', merchantName: '' })
+let syncingDefaults = false
 
 const filteredRows = computed(() => {
   const account = query.merchantAccount.trim().toLowerCase()
@@ -133,6 +152,28 @@ function resetQuery() {
   Object.assign(query, { merchantAccount: '', merchantName: '' })
 }
 
+function markRateManual(row: BatchRow) {
+  if (syncingDefaults) return
+  row.rateManual = true
+}
+
+function markFeeManual(row: BatchRow) {
+  if (syncingDefaults) return
+  row.feeManual = true
+}
+
+function syncDefaultsToRows() {
+  syncingDefaults = true
+  for (const row of rows.value) {
+    if (!row.rateManual) row.merchantRate = defaults.merchantRate
+    if (!row.feeManual) row.singleFee = defaults.singleFee
+  }
+  nextTick(() => { syncingDefaults = false })
+}
+
+watch(() => defaults.merchantRate, syncDefaultsToRows)
+watch(() => defaults.singleFee, syncDefaultsToRows)
+
 async function onOpen() {
   loading.value = true
   selectedRows.value = []
@@ -151,8 +192,10 @@ async function onOpen() {
         merchantAccount: m.account,
         merchantName: m.merchantName,
         merchantStatus: m.status,
-        merchantRate: existing?.merchantRate,
-        singleFee: existing?.singleFee,
+        merchantRate: existing?.merchantRate ?? defaults.merchantRate,
+        singleFee: existing?.singleFee ?? defaults.singleFee,
+        rateManual: false,
+        feeManual: false,
         bound: !!existing,
       }
     })
@@ -176,10 +219,10 @@ async function handleSubmit() {
     defaultSingleFee: defaults.singleFee,
     items: selectedRows.value.map(row => {
       const item: ProductMerchantRateBatchForm['items'][number] = { merchantId: row.merchantId }
-      if (row.merchantRate != null && row.merchantRate !== defaults.merchantRate) {
+      if (row.merchantRate !== defaults.merchantRate) {
         item.merchantRate = row.merchantRate
       }
-      if (row.singleFee != null && row.singleFee !== defaults.singleFee) {
+      if (row.singleFee !== defaults.singleFee) {
         item.singleFee = row.singleFee
       }
       return item
