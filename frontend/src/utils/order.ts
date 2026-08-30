@@ -69,6 +69,11 @@ export function canShowPayMarkFailed(row: { status: string }): boolean {
   return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'
 }
 
+/** 代收调额入账（docs 3.7）：created / waiting_callback / forward_failed */
+export function canShowPayAdjustAmount(row: { status: string }): boolean {
+  return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'
+}
+
 /** 代付强制标记成功（docs 3.12）：非子单 + waiting_callback / forward_failed */
 export function canShowWithdrawMarkSuccess(row: {
   status: string

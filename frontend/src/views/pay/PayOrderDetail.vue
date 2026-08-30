@@ -203,6 +203,12 @@
             @click="handleMarkFailed"
           >失败</el-button>
           <el-button
+            v-if="canAdjustAmount && order && canShowPayAdjustAmount(order)"
+            type="warning"
+            :loading="adjusting"
+            @click="openAdjustDialog"
+          >调额入账</el-button>
+          <el-button
             v-if="canNotifyRetry && order && canShowPayNotifyRetry(order)"
             type="warning"
             :loading="retrying"
@@ -259,6 +265,35 @@
   </el-dialog>
 
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
+
+  <el-dialog
+    v-model="adjustDialogVisible"
+    title="调额入账"
+    width="480px"
+    :close-on-click-modal="false"
+    append-to-body
+    @closed="resetAdjustDialog"
+  >
+    <p v-if="order" class="adjust-origin">原订单金额：<strong>{{ formatCnyYuan(order.amount) }}</strong></p>
+    <el-form label-width="120px">
+      <el-form-item label="需要入账的金额" required>
+        <el-input-number
+          v-model="adjustAmountValue"
+          :min="0.01"
+          :max="order?.amount ?? undefined"
+          :precision="2"
+          :step="1"
+          style="width: 100%"
+        />
+      </el-form-item>
+    </el-form>
+    <el-alert type="error" :closable="false" show-icon title="此操作不会给商户发送回调！！！请注意通知商户" />
+    <p class="adjust-hint">系统将按新金额自动计算并扣除手续费，订单将标记为成功（不可逆）。</p>
+    <template #footer>
+      <el-button @click="adjustDialogVisible = false">取消</el-button>
+      <el-button type="primary" :loading="adjusting" @click="confirmAdjustAmount">确认入账</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -270,7 +305,7 @@ import { payApi } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()
@@ -287,7 +322,12 @@ const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_
 const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('pay.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_failed'))
+const canAdjustAmount = computed(() => authStore.hasPermission('pay.order.adjust_amount'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
+
+const adjustDialogVisible = ref(false)
+const adjustAmountValue = ref(0)
+const adjusting = ref(false)
 
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const forwardDialogVisible = ref(false)
@@ -430,6 +470,38 @@ async function handleMarkFailed() {
   }
 }
 
+function openAdjustDialog() {
+  if (!order.value) return
+  adjustAmountValue.value = order.value.amount
+  adjustDialogVisible.value = true
+}
+
+function resetAdjustDialog() {
+  adjustAmountValue.value = 0
+}
+
+async function confirmAdjustAmount() {
+  if (!order.value) return
+  const amount = adjustAmountValue.value
+  if (!amount || amount <= 0) {
+    ElMessage.warning('调额金额必须大于 0')
+    return
+  }
+  if (amount > order.value.amount) {
+    ElMessage.warning(`调额金额不能超过原订单金额（${formatCnyYuan(order.value.amount)}）`)
+    return
+  }
+  adjusting.value = true
+  try {
+    await payApi.adjustAmount(platformOrderNo.value, amount)
+    ElMessage.success('调额入账成功')
+    adjustDialogVisible.value = false
+    reload()
+  } finally {
+    adjusting.value = false
+  }
+}
+
 async function reload() {
   loading.value = true
   try {
@@ -569,6 +641,8 @@ defineExpose({ open })
 
 .dialog-tip  { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
 .dialog-empty { color: #f59e0b; font-size: 13px; margin-top: 8px; }
+.adjust-origin { margin: 0 0 16px; font-size: 14px; color: #475569; }
+.adjust-hint { margin: 12px 0 0; font-size: 13px; color: #64748b; line-height: 1.5; }
 .fd-select-row { display: flex; gap: 8px; align-items: center; }
 .ch-option { display: flex; flex-direction: column; gap: 1px; padding: 2px 0; }
 .ch-name { font-size: 13px; color: #1e293b; }

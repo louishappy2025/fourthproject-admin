@@ -678,6 +678,7 @@ await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({
 | 启用 / 停用 | `*.channel.toggle_status` | 无 |
 | 切换优先状态 | `*.channel.update` | 无 |
 | 关联 / 解除通道-产品 | `*.channel.manage_products` | 无 |
+| 拉单测试 | `pay.channel.test` | 仅代收通道有此按钮 |
 
 ---
 
@@ -699,6 +700,10 @@ await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({
 | 收银台下单 | `pay.order.manage` | 无 |
 | 手动回调重推 | `pay.order.notify_retry` | `notifyStatus != 'success'` |
 | 订单修复（补单） | `pay.order.manage` | `status` 为非终态（`waiting_callback`） |
+| 标记成功 | `pay.order.mark_success` | `status` ∈ {`waiting_callback`, `forward_failed`, `expired`} |
+| 标记失败 | `pay.order.mark_failed` | `status` ∈ {`created`, `waiting_callback`, `forward_failed`} |
+| 调额入账 | `pay.order.adjust_amount` | `status` ∈ {`created`, `waiting_callback`, `forward_failed`} |
+| 手动转发通道 | `pay.order.forward` | `status` ∈ {`created`, `waiting_callback`, `forward_failed`} |
 
 ---
 

@@ -502,7 +502,52 @@
 
 响应 `200` 无响应体。
 
-### 3.7 手动重推代收回调
+### 3.7 代收订单调额入账
+
+`POST /api/pay/orders/{platformOrderNo}/adjust-amount`  
+**权限**：`pay.order.adjust_amount`  
+**适用状态**：`created` / `waiting_callback` / `forward_failed`
+
+**使用场景**：用户实际支付金额与订单金额不一致时（如订单 1000 元，用户只付了 100 元），运营通过此接口按实际金额结算，无需等待三方回调。
+
+**处理规则**：
+- 按新金额**重新计算手续费**（`newFee = newAmount × merchantRate + singleFee`，费率使用下单时快照）
+- 商户实际到账 = `newAmount - newFee`
+- **不发送商户回调通知**（⚠️ 请运营自行联系商户告知入账金额）
+- 同时更新平台账本、代理佣金、供应商账本
+- 订单状态 → `success`（终态，不可逆）
+
+**请求体**：
+
+```json
+{ "amount": 100.00 }
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `amount` | number | ✅ | 实际需要入账的总金额（元，含手续费），必须 > 0 且 ≤ 原始订单金额 |
+
+**前端按钮显示条件**：`status == "created" || status == "waiting_callback" || status == "forward_failed"`
+
+**弹窗建议展示**（参考图示）：
+- 原订单金额
+- 输入框：「需要入账的金额」
+- 红色警示：「此操作不会给商户发送回调！！！请注意通知商户」
+- 说明：「系统将按新金额自动计算并扣除手续费」
+
+**常见错误**：
+
+| HTTP 状态 | message |
+|---|---|
+| 400 | `amount 不能为空` |
+| 400 | `调额金额必须大于 0` |
+| 400 | `调额金额不能超过原订单金额（原金额：xxx 元）` |
+| 400 | `只有 created、waiting_callback 或 forward_failed 状态的订单才能调额入账` |
+| 409 | `并发冲突：订单状态已被修改，请刷新后重试` |
+
+响应 `200` 无响应体。
+
+### 3.8 手动重推代收回调
 
 `POST /api/pay/orders/{platformOrderNo}/notify-retry`  
 **权限**：`pay.order.notify_retry`

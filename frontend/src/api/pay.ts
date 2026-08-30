@@ -37,6 +37,9 @@ export const payApi = {
   markFailed: (platformOrderNo: string, reason: string) =>
     http.post(`/api/pay/orders/${platformOrderNo}/mark-failed`, { reason }),
 
+  adjustAmount: (platformOrderNo: string, amount: number) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/adjust-amount`, { amount }),
+
   getOpLogs: (platformOrderNo: string) =>
     http.get<OpLog[], OpLog[]>(`/api/pay/orders/${platformOrderNo}/op-logs`),
 

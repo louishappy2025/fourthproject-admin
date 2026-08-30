@@ -227,6 +227,11 @@
                     class="dropdown-item-danger"
                   >失败</el-dropdown-item>
                   <el-dropdown-item
+                    v-if="canAdjustAmount && canShowPayAdjustAmount(row)"
+                    command="adjustAmount"
+                    class="dropdown-item-warning"
+                  >调额入账</el-dropdown-item>
+                  <el-dropdown-item
                     v-if="canNotifyRetry && canShowPayNotifyRetry(row)"
                     command="notifyRetry"
                     class="dropdown-item-warning"
@@ -244,6 +249,35 @@
   <!-- 订单详情弹窗 -->
   <PayOrderDetail ref="detailDialogRef" @refreshList="loadData" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
+
+  <el-dialog
+    v-model="adjustDialogVisible"
+    title="调额入账"
+    width="480px"
+    :close-on-click-modal="false"
+    append-to-body
+    @closed="resetAdjustDialog"
+  >
+    <p v-if="adjustOrder" class="adjust-origin">原订单金额：<strong>{{ formatCnyYuan(adjustOrder.amount) }}</strong></p>
+    <el-form label-width="120px">
+      <el-form-item label="需要入账的金额" required>
+        <el-input-number
+          v-model="adjustAmountValue"
+          :min="0.01"
+          :max="adjustOrder?.amount ?? undefined"
+          :precision="2"
+          :step="1"
+          style="width: 100%"
+        />
+      </el-form-item>
+    </el-form>
+    <el-alert type="error" :closable="false" show-icon title="此操作不会给商户发送回调！！！请注意通知商户" />
+    <p class="adjust-hint">系统将按新金额自动计算并扣除手续费，订单将标记为成功（不可逆）。</p>
+    <template #footer>
+      <el-button @click="adjustDialogVisible = false">取消</el-button>
+      <el-button type="primary" :loading="adjusting" @click="confirmAdjustAmount">确认入账</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -264,7 +298,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
@@ -272,6 +306,7 @@ const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_
 const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('pay.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_failed'))
+const canAdjustAmount = computed(() => authStore.hasPermission('pay.order.adjust_amount'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canExport = computed(() => authStore.hasPermission('pay.order.export'))
 
@@ -280,6 +315,11 @@ const exporting = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const retryingId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
+
+const adjustDialogVisible = ref(false)
+const adjustOrder = ref<PayOrder | null>(null)
+const adjustAmountValue = ref<number>(0)
+const adjusting = ref(false)
 
 const forwardPopoverOrderNo = ref('')
 const forwardChannelId = ref<number | undefined>(undefined)
@@ -401,6 +441,7 @@ function hasMoreActions(row: PayOrder): boolean {
     canOpLog.value ||
     (canMarkSuccess.value && canShowPayMarkSuccess(row)) ||
     (canMarkFailed.value && canShowPayMarkFailed(row)) ||
+    (canAdjustAmount.value && canShowPayAdjustAmount(row)) ||
     (canNotifyRetry.value && canShowPayNotifyRetry(row))
   )
 }
@@ -409,7 +450,43 @@ function handleCommand(command: string, platformOrderNo: string) {
   if (command === 'opLogs') openOpLogs(platformOrderNo)
   else if (command === 'markSuccess') handleMarkSuccess(platformOrderNo)
   else if (command === 'markFailed') handleMarkFailed(platformOrderNo)
+  else if (command === 'adjustAmount') openAdjustDialog(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
+}
+
+function openAdjustDialog(platformOrderNo: string) {
+  const row = list.value.find(o => o.platformOrderNo === platformOrderNo)
+  if (!row) return
+  adjustOrder.value = row
+  adjustAmountValue.value = row.amount
+  adjustDialogVisible.value = true
+}
+
+function resetAdjustDialog() {
+  adjustOrder.value = null
+  adjustAmountValue.value = 0
+}
+
+async function confirmAdjustAmount() {
+  if (!adjustOrder.value) return
+  const amount = adjustAmountValue.value
+  if (!amount || amount <= 0) {
+    ElMessage.warning('调额金额必须大于 0')
+    return
+  }
+  if (amount > adjustOrder.value.amount) {
+    ElMessage.warning(`调额金额不能超过原订单金额（${formatCnyYuan(adjustOrder.value.amount)}）`)
+    return
+  }
+  adjusting.value = true
+  try {
+    await payApi.adjustAmount(adjustOrder.value.platformOrderNo, amount)
+    ElMessage.success('调额入账成功')
+    adjustDialogVisible.value = false
+    loadData()
+  } finally {
+    adjusting.value = false
+  }
 }
 
 async function handleNotifyRetry(platformOrderNo: string) {
@@ -558,6 +635,19 @@ onMounted(() => { loadData(); loadOptions() })
   color: #f59e0b;
   font-size: 13px;
   margin-top: 8px;
+}
+
+.adjust-origin {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #475569;
+}
+
+.adjust-hint {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.5;
 }
 </style>
 

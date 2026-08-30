@@ -75,7 +75,7 @@
 
 ## 快速索引：权限码
 
-> 租户可授权权限共 **105 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
+> 租户可授权权限共 **106 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
 
 **系统管理（system）**
 
@@ -144,6 +144,7 @@
 | `pay.order.forward` | 手动转发代收订单 | pay.order | POST /api/pay/orders/{no}/forward |
 | `pay.order.mark_success` | 手动标记代收订单成功 | pay.order | POST /api/pay/orders/{no}/mark-success |
 | `pay.order.mark_failed` | 手动标记代收订单失败 | pay.order | POST /api/pay/orders/{no}/mark-failed |
+| `pay.order.adjust_amount` | 代收订单调额入账 | pay.order | POST /api/pay/orders/{no}/adjust-amount |
 | `pay.order.notify_retry` | 手动重推代收回调 | pay.order | POST /api/pay/orders/{platformOrderNo}/notify-retry |
 | `pay.order.op_log` | 查看代收订单操作记录 | pay.order | GET /api/pay/orders/{platformOrderNo}/op-logs |
 | `pay.order.export` | 导出代收订单 Excel | pay.order | GET /api/pay/orders/export |
