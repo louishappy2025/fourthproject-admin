@@ -1,24 +1,23 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    :title="`批量绑定商户费率${productName ? ` — ${productName}` : ''}`"
-    width="820px"
+    :title="`批量调整商户费率${productName ? ` — ${productName}` : ''}`"
+    width="780px"
     append-to-body
     :close-on-click-modal="false"
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onOpen"
   >
     <p class="hint">
-      修改顶部默认费率/单笔费会同步到下方未手动调整的行；费率输入为含代理佣金的合计值。
-      未绑定商户会按产品默认建议值预填（有代理时需另行加上代理佣金）。
+      对已选商户设置统一费率（含代理佣金的合计值）；尚未绑定该产品的商户会自动建立绑定。
     </p>
 
-    <el-form inline class="default-form" label-width="88px">
-      <el-form-item label="默认费率">
-        <el-input-number v-model="defaults.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" size="small" />
+    <el-form inline class="rate-form" label-width="88px">
+      <el-form-item label="统一费率" required>
+        <el-input-number v-model="form.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" size="small" />
       </el-form-item>
-      <el-form-item label="默认单笔费">
-        <el-input-number v-model="defaults.singleFee" :min="0" :precision="2" size="small" />
+      <el-form-item label="单笔费">
+        <el-input-number v-model="form.singleFee" :min="0" :precision="2" size="small" />
       </el-form-item>
     </el-form>
 
@@ -55,30 +54,10 @@
           <span v-else class="text-muted">否</span>
         </template>
       </el-table-column>
-      <el-table-column label="商户费率" min-width="130">
+      <el-table-column label="当前费率" min-width="100" align="right">
         <template #default="{ row }">
-          <el-input-number
-            v-model="row.merchantRate"
-            :min="0"
-            :max="1"
-            :step="0.001"
-            :precision="4"
-            size="small"
-            style="width: 100%"
-            @change="markRateManual(row)"
-          />
-        </template>
-      </el-table-column>
-      <el-table-column label="单笔费" min-width="110">
-        <template #default="{ row }">
-          <el-input-number
-            v-model="row.singleFee"
-            :min="0"
-            :precision="2"
-            size="small"
-            style="width: 100%"
-            @change="markFeeManual(row)"
-          />
+          <span v-if="row.bound">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.currentMerchantRate, row.agentPayRate)) }}</span>
+          <span v-else class="text-muted">—</span>
         </template>
       </el-table-column>
       <el-table-column label="代理" width="80" align="right">
@@ -94,14 +73,14 @@
     <template #footer>
       <el-button @click="$emit('update:modelValue', false)">取消</el-button>
       <el-button type="primary" :loading="saving" :disabled="selectedRows.length === 0" @click="handleSubmit">
-        提交（{{ selectedRows.length }}）
+        确认调整（{{ selectedRows.length }}）
       </el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, nextTick } from 'vue'
+import { ref, reactive, computed, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { TableInstance } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -112,18 +91,15 @@ import {
   formatPayMerchantRatePct,
   suggestPayMerchantRate,
 } from '@/utils/payMerchantRate'
-import type { ProductMerchantRate, ProductMerchantRateBatchForm } from '@/types'
+import type { ProductMerchantRate } from '@/types'
 
 interface BatchRow {
   merchantId: number
   merchantAccount: string
   merchantName: string
   merchantStatus: number
-  merchantRate: number
-  singleFee: number
+  currentMerchantRate: number
   agentPayRate: number | null
-  rateManual: boolean
-  feeManual: boolean
   bound: boolean
 }
 
@@ -140,12 +116,11 @@ const emit = defineEmits<{
 
 const loading = ref(false)
 const saving = ref(false)
-const defaults = reactive({ merchantRate: 0, singleFee: 0 })
+const form = reactive({ merchantRate: 0, singleFee: 0 })
 const rows = ref<BatchRow[]>([])
 const selectedRows = ref<BatchRow[]>([])
 const tableRef = ref<TableInstance>()
 const query = reactive({ merchantAccount: '', merchantName: '' })
-let syncingDefaults = false
 
 const filteredRows = computed(() => {
   const account = query.merchantAccount.trim().toLowerCase()
@@ -162,40 +137,18 @@ function onSelectionChange(selection: BatchRow[]) {
 }
 
 function filterRows() {
-  // computed handles filtering; keep selection across filter via reserve-selection
+  // computed handles filtering
 }
 
 function resetQuery() {
   Object.assign(query, { merchantAccount: '', merchantName: '' })
 }
 
-function markRateManual(row: BatchRow) {
-  if (syncingDefaults) return
-  row.rateManual = true
-}
-
-function markFeeManual(row: BatchRow) {
-  if (syncingDefaults) return
-  row.feeManual = true
-}
-
-function syncDefaultsToRows() {
-  syncingDefaults = true
-  for (const row of rows.value) {
-    if (!row.rateManual) row.merchantRate = defaults.merchantRate
-    if (!row.feeManual) row.singleFee = defaults.singleFee
-  }
-  nextTick(() => { syncingDefaults = false })
-}
-
-watch(() => defaults.merchantRate, syncDefaultsToRows)
-watch(() => defaults.singleFee, syncDefaultsToRows)
-
 async function onOpen() {
   loading.value = true
   selectedRows.value = []
   resetQuery()
-  Object.assign(defaults, { merchantRate: 0, singleFee: 0 })
+  Object.assign(form, { merchantRate: 0, singleFee: 0 })
   try {
     const [merchants, boundRates, productDetail] = await Promise.all([
       payMerchantApi.getOptions(),
@@ -203,40 +156,30 @@ async function onOpen() {
       payProductApi.getDetail(props.productId),
     ])
     const productDefaultRate = productDetail.defaultMerchantRate
-    const productDefaultSingleFee = productDetail.defaultSingleFee
-    const sampleBound = boundRates[0]
-    const fallbackProductDefaultRate = sampleBound?.productDefaultRate ?? productDefaultRate
-    const fallbackProductDefaultSingleFee = sampleBound?.productDefaultSingleFee ?? productDefaultSingleFee
+    const productDefaultSingleFee = productDetail.defaultSingleFee ?? 0
 
     const rateMap = new Map<number, ProductMerchantRate>()
     for (const r of boundRates) rateMap.set(r.merchantId, r)
 
+    form.merchantRate = suggestPayMerchantRate(productDefaultRate, null)
+    form.singleFee = productDefaultSingleFee
+
     rows.value = (merchants || []).map(m => {
       const existing = rateMap.get(m.id)
-      const agentPayRate = existing?.agentPayRate ?? null
-      const merchantRate = existing
-        ? displayPayMerchantRate(existing.merchantRate, existing.agentPayRate)
-        : suggestPayMerchantRate(fallbackProductDefaultRate, agentPayRate)
-      const singleFee = existing
-        ? (existing.singleFee ?? 0)
-        : (fallbackProductDefaultSingleFee ?? defaults.singleFee)
       return {
         merchantId: m.id,
         merchantAccount: m.account,
         merchantName: m.merchantName,
         merchantStatus: m.status,
-        merchantRate,
-        singleFee,
-        agentPayRate,
-        rateManual: false,
-        feeManual: false,
+        currentMerchantRate: existing?.merchantRate ?? 0,
+        agentPayRate: existing?.agentPayRate ?? null,
         bound: !!existing,
       }
     })
     await nextTick()
     tableRef.value?.clearSelection()
     for (const row of rows.value) {
-      if (!row.bound) tableRef.value?.toggleRowSelection(row, true)
+      tableRef.value?.toggleRowSelection(row, true)
     }
   } finally {
     loading.value = false
@@ -248,24 +191,14 @@ async function handleSubmit() {
     ElMessage.warning('请至少勾选一个商户')
     return
   }
-  const payload: ProductMerchantRateBatchForm = {
-    defaultMerchantRate: defaults.merchantRate,
-    defaultSingleFee: defaults.singleFee,
-    items: selectedRows.value.map(row => {
-      const item: ProductMerchantRateBatchForm['items'][number] = { merchantId: row.merchantId }
-      if (row.merchantRate !== defaults.merchantRate) {
-        item.merchantRate = row.merchantRate
-      }
-      if (row.singleFee !== defaults.singleFee) {
-        item.singleFee = row.singleFee
-      }
-      return item
-    }),
-  }
   saving.value = true
   try {
-    await payProductApi.batchMerchants(props.productId, payload)
-    ElMessage.success('批量绑定成功')
+    await payProductApi.batchMerchants(props.productId, {
+      merchantRate: form.merchantRate,
+      singleFee: form.singleFee,
+      merchantIds: selectedRows.value.map(row => row.merchantId),
+    })
+    ElMessage.success('批量调整成功')
     emit('update:modelValue', false)
     emit('success')
   } finally {
@@ -276,7 +209,7 @@ async function handleSubmit() {
 
 <style scoped>
 .hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
-.default-form { margin-bottom: 12px; }
+.rate-form { margin-bottom: 12px; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 .agent-tag { font-size: 12px; color: #64748b; }
 </style>

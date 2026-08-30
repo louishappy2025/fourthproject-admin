@@ -1,116 +1,140 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    :title="`批量绑定产品费率${merchantName ? ` — ${merchantName}` : ''}`"
-    width="780px"
+    :title="`批量绑定/解绑产品${merchantName ? ` — ${merchantName}` : ''}`"
+    width="760px"
     :close-on-click-modal="false"
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onOpen"
   >
-    <p class="hint">
-      修改顶部默认费率/单笔费会同步到下方未手动调整的行；费率输入为含代理佣金的合计值。
-      未绑定产品会按产品默认建议值 + 代理佣金预填。
-    </p>
+    <el-tabs v-model="activeTab">
+      <el-tab-pane label="批量绑定" name="bind">
+        <p class="hint">
+          勾选要绑定的产品，系统将按各产品默认费率自动绑定；已绑定的产品会被跳过，不会覆盖已有自定义费率。
+        </p>
+        <el-table
+          ref="bindTableRef"
+          v-loading="loading"
+          :data="bindRows"
+          size="small"
+          style="width: 100%"
+          max-height="420"
+          @selection-change="onBindSelectionChange"
+        >
+          <el-table-column type="selection" width="42" :selectable="row => !row.bound" />
+          <el-table-column label="产品" prop="productName" min-width="120" show-overflow-tooltip />
+          <el-table-column label="状态" width="72" align="center">
+            <template #default="{ row }">
+              <el-tag :type="row.status ? 'success' : 'info'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="默认费率" min-width="100" align="right">
+            <template #default="{ row }">
+              {{ row.defaultMerchantRate != null ? formatPayMerchantRatePct(row.defaultMerchantRate) : '—' }}
+            </template>
+          </el-table-column>
+          <el-table-column label="默认单笔费" min-width="100" align="right">
+            <template #default="{ row }">
+              {{ row.defaultSingleFee != null && row.defaultSingleFee > 0 ? formatCnyYuan(row.defaultSingleFee) : '—' }}
+            </template>
+          </el-table-column>
+          <el-table-column label="已绑定" width="72" align="center">
+            <template #default="{ row }">
+              <el-tag v-if="row.bound" type="warning" size="small">是</el-tag>
+              <span v-else class="text-muted">否</span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-tab-pane>
 
-    <el-form inline class="default-form" label-width="88px">
-      <el-form-item label="默认费率">
-        <el-input-number v-model="defaults.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" size="small" />
-      </el-form-item>
-      <el-form-item label="默认单笔费">
-        <el-input-number v-model="defaults.singleFee" :min="0" :precision="2" size="small" />
-      </el-form-item>
-    </el-form>
-
-    <el-table
-      ref="tableRef"
-      v-loading="loading"
-      :data="rows"
-      size="small"
-      style="width: 100%"
-      max-height="420"
-      @selection-change="onSelectionChange"
-    >
-      <el-table-column type="selection" width="42" />
-      <el-table-column label="产品" prop="productName" min-width="120" show-overflow-tooltip />
-      <el-table-column label="状态" width="72" align="center">
-        <template #default="{ row }">
-          <el-tag :type="row.status ? 'success' : 'info'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="已绑定" width="72" align="center">
-        <template #default="{ row }">
-          <el-tag v-if="row.bound" type="warning" size="small">是</el-tag>
-          <span v-else class="text-muted">否</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="商户费率" min-width="130">
-        <template #default="{ row }">
-          <el-input-number
-            v-model="row.merchantRate"
-            :min="0"
-            :max="1"
-            :step="0.001"
-            :precision="4"
-            size="small"
-            style="width: 100%"
-            @change="markRateManual(row)"
-          />
-        </template>
-      </el-table-column>
-      <el-table-column label="单笔费" min-width="110">
-        <template #default="{ row }">
-          <el-input-number
-            v-model="row.singleFee"
-            :min="0"
-            :precision="2"
-            size="small"
-            style="width: 100%"
-            @change="markFeeManual(row)"
-          />
-        </template>
-      </el-table-column>
-      <el-table-column label="代理" width="80" align="right">
-        <template #default="{ row }">
-          <span v-if="row.agentPayRate != null && row.agentPayRate > 0" class="agent-tag">
-            {{ formatPayMerchantRatePct(row.agentPayRate) }}
-          </span>
-          <span v-else class="text-muted">—</span>
-        </template>
-      </el-table-column>
-    </el-table>
+      <el-tab-pane label="批量解绑" name="unbind">
+        <p class="hint">勾选要解绑的产品；未绑定的产品会被静默跳过。</p>
+        <el-table
+          ref="unbindTableRef"
+          v-loading="loading"
+          :data="unbindRows"
+          size="small"
+          style="width: 100%"
+          max-height="420"
+          @selection-change="onUnbindSelectionChange"
+        >
+          <el-table-column type="selection" width="42" />
+          <el-table-column label="产品" prop="productName" min-width="120" show-overflow-tooltip />
+          <el-table-column label="商户费率" min-width="100" align="right">
+            <template #default="{ row }">
+              {{ formatPayMerchantRatePct(displayPayMerchantRate(row.merchantRate, row.agentPayRate)) }}
+            </template>
+          </el-table-column>
+          <el-table-column label="单笔费" min-width="90" align="right">
+            <template #default="{ row }">
+              {{ row.singleFee > 0 ? formatCnyYuan(row.singleFee) : '—' }}
+            </template>
+          </el-table-column>
+          <el-table-column label="代理" width="80" align="right">
+            <template #default="{ row }">
+              <span v-if="row.agentPayRate != null && row.agentPayRate > 0" class="agent-tag">
+                {{ formatPayMerchantRatePct(row.agentPayRate) }}
+              </span>
+              <span v-else class="text-muted">—</span>
+            </template>
+          </el-table-column>
+        </el-table>
+        <p v-if="!loading && unbindRows.length === 0" class="empty-tip">暂无已绑定产品</p>
+      </el-tab-pane>
+    </el-tabs>
 
     <template #footer>
       <el-button @click="$emit('update:modelValue', false)">取消</el-button>
-      <el-button type="primary" :loading="saving" :disabled="selectedRows.length === 0" @click="handleSubmit">
-        提交（{{ selectedRows.length }}）
+      <el-button
+        v-if="activeTab === 'bind'"
+        type="primary"
+        :loading="saving"
+        :disabled="bindSelected.length === 0"
+        @click="handleBind"
+      >
+        确认绑定（{{ bindSelected.length }}）
+      </el-button>
+      <el-button
+        v-else
+        type="danger"
+        :loading="saving"
+        :disabled="unbindSelected.length === 0"
+        @click="handleUnbind"
+      >
+        确认解绑（{{ unbindSelected.length }}）
       </el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, nextTick } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ref, computed, nextTick } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import type { TableInstance } from 'element-plus'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import {
   displayPayMerchantRate,
   formatPayMerchantRatePct,
-  suggestPayMerchantRate,
 } from '@/utils/payMerchantRate'
-import type { MerchantRate, MerchantRateBatchForm, Product } from '@/types'
+import { formatCnyYuan } from '@/utils/amountFormat'
+import type { MerchantRate, Product } from '@/types'
 
-interface BatchRow {
+interface BindRow {
   productId: number
   productName: string
   status: number
+  defaultMerchantRate: number | null
+  defaultSingleFee: number | null
+  bound: boolean
+}
+
+interface UnbindRow {
+  productId: number
+  productName: string
   merchantRate: number
   singleFee: number
   agentPayRate: number | null
-  rateManual: boolean
-  feeManual: boolean
-  bound: boolean
 }
 
 const props = defineProps<{
@@ -126,60 +150,31 @@ const emit = defineEmits<{
 
 const loading = ref(false)
 const saving = ref(false)
-const defaults = reactive({ merchantRate: 0, singleFee: 0 })
-const rows = ref<BatchRow[]>([])
-const selectedRows = ref<BatchRow[]>([])
-const tableRef = ref<TableInstance>()
-let syncingDefaults = false
-let merchantAgentPayRate: number | null = null
+const activeTab = ref<'bind' | 'unbind'>('bind')
+const bindRows = ref<BindRow[]>([])
+const unbindRows = ref<UnbindRow[]>([])
+const bindSelected = ref<BindRow[]>([])
+const unbindSelected = ref<UnbindRow[]>([])
+const bindTableRef = ref<TableInstance>()
+const unbindTableRef = ref<TableInstance>()
 
 function rateLineProductId(rate: MerchantRate): number {
   return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
 }
 
-function resolveRowRate(existing: MerchantRate | undefined, productDefaultRate?: number | null): number {
-  if (existing) {
-    return displayPayMerchantRate(existing.merchantRate, existing.agentPayRate)
-  }
-  return suggestPayMerchantRate(productDefaultRate, merchantAgentPayRate)
+function onBindSelectionChange(selection: BindRow[]) {
+  bindSelected.value = selection
 }
 
-function resolveRowFee(existing: MerchantRate | undefined, productDefaultSingleFee?: number | null): number {
-  if (existing) return existing.singleFee ?? 0
-  return productDefaultSingleFee ?? defaults.singleFee
+function onUnbindSelectionChange(selection: UnbindRow[]) {
+  unbindSelected.value = selection
 }
-
-function onSelectionChange(selection: BatchRow[]) {
-  selectedRows.value = selection
-}
-
-function markRateManual(row: BatchRow) {
-  if (syncingDefaults) return
-  row.rateManual = true
-}
-
-function markFeeManual(row: BatchRow) {
-  if (syncingDefaults) return
-  row.feeManual = true
-}
-
-function syncDefaultsToRows() {
-  syncingDefaults = true
-  for (const row of rows.value) {
-    if (!row.rateManual) row.merchantRate = defaults.merchantRate
-    if (!row.feeManual) row.singleFee = defaults.singleFee
-  }
-  nextTick(() => { syncingDefaults = false })
-}
-
-watch(() => defaults.merchantRate, syncDefaultsToRows)
-watch(() => defaults.singleFee, syncDefaultsToRows)
 
 async function onOpen() {
   loading.value = true
-  selectedRows.value = []
-  Object.assign(defaults, { merchantRate: 0, singleFee: 0 })
-  merchantAgentPayRate = null
+  activeTab.value = 'bind'
+  bindSelected.value = []
+  unbindSelected.value = []
   try {
     const [products, rates, productPage] = await Promise.all([
       payProductApi.getOptions(),
@@ -194,59 +189,77 @@ async function onOpen() {
       const pid = rateLineProductId(rate)
       if (pid > 0) rateMap.set(pid, rate)
     }
-    merchantAgentPayRate = rates.find(r => r.agentPayRate != null)?.agentPayRate ?? null
 
-    rows.value = (products || []).map(p => {
+    bindRows.value = (products || []).map(p => {
       const existing = rateMap.get(p.id)
       const productMeta = productDefaultMap.get(p.id)
-      const productDefaultRate = existing?.productDefaultRate ?? productMeta?.defaultMerchantRate
-      const productDefaultSingleFee = existing?.productDefaultSingleFee ?? productMeta?.defaultSingleFee
-      const agentPayRate = existing?.agentPayRate ?? merchantAgentPayRate
       return {
         productId: p.id,
         productName: p.productName,
         status: p.status,
-        merchantRate: resolveRowRate(existing, productDefaultRate),
-        singleFee: resolveRowFee(existing, productDefaultSingleFee),
-        agentPayRate,
-        rateManual: false,
-        feeManual: false,
+        defaultMerchantRate: existing?.productDefaultRate ?? productMeta?.defaultMerchantRate ?? null,
+        defaultSingleFee: existing?.productDefaultSingleFee ?? productMeta?.defaultSingleFee ?? null,
         bound: !!existing,
       }
     })
+
+    unbindRows.value = rates.map(rate => ({
+      productId: rateLineProductId(rate),
+      productName: rate.productName ?? `产品 #${rateLineProductId(rate)}`,
+      merchantRate: rate.merchantRate ?? 0,
+      singleFee: rate.singleFee ?? 0,
+      agentPayRate: rate.agentPayRate ?? null,
+    })).filter(row => row.productId > 0)
+
     await nextTick()
-    tableRef.value?.clearSelection()
-    for (const row of rows.value) {
-      if (!row.bound) tableRef.value?.toggleRowSelection(row, true)
+    bindTableRef.value?.clearSelection()
+    for (const row of bindRows.value) {
+      if (!row.bound) bindTableRef.value?.toggleRowSelection(row, true)
     }
+    unbindTableRef.value?.clearSelection()
   } finally {
     loading.value = false
   }
 }
 
-async function handleSubmit() {
-  if (selectedRows.value.length === 0) {
-    ElMessage.warning('请至少勾选一个产品')
+async function handleBind() {
+  if (bindSelected.value.length === 0) {
+    ElMessage.warning('请至少勾选一个未绑定的产品')
     return
-  }
-  const payload: MerchantRateBatchForm = {
-    defaultMerchantRate: defaults.merchantRate,
-    defaultSingleFee: defaults.singleFee,
-    items: selectedRows.value.map(row => {
-      const item: MerchantRateBatchForm['items'][number] = { productId: row.productId }
-      if (row.merchantRate !== defaults.merchantRate) {
-        item.merchantRate = row.merchantRate
-      }
-      if (row.singleFee !== defaults.singleFee) {
-        item.singleFee = row.singleFee
-      }
-      return item
-    }),
   }
   saving.value = true
   try {
-    await payMerchantApi.batchRates(props.merchantId, payload)
+    await payMerchantApi.bindRates(props.merchantId, {
+      productIds: bindSelected.value.map(row => row.productId),
+    })
     ElMessage.success('批量绑定成功')
+    emit('update:modelValue', false)
+    emit('success')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function handleUnbind() {
+  if (unbindSelected.value.length === 0) {
+    ElMessage.warning('请至少勾选一个已绑定的产品')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      `确定解绑选中的 ${unbindSelected.value.length} 个产品？解绑后该商户将无法使用这些产品下单。`,
+      '批量解绑确认',
+      { type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  saving.value = true
+  try {
+    await payMerchantApi.unbindRates(props.merchantId, {
+      productIds: unbindSelected.value.map(row => row.productId),
+    })
+    ElMessage.success('批量解绑成功')
     emit('update:modelValue', false)
     emit('success')
   } finally {
@@ -257,7 +270,7 @@ async function handleSubmit() {
 
 <style scoped>
 .hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
-.default-form { margin-bottom: 12px; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 .agent-tag { font-size: 12px; color: #64748b; }
+.empty-tip { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
 </style>

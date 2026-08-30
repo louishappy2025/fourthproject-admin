@@ -202,33 +202,45 @@
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.A.9A 批量绑定/更新产品费率
-`POST /api/pay/merchants/{id}/rates/batch`
+#### 4.A.9A 批量绑定产品
+`POST /api/pay/merchants/{id}/rates/bind`
 
 **权限**：`pay.merchant.set_rate`
 
-一次提交多个产品的费率绑定（upsert：已绑定则更新费率，未绑定则新建绑定）。顶层 `defaultMerchantRate`/`defaultSingleFee` 作为兜底默认值；每项若指定自己的 `merchantRate`/`singleFee` 则以单项为准。
+批量绑定多个产品到指定商户，**自动同步各产品的默认费率**（来自 `pay_product.default_merchant_rate` / `default_single_fee`）。已绑定的产品自动跳过，不覆盖已有自定义费率。
 
 **请求体**：
 
 ```json
 {
-  "defaultMerchantRate": 0.0200,
-  "defaultSingleFee": 1.00,
-  "items": [
-    { "productId": 1 },
-    { "productId": 2, "merchantRate": 0.0250, "singleFee": 0.00 }
-  ]
+  "productIds": [1, 2, 3]
 }
 ```
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `defaultMerchantRate` | number | 否 | 默认商户费率（单项无值时使用） |
-| `defaultSingleFee` | number | 否 | 默认单笔固定费（元，单项无值时使用） |
-| `items[].productId` | Long | 是 | 代收产品 ID |
-| `items[].merchantRate` | number | 否 | 单项费率覆盖，优先于默认值 |
-| `items[].singleFee` | number | 否 | 单项固定费覆盖，优先于默认值 |
+| `productIds` | Long[] | 是 | 要绑定的产品 ID 列表 |
+
+**响应**：`200 OK`，无响应体。
+
+#### 4.A.9B 批量解绑产品
+`POST /api/pay/merchants/{id}/rates/unbind`
+
+**权限**：`pay.merchant.set_rate`
+
+批量解绑指定商户下的多个产品绑定关系（及对应费率配置）。未绑定的产品会被静默跳过，接口可重复调用。
+
+**请求体**：
+
+```json
+{
+  "productIds": [1, 2, 3]
+}
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `productIds` | Long[] | 是 | 要解绑的产品 ID 列表 |
 
 **响应**：`200 OK`，无响应体。
 

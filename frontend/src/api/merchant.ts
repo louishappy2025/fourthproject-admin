@@ -6,7 +6,8 @@ import type {
   MerchantQuery,
   MerchantRate,
   MerchantRateForm,
-  MerchantRateBatchForm,
+  MerchantRateBindForm,
+  MerchantRateUnbindForm,
   MerchantChannel,
   MerchantChannelBatchForm,
   MerchantProductChannel,
@@ -49,8 +50,11 @@ export const payMerchantApi = {
   deleteRate: (merchantId: number, rateId: number) =>
     http.delete(`/api/pay/merchants/${merchantId}/rates/${rateId}`),
 
-  batchRates: (merchantId: number, data: MerchantRateBatchForm) =>
-    http.post(`/api/pay/merchants/${merchantId}/rates/batch`, data),
+  bindRates: (merchantId: number, data: MerchantRateBindForm) =>
+    http.post(`/api/pay/merchants/${merchantId}/rates/bind`, data),
+
+  unbindRates: (merchantId: number, data: MerchantRateUnbindForm) =>
+    http.post(`/api/pay/merchants/${merchantId}/rates/unbind`, data),
 
   getChannels: (merchantId: number) =>
     http.get<MerchantChannel[], MerchantChannel[]>(`/api/pay/merchants/${merchantId}/channels`),

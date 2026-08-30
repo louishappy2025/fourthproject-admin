@@ -8,7 +8,7 @@
     @open="onOpen"
   >
     <div v-if="canEdit" class="toolbar">
-      <el-button type="primary" plain size="small" @click="batchDialogVisible = true">批量绑定</el-button>
+      <el-button type="primary" plain size="small" @click="batchDialogVisible = true">批量调整费率</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="loadMerchants" @reset="resetQuery">

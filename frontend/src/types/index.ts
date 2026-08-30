@@ -610,17 +610,14 @@ export interface MerchantRateForm {
   singleFee?: number
 }
 
-/** 商户维度批量绑定/更新产品费率（docs/api-merchant.md 4.A.9A） */
-export interface MerchantRateBatchItem {
-  productId: number
-  merchantRate?: number
-  singleFee?: number
+/** 商户维度批量绑定产品（docs/api-merchant.md 4.A.9A） */
+export interface MerchantRateBindForm {
+  productIds: number[]
 }
 
-export interface MerchantRateBatchForm {
-  defaultMerchantRate?: number
-  defaultSingleFee?: number
-  items: MerchantRateBatchItem[]
+/** 商户维度批量解绑产品（docs/api-merchant.md 4.A.9B） */
+export interface MerchantRateUnbindForm {
+  productIds: number[]
 }
 
 /** 代收商户-通道绑定（docs/api-merchant.md 4.A.10） */
@@ -830,16 +827,17 @@ export interface ChannelProduct {
 
 /** 代收通道拉单测试（docs/api-supply-chain.md 5.11A） */
 export interface ChannelTestOrderForm {
+  merchantId: number
   amount?: number
 }
 
 export interface ChannelTestOrderResult {
+  platformOrderNo: string
   channelId: number
   channelName: string
   supplierId: number
   supplierName: string
   callbackType: string
-  testOrderNo: string
   testAmount: number
   success: boolean
   payUrl: string | null
@@ -932,17 +930,11 @@ export interface ProductMerchantRateUpdateForm {
   singleFee?: number
 }
 
-/** 产品维度批量绑定/更新商户费率（docs/api-supply-chain.md 5.20D） */
-export interface ProductMerchantRateBatchItem {
-  merchantId: number
-  merchantRate?: number
-  singleFee?: number
-}
-
+/** 产品维度批量调整商户费率（docs/api-supply-chain.md 5.20D） */
 export interface ProductMerchantRateBatchForm {
-  defaultMerchantRate?: number
-  defaultSingleFee?: number
-  items: ProductMerchantRateBatchItem[]
+  merchantRate: number
+  singleFee?: number
+  merchantIds: number[]
 }
 
 // ===== 账单 =====

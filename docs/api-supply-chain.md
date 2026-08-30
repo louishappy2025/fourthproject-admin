@@ -331,28 +331,30 @@
 
 需要 `pay.channel.test` 权限。
 
-**功能**：直接向该通道对应的三方供应商发起一次测试下单，验证通道连通性与收款码格式。**不创建真实订单，不写库，不扣款**。
+**功能**：向指定测试商户发起一笔测试代收订单（`is_test=1`，费用全为 0），向三方下单后**入库**，订单会出现在代收订单列表中，方便运营观察回调是否正常到达。
+回调处理时不修改商户余额、不写账本、不通知商户。
 
-**请求体（可选）**：
+**请求体**：
 
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| `amount` | number | 测试金额（元），不传时默认 1.00 |
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `merchantId` | number | ✅ | 测试商户 ID，推荐专门建一个测试商户 |
+| `amount` | number | ❌ | 测试金额（元），不传时取通道 `testAmount` 字段，再不然默认 100.00 |
 
 **响应示例（成功）**：
 
 ```json
 {
+  "platformOrderNo": "DS2026072112340001",
   "channelId": 3,
   "channelName": "测试通道-AbPay",
   "supplierId": 1,
   "supplierName": "AbPay代收",
   "callbackType": "abpay",
-  "testOrderNo": "TEST1722345678901234",
-  "testAmount": 1.00,
+  "testAmount": 100.00,
   "success": true,
   "payUrl": "https://pay.example.com/qr?token=abc123",
-  "message": "下单成功",
+  "message": "下单成功，订单已入库，等待回调",
   "rawResponse": { ... }
 }
 ```
@@ -361,6 +363,7 @@
 
 ```json
 {
+  "platformOrderNo": "DS2026072112340001",
   "channelId": 3,
   "channelName": "测试通道-AbPay",
   ...
@@ -371,7 +374,15 @@
 }
 ```
 
-> **提示**：若通道使用 `mock_pay`（模拟代收），`payUrl` 会返回 `/mock/pay?orderNo=xxx&amount=1`，并在 `secret_key` 配置的延迟秒数后自动触发回调。详见 [附录：模拟代收通道](#附录模拟代收通道测试用)。
+**常见错误**：
+
+| HTTP 状态 | message | 含义 |
+|---|---|---|
+| 400 | merchantId 不能为空，请指定测试商户 | 请求未传 merchantId |
+| 400 | 测试商户不存在 | merchantId 不存在或不属于当前租户 |
+| 400 | 通道不存在 | channelId 不存在或不属于当前租户 |
+
+> **提示**：若通道使用 `mock_pay`（模拟代收），`payUrl` 会返回 `/mock/pay?orderNo=xxx&amount=100`，并在 `secret_key` 配置的延迟秒数后自动触发回调，订单状态将变为 `success`。详见 [附录：模拟代收通道](#附录模拟代收通道测试用)。
 
 ### 5.12 查看支付通道已关联产品
 `GET /api/pay/channels/{id}/products`
@@ -571,31 +582,28 @@
 
 ---
 
-### 5.20D 产品维度批量绑定/更新商户费率
+### 5.20D 产品维度批量调整商户费率
 `POST /api/pay/products/{id}/merchants/batch`（权限 `pay.product.update`）
 
-一次提交多个商户的费率绑定（upsert：已绑定则更新费率，未绑定则新建绑定）。顶层 `defaultMerchantRate`/`defaultSingleFee` 作为兜底默认值；每项若指定自己的费率则以单项为准。
+对已绑定该产品的多个商户批量设置**统一费率**。费率值为最终费率（含代理费率），前端需在界面上将 `merchantRate + agentPayRate` 累加后提交。
+
+> **说明**：若商户尚未绑定该产品，接口会自动建立绑定关系（upsert）。
 
 **请求体**：
 
 ```json
 {
-  "defaultMerchantRate": 0.0200,
-  "defaultSingleFee": 1.00,
-  "items": [
-    { "merchantId": 10 },
-    { "merchantId": 11, "merchantRate": 0.0250, "singleFee": 0.00 }
-  ]
+  "merchantRate": 0.0300,
+  "singleFee": 0.50,
+  "merchantIds": [10, 11, 12]
 }
 ```
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `defaultMerchantRate` | number | 否 | 默认商户费率（单项无值时使用） |
-| `defaultSingleFee` | number | 否 | 默认单笔固定费（元，单项无值时使用） |
-| `items[].merchantId` | Long | 是 | 代收商户 ID |
-| `items[].merchantRate` | number | 否 | 单项费率覆盖，优先于默认值 |
-| `items[].singleFee` | number | 否 | 单项固定费覆盖，优先于默认值 |
+| `merchantRate` | number | 是 | 统一商户费率（最终费率，含代理费率） |
+| `singleFee` | number | 否 | 单笔固定手续费（元），null 视为 0 |
+| `merchantIds` | Long[] | 是 | 要设置费率的商户 ID 列表 |
 
 **响应**：`200 OK`，无响应体。
 

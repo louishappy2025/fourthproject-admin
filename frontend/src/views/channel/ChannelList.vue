@@ -171,10 +171,29 @@
       :close-on-click-modal="false"
       @closed="resetTestDialog"
     >
-      <p class="test-hint">向三方供应商发起测试下单，不创建真实订单、不写库、不扣款。</p>
+      <p class="test-hint">
+        向指定测试商户发起一笔测试代收订单（is_test=1），订单会入库并出现在代收订单列表中，方便观察回调；不修改商户余额、不写账本、不通知商户。
+      </p>
       <el-form label-width="90px">
+        <el-form-item label="测试商户" required>
+          <el-select
+            v-model="testMerchantId"
+            filterable
+            placeholder="请选择测试商户"
+            style="width: 100%"
+            :loading="merchantOptionsLoading"
+          >
+            <el-option
+              v-for="m in merchantOptions"
+              :key="m.id"
+              :label="`${m.merchantName}（${m.account}）`"
+              :value="m.id"
+            />
+          </el-select>
+        </el-form-item>
         <el-form-item label="测试金额">
           <el-input-number v-model="testAmount" :min="0.01" :precision="2" :step="1" style="width: 100%" />
+          <p class="form-hint">不传时取通道 testAmount，再不然默认 100.00 元</p>
         </el-form-item>
       </el-form>
 
@@ -185,9 +204,9 @@
             {{ testResult.success ? '成功' : '失败' }}
           </el-tag>
         </div>
-        <div class="result-row">
-          <span class="result-label">测试单号</span>
-          <span class="mono-text">{{ testResult.testOrderNo }}</span>
+        <div v-if="testResult.platformOrderNo" class="result-row">
+          <span class="result-label">平台订单号</span>
+          <span class="mono-text">{{ testResult.platformOrderNo }}</span>
         </div>
         <div class="result-row">
           <span class="result-label">供应商</span>
@@ -226,8 +245,9 @@ import PageTable from '@/components/common/PageTable.vue'
 import { payChannelApi } from '@/api/channel'
 import { paySupplierApi } from '@/api/supplier'
 import { payProductApi } from '@/api/product'
+import { payMerchantApi } from '@/api/merchant'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, SupplierOption, ProductOption, ChannelTestOrderResult } from '@/types'
+import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, SupplierOption, ProductOption, ChannelTestOrderResult, MerchantOption } from '@/types'
 import { formatBackendCnyYuan } from '@/utils/amountFormat'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -317,9 +337,12 @@ const unlinkingId = ref<number | null>(null)
 
 const testDialogVisible = ref(false)
 const testChannel = ref<Channel | null>(null)
-const testAmount = ref(1)
+const testMerchantId = ref<number | undefined>(undefined)
+const testAmount = ref(100)
 const testLoading = ref(false)
 const testResult = ref<ChannelTestOrderResult | null>(null)
+const merchantOptions = ref<MerchantOption[]>([])
+const merchantOptionsLoading = ref(false)
 
 function isExternalUrl(url: string): boolean {
   return /^https?:\/\//i.test(url)
@@ -337,22 +360,39 @@ function formatRawResponse(raw: unknown): string {
 
 function openTestDialog(row: Channel) {
   testChannel.value = row
-  testAmount.value = row.testAmount != null && row.testAmount > 0 ? row.testAmount : 1
+  testAmount.value = row.testAmount != null && row.testAmount > 0 ? row.testAmount : 100
+  testMerchantId.value = undefined
   testResult.value = null
   testDialogVisible.value = true
+  loadMerchantOptionsForTest()
+}
+
+async function loadMerchantOptionsForTest() {
+  merchantOptionsLoading.value = true
+  try {
+    merchantOptions.value = await payMerchantApi.getOptions()
+  } finally {
+    merchantOptionsLoading.value = false
+  }
 }
 
 function resetTestDialog() {
   testChannel.value = null
   testResult.value = null
-  testAmount.value = 1
+  testMerchantId.value = undefined
+  testAmount.value = 100
 }
 
 async function handleTestOrder() {
   if (!testChannel.value) return
+  if (!testMerchantId.value) {
+    ElMessage.warning('请选择测试商户')
+    return
+  }
   testLoading.value = true
   try {
     testResult.value = await payChannelApi.testOrder(testChannel.value.id, {
+      merchantId: testMerchantId.value,
       amount: testAmount.value,
     })
     if (testResult.value.success) {
@@ -479,6 +519,7 @@ onMounted(() => { loadData(); loadOptions() })
 .product-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; color: #e2e8f0; }
 .link-section { padding-top: 4px; }
 .test-hint { margin: 0 0 16px; font-size: 13px; color: #64748b; line-height: 1.5; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
 .test-result { margin-top: 8px; padding: 12px; border-radius: 8px; font-size: 13px; }
 .test-result.is-success { background: #f0fdf4; border: 1px solid #bbf7d0; }
 .test-result.is-fail { background: #fef2f2; border: 1px solid #fecaca; }
