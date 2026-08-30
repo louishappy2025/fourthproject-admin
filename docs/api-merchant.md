@@ -204,59 +204,91 @@
 
 **权限**：`pay.merchant.set_rate`
 
-一次提交多个产品的费率绑定（upsert：已绑定则更新费率，未绑定则新建绑定）。前端可在弹窗中勾选多个产品并逐一填写费率后统一提交。
+一次提交多个产品的费率绑定（upsert：已绑定则更新费率，未绑定则新建绑定）。顶层 `defaultMerchantRate`/`defaultSingleFee` 作为兜底默认值；每项若指定自己的 `merchantRate`/`singleFee` 则以单项为准。
 
-**请求体（数组）**：
+**请求体**：
 
 ```json
-[
-  { "productId": 1, "merchantRate": 0.0200, "singleFee": 1.00 },
-  { "productId": 2, "merchantRate": 0.0250, "singleFee": 0.00 }
-]
+{
+  "defaultMerchantRate": 0.0200,
+  "defaultSingleFee": 1.00,
+  "items": [
+    { "productId": 1 },
+    { "productId": 2, "merchantRate": 0.0250, "singleFee": 0.00 }
+  ]
+}
 ```
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `productId` | Long | 是 | 代收产品 ID |
-| `merchantRate` | number | 是 | 商户费率（如 `0.0200` 表示 2%） |
-| `singleFee` | number | 否 | 单笔固定费（元），不传默认 0 |
+| `defaultMerchantRate` | number | 否 | 默认商户费率（单项无值时使用） |
+| `defaultSingleFee` | number | 否 | 默认单笔固定费（元，单项无值时使用） |
+| `items[].productId` | Long | 是 | 代收产品 ID |
+| `items[].merchantRate` | number | 否 | 单项费率覆盖，优先于默认值 |
+| `items[].singleFee` | number | 否 | 单项固定费覆盖，优先于默认值 |
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.A.10 查看代收商户产品通道绑定
-`GET /api/pay/merchants/{id}/products/{productId}/channels`
+#### 4.A.10 查看代收商户-通道绑定列表
+`GET /api/pay/merchants/{id}/channels`
 
 **权限**：`pay.merchant.view`
-
-**路径参数**：
-- `id`：代收商户 ID
-- `productId`：代收产品 ID（`pay_product.id`）
 
 **响应示例**：
 ```json
 [
-  { "id": 1, "merchantId": 10, "productId": 5, "channelId": 3, "channelName": "AbPay支付宝", "weight": 80 },
-  { "id": 2, "merchantId": 10, "productId": 5, "channelId": 4, "channelName": "CloudPay支付宝", "weight": 20 }
+  {
+    "id": 1,
+    "merchantId": 10,
+    "channelId": 3,
+    "channelName": "AbPay支付宝",
+    "weight": 80,
+    "merchantRate": 0.0180,
+    "singleFee": 0.50,
+    "status": 1
+  }
 ]
 ```
 
-> 权重仅在选路时使用，不影响通道自身的 `weight` 字段。
+| 字段 | 说明 |
+|---|---|
+| `weight` | 选路权重（1-10000），加权随机时使用 |
+| `merchantRate` | 该通道的费率覆盖（null=不覆盖，使用商户-产品费率） |
+| `singleFee` | 该通道的单笔手续费覆盖（null=不覆盖） |
+| `status` | 1=启用，0=禁用 |
 
-#### 4.A.11 绑定/更新代收商户产品通道
-`POST /api/pay/merchants/{id}/products/{productId}/channels`
+#### 4.A.11 批量绑定/更新商户-通道关系
+`POST /api/pay/merchants/{id}/channels/batch`
 
 **权限**：`pay.merchant.set_channel`
 
+> 选路说明：若商户存在启用状态的通道绑定，则**仅**在这些通道中按权重加权选路；若所有绑定通道均不可用，订单直接失败（不降级到产品-通道路由）。若商户无任何通道绑定，则回退到产品-通道路由逻辑。
+
 **请求体**：
+```json
+{
+  "defaultMerchantRate": 0.0180,
+  "defaultSingleFee": 0.50,
+  "items": [
+    { "channelId": 3, "weight": 80 },
+    { "channelId": 4, "weight": 20, "merchantRate": 0.0200 }
+  ]
+}
+```
+
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `channelId` | Long | 是 | 代收通道 ID |
-| `weight` | int | 是 | 权重，范围 1~10000 |
+| `defaultMerchantRate` | number | 否 | 默认商户费率覆盖（null=不覆盖，沿用商户-产品费率） |
+| `defaultSingleFee` | number | 否 | 默认单笔手续费覆盖 |
+| `items[].channelId` | Long | 是 | 代收通道 ID |
+| `items[].weight` | int | 否 | 选路权重（1-10000），不传默认 1 |
+| `items[].merchantRate` | number | 否 | 单项费率覆盖，优先于默认值 |
+| `items[].singleFee` | number | 否 | 单项固定费覆盖，优先于默认值 |
 
-> 已绑定则更新权重（upsert）。
+**响应**：`200 OK`，无响应体。
 
-#### 4.A.12 解绑代收商户产品通道
-`DELETE /api/pay/merchants/{id}/products/{productId}/channels/{channelId}`
+#### 4.A.12 解绑代收商户-通道
+`DELETE /api/pay/merchants/{id}/channels/{channelId}`
 
 **权限**：`pay.merchant.set_channel`
 

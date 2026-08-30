@@ -7,7 +7,16 @@
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onOpen"
   >
-    <p class="hint">勾选产品并填写费率后统一提交；已绑定的产品会更新费率，未绑定的会新建绑定。</p>
+    <p class="hint">勾选产品后统一提交；顶部默认费率应用于未单独填写的项，已绑定的会更新、未绑定的会新建。</p>
+
+    <el-form inline class="default-form" label-width="88px">
+      <el-form-item label="默认费率">
+        <el-input-number v-model="defaults.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" size="small" />
+      </el-form-item>
+      <el-form-item label="默认单笔费">
+        <el-input-number v-model="defaults.singleFee" :min="0" :precision="2" size="small" />
+      </el-form-item>
+    </el-form>
 
     <el-table
       ref="tableRef"
@@ -33,12 +42,28 @@
       </el-table-column>
       <el-table-column label="商户费率" min-width="130">
         <template #default="{ row }">
-          <el-input-number v-model="row.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" size="small" style="width: 100%" />
+          <el-input-number
+            v-model="row.merchantRate"
+            :min="0"
+            :max="1"
+            :step="0.001"
+            :precision="4"
+            size="small"
+            style="width: 100%"
+            placeholder="默认"
+          />
         </template>
       </el-table-column>
       <el-table-column label="单笔费" min-width="110">
         <template #default="{ row }">
-          <el-input-number v-model="row.singleFee" :min="0" :precision="2" size="small" style="width: 100%" />
+          <el-input-number
+            v-model="row.singleFee"
+            :min="0"
+            :precision="2"
+            size="small"
+            style="width: 100%"
+            placeholder="默认"
+          />
         </template>
       </el-table-column>
     </el-table>
@@ -58,14 +83,14 @@ import { ElMessage } from 'element-plus'
 import type { TableInstance } from 'element-plus'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
-import type { MerchantRate, MerchantRateBatchItem } from '@/types'
+import type { MerchantRate, MerchantRateBatchForm } from '@/types'
 
 interface BatchRow {
   productId: number
   productName: string
   status: number
-  merchantRate: number
-  singleFee: number
+  merchantRate: number | undefined
+  singleFee: number | undefined
   bound: boolean
 }
 
@@ -82,6 +107,7 @@ const emit = defineEmits<{
 
 const loading = ref(false)
 const saving = ref(false)
+const defaults = reactive({ merchantRate: 0, singleFee: 0 })
 const rows = ref<BatchRow[]>([])
 const selectedRows = ref<BatchRow[]>([])
 const tableRef = ref<TableInstance>()
@@ -97,6 +123,7 @@ function onSelectionChange(selection: BatchRow[]) {
 async function onOpen() {
   loading.value = true
   selectedRows.value = []
+  Object.assign(defaults, { merchantRate: 0, singleFee: 0 })
   try {
     const [products, rates] = await Promise.all([
       payProductApi.getOptions(),
@@ -113,8 +140,8 @@ async function onOpen() {
         productId: p.id,
         productName: p.productName,
         status: p.status,
-        merchantRate: existing?.merchantRate ?? 0,
-        singleFee: existing?.singleFee ?? 0,
+        merchantRate: existing?.merchantRate,
+        singleFee: existing?.singleFee,
         bound: !!existing,
       }
     })
@@ -133,11 +160,20 @@ async function handleSubmit() {
     ElMessage.warning('请至少勾选一个产品')
     return
   }
-  const payload: MerchantRateBatchItem[] = selectedRows.value.map(row => ({
-    productId: row.productId,
-    merchantRate: row.merchantRate,
-    singleFee: row.singleFee,
-  }))
+  const payload: MerchantRateBatchForm = {
+    defaultMerchantRate: defaults.merchantRate,
+    defaultSingleFee: defaults.singleFee,
+    items: selectedRows.value.map(row => {
+      const item: MerchantRateBatchForm['items'][number] = { productId: row.productId }
+      if (row.merchantRate != null && row.merchantRate !== defaults.merchantRate) {
+        item.merchantRate = row.merchantRate
+      }
+      if (row.singleFee != null && row.singleFee !== defaults.singleFee) {
+        item.singleFee = row.singleFee
+      }
+      return item
+    }),
+  }
   saving.value = true
   try {
     await payMerchantApi.batchRates(props.merchantId, payload)
@@ -152,5 +188,6 @@ async function handleSubmit() {
 
 <style scoped>
 .hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
+.default-form { margin-bottom: 12px; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 </style>

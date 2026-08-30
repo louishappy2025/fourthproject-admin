@@ -608,11 +608,43 @@ export interface MerchantRateForm {
 /** 商户维度批量绑定/更新产品费率（docs/api-merchant.md 4.A.9A） */
 export interface MerchantRateBatchItem {
   productId: number
-  merchantRate: number
+  merchantRate?: number
   singleFee?: number
 }
 
-/** 商户产品通道优先绑定（docs/api-merchant.md 4.A.9） */
+export interface MerchantRateBatchForm {
+  defaultMerchantRate?: number
+  defaultSingleFee?: number
+  items: MerchantRateBatchItem[]
+}
+
+/** 代收商户-通道绑定（docs/api-merchant.md 4.A.10） */
+export interface MerchantChannel {
+  id: number
+  merchantId: number
+  channelId: number
+  channelName: string
+  weight: number
+  merchantRate: number | null
+  singleFee: number | null
+  status: number
+}
+
+/** 代收商户-通道批量绑定（docs/api-merchant.md 4.A.11） */
+export interface MerchantChannelBatchItem {
+  channelId: number
+  weight?: number
+  merchantRate?: number | null
+  singleFee?: number | null
+}
+
+export interface MerchantChannelBatchForm {
+  defaultMerchantRate?: number | null
+  defaultSingleFee?: number | null
+  items: MerchantChannelBatchItem[]
+}
+
+/** 代付商户产品通道优先绑定（docs/api-merchant.md 4.B.11，仍按产品维度） */
 export interface MerchantProductChannel {
   id: number
   merchantId: number
@@ -870,8 +902,14 @@ export interface ProductMerchantRateUpdateForm {
 /** 产品维度批量绑定/更新商户费率（docs/api-supply-chain.md 5.20D） */
 export interface ProductMerchantRateBatchItem {
   merchantId: number
-  merchantRate: number
+  merchantRate?: number
   singleFee?: number
+}
+
+export interface ProductMerchantRateBatchForm {
+  defaultMerchantRate?: number
+  defaultSingleFee?: number
+  items: ProductMerchantRateBatchItem[]
 }
 
 // ===== 账单 =====

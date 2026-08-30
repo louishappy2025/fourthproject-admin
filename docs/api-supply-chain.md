@@ -476,22 +476,28 @@
 ### 5.20D 产品维度批量绑定/更新商户费率
 `POST /api/pay/products/{id}/merchants/batch`（权限 `pay.product.update`）
 
-一次提交多个商户的费率绑定（upsert：已绑定则更新费率，未绑定则新建绑定）。前端可在弹窗中勾选多个商户并逐一填写费率后统一提交。
+一次提交多个商户的费率绑定（upsert：已绑定则更新费率，未绑定则新建绑定）。顶层 `defaultMerchantRate`/`defaultSingleFee` 作为兜底默认值；每项若指定自己的费率则以单项为准。
 
-**请求体（数组）**：
+**请求体**：
 
 ```json
-[
-  { "merchantId": 10, "merchantRate": 0.0200, "singleFee": 1.00 },
-  { "merchantId": 11, "merchantRate": 0.0250, "singleFee": 0.00 }
-]
+{
+  "defaultMerchantRate": 0.0200,
+  "defaultSingleFee": 1.00,
+  "items": [
+    { "merchantId": 10 },
+    { "merchantId": 11, "merchantRate": 0.0250, "singleFee": 0.00 }
+  ]
+}
 ```
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `merchantId` | Long | 是 | 代收商户 ID |
-| `merchantRate` | number | 是 | 商户费率（如 `0.0200` 表示 2%） |
-| `singleFee` | number | 否 | 单笔固定费（元），不传默认 0 |
+| `defaultMerchantRate` | number | 否 | 默认商户费率（单项无值时使用） |
+| `defaultSingleFee` | number | 否 | 默认单笔固定费（元，单项无值时使用） |
+| `items[].merchantId` | Long | 是 | 代收商户 ID |
+| `items[].merchantRate` | number | 否 | 单项费率覆盖，优先于默认值 |
+| `items[].singleFee` | number | 否 | 单项固定费覆盖，优先于默认值 |
 
 **响应**：`200 OK`，无响应体。
 

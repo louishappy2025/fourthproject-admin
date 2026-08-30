@@ -6,7 +6,9 @@ import type {
   MerchantQuery,
   MerchantRate,
   MerchantRateForm,
-  MerchantRateBatchItem,
+  MerchantRateBatchForm,
+  MerchantChannel,
+  MerchantChannelBatchForm,
   MerchantProductChannel,
   MerchantProductChannelForm,
   MerchantBalanceAdjustReq,
@@ -47,19 +49,17 @@ export const payMerchantApi = {
   deleteRate: (merchantId: number, rateId: number) =>
     http.delete(`/api/pay/merchants/${merchantId}/rates/${rateId}`),
 
-  batchRates: (merchantId: number, data: MerchantRateBatchItem[]) =>
+  batchRates: (merchantId: number, data: MerchantRateBatchForm) =>
     http.post(`/api/pay/merchants/${merchantId}/rates/batch`, data),
 
-  getProductChannels: (merchantId: number, productId: number) =>
-    http.get<MerchantProductChannel[], MerchantProductChannel[]>(
-      `/api/pay/merchants/${merchantId}/products/${productId}/channels`,
-    ),
+  getChannels: (merchantId: number) =>
+    http.get<MerchantChannel[], MerchantChannel[]>(`/api/pay/merchants/${merchantId}/channels`),
 
-  setProductChannel: (merchantId: number, productId: number, data: MerchantProductChannelForm) =>
-    http.post(`/api/pay/merchants/${merchantId}/products/${productId}/channels`, data),
+  batchChannels: (merchantId: number, data: MerchantChannelBatchForm) =>
+    http.post(`/api/pay/merchants/${merchantId}/channels/batch`, data),
 
-  deleteProductChannel: (merchantId: number, productId: number, channelId: number) =>
-    http.delete(`/api/pay/merchants/${merchantId}/products/${productId}/channels/${channelId}`),
+  deleteChannel: (merchantId: number, channelId: number) =>
+    http.delete(`/api/pay/merchants/${merchantId}/channels/${channelId}`),
 
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/pay/merchants/${id}/adjust-balance`, data),

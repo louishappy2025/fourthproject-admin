@@ -8,7 +8,16 @@
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onOpen"
   >
-    <p class="hint">勾选商户并填写费率后统一提交；已绑定的商户会更新费率，未绑定的会新建绑定。</p>
+    <p class="hint">勾选商户后统一提交；顶部默认费率应用于未单独填写的项，已绑定的会更新、未绑定的会新建。</p>
+
+    <el-form inline class="default-form" label-width="88px">
+      <el-form-item label="默认费率">
+        <el-input-number v-model="defaults.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" size="small" />
+      </el-form-item>
+      <el-form-item label="默认单笔费">
+        <el-input-number v-model="defaults.singleFee" :min="0" :precision="2" size="small" />
+      </el-form-item>
+    </el-form>
 
     <SearchBar :model="query as Record<string, unknown>" @search="filterRows" @reset="resetQuery">
       <el-form-item label="商户号">
@@ -71,15 +80,15 @@ import type { TableInstance } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
-import type { ProductMerchantRateBatchItem } from '@/types'
+import type { ProductMerchantRateBatchForm } from '@/types'
 
 interface BatchRow {
   merchantId: number
   merchantAccount: string
   merchantName: string
   merchantStatus: number
-  merchantRate: number
-  singleFee: number
+  merchantRate: number | undefined
+  singleFee: number | undefined
   bound: boolean
 }
 
@@ -96,6 +105,7 @@ const emit = defineEmits<{
 
 const loading = ref(false)
 const saving = ref(false)
+const defaults = reactive({ merchantRate: 0, singleFee: 0 })
 const rows = ref<BatchRow[]>([])
 const selectedRows = ref<BatchRow[]>([])
 const tableRef = ref<TableInstance>()
@@ -127,6 +137,7 @@ async function onOpen() {
   loading.value = true
   selectedRows.value = []
   resetQuery()
+  Object.assign(defaults, { merchantRate: 0, singleFee: 0 })
   try {
     const [merchants, boundRates] = await Promise.all([
       payMerchantApi.getOptions(),
@@ -140,8 +151,8 @@ async function onOpen() {
         merchantAccount: m.account,
         merchantName: m.merchantName,
         merchantStatus: m.status,
-        merchantRate: existing?.merchantRate ?? 0,
-        singleFee: existing?.singleFee ?? 0,
+        merchantRate: existing?.merchantRate,
+        singleFee: existing?.singleFee,
         bound: !!existing,
       }
     })
@@ -160,11 +171,20 @@ async function handleSubmit() {
     ElMessage.warning('请至少勾选一个商户')
     return
   }
-  const payload: ProductMerchantRateBatchItem[] = selectedRows.value.map(row => ({
-    merchantId: row.merchantId,
-    merchantRate: row.merchantRate,
-    singleFee: row.singleFee,
-  }))
+  const payload: ProductMerchantRateBatchForm = {
+    defaultMerchantRate: defaults.merchantRate,
+    defaultSingleFee: defaults.singleFee,
+    items: selectedRows.value.map(row => {
+      const item: ProductMerchantRateBatchForm['items'][number] = { merchantId: row.merchantId }
+      if (row.merchantRate != null && row.merchantRate !== defaults.merchantRate) {
+        item.merchantRate = row.merchantRate
+      }
+      if (row.singleFee != null && row.singleFee !== defaults.singleFee) {
+        item.singleFee = row.singleFee
+      }
+      return item
+    }),
+  }
   saving.value = true
   try {
     await payProductApi.batchMerchants(props.productId, payload)
@@ -179,5 +199,6 @@ async function handleSubmit() {
 
 <style scoped>
 .hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
+.default-form { margin-bottom: 12px; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 </style>

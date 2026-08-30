@@ -46,10 +46,9 @@
             <el-table-column label="单笔费" min-width="80" align="right">
               <template #default="{ row }">{{ row.singleFee > 0 ? formatCnyYuan(row.singleFee) : '-' }}</template>
             </el-table-column>
-            <el-table-column label="操作" min-width="180" fixed="right">
+            <el-table-column label="操作" min-width="120" fixed="right">
               <template #default="{ row }">
                 <div class="table-actions">
-                  <el-button text type="primary" size="small" @click="openChannelDialog(row)">通道</el-button>
                   <el-button v-if="canSetRate" text type="warning" size="small" @click="openRateForm(row)">编辑</el-button>
                   <el-button v-if="canSetRate" text type="danger" size="small" @click="removeRate(row)">删除</el-button>
                 </div>
@@ -57,6 +56,37 @@
             </el-table-column>
           </el-table>
         </div>
+      </div>
+
+      <div v-if="merchant" class="detail-card channel-card">
+        <div class="detail-card-title">
+          通道绑定
+          <div v-if="canSetChannel" class="detail-card-actions">
+            <el-button type="primary" plain size="small" @click="batchChannelDialogVisible = true">批量绑定</el-button>
+          </div>
+        </div>
+        <p class="channel-hint">若存在启用的通道绑定，选路仅在这些通道中按权重加权随机；无绑定时回退到产品-通道路由。</p>
+        <el-table v-loading="channelLoading" :data="merchantChannels" size="small" style="width: 100%" :border="false">
+          <el-table-column label="通道" prop="channelName" min-width="140" />
+          <el-table-column label="权重" prop="weight" width="80" align="center" />
+          <el-table-column label="费率覆盖" min-width="90" align="right">
+            <template #default="{ row }">{{ formatRateOverride(row.merchantRate) }}</template>
+          </el-table-column>
+          <el-table-column label="单笔费覆盖" min-width="90" align="right">
+            <template #default="{ row }">{{ formatFeeOverride(row.singleFee) }}</template>
+          </el-table-column>
+          <el-table-column label="状态" width="72" align="center">
+            <template #default="{ row }">
+              <el-tag :type="row.status ? 'success' : 'info'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column v-if="canSetChannel" label="操作" width="80" fixed="right" align="center">
+            <template #default="{ row }">
+              <el-button text type="danger" size="small" @click="removeChannel(row)">解绑</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <p v-if="!channelLoading && merchantChannels.length === 0" class="channel-empty">暂无通道绑定，选路时将按产品-通道默认规则</p>
       </div>
     </div>
 
@@ -95,48 +125,18 @@
       </template>
     </el-dialog>
 
-    <el-dialog
-      v-model="channelDialogVisible"
-      :title="`${channelProductName || '产品'} — 通道优先绑定`"
-      width="560px"
-      :close-on-click-modal="false"
-      @closed="resetChannelForm"
-    >
-      <div v-if="canSetChannel" class="channel-form-row">
-        <el-select
-          v-model="channelForm.channelId"
-          filterable
-          clearable
-          placeholder="选择通道"
-          style="flex: 1"
-          :disabled="!!editingChannel"
-        >
-          <el-option v-for="c in channelOptionsForForm" :key="c.id" :label="c.channelName" :value="c.id" />
-        </el-select>
-        <el-input-number v-model="channelForm.weight" :min="1" :max="10000" :step="1" placeholder="权重" style="width: 120px" />
-        <el-button type="primary" :loading="channelSaving" @click="saveChannel">{{ editingChannel ? '更新' : '绑定' }}</el-button>
-        <el-button v-if="editingChannel" @click="resetChannelForm">取消编辑</el-button>
-      </div>
-      <el-table v-loading="channelLoading" :data="productChannels" size="small" style="width: 100%; margin-top: 12px">
-        <el-table-column label="通道" prop="channelName" min-width="140" />
-        <el-table-column label="权重" prop="weight" width="80" align="center" />
-        <el-table-column v-if="canSetChannel" label="操作" min-width="140" align="center">
-          <template #default="{ row }">
-            <div class="table-actions">
-              <el-button text type="warning" size="small" @click="editChannel(row)">编辑</el-button>
-              <el-button text type="danger" size="small" @click="removeChannel(row)">解绑</el-button>
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
-      <p v-if="!channelLoading && productChannels.length === 0" class="channel-empty">暂无通道绑定，选路时将按系统默认规则</p>
-    </el-dialog>
-
     <PayMerchantBatchRateDialog
       v-model="batchRateDialogVisible"
       :merchant-id="merchantId"
       :merchant-name="merchant?.merchantName"
       @success="onBatchRatesSuccess"
+    />
+
+    <PayMerchantBatchChannelDialog
+      v-model="batchChannelDialogVisible"
+      :merchant-id="merchantId"
+      :merchant-name="merchant?.merchantName"
+      @success="loadChannels"
     />
   </div>
 </template>
@@ -148,13 +148,13 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
-import { payChannelApi } from '@/api/channel'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
+import PayMerchantBatchChannelDialog from '@/components/merchant/PayMerchantBatchChannelDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import type {
   Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq,
-  ProductOption, ChannelOption, MerchantProductChannel, MerchantProductChannelForm,
+  ProductOption, MerchantChannel,
 } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -168,23 +168,9 @@ const loading = ref(false)
 const merchant = ref<Merchant | null>(null)
 const rates = ref<MerchantRate[]>([])
 const productOptions = ref<ProductOption[]>([])
-const channelOptions = ref<ChannelOption[]>([])
-
-const channelDialogVisible = ref(false)
+const merchantChannels = ref<MerchantChannel[]>([])
 const channelLoading = ref(false)
-const channelSaving = ref(false)
-const channelProductId = ref(0)
-const channelProductName = ref('')
-const productChannels = ref<MerchantProductChannel[]>([])
-const editingChannel = ref<MerchantProductChannel | null>(null)
-const channelForm = reactive<MerchantProductChannelForm>({ channelId: undefined, weight: 100 })
-
-const boundChannelIds = computed(() => new Set(productChannels.value.map(c => c.channelId)))
-
-const channelOptionsForForm = computed(() => {
-  if (editingChannel.value) return channelOptions.value
-  return channelOptions.value.filter(c => !boundChannelIds.value.has(c.id))
-})
+const batchChannelDialogVisible = ref(false)
 
 const adjustDialogVisible = ref(false)
 const adjustSaving = ref(false)
@@ -212,12 +198,34 @@ const productOptionsForForm = computed(() => {
 async function loadData() {
   loading.value = true
   try {
-    const [m, r] = await Promise.all([payMerchantApi.getDetail(merchantId), payMerchantApi.getRates(merchantId)])
+    const [m, r, channels] = await Promise.all([
+      payMerchantApi.getDetail(merchantId),
+      payMerchantApi.getRates(merchantId),
+      payMerchantApi.getChannels(merchantId),
+    ])
     merchant.value = m
     rates.value = r
+    merchantChannels.value = channels
   } finally {
     loading.value = false
   }
+}
+
+async function loadChannels() {
+  channelLoading.value = true
+  try {
+    merchantChannels.value = await payMerchantApi.getChannels(merchantId)
+  } finally {
+    channelLoading.value = false
+  }
+}
+
+function formatRateOverride(val: number | null) {
+  return val != null ? `${(val * 100).toFixed(2)}%` : '不覆盖'
+}
+
+function formatFeeOverride(val: number | null) {
+  return val != null && val > 0 ? formatCnyYuan(val) : '不覆盖'
 }
 
 function openAdjustDialog() {
@@ -282,69 +290,20 @@ async function onBatchRatesSuccess() {
   rates.value = await payMerchantApi.getRates(merchantId)
 }
 
-function resetChannelForm() {
-  editingChannel.value = null
-  Object.assign(channelForm, { channelId: undefined, weight: 100 })
-}
-
-async function loadProductChannels() {
-  if (!channelProductId.value) return
-  channelLoading.value = true
-  try {
-    productChannels.value = await payMerchantApi.getProductChannels(merchantId, channelProductId.value)
-  } finally {
-    channelLoading.value = false
-  }
-}
-
-async function openChannelDialog(rate: MerchantRate) {
-  channelProductId.value = rateLineProductId(rate)
-  channelProductName.value = rate.productName ?? ''
-  resetChannelForm()
-  channelDialogVisible.value = true
-  await loadProductChannels()
-}
-
-function editChannel(row: MerchantProductChannel) {
-  editingChannel.value = row
-  Object.assign(channelForm, { channelId: row.channelId, weight: row.weight })
-}
-
-async function saveChannel() {
-  if (!channelForm.channelId) {
-    ElMessage.warning('请选择通道')
-    return
-  }
-  channelSaving.value = true
-  try {
-    await payMerchantApi.setProductChannel(merchantId, channelProductId.value, {
-      channelId: channelForm.channelId,
-      weight: channelForm.weight,
-    })
-    ElMessage.success(editingChannel.value ? '权重已更新' : '通道已绑定')
-    resetChannelForm()
-    await loadProductChannels()
-  } finally {
-    channelSaving.value = false
-  }
-}
-
-async function removeChannel(row: MerchantProductChannel) {
+async function removeChannel(row: MerchantChannel) {
   try {
     await ElMessageBox.confirm(`确定解绑通道「${row.channelName}」？`, '解绑确认', { type: 'warning' })
   } catch {
     return
   }
-  await payMerchantApi.deleteProductChannel(merchantId, channelProductId.value, row.channelId)
+  await payMerchantApi.deleteChannel(merchantId, row.channelId)
   ElMessage.success('已解绑')
-  if (editingChannel.value?.channelId === row.channelId) resetChannelForm()
-  await loadProductChannels()
+  await loadChannels()
 }
 
 onMounted(() => {
   loadData()
   payProductApi.getOptions().then(r => { productOptions.value = r || [] }).catch(() => {})
-  payChannelApi.getOptions().then(r => { channelOptions.value = r || [] }).catch(() => {})
 })
 </script>
 
@@ -361,6 +320,7 @@ onMounted(() => {
 .value.mono { font-family: 'Courier New', monospace; font-size: 12px; color: #64748b; }
 .value.small { font-size: 12px; word-break: break-all; }
 .amount-green { color: #10b981; font-weight: 600; }
-.channel-form-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.channel-card { margin-top: 16px; }
+.channel-hint { margin: -8px 0 12px; font-size: 12px; color: #94a3b8; line-height: 1.5; }
 .channel-empty { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
 </style>
