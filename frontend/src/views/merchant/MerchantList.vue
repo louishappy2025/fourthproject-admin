@@ -74,12 +74,15 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="240" fixed="right">
+        <el-table-column label="操作" min-width="168" fixed="right" align="center" class-name="withdraw-order-op-col">
           <template #default="{ row }">
-            <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
-            <el-button v-if="canSetRate" text type="primary" size="small" @click="openBatchRates(row)">批量费率</el-button>
-            <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <div class="table-actions table-actions--cols-3">
+              <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
+              <el-button v-if="canSetRate" text type="primary" size="small" @click="openBatchRates(row)">批量费率</el-button>
+              <el-button v-if="canSetChannel" text type="primary" size="small" @click="openChannelBind(row)">通道</el-button>
+              <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+              <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </PageTable>
@@ -153,6 +156,12 @@
       :merchant-id="batchRateMerchantId"
       :merchant-name="batchRateMerchantName"
     />
+
+    <PayMerchantBatchChannelDialog
+      v-model="channelDialogVisible"
+      :merchant-id="channelMerchantId"
+      :merchant-name="channelMerchantName"
+    />
   </div>
 </template>
 
@@ -164,6 +173,7 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
+import PayMerchantBatchChannelDialog from '@/components/merchant/PayMerchantBatchChannelDialog.vue'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
@@ -176,6 +186,7 @@ const canCreate = computed(() => canWrite.value && hasPermission('pay.merchant.c
 const canUpdate = computed(() => canWrite.value && hasPermission('pay.merchant.update'))
 const canDelete = computed(() => canWrite.value && hasPermission('pay.merchant.delete'))
 const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.set_rate'))
+const canSetChannel = computed(() => canWrite.value && hasPermission('pay.merchant.set_channel'))
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
@@ -184,6 +195,9 @@ const dialogVisible = ref(false)
 const batchRateDialogVisible = ref(false)
 const batchRateMerchantId = ref(0)
 const batchRateMerchantName = ref('')
+const channelDialogVisible = ref(false)
+const channelMerchantId = ref(0)
+const channelMerchantName = ref('')
 const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
@@ -270,6 +284,12 @@ function openBatchRates(row: Merchant) {
   batchRateMerchantId.value = row.id
   batchRateMerchantName.value = row.merchantName
   batchRateDialogVisible.value = true
+}
+
+function openChannelBind(row: Merchant) {
+  channelMerchantId.value = row.id
+  channelMerchantName.value = row.merchantName
+  channelDialogVisible.value = true
 }
 
 async function handleSave() {

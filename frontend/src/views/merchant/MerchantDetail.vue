@@ -57,37 +57,6 @@
           </el-table>
         </div>
       </div>
-
-      <div v-if="merchant" class="detail-card channel-card">
-        <div class="detail-card-title">
-          通道绑定
-          <div v-if="canSetChannel" class="detail-card-actions">
-            <el-button type="primary" plain size="small" @click="batchChannelDialogVisible = true">批量绑定</el-button>
-          </div>
-        </div>
-        <p class="channel-hint">若存在启用的通道绑定，选路仅在这些通道中按权重加权随机；无绑定时回退到产品-通道路由。</p>
-        <el-table v-loading="channelLoading" :data="merchantChannels" size="small" style="width: 100%" :border="false">
-          <el-table-column label="通道" prop="channelName" min-width="140" />
-          <el-table-column label="权重" prop="weight" width="80" align="center" />
-          <el-table-column label="费率覆盖" min-width="90" align="right">
-            <template #default="{ row }">{{ formatRateOverride(row.merchantRate) }}</template>
-          </el-table-column>
-          <el-table-column label="单笔费覆盖" min-width="90" align="right">
-            <template #default="{ row }">{{ formatFeeOverride(row.singleFee) }}</template>
-          </el-table-column>
-          <el-table-column label="状态" width="72" align="center">
-            <template #default="{ row }">
-              <el-tag :type="row.status ? 'success' : 'info'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column v-if="canSetChannel" label="操作" width="80" fixed="right" align="center">
-            <template #default="{ row }">
-              <el-button text type="danger" size="small" @click="removeChannel(row)">解绑</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-        <p v-if="!channelLoading && merchantChannels.length === 0" class="channel-empty">暂无通道绑定，选路时将按产品-通道默认规则</p>
-      </div>
     </div>
 
     <el-dialog v-model="adjustDialogVisible" title="支付商户余额调账" width="400px" :close-on-click-modal="false">
@@ -131,13 +100,6 @@
       :merchant-name="merchant?.merchantName"
       @success="onBatchRatesSuccess"
     />
-
-    <PayMerchantBatchChannelDialog
-      v-model="batchChannelDialogVisible"
-      :merchant-id="merchantId"
-      :merchant-name="merchant?.merchantName"
-      @success="loadChannels"
-    />
   </div>
 </template>
 
@@ -149,18 +111,16 @@ import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
-import PayMerchantBatchChannelDialog from '@/components/merchant/PayMerchantBatchChannelDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import type {
   Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq,
-  ProductOption, MerchantChannel,
+  ProductOption,
 } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.merchant.adjust_balance'))
 const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.set_rate'))
-const canSetChannel = computed(() => canWrite.value && hasPermission('pay.merchant.set_channel'))
 const route = useRoute()
 const merchantId = Number(route.params.id)
 
@@ -168,9 +128,6 @@ const loading = ref(false)
 const merchant = ref<Merchant | null>(null)
 const rates = ref<MerchantRate[]>([])
 const productOptions = ref<ProductOption[]>([])
-const merchantChannels = ref<MerchantChannel[]>([])
-const channelLoading = ref(false)
-const batchChannelDialogVisible = ref(false)
 
 const adjustDialogVisible = ref(false)
 const adjustSaving = ref(false)
@@ -198,34 +155,15 @@ const productOptionsForForm = computed(() => {
 async function loadData() {
   loading.value = true
   try {
-    const [m, r, channels] = await Promise.all([
+    const [m, r] = await Promise.all([
       payMerchantApi.getDetail(merchantId),
       payMerchantApi.getRates(merchantId),
-      payMerchantApi.getChannels(merchantId),
     ])
     merchant.value = m
     rates.value = r
-    merchantChannels.value = channels
   } finally {
     loading.value = false
   }
-}
-
-async function loadChannels() {
-  channelLoading.value = true
-  try {
-    merchantChannels.value = await payMerchantApi.getChannels(merchantId)
-  } finally {
-    channelLoading.value = false
-  }
-}
-
-function formatRateOverride(val: number | null) {
-  return val != null ? `${(val * 100).toFixed(2)}%` : '不覆盖'
-}
-
-function formatFeeOverride(val: number | null) {
-  return val != null && val > 0 ? formatCnyYuan(val) : '不覆盖'
 }
 
 function openAdjustDialog() {
@@ -290,17 +228,6 @@ async function onBatchRatesSuccess() {
   rates.value = await payMerchantApi.getRates(merchantId)
 }
 
-async function removeChannel(row: MerchantChannel) {
-  try {
-    await ElMessageBox.confirm(`确定解绑通道「${row.channelName}」？`, '解绑确认', { type: 'warning' })
-  } catch {
-    return
-  }
-  await payMerchantApi.deleteChannel(merchantId, row.channelId)
-  ElMessage.success('已解绑')
-  await loadChannels()
-}
-
 onMounted(() => {
   loadData()
   payProductApi.getOptions().then(r => { productOptions.value = r || [] }).catch(() => {})
@@ -320,7 +247,4 @@ onMounted(() => {
 .value.mono { font-family: 'Courier New', monospace; font-size: 12px; color: #64748b; }
 .value.small { font-size: 12px; word-break: break-all; }
 .amount-green { color: #10b981; font-weight: 600; }
-.channel-card { margin-top: 16px; }
-.channel-hint { margin: -8px 0 12px; font-size: 12px; color: #94a3b8; line-height: 1.5; }
-.channel-empty { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
 </style>

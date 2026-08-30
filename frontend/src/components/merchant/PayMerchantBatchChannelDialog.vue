@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    :title="`批量绑定通道${merchantName ? ` — ${merchantName}` : ''}`"
+    :title="`通道绑定${merchantName ? ` — ${merchantName}` : ''}`"
     width="820px"
     append-to-body
     :close-on-click-modal="false"
@@ -98,6 +98,18 @@
           </div>
         </template>
       </el-table-column>
+      <el-table-column label="操作" width="72" align="center" fixed="right">
+        <template #default="{ row }">
+          <el-button
+            v-if="row.bound"
+            text
+            type="danger"
+            size="small"
+            :loading="unbindingId === row.channelId"
+            @click="handleUnbind(row)"
+          >解绑</el-button>
+        </template>
+      </el-table-column>
     </el-table>
 
     <template #footer>
@@ -111,7 +123,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, nextTick } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import type { TableInstance } from 'element-plus'
 import { payMerchantApi } from '@/api/merchant'
 import { payChannelApi } from '@/api/channel'
@@ -142,6 +154,7 @@ const emit = defineEmits<{
 
 const loading = ref(false)
 const saving = ref(false)
+const unbindingId = ref<number | null>(null)
 const defaults = reactive({
   rateEnabled: false,
   feeEnabled: false,
@@ -165,6 +178,10 @@ function onFeeOverrideToggle(row: BatchRow) {
 }
 
 async function onOpen() {
+  await loadRows()
+}
+
+async function loadRows() {
   loading.value = true
   selectedRows.value = []
   Object.assign(defaults, { rateEnabled: false, feeEnabled: false, merchantRate: 0.018, singleFee: 0 })
@@ -199,6 +216,23 @@ async function onOpen() {
   }
 }
 
+async function handleUnbind(row: BatchRow) {
+  try {
+    await ElMessageBox.confirm(`确定解绑通道「${row.channelName}」？`, '解绑确认', { type: 'warning' })
+  } catch {
+    return
+  }
+  unbindingId.value = row.channelId
+  try {
+    await payMerchantApi.deleteChannel(props.merchantId, row.channelId)
+    ElMessage.success('已解绑')
+    emit('success')
+    await loadRows()
+  } finally {
+    unbindingId.value = null
+  }
+}
+
 async function handleSubmit() {
   if (selectedRows.value.length === 0) {
     ElMessage.warning('请至少勾选一个通道')
@@ -221,9 +255,9 @@ async function handleSubmit() {
   saving.value = true
   try {
     await payMerchantApi.batchChannels(props.merchantId, payload)
-    ElMessage.success('批量绑定成功')
-    emit('update:modelValue', false)
+    ElMessage.success('通道绑定成功')
     emit('success')
+    await loadRows()
   } finally {
     saving.value = false
   }
