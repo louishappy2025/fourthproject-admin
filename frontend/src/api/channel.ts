@@ -35,8 +35,8 @@ export const payChannelApi = {
   unlinkProduct: (id: number, productId: number) =>
     http.delete(`/api/pay/channels/${id}/products/${productId}`),
 
-  testOrder: (id: number, data: ChannelTestOrderForm) =>
-    http.post<ChannelTestOrderResult, ChannelTestOrderResult>(`/api/pay/channels/${id}/test-order`, data),
+  testOrder: (id: number, data?: ChannelTestOrderForm) =>
+    http.post<ChannelTestOrderResult, ChannelTestOrderResult>(`/api/pay/channels/${id}/test-order`, data ?? {}),
 }
 
 export const withdrawChannelApi = {

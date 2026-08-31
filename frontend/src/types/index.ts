@@ -827,7 +827,6 @@ export interface ChannelProduct {
 
 /** 代收通道拉单测试（docs/api-supply-chain.md 5.11A） */
 export interface ChannelTestOrderForm {
-  merchantId: number
   amount?: number
 }
 
