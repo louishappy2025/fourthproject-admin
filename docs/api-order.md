@@ -639,6 +639,40 @@
 
 ---
 
+### 3.9A 代收订单冲正
+
+`POST /api/pay/orders/{platformOrderNo}/reverse`  
+**权限**：`pay.order.reverse`
+
+三方回调已成功，但实际未收到款时，运营执行冲正操作。后端执行：
+
+1. 订单状态：`success` → `reversed`（终态）
+2. 扣回商户余额：`amount - fee`（即回调成功时的入账金额，流水类型：`pay_reverse` 代收冲正扣回）
+3. 扣回代理佣金（如有，流水类型：`agent_commission_reverse` 代理佣金冲回）
+
+> ⚠️ 操作不可逆，订单进入终态 `reversed`。请在确认未收到款后再执行。
+
+**冲正按钮显示条件**：`status == "success"` 且有 `pay.order.reverse` 权限
+
+**路径参数**：
+
+| 参数 | 说明 |
+|---|---|
+| `platformOrderNo` | 平台订单号 |
+
+**响应**：`200 OK`，无响应体。
+
+**常见错误**：
+
+| HTTP | message | 原因 |
+|---|---|---|
+| 400 | 只有 success 状态的代收订单才能执行冲正 | 订单不在 success 状态 |
+| 400 | 测试订单无需冲正 | 订单为测试单（is_test=1） |
+| 400 | 并发冲突：订单状态已被修改，无法冲正 | 并发冲突，重试即可 |
+| 404 | 订单不存在：xxx | platformOrderNo 无效 |
+
+---
+
 ### 3.10 代付订单统计
 
 `GET /api/withdraw/orders/stats`  

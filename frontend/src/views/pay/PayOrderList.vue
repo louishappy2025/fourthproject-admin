@@ -23,6 +23,7 @@
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failed" />
           <el-option label="已过期" value="expired" />
+          <el-option label="已冲正" value="reversed" />
         </el-select>
       </el-form-item>
       <el-form-item label="是否测试">
@@ -236,6 +237,11 @@
                     command="notifyRetry"
                     class="dropdown-item-warning"
                   >重推回调</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="canReverse && canShowPayReverse(row)"
+                    command="reverse"
+                    class="dropdown-item-danger"
+                  >冲正</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -298,7 +304,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
@@ -307,6 +313,7 @@ const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('pay.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_failed'))
 const canAdjustAmount = computed(() => authStore.hasPermission('pay.order.adjust_amount'))
+const canReverse = computed(() => authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canExport = computed(() => authStore.hasPermission('pay.order.export'))
 
@@ -315,6 +322,7 @@ const exporting = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const retryingId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
+const reversingId = ref<string | null>(null)
 
 const adjustDialogVisible = ref(false)
 const adjustOrder = ref<PayOrder | null>(null)
@@ -442,7 +450,8 @@ function hasMoreActions(row: PayOrder): boolean {
     (canMarkSuccess.value && canShowPayMarkSuccess(row)) ||
     (canMarkFailed.value && canShowPayMarkFailed(row)) ||
     (canAdjustAmount.value && canShowPayAdjustAmount(row)) ||
-    (canNotifyRetry.value && canShowPayNotifyRetry(row))
+    (canNotifyRetry.value && canShowPayNotifyRetry(row)) ||
+    (canReverse.value && canShowPayReverse(row))
   )
 }
 
@@ -452,6 +461,7 @@ function handleCommand(command: string, platformOrderNo: string) {
   else if (command === 'markFailed') handleMarkFailed(platformOrderNo)
   else if (command === 'adjustAmount') openAdjustDialog(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
+  else if (command === 'reverse') handleReverse(platformOrderNo)
 }
 
 function openAdjustDialog(platformOrderNo: string) {
@@ -498,6 +508,28 @@ async function handleNotifyRetry(platformOrderNo: string) {
     ElMessage.error('重推失败，请稍后重试')
   } finally {
     retryingId.value = null
+  }
+}
+
+async function handleReverse(platformOrderNo: string) {
+  try {
+    await ElMessageBox.confirm(
+      '确认对此订单执行冲正？\n操作不可逆：订单将进入终态「已冲正」，将扣回商户入账金额（amount - fee）及代理佣金。',
+      '代收冲正',
+      { type: 'error', confirmButtonText: '确认冲正', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  reversingId.value = platformOrderNo
+  try {
+    await payApi.reverse(platformOrderNo)
+    ElMessage.success('冲正成功')
+    loadData()
+  } catch {
+    ElMessage.error('冲正失败，请稍后重试')
+  } finally {
+    reversingId.value = null
   }
 }
 

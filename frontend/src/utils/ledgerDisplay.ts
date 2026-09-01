@@ -47,6 +47,7 @@ export function formatLedgerOwnerLabel(row: {
 /** 订单类账本流水（有平台单号/商户单号） */
 const LEDGER_ORDER_BIZ_TYPES = new Set([
   'pay_credit',
+  'pay_reverse',
   'withdraw_deduct',
   'withdraw_refund',
   'withdraw_reverse',

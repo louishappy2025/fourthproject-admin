@@ -40,6 +40,9 @@ export const payApi = {
   adjustAmount: (platformOrderNo: string, amount: number) =>
     http.post(`/api/pay/orders/${platformOrderNo}/adjust-amount`, { amount }),
 
+  reverse: (platformOrderNo: string) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/reverse`),
+
   getOpLogs: (platformOrderNo: string) =>
     http.get<OpLog[], OpLog[]>(`/api/pay/orders/${platformOrderNo}/op-logs`),
 

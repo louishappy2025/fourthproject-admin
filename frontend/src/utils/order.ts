@@ -1,5 +1,5 @@
 /** 代收订单终态（docs/api-order.md） */
-const PAY_TERMINAL_STATUSES = ['success', 'failed', 'expired', 'cancelled'] as const
+const PAY_TERMINAL_STATUSES = ['success', 'failed', 'expired', 'cancelled', 'reversed'] as const
 
 /** 代付普通订单终态（不含 split 父单专用逻辑） */
 const WITHDRAW_TERMINAL_STATUSES = ['success', 'failed', 'expired', 'cancelled', 'reversed'] as const
@@ -72,6 +72,12 @@ export function canShowPayMarkFailed(row: { status: string }): boolean {
 /** 代收调额入账（docs 3.7）：created / waiting_callback / forward_failed */
 export function canShowPayAdjustAmount(row: { status: string }): boolean {
   return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'
+}
+
+/** 代收冲正（docs 3.9A）：success 且非测试单 */
+export function canShowPayReverse(row: { status: string; isTest?: number | boolean }): boolean {
+  if (row.status !== 'success') return false
+  return !(row.isTest === 1 || row.isTest === true)
 }
 
 /** 代付强制标记成功（docs 3.12）：非子单 + waiting_callback / forward_failed */

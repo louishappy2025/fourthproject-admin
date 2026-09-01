@@ -148,6 +148,7 @@
 | `pay.order.notify_retry` | 手动重推代收回调 | pay.order | POST /api/pay/orders/{platformOrderNo}/notify-retry |
 | `pay.order.op_log` | 查看代收订单操作记录 | pay.order | GET /api/pay/orders/{platformOrderNo}/op-logs |
 | `pay.order.export` | 导出代收订单 Excel | pay.order | GET /api/pay/orders/export |
+| `pay.order.reverse` | 代收订单冲正 | pay.order | POST /api/pay/orders/{no}/reverse（仅 success 状态） |
 
 **代付（withdraw）**
 

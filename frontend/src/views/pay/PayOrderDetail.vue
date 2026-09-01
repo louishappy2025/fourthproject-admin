@@ -215,6 +215,12 @@
             @click="handleNotifyRetry"
           >重推回调</el-button>
           <el-button
+            v-if="canReverse && order && canShowPayReverse(order)"
+            type="danger"
+            :loading="reversing"
+            @click="handleReverse"
+          >冲正</el-button>
+          <el-button
             v-if="canOpLog && platformOrderNo"
             type="info"
             plain
@@ -305,7 +311,7 @@ import { payApi } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()
@@ -317,12 +323,14 @@ const order = ref<PayOrder | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
+const reversing = ref(false)
 
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
 const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('pay.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_failed'))
 const canAdjustAmount = computed(() => authStore.hasPermission('pay.order.adjust_amount'))
+const canReverse = computed(() => authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 
 const adjustDialogVisible = ref(false)
@@ -499,6 +507,28 @@ async function confirmAdjustAmount() {
     reload()
   } finally {
     adjusting.value = false
+  }
+}
+
+async function handleReverse() {
+  try {
+    await ElMessageBox.confirm(
+      '确认对此订单执行冲正？\n操作不可逆：订单将进入终态「已冲正」，将扣回商户入账金额（amount - fee）及代理佣金。',
+      '代收冲正',
+      { type: 'error', confirmButtonText: '确认冲正', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  reversing.value = true
+  try {
+    await payApi.reverse(platformOrderNo.value)
+    ElMessage.success('冲正成功')
+    reload()
+  } catch {
+    ElMessage.error('冲正失败，请稍后重试')
+  } finally {
+    reversing.value = false
   }
 }
 
