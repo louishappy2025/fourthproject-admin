@@ -621,6 +621,8 @@ export interface MerchantProductForBind {
   agentPayRate: number | null
   suggestedRate: number | null
   alreadyBound: boolean
+  /** 已绑定时的绑定记录 ID，单行解绑用（docs/api-merchant.md 4.A.9A） */
+  currentRateId: number | null
   currentMerchantRate: number | null
   currentSingleFee: number | null
 }

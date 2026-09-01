@@ -61,6 +61,30 @@
                 <span v-else class="text-muted">否</span>
               </template>
             </el-table-column>
+            <el-table-column label="操作" width="88" fixed="right" align="center">
+              <template #default="{ row }">
+                <el-button
+                  v-if="!row.bound"
+                  text
+                  type="primary"
+                  size="small"
+                  :loading="rowActionId === row.channelId"
+                  @click="handleRowBind(row)"
+                >
+                  绑定
+                </el-button>
+                <el-button
+                  v-else
+                  text
+                  type="danger"
+                  size="small"
+                  :loading="rowActionId === row.channelId"
+                  @click="handleRowUnbind(row)"
+                >
+                  解绑
+                </el-button>
+              </template>
+            </el-table-column>
           </el-table>
         </el-tab-pane>
 
@@ -192,6 +216,7 @@ const emit = defineEmits<{
 
 const loading = ref(false)
 const saving = ref(false)
+const rowActionId = ref<number | null>(null)
 const activeTab = ref<'bind' | 'unbind'>('bind')
 const bindRows = ref<BindRow[]>([])
 const unbindRows = ref<UnbindRow[]>([])
@@ -296,6 +321,41 @@ async function handleBind() {
     await loadRows()
   } finally {
     saving.value = false
+  }
+}
+
+async function handleRowBind(row: BindRow) {
+  rowActionId.value = row.channelId
+  try {
+    await payMerchantApi.batchChannels(props.merchantId, {
+      items: [{ channelId: row.channelId, weight: row.weight }],
+    })
+    ElMessage.success(`「${row.channelName}」绑定成功`)
+    emit('success')
+    await loadRows()
+  } finally {
+    rowActionId.value = null
+  }
+}
+
+async function handleRowUnbind(row: BindRow) {
+  try {
+    await ElMessageBox.confirm(
+      `确定解绑通道「${row.channelName}」？解绑后该商户将不再从此通道选路。`,
+      '解绑确认',
+      { type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  rowActionId.value = row.channelId
+  try {
+    await payMerchantApi.deleteChannel(props.merchantId, row.channelId)
+    ElMessage.success(`「${row.channelName}」已解绑`)
+    emit('success')
+    await loadRows()
+  } finally {
+    rowActionId.value = null
   }
 }
 

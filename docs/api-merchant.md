@@ -202,12 +202,12 @@
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.A.9A 批量绑定弹窗数据
+#### 4.A.9A 绑定/解绑弹窗数据
 `GET /api/pay/merchants/{id}/products-for-bind`
 
 **权限**：`pay.merchant.view`
 
-返回该商户下所有可绑定产品，包含建议费率（= 产品默认费率 + 代理费率），供批量绑定弹窗预填使用。
+返回该商户下所有产品的绑定状态及建议费率，供「批量绑定/解绑」弹窗使用。
 
 **响应示例**：
 ```json
@@ -221,30 +221,38 @@
     "defaultSingleFee": 0.00,
     "agentPayRate": 0.0200,
     "suggestedRate": 0.1200,
-    "alreadyBound": false,
-    "currentMerchantRate": null,
-    "currentSingleFee": null
+    "alreadyBound": true,
+    "currentRateId": 5,
+    "currentMerchantRate": 0.1200,
+    "currentSingleFee": 0.00
   }
 ]
 ```
 
 | 字段 | 说明 |
 |---|---|
-| `defaultMerchantRate` | 产品配置的默认建议费率（null = 未配置，弹窗显示「—」） |
-| `agentPayRate` | 该商户所属代理的代收佣金费率（null = 无代理） |
-| `suggestedRate` | 建议费率 = `defaultMerchantRate + agentPayRate`；弹窗打开时作为每行费率的**预填值** |
-| `alreadyBound` | 是否已绑定到该商户 |
-| `currentMerchantRate` | 已绑定时的当前费率（null = 未绑定） |
-| `currentSingleFee` | 已绑定时的当前单笔费（null = 未绑定） |
+| `suggestedRate` | 建议费率 = `defaultMerchantRate + agentPayRate`；弹窗中各行费率的预填值 |
+| `agentPayRate` | 代理佣金费率（null = 无代理）；`merchantRate` 提交值须含此费率 |
+| `alreadyBound` | 是否已绑定；控制行内「绑定/解绑」按钮显示 |
+| `currentRateId` | 已绑定时的绑定记录 ID（用于单行解绑，null = 未绑定） |
+| `currentMerchantRate` | 已绑定时的当前费率 |
+| `currentSingleFee` | 已绑定时的当前单笔费 |
 
-> **前端「统一费率」输入框逻辑（纯前端）**：运营在统一费率框输入值 X → 所有行费率自动更新为 `X + agentPayRate`（agentPayRate 各行相同，来自本接口）→ 单行可独立修改，其他行不受影响 → 点击保存调用批量绑定接口。
+**前端按钮接口映射**：
+
+| 按钮 | 显示条件 | 调用接口 |
+|---|---|---|
+| 单行「绑定」| `alreadyBound == false` | `POST /api/pay/merchants/{id}/rate`（4.A.8） |
+| 单行「解绑」| `alreadyBound == true` | `DELETE /api/pay/merchants/{id}/rates/{currentRateId}`（4.A.9） |
+| 批量「确认保存」| 勾选多行 | `POST /api/pay/merchants/{id}/rates/bind`（4.A.9B） |
+| 批量解绑「确认解绑」| 勾选多行 | `POST /api/pay/merchants/{id}/rates/unbind`（4.A.9C） |
 
 #### 4.A.9B 批量绑定产品（upsert）
 `POST /api/pay/merchants/{id}/rates/bind`
 
 **权限**：`pay.merchant.set_rate`
 
-批量绑定产品并设置费率。**已绑定的产品会更新费率（upsert）**，未绑定的产品新建绑定。`merchantRate` 为最终费率（已含代理费率），由前端计算后直接提交，后端直接存储。
+勾选多个产品批量绑定并设置费率。已绑定产品更新费率（upsert），未绑定产品新建绑定。`merchantRate` 为含代理费率的最终值，由前端直接提交。
 
 **请求体**：
 
@@ -260,26 +268,22 @@
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `items[].productId` | Long | 是 | 产品 ID |
-| `items[].merchantRate` | number | 是 | 最终商户费率（含代理费率，前端计算后提交） |
+| `items[].merchantRate` | number | 是 | 最终商户费率（含代理费率） |
 | `items[].singleFee` | number | 否 | 单笔固定费用（元），不传默认 0 |
 
 **响应**：`200 OK`，无响应体。
 
-> **单独修改某条费率**：绑定完成后可通过 **4.A.8「新增/更新代收商户产品费率」** 对单个产品再次 upsert，或通过「支付产品 → 调整费率弹窗」（`PUT /api/pay/products/{id}/merchants/{merchantId}/rate`）从产品维度修改，其他产品的费率不受影响。
-
-#### 4.A.9B 批量解绑产品
+#### 4.A.9C 批量解绑产品
 `POST /api/pay/merchants/{id}/rates/unbind`
 
 **权限**：`pay.merchant.set_rate`
 
-批量解绑指定商户下的多个产品绑定关系（及对应费率配置）。未绑定的产品会被静默跳过，接口可重复调用。
+批量解绑多个产品。未绑定的产品静默跳过，接口幂等。
 
 **请求体**：
 
 ```json
-{
-  "productIds": [1, 2, 3]
-}
+{ "productIds": [1, 2, 3] }
 ```
 
 | 字段 | 类型 | 必填 | 说明 |
@@ -313,21 +317,29 @@
 | 字段 | 说明 |
 |---|---|
 | `weight` | 选路权重（1-10000），加权随机时使用 |
-| `channelRate` | 通道当前费率（来自 `pay_channel.rate`，只读展示，费率在「支付通道」统一维护） |
-| `channelSingleFee` | 通道当前单笔手续费（来自 `pay_channel.single_fee`，只读展示） |
-| `channelStatus` | 通道启用状态（来自 `pay_channel.status`，只读） |
+| `channelId` | 通道 ID（用于单行解绑） |
+| `channelRate` | 通道当前费率（来自 `pay_channel.rate`，只读展示，在「支付通道」统一维护） |
+| `channelSingleFee` | 通道当前单笔手续费（只读展示） |
+| `channelStatus` | 通道启用状态（只读） |
 | `status` | 商户-通道绑定启用状态（1=启用，0=禁用） |
 
-> 商户的产品费率（`merchantRate`）通过 **4.A.7「代收商户产品费率列表」** 单独获取，前端可并行请求后在 UI 中对比展示。
+> 商户的产品费率（`merchantRate`）通过 **4.A.7** 单独获取，前端可并行请求后对比展示。
+
+**通道绑定弹窗前端按钮接口映射**：
+
+| 按钮 | 显示条件 | 调用接口 |
+|---|---|---|
+| 单行「绑定」| 未绑定 | `POST /api/pay/merchants/{id}/channels/batch`（items 传单项）（4.A.11） |
+| 单行「解绑」| 已绑定 | `DELETE /api/pay/merchants/{id}/channels/{channelId}`（4.A.12） |
+| 批量「确认绑定」| 勾选多行 | `POST /api/pay/merchants/{id}/channels/batch`（4.A.11） |
+| 批量「确认解绑」| 勾选多行 | `POST /api/pay/merchants/{id}/channels/unbind`（4.A.11A） |
 
 #### 4.A.11 批量绑定商户-通道
 `POST /api/pay/merchants/{id}/channels/batch`
 
 **权限**：`pay.merchant.set_channel`
 
-> 选路说明：若商户存在启用状态的通道绑定，则**仅**在这些通道中按权重加权选路；若所有绑定通道均不可用，订单直接失败（不降级到产品-通道路由）。若商户无任何通道绑定，则回退到产品-通道路由逻辑。
-
-> 通道费率由「支付通道」页面统一维护，绑定时**不传费率**。
+> 选路说明：若商户存在启用状态的通道绑定，则**仅**在这些通道中按权重加权选路；若所有绑定通道均不可用，订单直接失败（不降级到产品-通道路由）。若商户无任何通道绑定，则回退到产品-通道路由逻辑。通道费率在「支付通道」统一维护，绑定时**不传费率**。
 
 **请求体**：
 ```json
@@ -351,7 +363,7 @@
 
 **权限**：`pay.merchant.set_channel`
 
-未绑定的通道静默跳过，接口可重复调用（幂等）。
+未绑定的通道静默跳过，接口幂等。
 
 **请求体**：
 ```json
