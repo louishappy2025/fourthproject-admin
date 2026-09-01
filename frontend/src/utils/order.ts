@@ -74,10 +74,14 @@ export function canShowPayAdjustAmount(row: { status: string }): boolean {
   return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'
 }
 
-/** 代收冲正（docs 3.9A）：success 且非测试单 */
-export function canShowPayReverse(row: { status: string; isTest?: number | boolean }): boolean {
-  if (row.status !== 'success') return false
-  return !(row.isTest === 1 || row.isTest === true)
+/** 代收订单是否测试单（兼容 number / boolean / 字符串） */
+export function isPayTestOrder(isTest?: number | boolean | string | null): boolean {
+  return isTest === 1 || isTest === true || isTest === '1'
+}
+
+/** 代收冲正（docs 3.9A）：status == success；权限 pay.order.reverse 由页面控制 */
+export function canShowPayReverse(row: { status: string }): boolean {
+  return row.status === 'success'
 }
 
 /** 代付强制标记成功（docs 3.12）：非子单 + waiting_callback / forward_failed */

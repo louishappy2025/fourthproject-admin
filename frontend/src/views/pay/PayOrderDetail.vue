@@ -36,8 +36,8 @@
             </div>
             <div class="detail-row">
               <span class="label">订单类型</span>
-              <el-tag :type="order.isTest ? 'warning' : 'success'" size="small">
-                {{ order.isTest ? '测试单' : '正式单' }}
+              <el-tag :type="isPayTestOrder(order.isTest) ? 'warning' : 'success'" size="small">
+                {{ isPayTestOrder(order.isTest) ? '测试单' : '正式单' }}
               </el-tag>
             </div>
             <div class="detail-row">
@@ -311,7 +311,7 @@ import { payApi } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, isPayTestOrder } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()
@@ -511,6 +511,10 @@ async function confirmAdjustAmount() {
 }
 
 async function handleReverse() {
+  if (order.value && isPayTestOrder(order.value.isTest)) {
+    ElMessage.warning('测试订单无需冲正')
+    return
+  }
   try {
     await ElMessageBox.confirm(
       '确认对此订单执行冲正？\n操作不可逆：订单将进入终态「已冲正」，将扣回商户入账金额（amount - fee）及代理佣金。',

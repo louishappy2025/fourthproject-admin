@@ -125,8 +125,8 @@
         </el-table-column>
         <el-table-column label="类型" min-width="70" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.isTest ? 'warning' : 'success'" size="small">
-              {{ row.isTest ? '测试' : '正式' }}
+            <el-tag :type="isPayTestOrder(row.isTest) ? 'warning' : 'success'" size="small">
+              {{ isPayTestOrder(row.isTest) ? '测试' : '正式' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -140,7 +140,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right" align="center">
+        <el-table-column label="操作" width="210" fixed="right" align="center">
           <template #default="{ row }">
             <div class="table-actions">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
@@ -202,6 +202,15 @@
               </div>
             </el-popover>
 
+            <el-button
+              v-if="canReverse && canShowPayReverse(row)"
+              text
+              type="danger"
+              size="small"
+              :loading="reversingId === row.platformOrderNo"
+              @click="handleReverse(row.platformOrderNo)"
+            >冲正</el-button>
+
             <!-- 更多菜单（标记成功/失败、重推） -->
             <el-dropdown
               v-if="hasMoreActions(row)"
@@ -237,11 +246,6 @@
                     command="notifyRetry"
                     class="dropdown-item-warning"
                   >重推回调</el-dropdown-item>
-                  <el-dropdown-item
-                    v-if="canReverse && canShowPayReverse(row)"
-                    command="reverse"
-                    class="dropdown-item-danger"
-                  >冲正</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -304,7 +308,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, isPayTestOrder } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
@@ -450,8 +454,7 @@ function hasMoreActions(row: PayOrder): boolean {
     (canMarkSuccess.value && canShowPayMarkSuccess(row)) ||
     (canMarkFailed.value && canShowPayMarkFailed(row)) ||
     (canAdjustAmount.value && canShowPayAdjustAmount(row)) ||
-    (canNotifyRetry.value && canShowPayNotifyRetry(row)) ||
-    (canReverse.value && canShowPayReverse(row))
+    (canNotifyRetry.value && canShowPayNotifyRetry(row))
   )
 }
 
@@ -461,7 +464,6 @@ function handleCommand(command: string, platformOrderNo: string) {
   else if (command === 'markFailed') handleMarkFailed(platformOrderNo)
   else if (command === 'adjustAmount') openAdjustDialog(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
-  else if (command === 'reverse') handleReverse(platformOrderNo)
 }
 
 function openAdjustDialog(platformOrderNo: string) {
@@ -512,6 +514,11 @@ async function handleNotifyRetry(platformOrderNo: string) {
 }
 
 async function handleReverse(platformOrderNo: string) {
+  const row = list.value.find(o => o.platformOrderNo === platformOrderNo)
+  if (row && isPayTestOrder(row.isTest)) {
+    ElMessage.warning('测试订单无需冲正')
+    return
+  }
   try {
     await ElMessageBox.confirm(
       '确认对此订单执行冲正？\n操作不可逆：订单将进入终态「已冲正」，将扣回商户入账金额（amount - fee）及代理佣金。',
