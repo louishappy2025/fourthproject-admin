@@ -21,7 +21,7 @@
           max-height="420"
           @selection-change="onBindSelectionChange"
         >
-          <el-table-column type="selection" width="42" :selectable="row => !row.bound" />
+          <el-table-column type="selection" width="42" :selectable="isBindRowSelectable" />
           <el-table-column label="产品" prop="productName" min-width="120" show-overflow-tooltip />
           <el-table-column label="状态" width="72" align="center">
             <template #default="{ row }">
@@ -160,6 +160,10 @@ const unbindTableRef = ref<TableInstance>()
 
 function rateLineProductId(rate: MerchantRate): number {
   return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
+}
+
+function isBindRowSelectable(row: BindRow): boolean {
+  return !row.bound
 }
 
 function onBindSelectionChange(selection: BindRow[]) {
