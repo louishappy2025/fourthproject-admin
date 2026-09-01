@@ -222,23 +222,24 @@ let syncingUnified = false
 
 const agentRateHint = computed(() => formatAgentPayRateHint(merchantAgentPayRate))
 
-function resolveRowMerchantRate(item: MerchantProductForBind): number {
-  if (item.alreadyBound && item.currentMerchantRate != null) {
+/** 绑定 Tab 行内预填：优先 suggestedRate / defaultSingleFee（文档 4.A.9A）；已绑定且当前费率 > 0 时用 current */
+function resolveBindRowMerchantRate(item: MerchantProductForBind): number {
+  if (item.alreadyBound && item.currentMerchantRate != null && item.currentMerchantRate > 0) {
     return item.currentMerchantRate
   }
   return item.suggestedRate ?? 0
 }
 
-function resolveRowSingleFee(item: MerchantProductForBind): number {
-  if (item.alreadyBound && item.currentSingleFee != null) {
+function resolveBindRowSingleFee(item: MerchantProductForBind): number {
+  if (item.alreadyBound && item.currentSingleFee != null && item.currentSingleFee > 0) {
     return item.currentSingleFee
   }
   return item.defaultSingleFee ?? 0
 }
 
 function mapBindRow(item: MerchantProductForBind): BindRow {
-  const useCurrentRate = item.alreadyBound && item.currentMerchantRate != null
-  const useCurrentFee = item.alreadyBound && item.currentSingleFee != null
+  const useCurrentRate = item.alreadyBound && item.currentMerchantRate != null && item.currentMerchantRate > 0
+  const useCurrentFee = item.alreadyBound && item.currentSingleFee != null && item.currentSingleFee > 0
   return {
     productId: item.productId,
     productName: item.productName,
@@ -246,9 +247,8 @@ function mapBindRow(item: MerchantProductForBind): BindRow {
     suggestedRate: item.suggestedRate,
     agentPayRate: item.agentPayRate,
     alreadyBound: item.alreadyBound,
-    merchantRate: resolveRowMerchantRate(item),
-    singleFee: resolveRowSingleFee(item),
-    // 已绑定行用当前费率预填，标记 manual 以免统一费率框联动覆盖
+    merchantRate: resolveBindRowMerchantRate(item),
+    singleFee: resolveBindRowSingleFee(item),
     rateManual: useCurrentRate,
     feeManual: useCurrentFee,
   }
@@ -308,8 +308,8 @@ async function onOpen() {
       .map(p => ({
         productId: p.productId,
         productName: p.productName,
-        merchantRate: resolveRowMerchantRate(p),
-        singleFee: resolveRowSingleFee(p),
+        merchantRate: p.currentMerchantRate ?? 0,
+        singleFee: p.currentSingleFee ?? 0,
         agentPayRate: p.agentPayRate,
       }))
 
