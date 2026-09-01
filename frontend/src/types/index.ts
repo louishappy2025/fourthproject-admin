@@ -619,7 +619,7 @@ export interface MerchantProductForBind {
   defaultMerchantRate: number | null
   defaultSingleFee: number | null
   agentPayRate: number | null
-  suggestedRate: number
+  suggestedRate: number | null
   alreadyBound: boolean
   currentMerchantRate: number | null
   currentSingleFee: number | null

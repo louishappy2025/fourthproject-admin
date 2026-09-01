@@ -178,7 +178,7 @@ interface BindRow {
   productId: number
   productName: string
   status: number
-  suggestedRate: number | null
+  suggestedRate: number | null | null | null
   agentPayRate: number | null
   alreadyBound: boolean
   merchantRate: number
@@ -237,6 +237,8 @@ function resolveRowSingleFee(item: MerchantProductForBind): number {
 }
 
 function mapBindRow(item: MerchantProductForBind): BindRow {
+  const useCurrentRate = item.alreadyBound && item.currentMerchantRate != null
+  const useCurrentFee = item.alreadyBound && item.currentSingleFee != null
   return {
     productId: item.productId,
     productName: item.productName,
@@ -246,8 +248,9 @@ function mapBindRow(item: MerchantProductForBind): BindRow {
     alreadyBound: item.alreadyBound,
     merchantRate: resolveRowMerchantRate(item),
     singleFee: resolveRowSingleFee(item),
-    rateManual: false,
-    feeManual: false,
+    // 已绑定行用当前费率预填，标记 manual 以免统一费率框联动覆盖
+    rateManual: useCurrentRate,
+    feeManual: useCurrentFee,
   }
 }
 
@@ -309,12 +312,6 @@ async function onOpen() {
         singleFee: resolveRowSingleFee(p),
         agentPayRate: p.agentPayRate,
       }))
-
-    const sample = products.find(p => p.defaultMerchantRate != null) ?? products[0]
-    if (sample) {
-      unifiedBaseRate.value = sample.defaultMerchantRate ?? 0
-      unifiedSingleFee.value = sample.defaultSingleFee ?? 0
-    }
 
     await nextTick()
     bindTableRef.value?.clearSelection()
