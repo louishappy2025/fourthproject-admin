@@ -630,8 +630,13 @@ export interface MerchantChannel {
   channelId: number
   channelName: string
   weight: number
-  merchantRate: number | null
-  singleFee: number | null
+  /** 通道当前费率（只读，来自 pay_channel.rate） */
+  channelRate: number
+  /** 通道当前单笔费（只读，来自 pay_channel.single_fee） */
+  channelSingleFee: number
+  /** 通道启用状态（只读，来自 pay_channel.status） */
+  channelStatus: number
+  /** 商户-通道绑定启用状态：1=启用，0=禁用 */
   status: number
 }
 
@@ -639,14 +644,15 @@ export interface MerchantChannel {
 export interface MerchantChannelBatchItem {
   channelId: number
   weight?: number
-  merchantRate?: number | null
-  singleFee?: number | null
 }
 
 export interface MerchantChannelBatchForm {
-  defaultMerchantRate?: number | null
-  defaultSingleFee?: number | null
   items: MerchantChannelBatchItem[]
+}
+
+/** 代收商户-通道批量解绑（docs/api-merchant.md 4.A.11A） */
+export interface MerchantChannelUnbindForm {
+  channelIds: number[]
 }
 
 /** 代付商户产品通道优先绑定（docs/api-merchant.md 4.B.11，仍按产品维度） */

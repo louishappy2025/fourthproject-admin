@@ -273,8 +273,9 @@
     "channelId": 3,
     "channelName": "AbPay支付宝",
     "weight": 80,
-    "merchantRate": 0.0180,
-    "singleFee": 0.50,
+    "channelRate": 0.0150,
+    "channelSingleFee": 0.00,
+    "channelStatus": 1,
     "status": 1
   }
 ]
@@ -283,41 +284,58 @@
 | 字段 | 说明 |
 |---|---|
 | `weight` | 选路权重（1-10000），加权随机时使用 |
-| `merchantRate` | 该通道的费率覆盖（null=不覆盖，使用商户-产品费率） |
-| `singleFee` | 该通道的单笔手续费覆盖（null=不覆盖） |
-| `status` | 1=启用，0=禁用 |
+| `channelRate` | 通道当前费率（来自 `pay_channel.rate`，只读展示，费率在「支付通道」统一维护） |
+| `channelSingleFee` | 通道当前单笔手续费（来自 `pay_channel.single_fee`，只读展示） |
+| `channelStatus` | 通道启用状态（来自 `pay_channel.status`，只读） |
+| `status` | 商户-通道绑定启用状态（1=启用，0=禁用） |
 
-#### 4.A.11 批量绑定/更新商户-通道关系
+> 商户的产品费率（`merchantRate`）通过 **4.A.7「代收商户产品费率列表」** 单独获取，前端可并行请求后在 UI 中对比展示。
+
+#### 4.A.11 批量绑定商户-通道
 `POST /api/pay/merchants/{id}/channels/batch`
 
 **权限**：`pay.merchant.set_channel`
 
 > 选路说明：若商户存在启用状态的通道绑定，则**仅**在这些通道中按权重加权选路；若所有绑定通道均不可用，订单直接失败（不降级到产品-通道路由）。若商户无任何通道绑定，则回退到产品-通道路由逻辑。
 
+> 通道费率由「支付通道」页面统一维护，绑定时**不传费率**。
+
 **请求体**：
 ```json
 {
-  "defaultMerchantRate": 0.0180,
-  "defaultSingleFee": 0.50,
   "items": [
     { "channelId": 3, "weight": 80 },
-    { "channelId": 4, "weight": 20, "merchantRate": 0.0200 }
+    { "channelId": 4, "weight": 20 }
   ]
 }
 ```
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `defaultMerchantRate` | number | 否 | 默认商户费率覆盖（null=不覆盖，沿用商户-产品费率） |
-| `defaultSingleFee` | number | 否 | 默认单笔手续费覆盖 |
 | `items[].channelId` | Long | 是 | 代收通道 ID |
 | `items[].weight` | int | 否 | 选路权重（1-10000），不传默认 1 |
-| `items[].merchantRate` | number | 否 | 单项费率覆盖，优先于默认值 |
-| `items[].singleFee` | number | 否 | 单项固定费覆盖，优先于默认值 |
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.A.12 解绑代收商户-通道
+#### 4.A.11A 批量解绑商户-通道
+`POST /api/pay/merchants/{id}/channels/unbind`
+
+**权限**：`pay.merchant.set_channel`
+
+未绑定的通道静默跳过，接口可重复调用（幂等）。
+
+**请求体**：
+```json
+{ "channelIds": [3, 4] }
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `channelIds` | Long[] | 是 | 要解绑的通道 ID 列表 |
+
+**响应**：`200 OK`，无响应体。
+
+#### 4.A.12 单独解绑代收商户-通道
 `DELETE /api/pay/merchants/{id}/channels/{channelId}`
 
 **权限**：`pay.merchant.set_channel`
