@@ -10,8 +10,29 @@
     <el-tabs v-model="activeTab">
       <el-tab-pane label="批量绑定" name="bind">
         <p class="hint">
-          勾选要绑定的产品，系统将按各产品默认费率自动绑定；已绑定的产品会被跳过，不会覆盖已有自定义费率。
+          勾选要绑定的产品；已绑定的产品会被跳过。未指定统一费率时，按各产品在「支付产品」中配置的默认费率绑定；产品无默认值时显示「—」，可在下方统一指定或先到产品页配置。
         </p>
+        <el-form inline class="bind-form" label-width="100px">
+          <el-form-item label="统一指定费率">
+            <el-switch v-model="useCustomRate" />
+          </el-form-item>
+          <template v-if="useCustomRate">
+            <el-form-item label="商户费率">
+              <el-input-number
+                v-model="bindForm.merchantRate"
+                :min="0"
+                :max="1"
+                :step="0.001"
+                :precision="4"
+                size="small"
+              />
+            </el-form-item>
+            <el-form-item label="单笔费">
+              <el-input-number v-model="bindForm.singleFee" :min="0" :precision="2" size="small" />
+            </el-form-item>
+          </template>
+        </el-form>
+        <p v-if="useCustomRate && agentRateHint" class="form-hint">{{ agentRateHint }}</p>
         <el-table
           ref="bindTableRef"
           v-loading="loading"
@@ -108,7 +129,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue'
+import { ref, reactive, computed, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { TableInstance } from 'element-plus'
 import { payMerchantApi } from '@/api/merchant'
@@ -116,6 +137,8 @@ import { payProductApi } from '@/api/product'
 import {
   displayPayMerchantRate,
   formatPayMerchantRatePct,
+  formatAgentPayRateHint,
+  suggestPayMerchantRate,
 } from '@/utils/payMerchantRate'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { MerchantRate, Product } from '@/types'
@@ -157,6 +180,11 @@ const bindSelected = ref<BindRow[]>([])
 const unbindSelected = ref<UnbindRow[]>([])
 const bindTableRef = ref<TableInstance>()
 const unbindTableRef = ref<TableInstance>()
+const useCustomRate = ref(false)
+const bindForm = reactive({ merchantRate: 0, singleFee: 0 })
+let merchantAgentPayRate: number | null = null
+
+const agentRateHint = computed(() => formatAgentPayRateHint(merchantAgentPayRate))
 
 function rateLineProductId(rate: MerchantRate): number {
   return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
@@ -179,6 +207,9 @@ async function onOpen() {
   activeTab.value = 'bind'
   bindSelected.value = []
   unbindSelected.value = []
+  useCustomRate.value = false
+  Object.assign(bindForm, { merchantRate: 0, singleFee: 0 })
+  merchantAgentPayRate = null
   try {
     const [products, rates, productPage] = await Promise.all([
       payProductApi.getOptions(),
@@ -193,6 +224,7 @@ async function onOpen() {
       const pid = rateLineProductId(rate)
       if (pid > 0) rateMap.set(pid, rate)
     }
+    merchantAgentPayRate = rates.find(r => r.agentPayRate != null)?.agentPayRate ?? null
 
     bindRows.value = (products || []).map(p => {
       const existing = rateMap.get(p.id)
@@ -217,8 +249,14 @@ async function onOpen() {
 
     await nextTick()
     bindTableRef.value?.clearSelection()
-    for (const row of bindRows.value) {
-      if (!row.bound) bindTableRef.value?.toggleRowSelection(row, true)
+    const defaultUnbound = bindRows.value.filter(row => !row.bound)
+    for (const row of defaultUnbound) {
+      bindTableRef.value?.toggleRowSelection(row, true)
+    }
+    if (defaultUnbound.length > 0) {
+      const sample = defaultUnbound[0]
+      bindForm.merchantRate = suggestPayMerchantRate(sample.defaultMerchantRate, merchantAgentPayRate)
+      bindForm.singleFee = sample.defaultSingleFee ?? 0
     }
     unbindTableRef.value?.clearSelection()
   } finally {
@@ -233,9 +271,14 @@ async function handleBind() {
   }
   saving.value = true
   try {
-    await payMerchantApi.bindRates(props.merchantId, {
+    const payload: { productIds: number[]; merchantRate?: number; singleFee?: number } = {
       productIds: bindSelected.value.map(row => row.productId),
-    })
+    }
+    if (useCustomRate.value) {
+      payload.merchantRate = bindForm.merchantRate
+      payload.singleFee = bindForm.singleFee
+    }
+    await payMerchantApi.bindRates(props.merchantId, payload)
     ElMessage.success('批量绑定成功')
     emit('update:modelValue', false)
     emit('success')
@@ -274,6 +317,8 @@ async function handleUnbind() {
 
 <style scoped>
 .hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
+.bind-form { margin-bottom: 8px; }
+.form-hint { margin: 0 0 12px; font-size: 12px; color: #64748b; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 .agent-tag { font-size: 12px; color: #64748b; }
 .empty-tip { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }

@@ -613,6 +613,9 @@ export interface MerchantRateForm {
 /** 商户维度批量绑定产品（docs/api-merchant.md 4.A.9A） */
 export interface MerchantRateBindForm {
   productIds: number[]
+  /** 统一商户费率（含代理佣金合计值）；传入时覆盖各产品默认费率 */
+  merchantRate?: number
+  singleFee?: number
 }
 
 /** 商户维度批量解绑产品（docs/api-merchant.md 4.A.9B） */

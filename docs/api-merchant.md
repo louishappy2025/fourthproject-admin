@@ -207,21 +207,36 @@
 
 **权限**：`pay.merchant.set_rate`
 
-批量绑定多个产品到指定商户，**自动同步各产品的默认费率**（来自 `pay_product.default_merchant_rate` / `default_single_fee`）。已绑定的产品自动跳过，不覆盖已有自定义费率。
+批量绑定多个产品到指定商户。已绑定的产品自动跳过，不覆盖已有自定义费率。
+
+**费率来源优先级（高→低）**：
+
+1. 请求体中的 `merchantRate` / `singleFee`（统一覆盖，所有选中产品使用同一费率）
+2. 各产品配置的 `defaultMerchantRate` / `defaultSingleFee`（在「支付产品」页面设置）
+3. 0
+
+> **运营提示**：若产品未配置默认费率（弹窗显示「—」），可在「支付产品 → 编辑」中填写；
+> 或在本接口直接传 `merchantRate` / `singleFee` 统一指定。
 
 **请求体**：
 
 ```json
 {
-  "productIds": [1, 2, 3]
+  "productIds": [1, 2, 3],
+  "merchantRate": 0.0200,
+  "singleFee": 1.00
 }
 ```
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `productIds` | Long[] | 是 | 要绑定的产品 ID 列表 |
+| `merchantRate` | number | 否 | 统一商户费率（小数，如 `0.0200` = 2%）；传入时覆盖产品默认值 |
+| `singleFee` | number | 否 | 统一单笔手续费（元）；传入时覆盖产品默认值 |
 
 **响应**：`200 OK`，无响应体。
+
+> **绑定后单独修改费率**：使用 **4.A.8「新增/更新代收商户产品费率」**（`POST /api/pay/merchants/{id}/rate`）对单个产品执行更新（upsert）；或通过「支付产品 → 调整费率弹窗」（`PUT /api/pay/products/{id}/merchants/{merchantId}/rate`）从产品维度修改。
 
 #### 4.A.9B 批量解绑产品
 `POST /api/pay/merchants/{id}/rates/unbind`
