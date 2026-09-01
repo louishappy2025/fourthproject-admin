@@ -19,10 +19,10 @@
               v-model="unifiedBaseRate"
               :min="0"
               :max="1"
-              :step="0.001"
-              :precision="4"
+              :step="0.0001"
+              :precision="PAY_MERCHANT_RATE_DECIMALS"
               size="small"
-              @change="syncUnifiedRateToRows"
+              @change="onUnifiedRateChange"
             />
           </el-form-item>
           <el-form-item label="统一单笔费">
@@ -31,7 +31,7 @@
               :min="0"
               :precision="2"
               size="small"
-              @change="syncUnifiedFeeToRows"
+              @change="onUnifiedFeeChange"
             />
           </el-form-item>
         </el-form>
@@ -71,11 +71,11 @@
                 v-model="row.merchantRate"
                 :min="0"
                 :max="1"
-                :step="0.001"
-                :precision="4"
+                :step="0.0001"
+                :precision="PAY_MERCHANT_RATE_DECIMALS"
                 size="small"
                 style="width: 100%"
-                @change="markRateManual(row)"
+                @change="onRowRateChange(row)"
               />
             </template>
           </el-table-column>
@@ -87,7 +87,7 @@
                 :precision="2"
                 size="small"
                 style="width: 100%"
-                @change="markFeeManual(row)"
+                @change="onRowFeeChange(row)"
               />
             </template>
           </el-table-column>
@@ -170,6 +170,9 @@ import { payMerchantApi } from '@/api/merchant'
 import {
   formatPayMerchantRatePct,
   formatAgentPayRateHint,
+  roundPayMerchantRate,
+  roundPayMerchantSingleFee,
+  PAY_MERCHANT_RATE_DECIMALS,
 } from '@/utils/payMerchantRate'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { MerchantProductForBind, MerchantRateBindForm } from '@/types'
@@ -225,16 +228,16 @@ const agentRateHint = computed(() => formatAgentPayRateHint(merchantAgentPayRate
 /** 绑定 Tab 行内预填：优先 suggestedRate / defaultSingleFee（文档 4.A.9A）；已绑定且当前费率 > 0 时用 current */
 function resolveBindRowMerchantRate(item: MerchantProductForBind): number {
   if (item.alreadyBound && item.currentMerchantRate != null && item.currentMerchantRate > 0) {
-    return item.currentMerchantRate
+    return roundPayMerchantRate(item.currentMerchantRate)
   }
-  return item.suggestedRate ?? 0
+  return roundPayMerchantRate(item.suggestedRate)
 }
 
 function resolveBindRowSingleFee(item: MerchantProductForBind): number {
   if (item.alreadyBound && item.currentSingleFee != null && item.currentSingleFee > 0) {
-    return item.currentSingleFee
+    return roundPayMerchantSingleFee(item.currentSingleFee)
   }
-  return item.defaultSingleFee ?? 0
+  return roundPayMerchantSingleFee(item.defaultSingleFee)
 }
 
 function mapBindRow(item: MerchantProductForBind): BindRow {
@@ -272,10 +275,30 @@ function markFeeManual(row: BindRow) {
   row.feeManual = true
 }
 
+function onUnifiedRateChange(val: number | undefined) {
+  unifiedBaseRate.value = roundPayMerchantRate(val)
+  syncUnifiedRateToRows()
+}
+
+function onUnifiedFeeChange(val: number | undefined) {
+  unifiedSingleFee.value = roundPayMerchantSingleFee(val)
+  syncUnifiedFeeToRows()
+}
+
+function onRowRateChange(row: BindRow) {
+  row.merchantRate = roundPayMerchantRate(row.merchantRate)
+  markRateManual(row)
+}
+
+function onRowFeeChange(row: BindRow) {
+  row.singleFee = roundPayMerchantSingleFee(row.singleFee)
+  markFeeManual(row)
+}
+
 function syncUnifiedRateToRows() {
   syncingUnified = true
   const agent = merchantAgentPayRate ?? 0
-  const total = unifiedBaseRate.value + agent
+  const total = roundPayMerchantRate(unifiedBaseRate.value + agent)
   for (const row of bindRows.value) {
     if (!row.rateManual) row.merchantRate = total
   }
@@ -284,8 +307,9 @@ function syncUnifiedRateToRows() {
 
 function syncUnifiedFeeToRows() {
   syncingUnified = true
+  const fee = roundPayMerchantSingleFee(unifiedSingleFee.value)
   for (const row of bindRows.value) {
-    if (!row.feeManual) row.singleFee = unifiedSingleFee.value
+    if (!row.feeManual) row.singleFee = fee
   }
   nextTick(() => { syncingUnified = false })
 }
@@ -308,8 +332,8 @@ async function onOpen() {
       .map(p => ({
         productId: p.productId,
         productName: p.productName,
-        merchantRate: p.currentMerchantRate ?? 0,
-        singleFee: p.currentSingleFee ?? 0,
+        merchantRate: roundPayMerchantRate(p.currentMerchantRate),
+        singleFee: roundPayMerchantSingleFee(p.currentSingleFee),
         agentPayRate: p.agentPayRate,
       }))
 
@@ -332,8 +356,8 @@ async function handleBind() {
   const payload: MerchantRateBindForm = {
     items: bindSelected.value.map(row => ({
       productId: row.productId,
-      merchantRate: row.merchantRate,
-      singleFee: row.singleFee,
+      merchantRate: roundPayMerchantRate(row.merchantRate),
+      singleFee: roundPayMerchantSingleFee(row.singleFee),
     })),
   }
   saving.value = true

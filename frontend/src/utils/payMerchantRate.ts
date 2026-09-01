@@ -3,8 +3,33 @@
  * 运营展示与输入均为 merchantRate + agentPayRate 合计值，提交时直接传 merchantRate 字段。
  */
 
+import { AMOUNT_DECIMALS } from '@/utils/amountFormat'
+
+/** 费率小数精度（API 存储，如 0.0100 = 1%） */
+export const PAY_MERCHANT_RATE_DECIMALS = 4
+
+/** 费率百分比展示精度（如 1.25%） */
+export const PAY_MERCHANT_RATE_PCT_DECIMALS = 2
+
+function roundToNumber(n: number, digits: number): number {
+  const factor = 10 ** digits
+  return Math.round(n * factor + Number.EPSILON * 10) / factor
+}
+
+/** 费率规范化：四舍五入至 API 精度（百分比最多 2 位小数） */
+export function roundPayMerchantRate(rate: number | null | undefined): number {
+  if (rate == null || !Number.isFinite(rate)) return 0
+  return roundToNumber(rate, PAY_MERCHANT_RATE_DECIMALS)
+}
+
+/** 单笔费规范化：与 amountFormat 一致，2 位小数 */
+export function roundPayMerchantSingleFee(fee: number | null | undefined): number {
+  if (fee == null || !Number.isFinite(fee)) return 0
+  return roundToNumber(fee, AMOUNT_DECIMALS)
+}
+
 export function displayPayMerchantRate(merchantRate: number, agentPayRate?: number | null): number {
-  return merchantRate + (agentPayRate ?? 0)
+  return roundPayMerchantRate(merchantRate + (agentPayRate ?? 0))
 }
 
 /** 批量绑定预填：产品建议默认 + 代理佣金 */
@@ -12,11 +37,11 @@ export function suggestPayMerchantRate(
   productDefaultRate?: number | null,
   agentPayRate?: number | null,
 ): number {
-  return (productDefaultRate ?? 0) + (agentPayRate ?? 0)
+  return roundPayMerchantRate((productDefaultRate ?? 0) + (agentPayRate ?? 0))
 }
 
 export function formatPayMerchantRatePct(rate: number): string {
-  return `${(rate * 100).toFixed(2)}%`
+  return `${(rate * 100).toFixed(PAY_MERCHANT_RATE_PCT_DECIMALS)}%`
 }
 
 export function formatAgentPayRateHint(agentPayRate?: number | null): string {
