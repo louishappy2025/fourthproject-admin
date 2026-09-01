@@ -610,15 +610,33 @@ export interface MerchantRateForm {
   singleFee?: number
 }
 
-/** 商户维度批量绑定产品（docs/api-merchant.md 4.A.9A） */
-export interface MerchantRateBindForm {
-  productIds: number[]
-  /** 统一商户费率（含代理佣金合计值）；传入时覆盖各产品默认费率 */
-  merchantRate?: number
+/** 批量绑定弹窗产品行（docs/api-merchant.md 4.A.9A） */
+export interface MerchantProductForBind {
+  productId: number
+  productName: string
+  status: number
+  statusName?: string
+  defaultMerchantRate: number | null
+  defaultSingleFee: number | null
+  agentPayRate: number | null
+  suggestedRate: number
+  alreadyBound: boolean
+  currentMerchantRate: number | null
+  currentSingleFee: number | null
+}
+
+/** 商户维度批量绑定/更新产品费率（docs/api-merchant.md 4.A.9B） */
+export interface MerchantRateBindItem {
+  productId: number
+  merchantRate: number
   singleFee?: number
 }
 
-/** 商户维度批量解绑产品（docs/api-merchant.md 4.A.9B） */
+export interface MerchantRateBindForm {
+  items: MerchantRateBindItem[]
+}
+
+/** 商户维度批量解绑产品（docs/api-merchant.md 4.A.9C） */
 export interface MerchantRateUnbindForm {
   productIds: number[]
 }

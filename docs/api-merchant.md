@@ -202,41 +202,70 @@
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.A.9A 批量绑定产品
+#### 4.A.9A 批量绑定弹窗数据
+`GET /api/pay/merchants/{id}/products-for-bind`
+
+**权限**：`pay.merchant.view`
+
+返回该商户下所有可绑定产品，包含建议费率（= 产品默认费率 + 代理费率），供批量绑定弹窗预填使用。
+
+**响应示例**：
+```json
+[
+  {
+    "productId": 1,
+    "productName": "支付宝小额uid",
+    "status": 1,
+    "statusName": "启用",
+    "defaultMerchantRate": 0.1000,
+    "defaultSingleFee": 0.00,
+    "agentPayRate": 0.0200,
+    "suggestedRate": 0.1200,
+    "alreadyBound": false,
+    "currentMerchantRate": null,
+    "currentSingleFee": null
+  }
+]
+```
+
+| 字段 | 说明 |
+|---|---|
+| `defaultMerchantRate` | 产品配置的默认建议费率（null = 未配置，弹窗显示「—」） |
+| `agentPayRate` | 该商户所属代理的代收佣金费率（null = 无代理） |
+| `suggestedRate` | 建议费率 = `defaultMerchantRate + agentPayRate`；弹窗打开时作为每行费率的**预填值** |
+| `alreadyBound` | 是否已绑定到该商户 |
+| `currentMerchantRate` | 已绑定时的当前费率（null = 未绑定） |
+| `currentSingleFee` | 已绑定时的当前单笔费（null = 未绑定） |
+
+> **前端「统一费率」输入框逻辑（纯前端）**：运营在统一费率框输入值 X → 所有行费率自动更新为 `X + agentPayRate`（agentPayRate 各行相同，来自本接口）→ 单行可独立修改，其他行不受影响 → 点击保存调用批量绑定接口。
+
+#### 4.A.9B 批量绑定产品（upsert）
 `POST /api/pay/merchants/{id}/rates/bind`
 
 **权限**：`pay.merchant.set_rate`
 
-批量绑定多个产品到指定商户。已绑定的产品自动跳过，不覆盖已有自定义费率。
-
-**费率来源优先级（高→低）**：
-
-1. 请求体中的 `merchantRate` / `singleFee`（统一覆盖，所有选中产品使用同一费率）
-2. 各产品配置的 `defaultMerchantRate` / `defaultSingleFee`（在「支付产品」页面设置）
-3. 0
-
-> **运营提示**：若产品未配置默认费率（弹窗显示「—」），可在「支付产品 → 编辑」中填写；
-> 或在本接口直接传 `merchantRate` / `singleFee` 统一指定。
+批量绑定产品并设置费率。**已绑定的产品会更新费率（upsert）**，未绑定的产品新建绑定。`merchantRate` 为最终费率（已含代理费率），由前端计算后直接提交，后端直接存储。
 
 **请求体**：
 
 ```json
 {
-  "productIds": [1, 2, 3],
-  "merchantRate": 0.0200,
-  "singleFee": 1.00
+  "items": [
+    { "productId": 1, "merchantRate": 0.1200, "singleFee": 0.00 },
+    { "productId": 2, "merchantRate": 0.1500, "singleFee": 1.00 }
+  ]
 }
 ```
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `productIds` | Long[] | 是 | 要绑定的产品 ID 列表 |
-| `merchantRate` | number | 否 | 统一商户费率（小数，如 `0.0200` = 2%）；传入时覆盖产品默认值 |
-| `singleFee` | number | 否 | 统一单笔手续费（元）；传入时覆盖产品默认值 |
+| `items[].productId` | Long | 是 | 产品 ID |
+| `items[].merchantRate` | number | 是 | 最终商户费率（含代理费率，前端计算后提交） |
+| `items[].singleFee` | number | 否 | 单笔固定费用（元），不传默认 0 |
 
 **响应**：`200 OK`，无响应体。
 
-> **绑定后单独修改费率**：使用 **4.A.8「新增/更新代收商户产品费率」**（`POST /api/pay/merchants/{id}/rate`）对单个产品执行更新（upsert）；或通过「支付产品 → 调整费率弹窗」（`PUT /api/pay/products/{id}/merchants/{merchantId}/rate`）从产品维度修改。
+> **单独修改某条费率**：绑定完成后可通过 **4.A.8「新增/更新代收商户产品费率」** 对单个产品再次 upsert，或通过「支付产品 → 调整费率弹窗」（`PUT /api/pay/products/{id}/merchants/{merchantId}/rate`）从产品维度修改，其他产品的费率不受影响。
 
 #### 4.A.9B 批量解绑产品
 `POST /api/pay/merchants/{id}/rates/unbind`
