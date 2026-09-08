@@ -949,6 +949,114 @@ pending_rate → pending_confirm → completed
 
 ---
 
+## 10.B 供应商预付记录
+
+> **权限**：`finance.supplier_prepay.view`（查询）、`finance.supplier_prepay.manage`（管理）
+
+记录平台向代收/代付供应商的**预付款**（借预付）和**还款**（还预付）。  
+Bot 群操作（`+xxx`/`-xxx` 命令）会自动向此表写入 `created_by=bot` 的已完成记录；后台也可手动录入。  
+
+> ⚠️ Bot 写入的正式预付记录**仅做审计追踪，不自动改动供应商余额**；余额变动须通过结算流程处理。
+
+### 10.B.1 状态说明
+
+| status | 含义 |
+|---|---|
+| `completed` | 已完成（Bot 直接写入 / 后台手动录入均为此状态） |
+| `cancelled` | 已取消 |
+
+### 10.B.2 列表查询
+
+`GET /api/prepay/supplier-orders`  **权限**：`finance.supplier_prepay.view`
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `pageNumber` | int | 默认 1 |
+| `pageSize` | int | 默认 20 |
+| `platformOrderNo` | string | 模糊匹配 |
+| `supplierName` | string | 模糊匹配 |
+| `supplierType` | string | `pay` / `withdraw` |
+| `orderType` | string | `borrow` / `repay` |
+| `status` | string | `completed` / `cancelled` |
+| `startAt` | ISO datetime | 创建时间起 |
+| `endAt` | ISO datetime | 创建时间止 |
+
+响应示例：
+```json
+{
+  "total": 5,
+  "pageNumber": 1,
+  "pageSize": 20,
+  "list": [
+    {
+      "platformOrderNo": "SP20260908xxxxxx",
+      "orderType": "borrow",
+      "supplierType": "pay",
+      "supplierName": "盛联支付",
+      "usdtAmount": 1500.000000,
+      "effectiveRate": 6.7700,
+      "cnyAmount": 10155.00,
+      "prepayCnyBefore": null,
+      "prepayCnyAfter": null,
+      "status": "completed",
+      "createdBy": "bot",
+      "note": "1500*6.77=10155.00",
+      "operatorUsername": "xiaoying",
+      "confirmedAt": "2026-09-08T14:26:36",
+      "createdAt": "2026-09-08T14:26:36"
+    }
+  ]
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `orderType` | `borrow`=借预付（下发）；`repay`=还预付（回款） |
+| `supplierType` | `pay`=代收供应商；`withdraw`=代付供应商 |
+| `usdtAmount` | Bot 乘法表达式（如 `+1500*6.77`）时填写，纯 CNY 命令为 null |
+| `effectiveRate` | 汇率，同上 |
+| `cnyAmount` | 变动的人民币金额（正数） |
+| `createdBy` | `bot`=Bot群直接记录；`tenant`=后台手动录入 |
+| `operatorUsername` | Bot 操作人 Telegram 用户名（后台录入时为 null） |
+
+### 10.B.3 后台手动创建
+
+`POST /api/prepay/supplier-orders`  **权限**：`finance.supplier_prepay.manage`
+
+```json
+{
+  "supplierType": "pay",
+  "supplierName": "盛联支付",
+  "orderType": "borrow",
+  "cnyAmount": 10000.00,
+  "usdtAmount": 1500.000000,
+  "effectiveRate": 6.67,
+  "note": "手动录入"
+}
+```
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `supplierType` | ✓ | `pay` / `withdraw` |
+| `supplierName` | ✓ | 必须与数据库中供应商名称完全匹配 |
+| `orderType` | ✓ | `borrow` / `repay` |
+| `cnyAmount` | ✓ | 人民币金额，必须 > 0 |
+| `usdtAmount` | — | USDT 数量（可选） |
+| `effectiveRate` | — | 汇率（可选） |
+| `note` | — | 备注 |
+
+返回同列表单条结构。
+
+### 10.B.4 取消
+
+`PUT /api/prepay/supplier-orders/{platformOrderNo}/cancel`  **权限**：`finance.supplier_prepay.manage`
+
+```json
+{ "note": "取消原因" }
+```
+
+- 仅 `completed` 状态可取消（`cancelled` 返回 `400`）。
+
 ## 11. 报表模块
 
 > **权限要求**：通道报表 `finance.channel_report.view`，商户报表 `finance.merchant_report.view`，代理报表 `finance.agent_report.view`；对应导出权限分别为 `finance.channel_report.export`、`finance.merchant_report.export`、`finance.agent_report.export`。

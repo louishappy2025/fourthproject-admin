@@ -1337,6 +1337,61 @@ export interface MerchantPrepayQuery {
   endAt?: string
 }
 
+/** 供应商预付记录（docs/api-finance.md 10.B） */
+export interface SupplierPrepayOrder {
+  platformOrderNo: string
+  orderType: 'borrow' | 'repay'
+  supplierType: 'pay' | 'withdraw'
+  supplierName: string
+  usdtAmount: number | null
+  effectiveRate: number | null
+  cnyAmount: number
+  prepayCnyBefore?: number | null
+  prepayCnyAfter?: number | null
+  status: 'completed' | 'cancelled' | string
+  createdBy: 'bot' | 'tenant' | string
+  note?: string | null
+  operatorUsername?: string | null
+  confirmedAt?: string | null
+  createdAt: string
+}
+
+export interface SupplierPrepayQuery {
+  pageNumber?: number
+  pageSize?: number
+  platformOrderNo?: string
+  supplierName?: string
+  supplierType?: string
+  orderType?: string
+  status?: string
+  startAt?: string
+  endAt?: string
+}
+
+export interface SupplierPrepayCreateReq {
+  supplierType: 'pay' | 'withdraw'
+  supplierName: string
+  orderType: 'borrow' | 'repay'
+  cnyAmount: number
+  usdtAmount?: number
+  effectiveRate?: number
+  note?: string
+}
+
+export interface SupplierPrepayCancelReq {
+  note?: string
+}
+
+/** 供应商预付列表分页（文档为 list/total，兼容 records/totalRow） */
+export interface SupplierPrepayPageResp {
+  pageNumber: number
+  pageSize: number
+  total?: number
+  totalRow?: number
+  list?: SupplierPrepayOrder[]
+  records?: SupplierPrepayOrder[]
+}
+
 // ===== 数据分析 =====
 export interface AnalyticsItem {
   name: string

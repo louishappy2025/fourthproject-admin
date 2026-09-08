@@ -163,6 +163,12 @@ const router = createRouter({
           meta: { title: 'U 充值', icon: 'Coin', group: '账单管理' },
         },
         {
+          path: 'finance/supplier-prepay',
+          name: 'SupplierPrepay',
+          component: () => import('@/views/finance/SupplierPrepayList.vue'),
+          meta: { title: '供应商预付', icon: 'Wallet', group: '账单管理' },
+        },
+        {
           path: 'finance/reports',
           name: 'FinanceReports',
           component: () => import('@/views/finance/FinanceReportView.vue'),

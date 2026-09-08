@@ -131,14 +131,14 @@
 | `pay.product.update` | 编辑代收产品 | pay.product | PUT /api/pay/products/{id} |
 | `pay.product.toggle_status` | 启停代收产品 | pay.product | PUT /api/pay/products/{id}/status |
 | `pay.product.delete` | 删除代收产品 | pay.product | DELETE /api/pay/products/{id} |
-| `pay.merchant.view` | 查看代收商户 | pay.merchant | GET /api/pay/merchants、/{id}、/{id}/rates、/{id}/channels、/{id}/products-for-bind |
+| `pay.merchant.view` | 查看代收商户 | pay.merchant | GET /api/pay/merchants、/{id}、/{id}/rates、/{id}/channels |
 | `pay.merchant.create` | 新增代收商户 | pay.merchant | POST /api/pay/merchants |
 | `pay.merchant.update` | 编辑代收商户 | pay.merchant | PUT /api/pay/merchants/{id} |
 | `pay.merchant.delete` | 删除代收商户 | pay.merchant | DELETE /api/pay/merchants/{id} |
 | `pay.merchant.toggle_status` | 启停代收商户 | pay.merchant | PUT /api/pay/merchants/{id}/status |
 | `pay.merchant.adjust_balance` | 代收商户余额调账 | pay.merchant | POST /api/pay/merchants/{id}/adjust-balance |
-| `pay.merchant.set_rate` | 配置代收商户产品费率 | pay.merchant | POST /api/pay/merchants/{id}/rate、DELETE /{id}/rates/{rateId}、POST /{id}/rates/bind（批量绑定/更新 items[]）、POST /{id}/rates/unbind（批量解绑） |
-| `pay.merchant.set_channel` | 配置代收商户-通道绑定 | pay.merchant | POST /api/pay/merchants/{id}/channels/batch（批量绑定）、POST /{id}/channels/unbind（批量解绑）、DELETE /{id}/channels/{channelId} |
+| `pay.merchant.set_rate` | 配置代收商户产品费率 | pay.merchant | POST /api/pay/merchants/{id}/rate、DELETE /{id}/rates/{rateId}、POST /{id}/rates/bind（批量绑定）、POST /{id}/rates/unbind（批量解绑） |
+| `pay.merchant.set_channel` | 配置代收商户-通道绑定 | pay.merchant | POST /api/pay/merchants/{id}/channels/batch、DELETE /api/pay/merchants/{id}/channels/{channelId} |
 | `pay.order.view` | 查看代收订单/查询可用通道 | pay.order | GET /api/pay/orders、GET /api/pay/orders/{no}/available-channels |
 | `pay.order.manage` | 代收下单/补单（收银台） | pay.order | POST /api/pay/cashier |
 | `pay.order.forward` | 手动转发代收订单 | pay.order | POST /api/pay/orders/{no}/forward |
@@ -215,6 +215,8 @@
 | `finance.usdt_recharge.manage` | U充值订单管理 | finance | finance.usdt_recharge | POST/PUT /api/usdt-recharge/** |
 | `finance.prepay.view` | 预付借款查看 | finance | finance.prepay | GET /api/prepay/orders |
 | `finance.prepay.manage` | 预付借款管理 | finance | finance.prepay | POST/PUT /api/prepay/orders/** |
+| `finance.supplier_prepay.view` | 供应商预付查看 | finance | finance.supplier_prepay | GET /api/prepay/supplier-orders |
+| `finance.supplier_prepay.manage` | 供应商预付管理 | finance | finance.supplier_prepay | POST/PUT /api/prepay/supplier-orders/** |
 | `finance.channel_report.view` | 通道报表查看 | finance | finance.report | GET /api/finance/reports/channels |
 | `finance.channel_report.export` | 通道报表导出 | finance | finance.report | GET /api/finance/reports/channels/export |
 | `finance.merchant_report.view` | 商户报表查看 | finance | finance.report | GET /api/finance/reports/merchants |
@@ -309,6 +311,20 @@
 | `repay` | `pending_transfer` | 完成转账（还U专用）、取消 |
 | `repay` | `pending_confirm` | 确认还款、取消 |
 | 任意 | `completed` / `cancelled` | 只读 |
+
+**1.B 供应商预付记录（新菜单，权限 `finance.supplier_prepay.*`）**
+
+> 记录平台向代收/代付供应商的预付款和还款，由 Bot 自动写入或后台手动录入。
+
+| Tab | 数据源 | 用途 |
+|---|---|---|
+| 供应商预付 | `GET /api/prepay/supplier-orders` | 查看 Bot 下发/后台录入的供应商预付记录（单号 `SP*`） |
+
+字段说明：
+- `createdBy=bot`：Bot 群 `+xxx`/`-xxx` 命令自动写入，`operatorUsername` 为操作人 Telegram 账号
+- `createdBy=tenant`：后台手动录入
+- 有 `usdtAmount` + `effectiveRate` 时表示有汇率换算（如 `+1500*6.77`）
+- 仅 `completed` 可取消，**取消不回滚余额**（纯审计记录）
 
 **2. U 充值列表（已有菜单）**
 

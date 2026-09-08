@@ -8,6 +8,11 @@ import type {
   PrepaySetRateReq,
   PrepayCancelReq,
   PrepaySubmitTransferReq,
+  SupplierPrepayOrder,
+  SupplierPrepayQuery,
+  SupplierPrepayCreateReq,
+  SupplierPrepayCancelReq,
+  SupplierPrepayPageResp,
 } from '@/types'
 
 export const prepayApi = {
@@ -31,4 +36,22 @@ export const prepayApi = {
 
   cancel: (platformOrderNo: string, data?: PrepayCancelReq) =>
     http.put<PrepayOrder, PrepayOrder>(`/api/prepay/orders/${platformOrderNo}/cancel`, data ?? {}),
+
+  getSupplierList: (params: SupplierPrepayQuery) =>
+    http.get<SupplierPrepayPageResp, SupplierPrepayPageResp>('/api/prepay/supplier-orders', { params })
+      .then((res): PageResp<SupplierPrepayOrder> => ({
+        pageNumber: res.pageNumber,
+        pageSize: res.pageSize,
+        totalRow: res.totalRow ?? res.total ?? 0,
+        records: res.records ?? res.list ?? [],
+      })),
+
+  createSupplier: (data: SupplierPrepayCreateReq) =>
+    http.post<SupplierPrepayOrder, SupplierPrepayOrder>('/api/prepay/supplier-orders', data),
+
+  cancelSupplier: (platformOrderNo: string, data?: SupplierPrepayCancelReq) =>
+    http.put<SupplierPrepayOrder, SupplierPrepayOrder>(
+      `/api/prepay/supplier-orders/${platformOrderNo}/cancel`,
+      data ?? {},
+    ),
 }

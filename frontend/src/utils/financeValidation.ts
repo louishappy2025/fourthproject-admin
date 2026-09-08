@@ -227,3 +227,24 @@ export function displayPrepayRate(effectiveRate?: number | null): string {
 }
 
 export const PREPAY_ORDER_STATUSES_LEGACY = PREPAY_ORDER_STATUSES
+
+/** 供应商预付状态（docs/api-finance.md 10.B.1） */
+export const SUPPLIER_PREPAY_STATUSES = ['completed', 'cancelled'] as const
+
+export type SupplierPrepayStatus = (typeof SUPPLIER_PREPAY_STATUSES)[number]
+
+export function supplierPrepayOrderTypeLabel(orderType?: string | null) {
+  if (orderType === 'repay') return '还预付'
+  if (orderType === 'borrow') return '借预付'
+  return orderType || '-'
+}
+
+export function supplierPrepayCreatedByLabel(createdBy?: string | null) {
+  if (createdBy === 'bot') return 'Bot'
+  if (createdBy === 'tenant') return '后台'
+  return createdBy || '-'
+}
+
+export function canCancelSupplierPrepay(status: string) {
+  return status === 'completed'
+}
