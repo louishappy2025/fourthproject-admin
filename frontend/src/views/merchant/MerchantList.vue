@@ -41,10 +41,9 @@
         <el-table-column label="余额" prop="balance" min-width="100" align="right">
           <template #default="{ row }">{{ formatCnyYuan(row.balance) }}</template>
         </el-table-column>
-        <el-table-column label="USDT 欠款" prop="prepayUsdt" min-width="110" align="right">
+        <el-table-column label="人民币预付" prop="prepayCny" min-width="120" align="right">
           <template #default="{ row }">
-            <span v-if="row.prepayUsdt != null && row.prepayUsdt > 0" class="prepay-debt">{{ formatBackendUsdt(row.prepayUsdt) }}</span>
-            <span v-else-if="row.prepayUsdt != null">0</span>
+            <span v-if="row.prepayCny != null">{{ formatCnyYuan(row.prepayCny) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -178,7 +177,7 @@ import PayMerchantBatchChannelDialog from '@/components/merchant/PayMerchantBatc
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import { formatBackendUsdt, formatCnyYuan } from '@/utils/amountFormat'
+import { formatCnyYuan } from '@/utils/amountFormat'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -330,6 +329,5 @@ onMounted(() => { loadData(); loadAgentOptions() })
 .rate-warn { color: #f59e0b; font-weight: 600; }
 .rate-bad { color: #ef4444; font-weight: 600; }
 .text-muted { color: #6b7280; }
-.prepay-debt { color: #d97706; font-weight: 600; }
 .form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
 </style>

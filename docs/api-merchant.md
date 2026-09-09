@@ -20,7 +20,7 @@
 |---|---|---|
 | `includeDisabled` | boolean | 是否包含已禁用商户，默认 `false`。**订单查询页**传 `true`；代建弹窗不传（只允许选启用中的商户） |
 
-返回代收商户列表（含 `agentName`、`prepayUsdt`、`balance`、`usdtMarkup` 等，不含 today 统计），用于：
+返回代收商户列表（含 `agentName`、`prepayUsdt`、`prepayCny`、`balance`、`usdtMarkup` 等，不含 today 统计），用于：
 
 - 订单列表、统计页面的商户筛选下拉（传 `includeDisabled=true`）
 - **租户代建 U 充值 / 还预付款**、**代建预付借款**弹窗的商户选择（不传，只显示启用中）
@@ -33,8 +33,9 @@
     "account": "pm001",
     "merchantName": "代收测试商户",
     "agentName": "代理A",
-    "prepayUsdt": 100.000000,
-    "balance": 5000.00,
+    "prepayUsdt": 0.000000,
+    "prepayCny": 5000.00,
+    "balance": 3200.00,
     "status": 1
   }
 ]
@@ -59,9 +60,10 @@
   "airplaneGroupIds": "100,101",
   "notifyPersons": "张三,李四",
   "remindAmount": 1000.00,
-  "balance": 5000.00,
-  "prepayUsdt": 100.000000,
-  "settlementAmount": 5000.00,
+  "balance": 3200.00,
+  "prepayUsdt": 0.000000,
+  "prepayCny": 5000.00,
+  "settlementAmount": 3200.00,
   "status": 1,
   "statusName": "启用",
   "orderEnabled": 1,
@@ -84,7 +86,8 @@
 | 字段 | 类型 | 含义 |
 |---|---|---|
 | `settlementAmount` | decimal | 结算金额（与 balance 同源，待结算余额） |
-| `prepayUsdt` | decimal(18,6) | USDT 预付款欠款 |
+| `prepayUsdt` | decimal(18,6) | USDT 预付款欠款（代付流程专用，代收一般为 0） |
+| `prepayCny` | decimal(18,2) | **人民币预付余额**（代收专用；bot `+/-` 命令维护，代表平台已向商户下发的累计人民币） |
 | `todaySuccessCount` | long | 今日成功单数 |
 | `todaySuccessAmount` | decimal | 今日成功金额（商户实收） |
 | `todayPlatformIncome` | decimal | 今日平台记账金额（fee − cost − agent_commission） |

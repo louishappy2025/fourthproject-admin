@@ -443,6 +443,8 @@ export interface Merchant {
   remindAmount?: number
   balance?: number
   prepayUsdt?: number
+  /** 代收专用：人民币预付余额（bot +/- 维护） */
+  prepayCny?: number
   settlementAmount?: number
   status: number
   statusName?: string
@@ -484,6 +486,8 @@ export interface MerchantOption {
   status: number
   balance?: number
   prepayUsdt?: number
+  /** 代收专用：人民币预付余额 */
+  prepayCny?: number
   usdtMarkup?: number | string | null
 }
 
@@ -493,6 +497,7 @@ export interface MerchantSelectInfo {
   merchantName: string
   balance?: number
   prepayUsdt?: number
+  prepayCny?: number
   usdtMarkup?: number
 }
 

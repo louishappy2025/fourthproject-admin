@@ -45,12 +45,13 @@ const authStore = useAuthStore()
 const loading = ref(false)
 const merchantOptions = ref<MerchantOption[]>([])
 
-function toSelectInfo(m: Pick<MerchantOption, 'account' | 'merchantName' | 'balance' | 'prepayUsdt' | 'usdtMarkup'>): MerchantSelectInfo {
+function toSelectInfo(m: Pick<MerchantOption, 'account' | 'merchantName' | 'balance' | 'prepayUsdt' | 'prepayCny' | 'usdtMarkup'>): MerchantSelectInfo {
   return {
     account: m.account,
     merchantName: m.merchantName,
     balance: m.balance,
     prepayUsdt: m.prepayUsdt,
+    prepayCny: m.prepayCny,
     usdtMarkup: Number(m.usdtMarkup ?? 0),
   }
 }
@@ -64,6 +65,7 @@ function merchantFromRecord(m: Merchant): MerchantOption {
     status: m.status,
     balance: m.balance,
     prepayUsdt: m.prepayUsdt,
+    prepayCny: m.prepayCny,
     usdtMarkup: m.usdtMarkup,
   }
 }
@@ -71,8 +73,12 @@ function merchantFromRecord(m: Merchant): MerchantOption {
 function optionLabel(m: MerchantOption): string {
   const base = `${m.account} · ${m.merchantName}`
   if (!props.showFinanceInfo) return base
-  const debt = formatBackendUsdt(m.prepayUsdt ?? 0)
   const balance = formatBackendCny(m.balance ?? 0)
+  if (props.merchantType === 'pay') {
+    const prepay = formatBackendCny(m.prepayCny ?? 0)
+    return `${base}（预付 ¥${prepay} / 余额 ¥${balance}）`
+  }
+  const debt = formatBackendUsdt(m.prepayUsdt ?? 0)
   return `${base}（欠款 ${debt} U / 余额 ¥${balance}）`
 }
 
@@ -122,7 +128,10 @@ async function remoteSearch(query: string) {
 async function resolveSelected(account: string): Promise<MerchantSelectInfo | null> {
   const cached = merchantOptions.value.find(m => m.account === account)
   if (cached) {
-    const hasFinance = !props.showFinanceInfo || cached.prepayUsdt != null || cached.balance != null
+    const hasFinance = !props.showFinanceInfo
+      || cached.balance != null
+      || cached.prepayUsdt != null
+      || cached.prepayCny != null
     if (cached.usdtMarkup != null || hasFinance) return toSelectInfo(cached)
   }
   try {
