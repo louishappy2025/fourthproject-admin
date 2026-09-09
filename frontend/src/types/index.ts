@@ -709,6 +709,12 @@ export interface Supplier {
   airplaneGroupId?: number | null
   singlePrefix?: string
   balance?: number
+  /** 预付余额（我方欠供应商，元） */
+  prepayCny?: number | null
+  /** 授信线：0=不限制，正值=预付模式，负值=担保模式 */
+  creditLimit?: number | null
+  /** 差额 = prepayCny - balance（只读计算字段） */
+  difference?: number | null
   status: number
   statusName?: string
   createdAt?: string
@@ -731,6 +737,8 @@ export interface SupplierForm {
   callbackTimeoutMinutes?: number
   airplaneGroupId?: number | null
   singlePrefix?: string
+  /** 授信线，默认 0 不限制 */
+  creditLimit?: number | null
   status: number
 }
 

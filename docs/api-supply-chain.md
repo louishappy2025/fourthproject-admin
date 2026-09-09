@@ -97,6 +97,9 @@
 | `balanceQueryUrl` | 余额查询地址（代收专有） |
 | `callbackMonitor` | 回调监控配置 JSON（代收专有） |
 | `balance` | 平台侧记账余额（元，2位小数）。每笔代收订单**回调成功**时自动 `+= order.amount`，代表平台通过该供应商累计代收的资金。可通过 `sync-balance` 接口用三方实时余额覆盖校正。 |
+| `prepayCny` | **预付余额**（元）。我方欠供应商的累计金额：bot `+xxx` 时增加，代收订单成功时自动扣减 `amount - cost`，授信触发时自动清零供应商。 |
+| `creditLimit` | **授信线**（元）。`0` = 不限制（默认/存量兼容）；正值 = 预付降至此值时禁止拉单并自动关闭供应商；**负值 = 担保模式**（如 `-12000`：预付降至 -12000 时屏蔽，供应商以 USDT 担保）。通过 PUT 接口传 `creditLimit` 字段设置。 |
+| `difference` | **差额** = `prepayCny - balance`（计算字段，不存库）|
 | `status` | 状态（1=启用，0=停用） |
 
 ### 5.2 代收供应商详情（编辑前必调）
@@ -126,6 +129,9 @@
   "status": 1,
   "statusName": "启用",
   "balance": 12345.67,
+  "prepayCny": 29197.44,
+  "creditLimit": 0.00,
+  "difference": 16847.44,
   "createdAt": "2026-03-20T10:00:00",
   "updatedAt": "2026-03-20T10:00:00"
 }
@@ -155,7 +161,8 @@
   "callbackUrl": "https://yourdomain.com/api/thirdparty/abpay/callback",
   "callbackType": "abpay",
   "callbackTimeoutMinutes": 60,
-  "status": 1
+  "status": 1,
+  "creditLimit": 0
 }
 ```
 
@@ -165,7 +172,7 @@
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`supplierName`、`serviceName`、`merchantIdentifier`、`secretKey`、`orderSubmitUrl`、`queryStatusUrl`、`callbackUrl`、`callbackType`、`status`
-- 可选字段：`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`callbackMonitor`、`airplaneGroupId`、`singlePrefix`
+- 可选字段：`callbackIpWhitelist`、`balanceQueryUrl`、`callbackTimeoutMinutes`、`callbackMonitor`、`airplaneGroupId`、`singlePrefix`、`creditLimit`（授信线，默认 0 不限制）
 
 > ⚠️ **`airplaneGroupId` 字段注意事项**（与商户易混淆）：
 > - 供应商使用 **`airplaneGroupId`**（**单数**，类型 `number`/Long），值为单个整数，如 `100`
@@ -217,6 +224,36 @@
 ```json
 12345.67
 ```
+
+### 5.5A 预付余额与授信线说明
+
+代收供应商支持"预付模式"与"担保模式"两种结算方式，通过 `prepayCny` 和 `creditLimit` 字段管理。
+
+#### 字段定义
+
+| 字段 | 单位 | 含义 |
+|------|------|------|
+| `prepayCny` | 元 | **预付余额**（我方欠供应商多少钱）。供应商预付 3 万则初始为 30000；每笔代收成功后自动扣减 `order.amount - order.cost`（还款净额）。可通过 bot `+/-` 命令手动增减。 |
+| `creditLimit` | 元 | **授信线**（供应商欠我方担保金阈值）。 |
+| `difference` | 元 | **差额** = `prepayCny - balance`（只读计算字段，不存库）。 |
+
+#### 授信线取值与行为
+
+| `creditLimit` 值 | 模式 | 触发条件 | 行为 |
+|---|---|---|---|
+| `0`（默认） | 不限制 | 无 | 不做预付限制，兼容存量供应商 |
+| 正值（如 `1000`） | 纯预付模式 | `prepayCny ≤ creditLimit` | 商户无法通过该供应商拉单；同时自动将供应商状态设为停用 |
+| 负值（如 `-12000`） | 担保模式 | `prepayCny ≤ creditLimit` | 同上，供应商以 USDT 担保，达到负值阈值时屏蔽 |
+
+> **设置方式**：通过 `PUT /api/pay/suppliers/{id}` 传 `creditLimit` 字段即可更新授信线。
+
+#### 预付余额自动变动时机
+
+1. **代收订单成功回调**：`prepay_cny -= (order.amount - order.cost)`
+2. **Bot `+xxx` 命令**（供应商群）：`prepay_cny += amount`
+3. **Bot `-xxx` 命令**（供应商群）：`prepay_cny -= amount`
+
+> 每次变动后若 `credit_limit ≠ 0` 且 `prepay_cny ≤ credit_limit`，系统自动将该供应商状态设为**停用（status=0）**，需人工介入恢复。
 
 ### 5.6 支付供应商启停
 `PUT /api/pay/suppliers/{id}/status`

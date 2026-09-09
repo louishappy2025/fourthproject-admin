@@ -31,6 +31,29 @@
             <span v-else class="text-muted">—</span>
           </template>
         </el-table-column>
+        <el-table-column label="预付余额" min-width="110" align="right">
+          <template #default="{ row }">
+            <span v-if="row.prepayCny != null">{{ formatCnyYuan(row.prepayCny) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="授信线" min-width="130" align="right">
+          <template #default="{ row }">
+            <span v-if="creditLimitMode(row.creditLimit) === 'unlimited'" class="text-muted">不限制</span>
+            <template v-else>
+              {{ formatCnyYuan(row.creditLimit) }}
+              <el-tag :type="creditLimitMode(row.creditLimit) === 'guarantee' ? 'warning' : 'info'" size="small" style="margin-left: 4px">
+                {{ creditLimitMode(row.creditLimit) === 'guarantee' ? '担保' : '预付' }}
+              </el-tag>
+            </template>
+          </template>
+        </el-table-column>
+        <el-table-column label="差额" min-width="110" align="right">
+          <template #default="{ row }">
+            <span v-if="row.difference != null" :class="row.difference < 0 ? 'amount-warn' : ''">{{ formatCnyYuan(row.difference) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
+        </el-table-column>
         <el-table-column label="回调类型" prop="callbackType" min-width="120">
           <template #default="{ row }">
             <span>{{ row.callbackTypeName || callbackTypeLabel(row.callbackType) }}</span>
@@ -125,6 +148,16 @@
         <el-form-item label="单号前缀">
           <el-input v-model="form.singlePrefix" placeholder="可选" />
         </el-form-item>
+        <el-form-item label="授信线">
+          <el-input-number
+            v-model="form.creditLimit"
+            :precision="2"
+            :step="100"
+            :controls="false"
+            style="width: 100%"
+          />
+          <p class="form-hint">{{ creditLimitHint }}</p>
+        </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" />
         </el-form-item>
@@ -192,6 +225,11 @@ function callbackTypeLabel(code?: string | null): string {
   return CALLBACK_TYPE_LABELS[code] ?? code
 }
 
+function creditLimitMode(limit?: number | null): 'unlimited' | 'prepaid' | 'guarantee' {
+  if (limit == null || limit === 0) return 'unlimited'
+  return limit < 0 ? 'guarantee' : 'prepaid'
+}
+
 const callbackTypes = ref<string[]>([])
 const loadingCallbackTypes = ref(false)
 const isMockPay = computed(() => form.callbackType === 'mock_pay')
@@ -209,10 +247,17 @@ const EMPTY_FORM: SupplierForm = {
   supplierName: '', serviceName: '', merchantIdentifier: '',
   secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', callbackUrl: '',
   callbackType: '', callbackIpWhitelist: '', callbackMonitor: '',
-  callbackTimeoutMinutes: 60, airplaneGroupId: null, singlePrefix: '', status: 1,
+  callbackTimeoutMinutes: 60, airplaneGroupId: null, singlePrefix: '', creditLimit: 0, status: 1,
 }
 
 const form = reactive<SupplierForm>({ ...EMPTY_FORM })
+
+const creditLimitHint = computed(() => {
+  const mode = creditLimitMode(form.creditLimit)
+  if (mode === 'unlimited') return '0 = 不限制（默认）。预付降至授信线时将自动停用供应商。'
+  if (mode === 'guarantee') return '负值 = 担保模式：预付余额降至该阈值时禁止拉单并自动停用。'
+  return '正值 = 纯预付模式：预付余额降至该阈值时禁止拉单并自动停用。'
+})
 
 const rules: FormRules = {
   supplierName: [{ required: true, message: '请输入供应商名称' }],
@@ -291,6 +336,9 @@ async function handleSyncBalance(row: Supplier & { _syncing?: boolean }) {
   try {
     const balance = await paySupplierApi.syncBalance(row.id)
     row.balance = balance
+    if (row.prepayCny != null) {
+      row.difference = Number(row.prepayCny) - Number(balance)
+    }
     ElMessage.success(`余额已同步：${formatBackendCnyYuan(Number(balance))}`)
   } finally { row._syncing = false }
 }
@@ -322,6 +370,8 @@ onMounted(() => { loadData(); loadCallbackTypes() })
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
 .amount-green { color: #10b981; font-weight: 600; }
+.amount-warn { color: #d97706; font-weight: 600; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
 .mock-pay-alert { margin-bottom: 16px; }
 .mock-pay-hints { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
 .mock-pay-hints code { font-size: 12px; }
