@@ -255,6 +255,15 @@ function creditLimitMode(limit?: number | null): 'unlimited' | 'prepaid' | 'guar
   return limit < 0 ? 'guarantee' : 'prepaid'
 }
 
+const EMPTY_FORM: SupplierForm = {
+  supplierName: '', serviceName: '', merchantIdentifier: '',
+  secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', callbackUrl: '',
+  callbackType: '', callbackIpWhitelist: '', callbackMonitor: '',
+  callbackTimeoutMinutes: 60, airplaneGroupId: null, singlePrefix: '', creditLimit: 0, status: 1,
+}
+
+const form = reactive<SupplierForm>({ ...EMPTY_FORM })
+
 const callbackTypes = ref<string[]>([])
 const loadingCallbackTypes = ref(false)
 const isMockPay = computed(() => form.callbackType === 'mock_pay')
@@ -267,15 +276,6 @@ watch(() => form.callbackType, (type) => {
     form.secretKey = 'success'
   }
 })
-
-const EMPTY_FORM: SupplierForm = {
-  supplierName: '', serviceName: '', merchantIdentifier: '',
-  secretKey: '', orderSubmitUrl: '', queryStatusUrl: '', balanceQueryUrl: '', callbackUrl: '',
-  callbackType: '', callbackIpWhitelist: '', callbackMonitor: '',
-  callbackTimeoutMinutes: 60, airplaneGroupId: null, singlePrefix: '', creditLimit: 0, status: 1,
-}
-
-const form = reactive<SupplierForm>({ ...EMPTY_FORM })
 
 const creditLimitHint = computed(() => {
   const mode = creditLimitMode(form.creditLimit)

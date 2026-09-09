@@ -73,10 +73,11 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="168" fixed="right" align="center" class-name="withdraw-order-op-col">
+        <el-table-column label="操作" min-width="200" fixed="right" align="center" class-name="withdraw-order-op-col">
           <template #default="{ row }">
             <div class="table-actions table-actions--cols-3">
               <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
+              <el-button v-if="canAdjustBalance" text type="primary" size="small" @click="openPrepayAdjust(row)">调额</el-button>
               <el-button v-if="canSetRate" text type="primary" size="small" @click="openBatchRates(row)">费率</el-button>
               <el-button v-if="canViewChannels" text type="primary" size="small" @click="openChannelBind(row)">通道</el-button>
               <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
@@ -162,6 +163,25 @@
       :merchant-name="channelMerchantName"
       :can-edit="canSetChannel"
     />
+
+    <el-dialog v-model="prepayAdjustVisible" title="支付商户余额调额" width="400px" :close-on-click-modal="false">
+      <p class="form-hint" style="margin-bottom: 12px">调整平台欠商户的余额。正数增加，负数减少；不写入资金账本。</p>
+      <el-form :model="prepayAdjustForm" label-width="90px">
+        <el-form-item label="商户">
+          <span>{{ prepayAdjustName }}</span>
+        </el-form-item>
+        <el-form-item label="调额金额">
+          <el-input-number v-model="prepayAdjustForm.amount" :step="100" :precision="2" style="width: 100%" placeholder="正数增加，负数减少" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="prepayAdjustForm.remark" placeholder="如：补充预付款" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="prepayAdjustVisible = false">取消</el-button>
+        <el-button type="primary" :loading="prepayAdjustSaving" @click="handlePrepayAdjust">确认调额</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -178,7 +198,7 @@ import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import type { Merchant, MerchantForm, MerchantQuery, AgentOption } from '@/types'
+import type { Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantBalanceAdjustReq } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 /** 按钮权限见 frontend_integration.md §1.2 代收/代付商户 */
@@ -188,6 +208,7 @@ const canDelete = computed(() => canWrite.value && hasPermission('pay.merchant.d
 const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.set_rate'))
 const canViewChannels = computed(() => hasPermission('pay.merchant.view'))
 const canSetChannel = computed(() => canWrite.value && hasPermission('pay.merchant.set_channel'))
+const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.merchant.adjust_balance'))
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
@@ -291,6 +312,35 @@ function openChannelBind(row: Merchant) {
   channelMerchantId.value = row.id
   channelMerchantName.value = row.merchantName
   channelDialogVisible.value = true
+}
+
+const prepayAdjustVisible = ref(false)
+const prepayAdjustSaving = ref(false)
+const prepayAdjustId = ref(0)
+const prepayAdjustName = ref('')
+const prepayAdjustForm = reactive<MerchantBalanceAdjustReq>({ amount: 0, remark: '' })
+
+function openPrepayAdjust(row: Merchant) {
+  prepayAdjustId.value = row.id
+  prepayAdjustName.value = `${row.account} · ${row.merchantName}`
+  Object.assign(prepayAdjustForm, { amount: 0, remark: '' })
+  prepayAdjustVisible.value = true
+}
+
+async function handlePrepayAdjust() {
+  prepayAdjustSaving.value = true
+  try {
+    const updated = await payMerchantApi.adjustPrepay(prepayAdjustId.value, {
+      amount: prepayAdjustForm.amount,
+      remark: prepayAdjustForm.remark || undefined,
+    })
+    ElMessage.success(`调额成功，余额：${formatCnyYuan(updated.prepayCny)}`)
+    prepayAdjustVisible.value = false
+    const idx = list.value.findIndex(m => m.id === updated.id)
+    if (idx >= 0) list.value[idx] = { ...list.value[idx], ...updated }
+  } finally {
+    prepayAdjustSaving.value = false
+  }
 }
 
 async function handleSave() {
