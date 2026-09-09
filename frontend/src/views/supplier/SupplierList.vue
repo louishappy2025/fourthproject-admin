@@ -25,19 +25,19 @@
         <el-table-column label="商户标识" prop="merchantIdentifier" min-width="130" show-overflow-tooltip>
           <template #default="{ row }"><span class="mono-text">{{ row.merchantIdentifier }}</span></template>
         </el-table-column>
+        <el-table-column label="预付" min-width="110" align="right">
+          <template #default="{ row }">
+            <span v-if="row.prepayCny != null">{{ formatCnyYuan(row.prepayCny) }}</span>
+            <span v-else class="text-muted">—</span>
+          </template>
+        </el-table-column>
         <el-table-column label="余额" prop="balance" min-width="100" align="right">
           <template #default="{ row }">
             <span v-if="row.balance != null" class="amount-green">{{ formatCnyYuan(row.balance) }}</span>
             <span v-else class="text-muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="预付余额" min-width="110" align="right">
-          <template #default="{ row }">
-            <span v-if="row.prepayCny != null">{{ formatCnyYuan(row.prepayCny) }}</span>
-            <span v-else class="text-muted">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="授信线" min-width="130" align="right">
+        <el-table-column label="授信" min-width="130" align="right">
           <template #default="{ row }">
             <span v-if="creditLimitMode(row.creditLimit) === 'unlimited'" class="text-muted">不限制</span>
             <template v-else>
@@ -68,13 +68,14 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="230" fixed="right">
+        <el-table-column label="操作" min-width="280" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="canWrite" text type="primary" size="small" :loading="row._syncing" @click="handleSyncBalance(row)">同步余额</el-button>
+            <el-button v-if="canSyncBalance" text type="primary" size="small" :loading="row._syncing" @click="handleSyncBalance(row)">同步余额</el-button>
+            <el-button v-if="canAdjustPrepay" text type="primary" size="small" @click="openAdjustDialog(row)">调额</el-button>
             <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button v-if="canWrite" text type="info" size="small" @click="openSecretKeyDialog(row)">改密钥</el-button>
+            <el-button v-if="canSetSecretKey" text type="info" size="small" @click="openSecretKeyDialog(row)">改密钥</el-button>
             <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
-            <span v-if="!canWrite" class="text-muted">—</span>
+            <span v-if="!canWrite && !canSyncBalance && !canAdjustPrepay && !canSetSecretKey" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -148,7 +149,7 @@
         <el-form-item label="单号前缀">
           <el-input v-model="form.singlePrefix" placeholder="可选" />
         </el-form-item>
-        <el-form-item label="授信线">
+        <el-form-item label="授信">
           <el-input-number
             v-model="form.creditLimit"
             :precision="2"
@@ -180,6 +181,27 @@
         <el-button type="primary" :loading="savingSecretKey" @click="handleUpdateSecretKey">确认修改</el-button>
       </template>
     </el-dialog>
+    <!-- 调额（prepayCny） -->
+    <el-dialog v-model="adjustDialogVisible" title="供应商预付调额" width="400px" :close-on-click-modal="false">
+      <p class="form-hint" style="margin-bottom: 12px">
+        调整预付金额。正数增加，负数减少；不写入资金账本（与 Bot +/- 同源）。
+      </p>
+      <el-form ref="adjustFormRef" :model="adjustForm" label-width="90px">
+        <el-form-item label="供应商">
+          <span>{{ adjustTargetName }}</span>
+        </el-form-item>
+        <el-form-item label="调额金额" prop="amount" :rules="[{ required: true, message: '请输入金额' }]">
+          <el-input-number v-model="adjustForm.amount" :step="100" :precision="2" style="width: 100%" placeholder="正数增加，负数减少" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="adjustForm.remark" placeholder="如：补充预付款" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="adjustDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="adjustSaving" @click="handleAdjust">确认调额</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -194,7 +216,10 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Supplier, SupplierForm, SupplierQuery } from '@/types'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
-const { canWrite } = useTenantBusinessWrite()
+const { canWrite, hasPermission } = useTenantBusinessWrite()
+const canSyncBalance = computed(() => canWrite.value && hasPermission('pay.supplier.sync_balance'))
+const canAdjustPrepay = computed(() => canWrite.value && hasPermission('pay.supplier.adjust_balance'))
+const canSetSecretKey = computed(() => canWrite.value && hasPermission('pay.supplier.set_secret_key'))
 const list = ref<Supplier[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -254,9 +279,9 @@ const form = reactive<SupplierForm>({ ...EMPTY_FORM })
 
 const creditLimitHint = computed(() => {
   const mode = creditLimitMode(form.creditLimit)
-  if (mode === 'unlimited') return '0 = 不限制（默认）。预付降至授信线时将自动停用供应商。'
-  if (mode === 'guarantee') return '负值 = 担保模式：预付余额降至该阈值时禁止拉单并自动停用。'
-  return '正值 = 纯预付模式：预付余额降至该阈值时禁止拉单并自动停用。'
+  if (mode === 'unlimited') return '0 = 不限制（默认）。预付降至授信时将自动停用供应商。'
+  if (mode === 'guarantee') return '负值 = 担保模式：预付降至该阈值时禁止拉单并自动停用。'
+  return '正值 = 纯预付模式：预付降至该阈值时禁止拉单并自动停用。'
 })
 
 const rules: FormRules = {
@@ -341,6 +366,33 @@ async function handleSyncBalance(row: Supplier & { _syncing?: boolean }) {
     }
     ElMessage.success(`余额已同步：${formatBackendCnyYuan(Number(balance))}`)
   } finally { row._syncing = false }
+}
+
+const adjustDialogVisible = ref(false)
+const adjustSaving = ref(false)
+const adjustTargetId = ref(0)
+const adjustTargetName = ref('')
+const adjustForm = reactive({ amount: 0, remark: '' })
+
+function openAdjustDialog(row: Supplier) {
+  adjustTargetId.value = row.id
+  adjustTargetName.value = row.supplierName
+  Object.assign(adjustForm, { amount: 0, remark: '' })
+  adjustDialogVisible.value = true
+}
+
+async function handleAdjust() {
+  adjustSaving.value = true
+  try {
+    const updated = await paySupplierApi.adjustBalance(adjustTargetId.value, {
+      amount: adjustForm.amount,
+      remark: adjustForm.remark || undefined,
+    })
+    ElMessage.success(`调额成功，预付：${formatCnyYuan(updated.prepayCny)}`)
+    adjustDialogVisible.value = false
+    const idx = list.value.findIndex(s => s.id === updated.id)
+    if (idx >= 0) list.value[idx] = { ...list.value[idx], ...updated }
+  } finally { adjustSaving.value = false }
 }
 
 async function handleDelete(row: Supplier) {

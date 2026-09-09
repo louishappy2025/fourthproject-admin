@@ -20,7 +20,7 @@
 |---|---|---|
 | `includeDisabled` | boolean | 是否包含已禁用商户，默认 `false`。**订单查询页**传 `true`；代建弹窗不传（只允许选启用中的商户） |
 
-返回代收商户列表（含 `agentName`、`prepayUsdt`、`prepayCny`、`balance`、`usdtMarkup` 等，不含 today 统计），用于：
+返回代收商户列表（含 `agentName`、`prepayUsdt`、`balance`、`usdtMarkup` 等，不含 today 统计），用于：
 
 - 订单列表、统计页面的商户筛选下拉（传 `includeDisabled=true`）
 - **租户代建 U 充值 / 还预付款**、**代建预付借款**弹窗的商户选择（不传，只显示启用中）
@@ -87,7 +87,7 @@
 |---|---|---|
 | `settlementAmount` | decimal | 结算金额（与 balance 同源，待结算余额） |
 | `prepayUsdt` | decimal(18,6) | USDT 预付款欠款（代付流程专用，代收一般为 0） |
-| `prepayCny` | decimal(18,2) | **人民币预付余额**（代收专用；bot `+/-` 命令维护，代表平台已向商户下发的累计人民币） |
+| `prepayCny` | decimal(18,2) | **余额**（代收专用；bot `+/-` 命令维护，代表平台欠商户的累计人民币金额） |
 | `todaySuccessCount` | long | 今日成功单数 |
 | `todaySuccessAmount` | decimal | 今日成功金额（商户实收） |
 | `todayPlatformIncome` | decimal | 今日平台记账金额（fee − cost − agent_commission） |
@@ -386,13 +386,25 @@
 
 **响应**：`200 OK`，无响应体。
 
-#### 4.A.13 代收商户余额调账
+#### 4.A.13 代收商户余额调账（`balance` 字段）
 `POST /api/pay/merchants/{id}/adjust-balance`
 
 **请求体**（正数增加余额，负数减少余额）:
 ```json
-{ "amount": 1000.00, "remark": "预付款入账" }
+{ "amount": 1000.00, "remark": "对账校正" }
 ```
+
+#### 4.A.14 代收商户余额调额（`prepayCny` 字段）
+`POST /api/pay/merchants/{id}/adjust-prepay`（权限 `pay.merchant.adjust_balance`）
+
+手动增减商户的 `prepayCny`（余额），正数为增加，负数为减少。
+
+**请求体**：
+```json
+{ "amount": 5000.00, "remark": "补充预付款" }
+```
+
+**响应**：返回调整后的商户完整信息。
 
 ---
 

@@ -14,6 +14,10 @@ export const paySupplierApi = {
   syncBalance: (id: number) =>
     http.post<number, number>(`/api/pay/suppliers/${id}/sync-balance`),
 
+  /** 调整 prepayCny（预付），返回供应商完整信息 */
+  adjustBalance: (id: number, data: { amount: number; remark?: string }) =>
+    http.post<Supplier, Supplier>(`/api/pay/suppliers/${id}/adjust-balance`, data),
+
   getList: (params: SupplierQuery) =>
     http.get<PageResp<Supplier>, PageResp<Supplier>>('/api/pay/suppliers', { params }),
 

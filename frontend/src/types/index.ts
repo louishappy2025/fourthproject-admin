@@ -443,7 +443,7 @@ export interface Merchant {
   remindAmount?: number
   balance?: number
   prepayUsdt?: number
-  /** 代收专用：人民币预付余额（bot +/- 维护） */
+  /** 代收专用：余额（平台欠商户的累计人民币，bot +/- 维护） */
   prepayCny?: number
   settlementAmount?: number
   status: number
@@ -486,7 +486,7 @@ export interface MerchantOption {
   status: number
   balance?: number
   prepayUsdt?: number
-  /** 代收专用：人民币预付余额 */
+  /** 代收专用：余额 */
   prepayCny?: number
   usdtMarkup?: number | string | null
 }
@@ -714,9 +714,9 @@ export interface Supplier {
   airplaneGroupId?: number | null
   singlePrefix?: string
   balance?: number
-  /** 预付余额（我方欠供应商，元） */
+  /** 预付（我方欠供应商，元） */
   prepayCny?: number | null
-  /** 授信线：0=不限制，正值=预付模式，负值=担保模式 */
+  /** 授信：0=不限制，正值=预付模式，负值=担保模式 */
   creditLimit?: number | null
   /** 差额 = prepayCny - balance（只读计算字段） */
   difference?: number | null
@@ -742,7 +742,7 @@ export interface SupplierForm {
   callbackTimeoutMinutes?: number
   airplaneGroupId?: number | null
   singlePrefix?: string
-  /** 授信线，默认 0 不限制 */
+  /** 授信，默认 0 不限制 */
   creditLimit?: number | null
   status: number
 }

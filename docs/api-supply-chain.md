@@ -96,10 +96,10 @@
 | `serviceName` | 服务名 |
 | `balanceQueryUrl` | 余额查询地址（代收专有） |
 | `callbackMonitor` | 回调监控配置 JSON（代收专有） |
-| `balance` | 平台侧记账余额（元，2位小数）。每笔代收订单**回调成功**时自动 `+= order.amount`，代表平台通过该供应商累计代收的资金。可通过 `sync-balance` 接口用三方实时余额覆盖校正。 |
-| `prepayCny` | **预付余额**（元）。我方欠供应商的累计金额：bot `+xxx` 时增加，代收订单成功时自动扣减 `amount - cost`，授信触发时自动清零供应商。 |
-| `creditLimit` | **授信线**（元）。`0` = 不限制（默认/存量兼容）；正值 = 预付降至此值时禁止拉单并自动关闭供应商；**负值 = 担保模式**（如 `-12000`：预付降至 -12000 时屏蔽，供应商以 USDT 担保）。通过 PUT 接口传 `creditLimit` 字段设置。 |
-| `difference` | **差额** = `prepayCny - balance`（计算字段，不存库）|
+| `prepayCny` | **预付**（元）。我方欠供应商的累计金额：bot `+xxx` 时增加，代收订单成功时自动扣减 `amount - cost`，授信触及时自动关闭供应商。 |
+| `balance` | **余额**（元）。平台侧记账余额：每笔代收订单回调成功时自动 `+= order.amount`，代表累计代收资金。可通过 `sync-balance` 接口用三方实时余额覆盖校正。 |
+| `creditLimit` | **授信**（元）。`0` = 不限制（默认）；正值 = 预付降至此值时禁止拉单并自动关闭供应商；**负值 = 担保模式**（如 `-12000`：预付降至 -12000 时屏蔽）。通过 PUT 接口传 `creditLimit` 字段设置。 |
+| `difference` | **差额** = `prepayCny - balance`（只读计算字段） |
 | `status` | 状态（1=启用，0=停用） |
 
 ### 5.2 代收供应商详情（编辑前必调）
@@ -128,8 +128,8 @@
   "singlePrefix": null,
   "status": 1,
   "statusName": "启用",
-  "balance": 12345.67,
   "prepayCny": 29197.44,
+  "balance": 12345.67,
   "creditLimit": 0.00,
   "difference": 16847.44,
   "createdAt": "2026-03-20T10:00:00",
@@ -254,6 +254,20 @@
 3. **Bot `-xxx` 命令**（供应商群）：`prepay_cny -= amount`
 
 > 每次变动后若 `credit_limit ≠ 0` 且 `prepay_cny ≤ credit_limit`，系统自动将该供应商状态设为**停用（status=0）**，需人工介入恢复。
+
+### 5.5B 手动调整供应商余额（调额）
+`POST /api/pay/suppliers/{id}/adjust-balance`（权限 `pay.supplier.adjust_balance`）
+
+手动增减供应商的 `prepayCny`（余额），正数为增加，负数为减少。
+
+**请求体**：
+```json
+{ "amount": 5000.00, "remark": "补充预付款" }
+```
+
+**响应**：返回调整后的供应商完整信息（同详情接口格式）。
+
+> 操作会记录操作日志，不写入资金账本（与 bot `+/-` 命令同源）。
 
 ### 5.6 支付供应商启停
 `PUT /api/pay/suppliers/{id}/status`

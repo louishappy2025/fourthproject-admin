@@ -77,6 +77,10 @@ export const payMerchantApi = {
 
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/pay/merchants/${id}/adjust-balance`, data),
+
+  /** 调整 prepayCny（余额），返回商户完整信息 */
+  adjustPrepay: (id: number, data: MerchantBalanceAdjustReq) =>
+    http.post<Merchant, Merchant>(`/api/pay/merchants/${id}/adjust-prepay`, data),
 }
 
 export const withdrawMerchantApi = {

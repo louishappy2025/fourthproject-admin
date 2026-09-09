@@ -443,6 +443,8 @@ const MERCHANT_SUB_ACTIONS = new Set(['toggle_status', 'adjust_balance', 'set_ra
 const MERCHANT_MODULES = new Set(['pay', 'withdraw'])
 /** 代收通道子权限依赖 pay.channel.view */
 const PAY_CHANNEL_SUB_ACTIONS = new Set(['toggle_status', 'manage_products', 'test'])
+/** 代收供应商写子权限依赖 pay.supplier.view */
+const PAY_SUPPLIER_SUB_ACTIONS = new Set(['toggle_status', 'set_secret_key', 'sync_balance', 'adjust_balance'])
 /** 代收订单写子权限依赖 pay.order.view */
 const PAY_ORDER_SUB_ACTIONS = new Set([
   'forward', 'mark_success', 'mark_failed', 'adjust_amount', 'reverse',
@@ -461,6 +463,14 @@ function toggleCode(code: string, checked: boolean) {
         next.add(viewCode)
         const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
         ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（列表页依赖此权限）`)
+      }
+    }
+    if (parts.length === 3 && parts[0] === 'pay' && parts[1] === 'supplier' && PAY_SUPPLIER_SUB_ACTIONS.has(parts[2])) {
+      const viewCode = 'pay.supplier.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（供应商列表依赖此权限）`)
       }
     }
     if (parts.length === 3 && parts[0] === 'pay' && parts[1] === 'channel' && PAY_CHANNEL_SUB_ACTIONS.has(parts[2])) {

@@ -38,14 +38,14 @@
             <el-tag :type="row.realtimeEnabled ? 'success' : 'info'" size="small">{{ row.realtimeEnabled ? '开' : '关' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="余额" prop="balance" min-width="100" align="right">
-          <template #default="{ row }">{{ formatCnyYuan(row.balance) }}</template>
-        </el-table-column>
-        <el-table-column label="人民币预付" prop="prepayCny" min-width="120" align="right">
+        <el-table-column label="余额" prop="prepayCny" min-width="110" align="right">
           <template #default="{ row }">
             <span v-if="row.prepayCny != null">{{ formatCnyYuan(row.prepayCny) }}</span>
             <span v-else>-</span>
           </template>
+        </el-table-column>
+        <el-table-column label="待结算" prop="balance" min-width="100" align="right">
+          <template #default="{ row }">{{ formatCnyYuan(row.balance) }}</template>
         </el-table-column>
         <el-table-column label="今日成功金额" prop="todaySuccessAmount" min-width="120" align="right">
           <template #default="{ row }">

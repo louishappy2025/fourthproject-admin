@@ -19,12 +19,13 @@
             <div class="detail-row"><span class="label">实时通知</span><el-tag :type="merchant.realtimeEnabled ? 'success' : 'info'" size="small">{{ merchant.realtimeEnabled ? '开启' : '关闭' }}</el-tag></div>
             <div class="detail-row">
               <span class="label">余额</span>
-              <span class="value amount-green">{{ formatCnyYuan(merchant.balance) }}</span>
-              <el-button v-if="canAdjustBalance" type="primary" size="small" plain style="margin-left: 8px" @click="openAdjustDialog">调账</el-button>
+              <span class="value amount-green">{{ formatCnyYuan(merchant.prepayCny) }}</span>
+              <el-button v-if="canAdjustBalance" type="primary" size="small" plain style="margin-left: 8px" @click="openPrepayAdjustDialog">调额</el-button>
             </div>
             <div class="detail-row">
-              <span class="label">人民币预付</span>
-              <span class="value">{{ formatCnyYuan(merchant.prepayCny) }}</span>
+              <span class="label">待结算</span>
+              <span class="value">{{ formatCnyYuan(merchant.balance) }}</span>
+              <el-button v-if="canAdjustBalance" type="primary" size="small" plain style="margin-left: 8px" @click="openAdjustDialog">调账</el-button>
             </div>
             <div class="detail-row"><span class="label">提醒金额</span><span class="value">{{ formatCnyYuan(merchant.remindAmount) }}</span></div>
             <div class="detail-row"><span class="label">飞机群ID</span><span class="value mono">{{ merchant.airplaneGroupIds || '-' }}</span></div>
@@ -69,13 +70,30 @@
       </div>
     </div>
 
-    <el-dialog v-model="adjustDialogVisible" title="支付商户余额调账" width="400px" :close-on-click-modal="false">
+    <el-dialog v-model="prepayAdjustDialogVisible" title="支付商户余额调额" width="400px" :close-on-click-modal="false">
+      <p class="dialog-hint">调整平台欠商户的余额。正数增加，负数减少；不写入资金账本。</p>
+      <el-form ref="prepayAdjustFormRef" :model="prepayAdjustForm" label-width="90px">
+        <el-form-item label="调额金额" prop="amount" :rules="[{ required: true, message: '请输入金额' }]">
+          <el-input-number v-model="prepayAdjustForm.amount" :step="100" :precision="2" style="width: 100%" placeholder="正数增加，负数减少" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="prepayAdjustForm.remark" placeholder="如：补充预付款" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="prepayAdjustDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="prepayAdjustSaving" @click="handlePrepayAdjust">确认调额</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="adjustDialogVisible" title="支付商户待结算调账" width="400px" :close-on-click-modal="false">
+      <p class="dialog-hint">调整待结算余额。正数增加，负数减少。</p>
       <el-form ref="adjustFormRef" :model="adjustForm" label-width="90px">
         <el-form-item label="调账金额" prop="amount" :rules="[{ required: true, message: '请输入金额' }]">
           <el-input-number v-model="adjustForm.amount" :step="100" :precision="2" style="width: 100%" placeholder="正数增加，负数减少" />
         </el-form-item>
         <el-form-item label="备注">
-          <el-input v-model="adjustForm.remark" placeholder="如：预付款入账" />
+          <el-input v-model="adjustForm.remark" placeholder="如：对账校正" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -157,6 +175,10 @@ const adjustDialogVisible = ref(false)
 const adjustSaving = ref(false)
 const adjustForm = reactive<MerchantBalanceAdjustReq>({ amount: 0, remark: '' })
 
+const prepayAdjustDialogVisible = ref(false)
+const prepayAdjustSaving = ref(false)
+const prepayAdjustForm = reactive<MerchantBalanceAdjustReq>({ amount: 0, remark: '' })
+
 const rateDialogVisible = ref(false)
 const rateSaving = ref(false)
 const batchRateDialogVisible = ref(false)
@@ -199,15 +221,32 @@ function openAdjustDialog() {
   adjustDialogVisible.value = true
 }
 
+function openPrepayAdjustDialog() {
+  Object.assign(prepayAdjustForm, { amount: 0, remark: '' })
+  prepayAdjustDialogVisible.value = true
+}
+
 async function handleAdjust() {
   adjustSaving.value = true
   try {
     const res = await payMerchantApi.adjustBalance(merchantId, adjustForm)
-    ElMessage.success(`调账成功，余额：${formatBackendCnyYuan(res.balanceBefore)} → ${formatBackendCnyYuan(res.balanceAfter)}`)
+    ElMessage.success(`调账成功，待结算：${formatBackendCnyYuan(res.balanceBefore)} → ${formatBackendCnyYuan(res.balanceAfter)}`)
     adjustDialogVisible.value = false
     if (merchant.value) merchant.value.balance = res.balanceAfter
   } finally {
     adjustSaving.value = false
+  }
+}
+
+async function handlePrepayAdjust() {
+  prepayAdjustSaving.value = true
+  try {
+    const updated = await payMerchantApi.adjustPrepay(merchantId, prepayAdjustForm)
+    ElMessage.success(`调额成功，余额：${formatCnyYuan(updated.prepayCny)}`)
+    prepayAdjustDialogVisible.value = false
+    merchant.value = updated
+  } finally {
+    prepayAdjustSaving.value = false
   }
 }
 
@@ -288,4 +327,5 @@ onMounted(() => {
 .amount-green { color: #10b981; font-weight: 600; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.dialog-hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
 </style>
