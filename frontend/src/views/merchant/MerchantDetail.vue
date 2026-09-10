@@ -10,7 +10,10 @@
     <div v-loading="loading" class="detail-content">
       <div v-if="merchant" class="detail-grid">
         <div class="detail-card">
-          <div class="detail-card-title">基本信息</div>
+          <div class="detail-card-title">
+            基本信息
+            <el-button v-if="canViewApiInfo" type="primary" plain size="small" @click="apiInfoDialogVisible = true">对接信息</el-button>
+          </div>
           <div class="detail-rows">
             <div class="detail-row"><span class="label">账号</span><span class="value mono">{{ merchant.account }}</span></div>
             <div class="detail-row"><span class="label">商户名称</span><span class="value">{{ merchant.merchantName }}</span></div>
@@ -136,6 +139,11 @@
       :merchant-name="merchant?.merchantName"
       @success="onBatchRatesSuccess"
     />
+
+    <PayMerchantApiInfoDialog
+      v-model="apiInfoDialogVisible"
+      :merchant-id="merchantId"
+    />
   </div>
 </template>
 
@@ -147,6 +155,7 @@ import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
+import PayMerchantApiInfoDialog from '@/components/merchant/PayMerchantApiInfoDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import {
@@ -163,6 +172,7 @@ import type {
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.merchant.adjust_balance'))
 const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.set_rate'))
+const canViewApiInfo = computed(() => hasPermission('pay.merchant.view_api_info'))
 const route = useRoute()
 const merchantId = Number(route.params.id)
 
@@ -182,6 +192,7 @@ const prepayAdjustForm = reactive<MerchantBalanceAdjustReq>({ amount: 0, remark:
 const rateDialogVisible = ref(false)
 const rateSaving = ref(false)
 const batchRateDialogVisible = ref(false)
+const apiInfoDialogVisible = ref(false)
 const editingRate = ref<MerchantRate | null>(null)
 const rateForm = reactive<MerchantRateForm>({ productId: undefined, merchantRate: 0, singleFee: 0 })
 

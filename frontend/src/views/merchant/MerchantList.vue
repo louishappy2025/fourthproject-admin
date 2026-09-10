@@ -77,6 +77,7 @@
           <template #default="{ row }">
             <div class="table-actions table-actions--cols-3">
               <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
+              <el-button v-if="canViewApiInfo" text type="primary" size="small" @click="openApiInfo(row)">对接信息</el-button>
               <el-button v-if="canAdjustBalance" text type="primary" size="small" @click="openPrepayAdjust(row)">调额</el-button>
               <el-button v-if="canSetRate" text type="primary" size="small" @click="openBatchRates(row)">费率</el-button>
               <el-button v-if="canViewChannels" text type="primary" size="small" @click="openChannelBind(row)">通道</el-button>
@@ -151,6 +152,11 @@
       </template>
     </el-dialog>
 
+    <PayMerchantApiInfoDialog
+      v-model="apiInfoDialogVisible"
+      :merchant-id="apiInfoMerchantId"
+    />
+
     <PayMerchantBatchRateDialog
       v-model="batchRateDialogVisible"
       :merchant-id="batchRateMerchantId"
@@ -192,6 +198,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import PayMerchantApiInfoDialog from '@/components/merchant/PayMerchantApiInfoDialog.vue'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import PayMerchantBatchChannelDialog from '@/components/merchant/PayMerchantBatchChannelDialog.vue'
 import { payMerchantApi } from '@/api/merchant'
@@ -209,6 +216,7 @@ const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.
 const canViewChannels = computed(() => hasPermission('pay.merchant.view'))
 const canSetChannel = computed(() => canWrite.value && hasPermission('pay.merchant.set_channel'))
 const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.merchant.adjust_balance'))
+const canViewApiInfo = computed(() => hasPermission('pay.merchant.view_api_info'))
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
@@ -220,6 +228,8 @@ const batchRateMerchantName = ref('')
 const channelDialogVisible = ref(false)
 const channelMerchantId = ref(0)
 const channelMerchantName = ref('')
+const apiInfoDialogVisible = ref(false)
+const apiInfoMerchantId = ref(0)
 const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
@@ -312,6 +322,11 @@ function openChannelBind(row: Merchant) {
   channelMerchantId.value = row.id
   channelMerchantName.value = row.merchantName
   channelDialogVisible.value = true
+}
+
+function openApiInfo(row: Merchant) {
+  apiInfoMerchantId.value = row.id
+  apiInfoDialogVisible.value = true
 }
 
 const prepayAdjustVisible = ref(false)

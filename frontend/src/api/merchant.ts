@@ -18,6 +18,7 @@ import type {
   MerchantBalanceAdjustResp,
   MerchantOption,
   OptionsQuery,
+  PayMerchantApiInfo,
   WithdrawMerchantApiInfo,
 } from '@/types'
 
@@ -81,6 +82,9 @@ export const payMerchantApi = {
   /** 调整 prepayCny（余额），返回商户完整信息 */
   adjustPrepay: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<Merchant, Merchant>(`/api/pay/merchants/${id}/adjust-prepay`, data),
+
+  getApiInfo: (id: number) =>
+    http.get<PayMerchantApiInfo, PayMerchantApiInfo>(`/api/pay/merchants/${id}/api-info`),
 }
 
 export const withdrawMerchantApi = {

@@ -1,4 +1,3 @@
-
 # FourSide 前端对接 API 文档
 
 > **Base URL**: `http://localhost:8080`  
@@ -138,9 +137,10 @@
 | `pay.merchant.update` | 编辑代收商户 | pay.merchant | PUT /api/pay/merchants/{id} |
 | `pay.merchant.delete` | 删除代收商户 | pay.merchant | DELETE /api/pay/merchants/{id} |
 | `pay.merchant.toggle_status` | 启停代收商户 | pay.merchant | PUT /api/pay/merchants/{id}/status |
-| `pay.merchant.adjust_balance` | 代收商户余额调账/调额 | pay.merchant | POST /api/pay/merchants/{id}/adjust-balance（balance）、POST /{id}/adjust-prepay（prepayCny） |
+| `pay.merchant.adjust_balance` | 代收商户余额调账 | pay.merchant | POST /api/pay/merchants/{id}/adjust-balance |
 | `pay.merchant.set_rate` | 配置代收商户产品费率 | pay.merchant | POST /api/pay/merchants/{id}/rate、DELETE /{id}/rates/{rateId}、POST /{id}/rates/bind（批量绑定）、POST /{id}/rates/unbind（批量解绑） |
 | `pay.merchant.set_channel` | 配置代收商户-通道绑定 | pay.merchant | POST /api/pay/merchants/{id}/channels/batch、DELETE /api/pay/merchants/{id}/channels/{channelId} |
+| `pay.merchant.view_api_info` | 查看代收商户对接信息 | pay.merchant | GET /api/pay/merchants/{id}/api-info |
 | `pay.order.view` | 查看代收订单/查询可用通道 | pay.order | GET /api/pay/orders、GET /api/pay/orders/{no}/available-channels |
 | `pay.order.manage` | 代收下单/补单（收银台） | pay.order | POST /api/pay/cashier |
 | `pay.order.forward` | 手动转发代收订单 | pay.order | POST /api/pay/orders/{no}/forward |

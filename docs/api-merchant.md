@@ -406,6 +406,30 @@
 
 **响应**：返回调整后的商户完整信息。
 
+#### 4.A.15 代收商户对接信息
+`GET /api/pay/merchants/{id}/api-info`（权限 `pay.merchant.view_api_info`）
+
+查询运营需提供给商户的对接参数，包含商户号、密钥、网关地址、服务器 IP，供一键复制。
+
+**响应示例**：
+```json
+{
+  "merchantId": 1,
+  "account": "M20240001",
+  "merchantName": "测试商户",
+  "secretKey": "abc123...",
+  "payApiGateway": "https://api.huixinpay.com",
+  "serverIp": "192.229.87.152"
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| `account` | 商户号（商户调用 API 时的 merchantId） |
+| `secretKey` | MD5 签名密钥（商户需妥善保管） |
+| `payApiGateway` | 代收下单网关基地址 |
+| `serverIp` | 平台服务器公网 IP（商户需加入回调 IP 白名单） |
+
 ---
 
 ### 4.B 代付商户管理（`/api/withdraw/merchants`）

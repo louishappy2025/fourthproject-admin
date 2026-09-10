@@ -549,6 +549,16 @@ export interface MerchantBalanceAdjustResp {
   amount: number
 }
 
+/** 代收商户对接信息（GET /api/pay/merchants/{id}/api-info） */
+export interface PayMerchantApiInfo {
+  merchantId: number
+  account: string
+  merchantName: string
+  secretKey: string
+  payApiGateway: string
+  serverIp: string
+}
+
 /** 代付商户对接信息（GET /api/withdraw/merchants/{id}/api-info） */
 export interface WithdrawMerchantApiInfo {
   merchantId: number
