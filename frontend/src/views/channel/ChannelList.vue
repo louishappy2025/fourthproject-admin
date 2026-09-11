@@ -2,7 +2,13 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>支付通道</h2>
-      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增通道</el-button>
+      <div class="page-title-bar-actions">
+        <span v-if="canSetAutoCut && autoCutTime" class="auto-cut-hint">每日 {{ autoCutTime }} 日切</span>
+        <el-button v-if="canSetAutoCut" @click="openAutoCutDialog">日切设置</el-button>
+        <el-button v-if="canReopenRecent" :loading="reopening" @click="handleReopenRecent">打开最近启用</el-button>
+        <el-button v-if="canCloseAll" type="danger" plain :loading="closingAll" @click="handleCloseAll">关闭全部</el-button>
+        <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增通道</el-button>
+      </div>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -224,6 +230,27 @@
         <el-button type="primary" :loading="testLoading" @click="handleTestOrder">发起测试</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="autoCutDialogVisible" title="通道自动日切" width="420px" :close-on-click-modal="false">
+      <p class="test-hint">到达设定时间后，系统会自动关闭当前租户全部代收通道。清空时间并保存可取消日切。</p>
+      <el-form label-width="90px">
+        <el-form-item label="日切时间">
+          <el-time-picker
+            v-model="autoCutFormTime"
+            format="HH:mm"
+            value-format="HH:mm"
+            placeholder="如 22:00"
+            style="width: 100%"
+            clearable
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="autoCutDialogVisible = false">取消</el-button>
+        <el-button :loading="autoCutSaving" @click="handleClearAutoCut">取消日切</el-button>
+        <el-button type="primary" :loading="autoCutSaving" @click="handleSaveAutoCut">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -242,6 +269,9 @@ import { formatBackendCnyYuan } from '@/utils/amountFormat'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canTest = computed(() => canWrite.value && hasPermission('pay.channel.test'))
+const canCloseAll = computed(() => canWrite.value && hasPermission('pay.channel.close_all'))
+const canReopenRecent = computed(() => canWrite.value && hasPermission('pay.channel.reopen_recent'))
+const canSetAutoCut = computed(() => canWrite.value && hasPermission('pay.channel.set_auto_cut'))
 const list = ref<Channel[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -477,7 +507,89 @@ async function handleDelete(row: Channel) {
   loadData()
 }
 
-onMounted(() => { loadData(); loadOptions() })
+const closingAll = ref(false)
+const reopening = ref(false)
+const autoCutTime = ref('')
+const autoCutDialogVisible = ref(false)
+const autoCutSaving = ref(false)
+const autoCutFormTime = ref<string | null>(null)
+
+async function loadAutoCutConfig() {
+  if (!canSetAutoCut.value) return
+  try {
+    const res = await payChannelApi.getAutoCutConfig()
+    autoCutTime.value = res.time || ''
+  } catch {
+    /* 无权限或加载失败不影响列表 */
+  }
+}
+
+async function handleCloseAll() {
+  try {
+    await ElMessageBox.confirm(
+      '确定关闭当前租户下全部代收通道？已启用的通道将全部停用。关闭后可通过「打开最近启用」恢复近 2 小时内启用过的通道。',
+      '关闭全部通道',
+      { type: 'warning', confirmButtonText: '确认关闭' },
+    )
+  } catch {
+    return
+  }
+  closingAll.value = true
+  try {
+    const res = await payChannelApi.closeAll()
+    ElMessage.success(res.affected > 0 ? `已关闭 ${res.affected} 个通道` : '当前没有启用中的通道')
+    loadData()
+  } finally {
+    closingAll.value = false
+  }
+}
+
+async function handleReopenRecent() {
+  try {
+    await ElMessageBox.confirm(
+      '确定将最近 2 小时内启用过、当前已停用的代收通道批量恢复为启用？',
+      '打开最近启用',
+      { type: 'warning', confirmButtonText: '确认恢复' },
+    )
+  } catch {
+    return
+  }
+  reopening.value = true
+  try {
+    const res = await payChannelApi.reopenRecent()
+    ElMessage.success(res.affected > 0 ? `已恢复 ${res.affected} 个通道` : '没有可恢复的通道')
+    loadData()
+  } finally {
+    reopening.value = false
+  }
+}
+
+function openAutoCutDialog() {
+  autoCutFormTime.value = autoCutTime.value || null
+  autoCutDialogVisible.value = true
+}
+
+async function saveAutoCut(time: string) {
+  autoCutSaving.value = true
+  try {
+    const res = await payChannelApi.setAutoCutConfig({ time })
+    autoCutTime.value = res.time || ''
+    autoCutDialogVisible.value = false
+    ElMessage.success(autoCutTime.value ? `已设置每日 ${autoCutTime.value} 自动日切` : '已取消自动日切')
+  } finally {
+    autoCutSaving.value = false
+  }
+}
+
+async function handleSaveAutoCut() {
+  await saveAutoCut(autoCutFormTime.value || '')
+}
+
+async function handleClearAutoCut() {
+  await saveAutoCut('')
+}
+
+onMounted(() => { loadData(); loadOptions(); loadAutoCutConfig() })
 </script>
 
 <style scoped>
@@ -500,4 +612,5 @@ onMounted(() => { loadData(); loadOptions() })
 .pay-url-link { color: #2563eb; word-break: break-all; }
 .raw-collapse { margin-top: 10px; border: none; }
 .raw-json { margin: 0; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto; }
+.auto-cut-hint { font-size: 13px; color: #64748b; }
 </style>

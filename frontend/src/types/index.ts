@@ -896,6 +896,17 @@ export interface ChannelTestOrderResult {
   rawResponse?: unknown | null
 }
 
+/** 关闭全部 / 打开最近启用 等批量操作响应 */
+export interface ChannelBatchAffectResp {
+  affected: number
+}
+
+/** 通道自动日切配置 GET/PUT /api/pay/channels/auto-cut-config */
+export interface ChannelAutoCutConfig {
+  /** HH:mm，空串表示未配置/取消日切 */
+  time: string
+}
+
 // ===== 产品（代收/代付共用结构，路径不同）=====
 export type PaymentMethod = 'alipay' | 'bank_card' | 'reserve' | 'wechat' | 'digital_rmb' | 'usdt'
 

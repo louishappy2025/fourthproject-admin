@@ -75,7 +75,7 @@
 
 ## 快速索引：权限码
 
-> 租户可授权权限共 **106 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
+> 租户可授权权限共 **109 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
 
 **系统管理（system）**
 
@@ -127,6 +127,9 @@
 | `pay.channel.delete` | 删除代收通道 | pay.channel | DELETE /api/pay/channels/{id} |
 | `pay.channel.manage_products` | 管理通道-产品绑定 | pay.channel | POST/DELETE /api/pay/channels/{id}/products/** |
 | `pay.channel.test` | 代收通道拉单测试 | pay.channel | POST /api/pay/channels/{id}/test-order |
+| `pay.channel.close_all` | 关闭全部代收通道 | pay.channel | PUT /api/pay/channels/close-all |
+| `pay.channel.reopen_recent` | 打开最近启用通道 | pay.channel | PUT /api/pay/channels/reopen-recent |
+| `pay.channel.set_auto_cut` | 通道自动日切设置 | pay.channel | GET/PUT /api/pay/channels/auto-cut-config |
 | `pay.product.view` | 查看代收产品 | pay.product | GET /api/pay/products、/{id} |
 | `pay.product.create` | 新增代收产品 | pay.product | POST /api/pay/products |
 | `pay.product.update` | 编辑代收产品 | pay.product | PUT /api/pay/products/{id} |

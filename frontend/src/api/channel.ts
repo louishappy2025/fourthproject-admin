@@ -1,5 +1,8 @@
 import http from './http'
-import type { PageResp, Channel, ChannelForm, ChannelQuery, ChannelProduct, ChannelOption, OptionsQuery, ChannelTestOrderForm, ChannelTestOrderResult } from '@/types'
+import type {
+  PageResp, Channel, ChannelForm, ChannelQuery, ChannelProduct, ChannelOption, OptionsQuery,
+  ChannelTestOrderForm, ChannelTestOrderResult, ChannelBatchAffectResp, ChannelAutoCutConfig,
+} from '@/types'
 
 export const payChannelApi = {
   getOptions: (params?: OptionsQuery) =>
@@ -37,6 +40,18 @@ export const payChannelApi = {
 
   testOrder: (id: number, data?: ChannelTestOrderForm) =>
     http.post<ChannelTestOrderResult, ChannelTestOrderResult>(`/api/pay/channels/${id}/test-order`, data ?? {}),
+
+  closeAll: () =>
+    http.put<ChannelBatchAffectResp, ChannelBatchAffectResp>('/api/pay/channels/close-all'),
+
+  reopenRecent: () =>
+    http.put<ChannelBatchAffectResp, ChannelBatchAffectResp>('/api/pay/channels/reopen-recent'),
+
+  getAutoCutConfig: () =>
+    http.get<ChannelAutoCutConfig, ChannelAutoCutConfig>('/api/pay/channels/auto-cut-config'),
+
+  setAutoCutConfig: (data: ChannelAutoCutConfig) =>
+    http.put<ChannelAutoCutConfig, ChannelAutoCutConfig>('/api/pay/channels/auto-cut-config', data),
 }
 
 export const withdrawChannelApi = {
