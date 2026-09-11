@@ -3,6 +3,8 @@
     <div class="page-title-bar">
       <h2>支付供应商</h2>
       <div class="page-title-bar-actions">
+        <span v-if="globalSettleTime" class="settle-hint">全局每日 {{ globalSettleTime }} 结算</span>
+        <el-button v-if="canSetSettleTime" @click="openGlobalSettleTime">全局结算时间</el-button>
         <el-button v-if="canSettle" :loading="settlingAll" @click="handleSettleAll">全部结算</el-button>
         <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增供应商</el-button>
       </div>
@@ -211,9 +213,18 @@
     <SettleTimeDialog
       v-model="settleTimeVisible"
       title="供应商自动结算"
-      hint="到达设定时间后，系统会向该供应商绑定的 Telegram 群发送当日结算报告。清空时间并保存可取消自动结算。"
+      hint="到达设定时间后，系统会向该供应商绑定的 Telegram 群发送当日结算报告。与租户全局结算时间互相独立，可同时生效。"
       :fetch-time="fetchSettleTime"
       :save-time="saveSettleTime"
+    />
+
+    <SettleTimeDialog
+      v-model="globalSettleVisible"
+      title="租户全局自动结算"
+      hint="到达设定时间后，系统会向当前租户全部启用中的代收供应商发送结算报告。与单个供应商的结算时间互相独立，可同时生效。未配置飞机群的供应商会跳过。"
+      :fetch-time="fetchGlobalSettleTime"
+      :save-time="saveGlobalSettleTime"
+      @saved="onGlobalSettleSaved"
     />
   </div>
 </template>
@@ -229,7 +240,7 @@ import { paySupplierApi } from '@/api/supplier'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Supplier, SupplierForm, SupplierQuery } from '@/types'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
-import { parseSettleCount } from '@/utils/settleTime'
+import { parseSettleCount, parseSettleTime } from '@/utils/settleTime'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canSyncBalance = computed(() => canWrite.value && hasPermission('pay.supplier.sync_balance'))
@@ -416,6 +427,8 @@ const settlingAll = ref(false)
 const settlingId = ref<number | null>(null)
 const settleTimeVisible = ref(false)
 const settleTimeSupplierId = ref(0)
+const globalSettleVisible = ref(false)
+const globalSettleTime = ref('')
 
 function fetchSettleTime() {
   return paySupplierApi.getSettleConfig(settleTimeSupplierId.value)
@@ -428,6 +441,30 @@ function saveSettleTime(time: string) {
 function openSettleTime(row: Supplier) {
   settleTimeSupplierId.value = row.id
   settleTimeVisible.value = true
+}
+
+function fetchGlobalSettleTime() {
+  return paySupplierApi.getAutoSettleConfig()
+}
+
+function saveGlobalSettleTime(time: string) {
+  return paySupplierApi.setAutoSettleConfig({ time })
+}
+
+function openGlobalSettleTime() {
+  globalSettleVisible.value = true
+}
+
+function onGlobalSettleSaved(time: string) {
+  globalSettleTime.value = time
+}
+
+async function loadGlobalSettleTime() {
+  try {
+    globalSettleTime.value = parseSettleTime(await paySupplierApi.getAutoSettleConfig())
+  } catch {
+    globalSettleTime.value = ''
+  }
 }
 
 async function handleSettle(row: Supplier) {
@@ -488,7 +525,7 @@ async function loadCallbackTypes() {
   } finally { loadingCallbackTypes.value = false }
 }
 
-onMounted(() => { loadData(); loadCallbackTypes() })
+onMounted(() => { loadData(); loadCallbackTypes(); loadGlobalSettleTime() })
 </script>
 
 <style scoped>
@@ -500,4 +537,5 @@ onMounted(() => { loadData(); loadCallbackTypes() })
 .mock-pay-alert { margin-bottom: 16px; }
 .mock-pay-hints { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
 .mock-pay-hints code { font-size: 12px; }
+.settle-hint { font-size: 13px; color: #64748b; }
 </style>

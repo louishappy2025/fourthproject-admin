@@ -98,6 +98,12 @@ export const payMerchantApi = {
 
   setSettleConfig: (id: number, data: SettleTimeConfig) =>
     http.put(`/api/pay/merchants/${id}/settle-config`, data),
+
+  getAutoSettleConfig: () =>
+    http.get<unknown, unknown>('/api/pay/merchants/auto-settle-config'),
+
+  setAutoSettleConfig: (data: SettleTimeConfig) =>
+    http.put('/api/pay/merchants/auto-settle-config', data),
 }
 
 export const withdrawMerchantApi = {

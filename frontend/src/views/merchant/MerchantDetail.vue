@@ -153,7 +153,7 @@
     <SettleTimeDialog
       v-model="settleTimeVisible"
       title="商户自动结算"
-      hint="到达设定时间后，系统会向该商户绑定的 Telegram 群发送当日结算报告。清空时间并保存可取消自动结算。"
+      hint="到达设定时间后，系统会对该商户执行结算：待结算余额并入预付并清零，并向绑定群发送报告。与租户全局结算时间互相独立，可同时生效。"
       :fetch-time="fetchSettleTime"
       :save-time="saveSettleTime"
       @saved="onSettleTimeSaved"
@@ -359,9 +359,9 @@ async function handleSettle() {
   const name = merchant.value?.merchantName ?? ''
   try {
     await ElMessageBox.confirm(
-      `确定向商户「${name}」绑定的 Telegram 群发送今日结算报告？未配置飞机群时不会发出。`,
-      '发送结算报告',
-      { type: 'warning', confirmButtonText: '确认发送' },
+      `确定对商户「${name}」执行今日结算？将把待结算余额并入预付并清零，并向绑定的 Telegram 群发送报告（未配群则只做账务）。`,
+      '确认结算',
+      { type: 'warning', confirmButtonText: '确认结算' },
     )
   } catch {
     return
@@ -369,7 +369,8 @@ async function handleSettle() {
   settling.value = true
   try {
     await payMerchantApi.settle(merchantId)
-    ElMessage.success('结算报告已发送')
+    ElMessage.success('结算完成')
+    await loadData()
   } finally {
     settling.value = false
   }

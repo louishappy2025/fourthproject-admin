@@ -3,6 +3,8 @@
     <div class="page-title-bar">
       <h2>支付商户</h2>
       <div class="page-title-bar-actions">
+        <span v-if="globalSettleTime" class="settle-hint">全局每日 {{ globalSettleTime }} 结算</span>
+        <el-button v-if="canSetSettleTime" @click="openGlobalSettleTime">全局结算时间</el-button>
         <el-button v-if="canSettle" :loading="settlingAll" @click="handleSettleAll">全部结算</el-button>
         <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增支付商户</el-button>
       </div>
@@ -165,9 +167,18 @@
     <SettleTimeDialog
       v-model="settleTimeVisible"
       title="商户自动结算"
-      hint="到达设定时间后，系统会向该商户绑定的 Telegram 群发送当日结算报告。清空时间并保存可取消自动结算。"
+      hint="到达设定时间后，系统会对该商户执行结算：待结算余额并入预付并清零，并向绑定群发送报告。与租户全局结算时间互相独立，可同时生效。"
       :fetch-time="fetchSettleTime"
       :save-time="saveSettleTime"
+    />
+
+    <SettleTimeDialog
+      v-model="globalSettleVisible"
+      title="租户全局自动结算"
+      hint="到达设定时间后，系统会对当前租户全部启用中的代收商户执行结算。与单个商户的结算时间互相独立，可同时生效。"
+      :fetch-time="fetchGlobalSettleTime"
+      :save-time="saveGlobalSettleTime"
+      @saved="onGlobalSettleSaved"
     />
 
     <PayMerchantBatchRateDialog
@@ -219,7 +230,7 @@ import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { parseSettleCount } from '@/utils/settleTime'
+import { parseSettleCount, parseSettleTime } from '@/utils/settleTime'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantBalanceAdjustReq } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -251,6 +262,8 @@ const settlingAll = ref(false)
 const settlingId = ref<number | null>(null)
 const settleTimeVisible = ref(false)
 const settleTimeMerchantId = ref(0)
+const globalSettleVisible = ref(false)
+const globalSettleTime = ref('')
 const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
@@ -363,12 +376,36 @@ function openSettleTime(row: Merchant) {
   settleTimeVisible.value = true
 }
 
+function fetchGlobalSettleTime() {
+  return payMerchantApi.getAutoSettleConfig()
+}
+
+function saveGlobalSettleTime(time: string) {
+  return payMerchantApi.setAutoSettleConfig({ time })
+}
+
+function openGlobalSettleTime() {
+  globalSettleVisible.value = true
+}
+
+function onGlobalSettleSaved(time: string) {
+  globalSettleTime.value = time
+}
+
+async function loadGlobalSettleTime() {
+  try {
+    globalSettleTime.value = parseSettleTime(await payMerchantApi.getAutoSettleConfig())
+  } catch {
+    globalSettleTime.value = ''
+  }
+}
+
 async function handleSettle(row: Merchant) {
   try {
     await ElMessageBox.confirm(
-      `确定向商户「${row.merchantName}」绑定的 Telegram 群发送今日结算报告？未配置飞机群时不会发出。`,
-      '发送结算报告',
-      { type: 'warning', confirmButtonText: '确认发送' },
+      `确定对商户「${row.merchantName}」执行今日结算？将把待结算余额并入预付并清零，并向绑定的 Telegram 群发送报告（未配群则只做账务）。`,
+      '确认结算',
+      { type: 'warning', confirmButtonText: '确认结算' },
     )
   } catch {
     return
@@ -376,7 +413,8 @@ async function handleSettle(row: Merchant) {
   settlingId.value = row.id
   try {
     await payMerchantApi.settle(row.id)
-    ElMessage.success('结算报告已发送')
+    ElMessage.success('结算完成')
+    loadData()
   } finally {
     settlingId.value = null
   }
@@ -385,9 +423,9 @@ async function handleSettle(row: Merchant) {
 async function handleSettleAll() {
   try {
     await ElMessageBox.confirm(
-      '确定向当前租户下所有启用中的代收商户发送今日结算报告？未配置飞机群的商户会跳过。',
+      '确定对当前租户下所有启用中的代收商户执行今日结算？将把各商户待结算余额并入预付并清零；已配群的会发送结算报告。',
       '全部结算',
-      { type: 'warning', confirmButtonText: '确认发送' },
+      { type: 'warning', confirmButtonText: '确认结算' },
     )
   } catch {
     return
@@ -395,7 +433,8 @@ async function handleSettleAll() {
   settlingAll.value = true
   try {
     const count = parseSettleCount(await payMerchantApi.settleAll())
-    ElMessage.success(count > 0 ? `已发送 ${count} 个商户的结算报告` : '没有可发送的商户')
+    ElMessage.success(count > 0 ? `已完成 ${count} 个商户的结算` : '没有可结算的商户')
+    loadData()
   } finally {
     settlingAll.value = false
   }
@@ -456,7 +495,7 @@ async function handleDelete(row: Merchant) {
   loadData()
 }
 
-onMounted(() => { loadData(); loadAgentOptions() })
+onMounted(() => { loadData(); loadAgentOptions(); loadGlobalSettleTime() })
 </script>
 
 <style scoped>
@@ -467,4 +506,5 @@ onMounted(() => { loadData(); loadAgentOptions() })
 .rate-bad { color: #ef4444; font-weight: 600; }
 .text-muted { color: #6b7280; }
 .form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
+.settle-hint { font-size: 13px; color: #64748b; }
 </style>

@@ -310,14 +310,14 @@
 
 > 未配置群组（`airplane_group_id` 为空）的供应商会静默跳过，不计入返回值。
 
-#### 查询自动结算时间
+#### 查询单个供应商自动结算时间
 `GET /api/pay/suppliers/{id}/settle-config`（权限 `pay.supplier.view`）
 
 返回该供应商配置的每日自动结算时间，未配置时返回 `null`。
 
 **响应示例**：`"22:00"` 或 `null`
 
-#### 设置/清除自动结算时间
+#### 设置/清除单个供应商自动结算时间
 `PUT /api/pay/suppliers/{id}/settle-config`（权限 `pay.supplier.set_settle_time`）
 
 **请求体**：
@@ -336,7 +336,32 @@
 | 400 | 结算时间格式不正确，请使用 HH:mm 格式，例如 22:00 | 格式非法 |
 | 404 | 代收供应商不存在 | id 不存在 |
 
-> 自动结算每天到配置时间时由后台调度器触发（每分钟轮询、Redisson 分布式锁保护，多节点安全），向该供应商绑定群发送结算报告。
+#### 查询租户全局自动结算时间
+`GET /api/pay/suppliers/auto-settle-config`（权限 `pay.supplier.view`）
+
+查询当前租户下**所有供应商统一生效**的全局自动结算时间，未配置返回 `null`。
+
+**响应示例**：`"22:00"` 或 `null`
+
+#### 设置/清除租户全局自动结算时间
+`PUT /api/pay/suppliers/auto-settle-config`（权限 `pay.supplier.set_settle_time`）
+
+**请求体**：
+```json
+{ "time": "22:00" }
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `time` | string | 是 | 格式 `HH:mm`（24 小时制）；传 `null` 或空串取消全局自动结算 |
+
+**常见错误**：
+
+| HTTP 状态 | message | 原因 |
+|---|---|---|
+| 400 | 结算时间格式不正确，请使用 HH:mm 格式，例如 22:00 | 格式非法 |
+
+> **全局与单实体配置互相独立**，调度器同时检查两套：全局配置触发时对整租户所有启用供应商发送结算报告；单实体 `settle_time` 仍独立生效，两者不互斥。
 
 ### 5.6 支付供应商启停
 `PUT /api/pay/suppliers/{id}/status`

@@ -33,6 +33,12 @@ export const paySupplierApi = {
   setSettleConfig: (id: number, data: SettleTimeConfig) =>
     http.put(`/api/pay/suppliers/${id}/settle-config`, data),
 
+  getAutoSettleConfig: () =>
+    http.get<unknown, unknown>('/api/pay/suppliers/auto-settle-config'),
+
+  setAutoSettleConfig: (data: SettleTimeConfig) =>
+    http.put('/api/pay/suppliers/auto-settle-config', data),
+
   getList: (params: SupplierQuery) =>
     http.get<PageResp<Supplier>, PageResp<Supplier>>('/api/pay/suppliers', { params }),
 

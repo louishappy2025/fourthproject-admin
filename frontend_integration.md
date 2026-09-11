@@ -121,7 +121,7 @@
 | `pay.supplier.sync_balance` | 同步代收供应商余额 | pay.supplier | POST /api/pay/suppliers/{id}/sync-balance |
 | `pay.supplier.adjust_balance` | 调整代收供应商余额 | pay.supplier | POST /api/pay/suppliers/{id}/adjust-balance |
 | `pay.supplier.settle` | 代收供应商结算报告 | pay.supplier | POST /api/pay/suppliers/{id}/settle、POST /api/pay/suppliers/settle-all |
-| `pay.supplier.set_settle_time` | 设置代收供应商自动结算时间 | pay.supplier | PUT /api/pay/suppliers/{id}/settle-config |
+| `pay.supplier.set_settle_time` | 设置代收供应商自动结算时间 | pay.supplier | PUT /api/pay/suppliers/{id}/settle-config、PUT /api/pay/suppliers/auto-settle-config |
 | `pay.channel.view` | 查看代收通道 | pay.channel | GET /api/pay/channels、/{id}、/{id}/products |
 | `pay.channel.create` | 新增代收通道 | pay.channel | POST /api/pay/channels |
 | `pay.channel.update` | 编辑代收通道/切换优先 | pay.channel | PUT /api/pay/channels/{id}、PUT /{id}/priority |
@@ -144,7 +144,7 @@
 | `pay.merchant.toggle_status` | 启停代收商户 | pay.merchant | PUT /api/pay/merchants/{id}/status |
 | `pay.merchant.adjust_balance` | 代收商户余额调账 | pay.merchant | POST /api/pay/merchants/{id}/adjust-balance |
 | `pay.merchant.settle` | 代收商户结算报告 | pay.merchant | POST /api/pay/merchants/{id}/settle、POST /api/pay/merchants/settle-all |
-| `pay.merchant.set_settle_time` | 设置代收商户自动结算时间 | pay.merchant | PUT /api/pay/merchants/{id}/settle-config |
+| `pay.merchant.set_settle_time` | 设置代收商户自动结算时间 | pay.merchant | PUT /api/pay/merchants/{id}/settle-config、PUT /api/pay/merchants/auto-settle-config |
 | `pay.merchant.set_rate` | 配置代收商户产品费率 | pay.merchant | POST /api/pay/merchants/{id}/rate、DELETE /{id}/rates/{rateId}、POST /{id}/rates/bind（批量绑定）、POST /{id}/rates/unbind（批量解绑） |
 | `pay.merchant.set_channel` | 配置代收商户-通道绑定 | pay.merchant | POST /api/pay/merchants/{id}/channels/batch、DELETE /api/pay/merchants/{id}/channels/{channelId} |
 | `pay.merchant.view_api_info` | 查看代收商户对接信息 | pay.merchant | GET /api/pay/merchants/{id}/api-info |
