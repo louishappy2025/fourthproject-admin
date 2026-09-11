@@ -2,7 +2,10 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>支付商户</h2>
-      <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增支付商户</el-button>
+      <div class="page-title-bar-actions">
+        <el-button v-if="canSettle" :loading="settlingAll" @click="handleSettleAll">全部结算</el-button>
+        <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增支付商户</el-button>
+      </div>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -79,6 +82,8 @@
               <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
               <el-button v-if="canViewApiInfo" text type="primary" size="small" @click="openApiInfo(row)">对接信息</el-button>
               <el-button v-if="canAdjustBalance" text type="primary" size="small" @click="openPrepayAdjust(row)">调额</el-button>
+              <el-button v-if="canSettle" text type="primary" size="small" :loading="settlingId === row.id" @click="handleSettle(row)">结算</el-button>
+              <el-button v-if="canSetSettleTime" text type="primary" size="small" @click="openSettleTime(row)">结算时间</el-button>
               <el-button v-if="canSetRate" text type="primary" size="small" @click="openBatchRates(row)">费率</el-button>
               <el-button v-if="canViewChannels" text type="primary" size="small" @click="openChannelBind(row)">通道</el-button>
               <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
@@ -157,6 +162,14 @@
       :merchant-id="apiInfoMerchantId"
     />
 
+    <SettleTimeDialog
+      v-model="settleTimeVisible"
+      title="商户自动结算"
+      hint="到达设定时间后，系统会向该商户绑定的 Telegram 群发送当日结算报告。清空时间并保存可取消自动结算。"
+      :fetch-time="fetchSettleTime"
+      :save-time="saveSettleTime"
+    />
+
     <PayMerchantBatchRateDialog
       v-model="batchRateDialogVisible"
       :merchant-id="batchRateMerchantId"
@@ -201,10 +214,12 @@ import PageTable from '@/components/common/PageTable.vue'
 import PayMerchantApiInfoDialog from '@/components/merchant/PayMerchantApiInfoDialog.vue'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import PayMerchantBatchChannelDialog from '@/components/merchant/PayMerchantBatchChannelDialog.vue'
+import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import { parseSettleCount } from '@/utils/settleTime'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantBalanceAdjustReq } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -217,6 +232,8 @@ const canViewChannels = computed(() => hasPermission('pay.merchant.view'))
 const canSetChannel = computed(() => canWrite.value && hasPermission('pay.merchant.set_channel'))
 const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.merchant.adjust_balance'))
 const canViewApiInfo = computed(() => hasPermission('pay.merchant.view_api_info'))
+const canSettle = computed(() => canWrite.value && hasPermission('pay.merchant.settle'))
+const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.merchant.set_settle_time'))
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
@@ -230,6 +247,10 @@ const channelMerchantId = ref(0)
 const channelMerchantName = ref('')
 const apiInfoDialogVisible = ref(false)
 const apiInfoMerchantId = ref(0)
+const settlingAll = ref(false)
+const settlingId = ref<number | null>(null)
+const settleTimeVisible = ref(false)
+const settleTimeMerchantId = ref(0)
 const formLoading = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
@@ -327,6 +348,57 @@ function openChannelBind(row: Merchant) {
 function openApiInfo(row: Merchant) {
   apiInfoMerchantId.value = row.id
   apiInfoDialogVisible.value = true
+}
+
+function fetchSettleTime() {
+  return payMerchantApi.getSettleConfig(settleTimeMerchantId.value)
+}
+
+function saveSettleTime(time: string) {
+  return payMerchantApi.setSettleConfig(settleTimeMerchantId.value, { time })
+}
+
+function openSettleTime(row: Merchant) {
+  settleTimeMerchantId.value = row.id
+  settleTimeVisible.value = true
+}
+
+async function handleSettle(row: Merchant) {
+  try {
+    await ElMessageBox.confirm(
+      `确定向商户「${row.merchantName}」绑定的 Telegram 群发送今日结算报告？未配置飞机群时不会发出。`,
+      '发送结算报告',
+      { type: 'warning', confirmButtonText: '确认发送' },
+    )
+  } catch {
+    return
+  }
+  settlingId.value = row.id
+  try {
+    await payMerchantApi.settle(row.id)
+    ElMessage.success('结算报告已发送')
+  } finally {
+    settlingId.value = null
+  }
+}
+
+async function handleSettleAll() {
+  try {
+    await ElMessageBox.confirm(
+      '确定向当前租户下所有启用中的代收商户发送今日结算报告？未配置飞机群的商户会跳过。',
+      '全部结算',
+      { type: 'warning', confirmButtonText: '确认发送' },
+    )
+  } catch {
+    return
+  }
+  settlingAll.value = true
+  try {
+    const count = parseSettleCount(await payMerchantApi.settleAll())
+    ElMessage.success(count > 0 ? `已发送 ${count} 个商户的结算报告` : '没有可发送的商户')
+  } finally {
+    settlingAll.value = false
+  }
 }
 
 const prepayAdjustVisible = ref(false)

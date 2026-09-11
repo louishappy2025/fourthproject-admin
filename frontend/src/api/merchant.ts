@@ -20,6 +20,7 @@ import type {
   OptionsQuery,
   PayMerchantApiInfo,
   WithdrawMerchantApiInfo,
+  SettleTimeConfig,
 } from '@/types'
 
 export const payMerchantApi = {
@@ -85,6 +86,18 @@ export const payMerchantApi = {
 
   getApiInfo: (id: number) =>
     http.get<PayMerchantApiInfo, PayMerchantApiInfo>(`/api/pay/merchants/${id}/api-info`),
+
+  settle: (id: number) =>
+    http.post(`/api/pay/merchants/${id}/settle`),
+
+  settleAll: () =>
+    http.post<number, number>('/api/pay/merchants/settle-all'),
+
+  getSettleConfig: (id: number) =>
+    http.get<unknown, unknown>(`/api/pay/merchants/${id}/settle-config`),
+
+  setSettleConfig: (id: number, data: SettleTimeConfig) =>
+    http.put(`/api/pay/merchants/${id}/settle-config`, data),
 }
 
 export const withdrawMerchantApi = {

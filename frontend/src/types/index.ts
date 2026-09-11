@@ -549,6 +549,12 @@ export interface MerchantBalanceAdjustResp {
   amount: number
 }
 
+/** 自动结算时间 PUT /settle-config；GET 可能返回字符串、null 或 { time } */
+export interface SettleTimeConfig {
+  /** HH:mm；空串或 null 表示取消自动结算 */
+  time: string | null
+}
+
 /** 代收商户对接信息（GET /api/pay/merchants/{id}/api-info） */
 export interface PayMerchantApiInfo {
   merchantId: number

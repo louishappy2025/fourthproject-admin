@@ -406,6 +406,63 @@
 
 **响应**：返回调整后的商户完整信息。
 
+#### 4.A.14A 代收商户结算报告
+
+##### 手动触发单个商户结算
+`POST /api/pay/merchants/{id}/settle`（权限 `pay.merchant.settle`）
+
+立即向该商户绑定的全部 Telegram 群发送当日结算报告，无响应体（204）。
+
+发送内容格式：
+```
+商户：测试商户
+今日: 2026-09-10 结算信息
+跑量汇总: 50,000
+入账汇总: 49,250
+总手续费: 750
+总预付：100,000
+————
+剩余预付: 50,750
+```
+
+> - **跑量汇总**：当日成功订单 `amount` 合计
+> - **入账汇总**：`amount - fee` 合计（商户实际到账金额）
+> - **总手续费**：当日成功订单 `fee` 合计
+> - **总预付**：当前 `prepayCny` 余额快照
+> - **剩余预付**：总预付 - 入账汇总
+
+##### 全部结算（当前租户）
+`POST /api/pay/merchants/settle-all`（权限 `pay.merchant.settle`）
+
+批量对当前租户下所有**启用中**的代收商户各自发送结算报告，返回实际发出通知数量。
+
+**响应示例**：`5`
+
+> 未配置群组（`airplane_group_ids` 为空）的商户静默跳过，不计入返回值。
+
+##### 查询自动结算时间
+`GET /api/pay/merchants/{id}/settle-config`（权限 `pay.merchant.view`）
+
+返回该商户配置的每日自动结算时间，未配置时返回 `null`。
+
+##### 设置/清除自动结算时间
+`PUT /api/pay/merchants/{id}/settle-config`（权限 `pay.merchant.set_settle_time`）
+
+```json
+{ "time": "22:00" }
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `time` | string | 是 | 格式 `HH:mm`；传 `null` 或空串取消自动结算 |
+
+**常见错误**：
+
+| HTTP 状态 | message | 原因 |
+|---|---|---|
+| 400 | 结算时间格式不正确，请使用 HH:mm 格式，例如 22:00 | 格式非法 |
+| 404 | 代收商户不存在 | id 不存在 |
+
 #### 4.A.15 代收商户对接信息
 `GET /api/pay/merchants/{id}/api-info`（权限 `pay.merchant.view_api_info`）
 

@@ -12,7 +12,12 @@
         <div class="detail-card">
           <div class="detail-card-title">
             基本信息
-            <el-button v-if="canViewApiInfo" type="primary" plain size="small" @click="apiInfoDialogVisible = true">对接信息</el-button>
+            <div class="detail-card-actions">
+              <span v-if="settleTime" class="settle-hint">每日 {{ settleTime }} 结算</span>
+              <el-button v-if="canSettle" type="primary" plain size="small" :loading="settling" @click="handleSettle">结算</el-button>
+              <el-button v-if="canSetSettleTime" type="primary" plain size="small" @click="settleTimeVisible = true">结算时间</el-button>
+              <el-button v-if="canViewApiInfo" type="primary" plain size="small" @click="apiInfoDialogVisible = true">对接信息</el-button>
+            </div>
           </div>
           <div class="detail-rows">
             <div class="detail-row"><span class="label">账号</span><span class="value mono">{{ merchant.account }}</span></div>
@@ -144,6 +149,15 @@
       v-model="apiInfoDialogVisible"
       :merchant-id="merchantId"
     />
+
+    <SettleTimeDialog
+      v-model="settleTimeVisible"
+      title="商户自动结算"
+      hint="到达设定时间后，系统会向该商户绑定的 Telegram 群发送当日结算报告。清空时间并保存可取消自动结算。"
+      :fetch-time="fetchSettleTime"
+      :save-time="saveSettleTime"
+      @saved="onSettleTimeSaved"
+    />
   </div>
 </template>
 
@@ -156,8 +170,10 @@ import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import PayMerchantApiInfoDialog from '@/components/merchant/PayMerchantApiInfoDialog.vue'
+import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
+import { parseSettleTime } from '@/utils/settleTime'
 import {
   displayPayMerchantRate,
   formatPayMerchantRatePct,
@@ -173,6 +189,8 @@ const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.merchant.adjust_balance'))
 const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.set_rate'))
 const canViewApiInfo = computed(() => hasPermission('pay.merchant.view_api_info'))
+const canSettle = computed(() => canWrite.value && hasPermission('pay.merchant.settle'))
+const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.merchant.set_settle_time'))
 const route = useRoute()
 const merchantId = Number(route.params.id)
 
@@ -193,6 +211,9 @@ const rateDialogVisible = ref(false)
 const rateSaving = ref(false)
 const batchRateDialogVisible = ref(false)
 const apiInfoDialogVisible = ref(false)
+const settling = ref(false)
+const settleTimeVisible = ref(false)
+const settleTime = ref('')
 const editingRate = ref<MerchantRate | null>(null)
 const rateForm = reactive<MerchantRateForm>({ productId: undefined, merchantRate: 0, singleFee: 0 })
 
@@ -222,6 +243,11 @@ async function loadData() {
     ])
     merchant.value = m
     rates.value = r
+    try {
+      settleTime.value = parseSettleTime(await payMerchantApi.getSettleConfig(merchantId))
+    } catch {
+      settleTime.value = ''
+    }
   } finally {
     loading.value = false
   }
@@ -317,6 +343,38 @@ async function onBatchRatesSuccess() {
   rates.value = await payMerchantApi.getRates(merchantId)
 }
 
+function fetchSettleTime() {
+  return payMerchantApi.getSettleConfig(merchantId)
+}
+
+function saveSettleTime(time: string) {
+  return payMerchantApi.setSettleConfig(merchantId, { time })
+}
+
+function onSettleTimeSaved(time: string) {
+  settleTime.value = time
+}
+
+async function handleSettle() {
+  const name = merchant.value?.merchantName ?? ''
+  try {
+    await ElMessageBox.confirm(
+      `确定向商户「${name}」绑定的 Telegram 群发送今日结算报告？未配置飞机群时不会发出。`,
+      '发送结算报告',
+      { type: 'warning', confirmButtonText: '确认发送' },
+    )
+  } catch {
+    return
+  }
+  settling.value = true
+  try {
+    await payMerchantApi.settle(merchantId)
+    ElMessage.success('结算报告已发送')
+  } finally {
+    settling.value = false
+  }
+}
+
 onMounted(() => {
   loadData()
   payProductApi.getOptions().then(r => { productOptions.value = r || [] }).catch(() => {})
@@ -339,4 +397,5 @@ onMounted(() => {
 .text-muted { color: #94a3b8; font-size: 12px; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
 .dialog-hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
+.settle-hint { font-size: 12px; font-weight: 400; color: #64748b; }
 </style>

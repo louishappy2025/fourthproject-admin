@@ -439,14 +439,18 @@ function toggleGroup(perms: Permission[], checked: boolean) {
 }
 
 /** 商户写子权限（toggle_status/adjust_balance/set_rate/set_channel）依赖 view 权限；勾选时自动联动 */
-const MERCHANT_SUB_ACTIONS = new Set(['toggle_status', 'adjust_balance', 'set_rate', 'set_channel'])
+const MERCHANT_SUB_ACTIONS = new Set([
+  'toggle_status', 'adjust_balance', 'set_rate', 'set_channel', 'settle', 'set_settle_time',
+])
 const MERCHANT_MODULES = new Set(['pay', 'withdraw'])
 /** 代收通道子权限依赖 pay.channel.view */
 const PAY_CHANNEL_SUB_ACTIONS = new Set([
   'toggle_status', 'manage_products', 'test', 'close_all', 'reopen_recent', 'set_auto_cut',
 ])
 /** 代收供应商写子权限依赖 pay.supplier.view */
-const PAY_SUPPLIER_SUB_ACTIONS = new Set(['toggle_status', 'set_secret_key', 'sync_balance', 'adjust_balance'])
+const PAY_SUPPLIER_SUB_ACTIONS = new Set([
+  'toggle_status', 'set_secret_key', 'sync_balance', 'adjust_balance', 'settle', 'set_settle_time',
+])
 /** 代收订单写子权限依赖 pay.order.view */
 const PAY_ORDER_SUB_ACTIONS = new Set([
   'forward', 'mark_success', 'mark_failed', 'adjust_amount', 'reverse',

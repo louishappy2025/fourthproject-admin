@@ -1,5 +1,8 @@
 import http from './http'
-import type { PageResp, Supplier, SupplierForm, SupplierQuery, WithdrawSupplier, WithdrawSupplierForm, WithdrawSupplierQuery, SupplierOption, OptionsQuery } from '@/types'
+import type {
+  PageResp, Supplier, SupplierForm, SupplierQuery, WithdrawSupplier, WithdrawSupplierForm,
+  WithdrawSupplierQuery, SupplierOption, OptionsQuery, SettleTimeConfig,
+} from '@/types'
 
 export const paySupplierApi = {
   getOptions: (params?: OptionsQuery) =>
@@ -17,6 +20,18 @@ export const paySupplierApi = {
   /** 调整 prepayCny（预付），返回供应商完整信息 */
   adjustBalance: (id: number, data: { amount: number; remark?: string }) =>
     http.post<Supplier, Supplier>(`/api/pay/suppliers/${id}/adjust-balance`, data),
+
+  settle: (id: number) =>
+    http.post(`/api/pay/suppliers/${id}/settle`),
+
+  settleAll: () =>
+    http.post<number, number>('/api/pay/suppliers/settle-all'),
+
+  getSettleConfig: (id: number) =>
+    http.get<unknown, unknown>(`/api/pay/suppliers/${id}/settle-config`),
+
+  setSettleConfig: (id: number, data: SettleTimeConfig) =>
+    http.put(`/api/pay/suppliers/${id}/settle-config`, data),
 
   getList: (params: SupplierQuery) =>
     http.get<PageResp<Supplier>, PageResp<Supplier>>('/api/pay/suppliers', { params }),

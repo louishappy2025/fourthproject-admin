@@ -2,7 +2,10 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>支付供应商</h2>
-      <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增供应商</el-button>
+      <div class="page-title-bar-actions">
+        <el-button v-if="canSettle" :loading="settlingAll" @click="handleSettleAll">全部结算</el-button>
+        <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增供应商</el-button>
+      </div>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -68,14 +71,16 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="280" fixed="right">
+        <el-table-column label="操作" min-width="360" fixed="right">
           <template #default="{ row }">
             <el-button v-if="canSyncBalance" text type="primary" size="small" :loading="row._syncing" @click="handleSyncBalance(row)">同步余额</el-button>
             <el-button v-if="canAdjustPrepay" text type="primary" size="small" @click="openAdjustDialog(row)">调额</el-button>
+            <el-button v-if="canSettle" text type="primary" size="small" :loading="settlingId === row.id" @click="handleSettle(row)">结算</el-button>
+            <el-button v-if="canSetSettleTime" text type="primary" size="small" @click="openSettleTime(row)">结算时间</el-button>
             <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canSetSecretKey" text type="info" size="small" @click="openSecretKeyDialog(row)">改密钥</el-button>
             <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
-            <span v-if="!canWrite && !canSyncBalance && !canAdjustPrepay && !canSetSecretKey" class="text-muted">—</span>
+            <span v-if="!canWrite && !canSyncBalance && !canAdjustPrepay && !canSetSecretKey && !canSettle && !canSetSettleTime" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -202,6 +207,14 @@
         <el-button type="primary" :loading="adjustSaving" @click="handleAdjust">确认调额</el-button>
       </template>
     </el-dialog>
+
+    <SettleTimeDialog
+      v-model="settleTimeVisible"
+      title="供应商自动结算"
+      hint="到达设定时间后，系统会向该供应商绑定的 Telegram 群发送当日结算报告。清空时间并保存可取消自动结算。"
+      :fetch-time="fetchSettleTime"
+      :save-time="saveSettleTime"
+    />
   </div>
 </template>
 
@@ -211,15 +224,19 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { paySupplierApi } from '@/api/supplier'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Supplier, SupplierForm, SupplierQuery } from '@/types'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
+import { parseSettleCount } from '@/utils/settleTime'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canSyncBalance = computed(() => canWrite.value && hasPermission('pay.supplier.sync_balance'))
 const canAdjustPrepay = computed(() => canWrite.value && hasPermission('pay.supplier.adjust_balance'))
 const canSetSecretKey = computed(() => canWrite.value && hasPermission('pay.supplier.set_secret_key'))
+const canSettle = computed(() => canWrite.value && hasPermission('pay.supplier.settle'))
+const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.supplier.set_settle_time'))
 const list = ref<Supplier[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -393,6 +410,62 @@ async function handleAdjust() {
     const idx = list.value.findIndex(s => s.id === updated.id)
     if (idx >= 0) list.value[idx] = { ...list.value[idx], ...updated }
   } finally { adjustSaving.value = false }
+}
+
+const settlingAll = ref(false)
+const settlingId = ref<number | null>(null)
+const settleTimeVisible = ref(false)
+const settleTimeSupplierId = ref(0)
+
+function fetchSettleTime() {
+  return paySupplierApi.getSettleConfig(settleTimeSupplierId.value)
+}
+
+function saveSettleTime(time: string) {
+  return paySupplierApi.setSettleConfig(settleTimeSupplierId.value, { time })
+}
+
+function openSettleTime(row: Supplier) {
+  settleTimeSupplierId.value = row.id
+  settleTimeVisible.value = true
+}
+
+async function handleSettle(row: Supplier) {
+  try {
+    await ElMessageBox.confirm(
+      `确定向供应商「${row.supplierName}」绑定的 Telegram 群发送今日结算报告？未配置飞机群时不会发出。`,
+      '发送结算报告',
+      { type: 'warning', confirmButtonText: '确认发送' },
+    )
+  } catch {
+    return
+  }
+  settlingId.value = row.id
+  try {
+    await paySupplierApi.settle(row.id)
+    ElMessage.success('结算报告已发送')
+  } finally {
+    settlingId.value = null
+  }
+}
+
+async function handleSettleAll() {
+  try {
+    await ElMessageBox.confirm(
+      '确定向当前租户下所有启用中的代收供应商发送今日结算报告？未配置飞机群的供应商会跳过。',
+      '全部结算',
+      { type: 'warning', confirmButtonText: '确认发送' },
+    )
+  } catch {
+    return
+  }
+  settlingAll.value = true
+  try {
+    const count = parseSettleCount(await paySupplierApi.settleAll())
+    ElMessage.success(count > 0 ? `已发送 ${count} 个供应商的结算报告` : '没有可发送的供应商')
+  } finally {
+    settlingAll.value = false
+  }
 }
 
 async function handleDelete(row: Supplier) {
