@@ -80,7 +80,7 @@ export const payMerchantApi = {
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/pay/merchants/${id}/adjust-balance`, data),
 
-  /** 调整 prepayCny（余额），返回商户完整信息 */
+  /** 调整 prepayCny（预付），返回商户完整信息 */
   adjustPrepay: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<Merchant, Merchant>(`/api/pay/merchants/${id}/adjust-prepay`, data),
 
@@ -88,7 +88,7 @@ export const payMerchantApi = {
     http.get<PayMerchantApiInfo, PayMerchantApiInfo>(`/api/pay/merchants/${id}/api-info`),
 
   settle: (id: number) =>
-    http.post(`/api/pay/merchants/${id}/settle`),
+    http.post<Merchant, Merchant>(`/api/pay/merchants/${id}/settle`),
 
   settleAll: () =>
     http.post<number, number>('/api/pay/merchants/settle-all'),

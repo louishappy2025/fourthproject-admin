@@ -441,10 +441,14 @@ export interface Merchant {
   airplaneGroupIds?: string | null
   notifyPersons?: string | null
   remindAmount?: number
+  /** 余额：当日订单累积收益（结算后清零） */
   balance?: number
   prepayUsdt?: number
-  /** 代收专用：余额（平台欠商户的累计人民币，bot +/- 维护） */
+  /** 预付：代收专用；bot +/- 维护；可为负表示商户欠平台 */
   prepayCny?: number
+  /** 差额 = prepayCny − balance（结算后 prepayCny 的目标值） */
+  diffAmount?: number
+  /** @deprecated 已改为 diffAmount */
   settlementAmount?: number
   status: number
   statusName?: string
@@ -486,7 +490,7 @@ export interface MerchantOption {
   status: number
   balance?: number
   prepayUsdt?: number
-  /** 代收专用：余额 */
+  /** 代收专用：预付 */
   prepayCny?: number
   usdtMarkup?: number | string | null
 }

@@ -76,7 +76,7 @@ function optionLabel(m: MerchantOption): string {
   const balance = formatBackendCny(m.balance ?? 0)
   if (props.merchantType === 'pay') {
     const prepay = formatBackendCny(m.prepayCny ?? 0)
-    return `${base}（余额 ¥${prepay} / 待结算 ¥${balance}）`
+    return `${base}（预付 ¥${prepay} / 余额 ¥${balance}）`
   }
   const debt = formatBackendUsdt(m.prepayUsdt ?? 0)
   return `${base}（欠款 ${debt} U / 余额 ¥${balance}）`

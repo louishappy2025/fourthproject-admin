@@ -63,7 +63,7 @@
   "balance": 3200.00,
   "prepayUsdt": 0.000000,
   "prepayCny": 5000.00,
-  "settlementAmount": 3200.00,
+  "diffAmount": 1800.00,
   "status": 1,
   "statusName": "启用",
   "orderEnabled": 1,
@@ -85,9 +85,10 @@
 
 | 字段 | 类型 | 含义 |
 |---|---|---|
-| `settlementAmount` | decimal | 结算金额（与 balance 同源，待结算余额） |
+| `balance` | decimal | **余额**：当日订单累积收益（结算后清零） |
+| `prepayCny` | decimal(18,2) | **预付**：代收专用；bot `+/-` 命令维护；可为负表示商户欠平台 |
+| `diffAmount` | decimal | **差额** = `prepayCny − balance`（即结算后 prepayCny 的目标值，前端直接展示） |
 | `prepayUsdt` | decimal(18,6) | USDT 预付款欠款（代付流程专用，代收一般为 0） |
-| `prepayCny` | decimal(18,2) | **余额**（代收专用；bot `+/-` 命令维护，代表平台欠商户的累计人民币金额） |
 | `todaySuccessCount` | long | 今日成功单数 |
 | `todaySuccessAmount` | decimal | 今日成功金额（商户实收） |
 | `todayPlatformIncome` | decimal | 今日平台记账金额（fee − cost − agent_commission） |
@@ -439,7 +440,9 @@
 ##### 手动触发单个商户结算
 `POST /api/pay/merchants/{id}/settle`（权限 `pay.merchant.settle`）
 
-无响应体（204）。未绑定群的商户账务仍会执行，仅跳过发送通知。
+执行结算并返回结算后的商户最新快照（`PayMerchantResp`），前端可直接用返回值刷新 `prepayCny`/`balance`/`diffAmount` 展示，无需额外 GET 请求。
+
+> 未绑定 Telegram 群（`airplane_group_ids` 为空）的商户账务仍会执行，仅跳过发送通知。
 
 **常见错误**：
 
@@ -584,7 +587,7 @@
   "remindAmount": 1000.00,
   "balance": 5000.00,
   "prepayUsdt": 0.000000,
-  "settlementAmount": 5000.00,
+  "diffAmount": 0.00,
   "status": 1,
   "statusName": "启用",
   "orderEnabled": 1,
@@ -612,7 +615,9 @@
 
 | 字段 | 类型 | 含义 |
 |---|---|---|
-| `settlementAmount` | decimal | 结算金额（与 balance 同源，待结算余额） |
+| `balance` | decimal | **余额**：当日订单累积收益（结算后清零） |
+| `prepayCny` | decimal(18,2) | **预付**：代收专用；bot `+/-` 命令维护；可为负表示商户欠平台 |
+| `diffAmount` | decimal | **差额** = `prepayCny − balance`（结算后 prepayCny 的目标值） |
 | `prepayUsdt` | decimal(18,6) | USDT 预付款欠款 |
 | `todaySuccessCount` | long | 今日成功单数 |
 | `todaySuccessAmount` | decimal | 今日成功金额（商户实付） |

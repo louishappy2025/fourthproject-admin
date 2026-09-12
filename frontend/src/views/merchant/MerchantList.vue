@@ -43,14 +43,20 @@
             <el-tag :type="row.realtimeEnabled ? 'success' : 'info'" size="small">{{ row.realtimeEnabled ? '开' : '关' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="余额" prop="prepayCny" min-width="110" align="right">
+        <el-table-column label="预付" prop="prepayCny" min-width="110" align="right">
           <template #default="{ row }">
             <span v-if="row.prepayCny != null">{{ formatCnyYuan(row.prepayCny) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column label="待结算" prop="balance" min-width="100" align="right">
+        <el-table-column label="余额" prop="balance" min-width="100" align="right">
           <template #default="{ row }">{{ formatCnyYuan(row.balance) }}</template>
+        </el-table-column>
+        <el-table-column label="差额" prop="diffAmount" min-width="100" align="right">
+          <template #default="{ row }">
+            <span v-if="displayDiffAmount(row) != null">{{ formatCnyYuan(displayDiffAmount(row)) }}</span>
+            <span v-else>-</span>
+          </template>
         </el-table-column>
         <el-table-column label="今日成功金额" prop="todaySuccessAmount" min-width="120" align="right">
           <template #default="{ row }">
@@ -167,7 +173,7 @@
     <SettleTimeDialog
       v-model="settleTimeVisible"
       title="商户自动结算"
-      hint="到达设定时间后，系统会对该商户执行结算：待结算余额并入预付并清零，并向绑定群发送报告。与租户全局结算时间互相独立，可同时生效。"
+      hint="到达设定时间后，系统会对该商户执行结算：余额并入预付并清零，并向绑定群发送报告。与租户全局结算时间互相独立，可同时生效。"
       :fetch-time="fetchSettleTime"
       :save-time="saveSettleTime"
     />
@@ -194,8 +200,8 @@
       :can-edit="canSetChannel"
     />
 
-    <el-dialog v-model="prepayAdjustVisible" title="支付商户余额调额" width="400px" :close-on-click-modal="false">
-      <p class="form-hint" style="margin-bottom: 12px">调整平台欠商户的余额。正数增加，负数减少；不写入资金账本。</p>
+    <el-dialog v-model="prepayAdjustVisible" title="支付商户预付调额" width="400px" :close-on-click-modal="false">
+      <p class="form-hint" style="margin-bottom: 12px">调整商户预付。正数增加，负数减少；不写入资金账本。预付可为负，表示商户欠平台。</p>
       <el-form :model="prepayAdjustForm" label-width="90px">
         <el-form-item label="商户">
           <span>{{ prepayAdjustName }}</span>
@@ -326,6 +332,12 @@ async function loadAgentOptions() {
   } catch { /* 加载失败不影响主流程 */ }
 }
 
+function displayDiffAmount(m: Pick<Merchant, 'diffAmount' | 'prepayCny' | 'balance'>): number | null {
+  if (m.diffAmount != null) return Number(m.diffAmount)
+  if (m.prepayCny != null && m.balance != null) return Number(m.prepayCny) - Number(m.balance)
+  return null
+}
+
 function onSearch() { query.pageNumber = 1; loadData() }
 function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, account: '', status: undefined }); loadData() }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
@@ -403,7 +415,7 @@ async function loadGlobalSettleTime() {
 async function handleSettle(row: Merchant) {
   try {
     await ElMessageBox.confirm(
-      `确定对商户「${row.merchantName}」执行今日结算？将把待结算余额并入预付并清零，并向绑定的 Telegram 群发送报告（未配群则只做账务）。`,
+      `确定对商户「${row.merchantName}」执行今日结算？将把余额并入预付并清零，并向绑定的 Telegram 群发送报告（未配群则只做账务）。`,
       '确认结算',
       { type: 'warning', confirmButtonText: '确认结算' },
     )
@@ -412,9 +424,14 @@ async function handleSettle(row: Merchant) {
   }
   settlingId.value = row.id
   try {
-    await payMerchantApi.settle(row.id)
+    const updated = await payMerchantApi.settle(row.id)
     ElMessage.success('结算完成')
-    loadData()
+    if (updated?.id) {
+      const idx = list.value.findIndex(m => m.id === updated.id)
+      if (idx >= 0) list.value[idx] = { ...list.value[idx], ...updated }
+    } else {
+      loadData()
+    }
   } finally {
     settlingId.value = null
   }
@@ -423,7 +440,7 @@ async function handleSettle(row: Merchant) {
 async function handleSettleAll() {
   try {
     await ElMessageBox.confirm(
-      '确定对当前租户下所有启用中的代收商户执行今日结算？将把各商户待结算余额并入预付并清零；已配群的会发送结算报告。',
+      '确定对当前租户下所有启用中的代收商户执行今日结算？将把各商户余额并入预付并清零；已配群的会发送结算报告。',
       '全部结算',
       { type: 'warning', confirmButtonText: '确认结算' },
     )
@@ -460,7 +477,7 @@ async function handlePrepayAdjust() {
       amount: prepayAdjustForm.amount,
       remark: prepayAdjustForm.remark || undefined,
     })
-    ElMessage.success(`调额成功，余额：${formatCnyYuan(updated.prepayCny)}`)
+    ElMessage.success(`调额成功，预付：${formatCnyYuan(updated.prepayCny)}`)
     prepayAdjustVisible.value = false
     const idx = list.value.findIndex(m => m.id === updated.id)
     if (idx >= 0) list.value[idx] = { ...list.value[idx], ...updated }
