@@ -52,9 +52,9 @@
         <el-table-column label="余额" prop="balance" min-width="100" align="right">
           <template #default="{ row }">{{ formatCnyYuan(row.balance) }}</template>
         </el-table-column>
-        <el-table-column label="差额" prop="diffAmount" min-width="100" align="right">
+        <el-table-column label="差额" prop="difference" min-width="100" align="right">
           <template #default="{ row }">
-            <span v-if="displayDiffAmount(row) != null">{{ formatCnyYuan(displayDiffAmount(row)) }}</span>
+            <span v-if="displayDifference(row) != null">{{ formatCnyYuan(displayDifference(row)) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -332,8 +332,8 @@ async function loadAgentOptions() {
   } catch { /* 加载失败不影响主流程 */ }
 }
 
-function displayDiffAmount(m: Pick<Merchant, 'diffAmount' | 'prepayCny' | 'balance'>): number | null {
-  if (m.diffAmount != null) return Number(m.diffAmount)
+function displayDifference(m: Pick<Merchant, 'difference' | 'prepayCny' | 'balance'>): number | null {
+  if (m.difference != null) return Number(m.difference)
   if (m.prepayCny != null && m.balance != null) return Number(m.prepayCny) - Number(m.balance)
   return null
 }

@@ -37,7 +37,7 @@
             </div>
             <div class="detail-row">
               <span class="label">差额</span>
-              <span class="value">{{ displayDiffAmount(merchant) != null ? formatCnyYuan(displayDiffAmount(merchant)) : '-' }}</span>
+              <span class="value">{{ displayDifference(merchant) != null ? formatCnyYuan(displayDifference(merchant)) : '-' }}</span>
             </div>
             <div class="detail-row"><span class="label">提醒金额</span><span class="value">{{ formatCnyYuan(merchant.remindAmount) }}</span></div>
             <div class="detail-row"><span class="label">飞机群ID</span><span class="value mono">{{ merchant.airplaneGroupIds || '-' }}</span></div>
@@ -225,8 +225,8 @@ function rateLineProductId(rate: MerchantRate): number {
   return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
 }
 
-function displayDiffAmount(m: Pick<Merchant, 'diffAmount' | 'prepayCny' | 'balance'>): number | null {
-  if (m.diffAmount != null) return Number(m.diffAmount)
+function displayDifference(m: Pick<Merchant, 'difference' | 'prepayCny' | 'balance'>): number | null {
+  if (m.difference != null) return Number(m.difference)
   if (m.prepayCny != null && m.balance != null) return Number(m.prepayCny) - Number(m.balance)
   return null
 }
@@ -282,7 +282,7 @@ async function handleAdjust() {
     if (merchant.value) {
       merchant.value.balance = res.balanceAfter
       if (merchant.value.prepayCny != null) {
-        merchant.value.diffAmount = Number(merchant.value.prepayCny) - Number(res.balanceAfter)
+        merchant.value.difference = Number(merchant.value.prepayCny) - Number(res.balanceAfter)
       }
     }
   } finally {

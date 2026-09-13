@@ -446,10 +446,8 @@ export interface Merchant {
   prepayUsdt?: number
   /** 预付：代收专用；bot +/- 维护；可为负表示商户欠平台 */
   prepayCny?: number
-  /** 差额 = prepayCny − balance（结算后 prepayCny 的目标值） */
-  diffAmount?: number
-  /** @deprecated 已改为 diffAmount */
-  settlementAmount?: number
+  /** 差额 = prepayCny − balance（后端已算好） */
+  difference?: number
   status: number
   statusName?: string
   orderEnabled: number

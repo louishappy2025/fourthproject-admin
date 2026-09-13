@@ -63,7 +63,7 @@
   "balance": 3200.00,
   "prepayUsdt": 0.000000,
   "prepayCny": 5000.00,
-  "diffAmount": 1800.00,
+  "difference": 1800.00,
   "status": 1,
   "statusName": "启用",
   "orderEnabled": 1,
@@ -81,13 +81,21 @@
 }
 ```
 
+> **前端列映射（重要）**：
+> | 前端显示列 | 对应字段 | 备注 |
+> |---|---|---|
+> | 预付 | `prepayCny` | 可为负，负值=商户欠平台 |
+> | 余额 | `balance` | 当日订单累积收益 |
+> | 差额 | `difference` | `prepayCny - balance`，后端已算好 |
+> | ~~待结算~~ | ~~已删除~~ | 原 `settlementAmount` 字段已移除，前端勿使用 |
+
 **今日统计字段说明**:
 
 | 字段 | 类型 | 含义 |
 |---|---|---|
 | `balance` | decimal | **余额**：当日订单累积收益（结算后清零） |
 | `prepayCny` | decimal(18,2) | **预付**：代收专用；bot `+/-` 命令维护；可为负表示商户欠平台 |
-| `diffAmount` | decimal | **差额** = `prepayCny − balance`（即结算后 prepayCny 的目标值，前端直接展示） |
+| `difference` | decimal | **差额** = `prepayCny − balance`（即结算后 prepayCny 的目标值，前端直接展示） |
 | `prepayUsdt` | decimal(18,6) | USDT 预付款欠款（代付流程专用，代收一般为 0） |
 | `todaySuccessCount` | long | 今日成功单数 |
 | `todaySuccessAmount` | decimal | 今日成功金额（商户实收） |
@@ -440,7 +448,7 @@
 ##### 手动触发单个商户结算
 `POST /api/pay/merchants/{id}/settle`（权限 `pay.merchant.settle`）
 
-执行结算并返回结算后的商户最新快照（`PayMerchantResp`），前端可直接用返回值刷新 `prepayCny`/`balance`/`diffAmount` 展示，无需额外 GET 请求。
+执行结算并返回结算后的商户最新快照（`PayMerchantResp`），前端可直接用返回值刷新 `prepayCny`/`balance`/`difference` 展示，无需额外 GET 请求。
 
 > 未绑定 Telegram 群（`airplane_group_ids` 为空）的商户账务仍会执行，仅跳过发送通知。
 
@@ -587,7 +595,7 @@
   "remindAmount": 1000.00,
   "balance": 5000.00,
   "prepayUsdt": 0.000000,
-  "diffAmount": 0.00,
+  "difference": 0.00,
   "status": 1,
   "statusName": "启用",
   "orderEnabled": 1,
@@ -611,13 +619,21 @@
 }
 ```
 
+> **前端列映射（重要）**：
+> | 前端显示列 | 对应字段 | 备注 |
+> |---|---|---|
+> | 预付 | `prepayCny` | 可为负，负值=商户欠平台 |
+> | 余额 | `balance` | 当日订单累积收益 |
+> | 差额 | `difference` | `prepayCny - balance`，后端已算好 |
+> | ~~待结算~~ | ~~已删除~~ | 原 `settlementAmount` 字段已移除，前端勿使用 |
+
 **今日统计字段说明**:
 
 | 字段 | 类型 | 含义 |
 |---|---|---|
 | `balance` | decimal | **余额**：当日订单累积收益（结算后清零） |
 | `prepayCny` | decimal(18,2) | **预付**：代收专用；bot `+/-` 命令维护；可为负表示商户欠平台 |
-| `diffAmount` | decimal | **差额** = `prepayCny − balance`（结算后 prepayCny 的目标值） |
+| `difference` | decimal | **差额** = `prepayCny − balance`（结算后 prepayCny 的目标值） |
 | `prepayUsdt` | decimal(18,6) | USDT 预付款欠款 |
 | `todaySuccessCount` | long | 今日成功单数 |
 | `todaySuccessAmount` | decimal | 今日成功金额（商户实付） |
