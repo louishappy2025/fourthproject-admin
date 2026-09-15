@@ -65,6 +65,14 @@ export const dateRangeShortcuts = [
     },
   },
   {
+    text: '近30天',
+    value: () => {
+      const end = new Date()
+      const start = new Date(); start.setDate(start.getDate() - 29)
+      return [startOf(start), endOf(end)]
+    },
+  },
+  {
     text: '本月',
     value: () => {
       const now = new Date()
@@ -101,4 +109,12 @@ export function todayDateRange(): [string, string] {
   const d = new Date()
   const start = formatDateTimeLocal(d, 0, 0, 0, 0)
   return [start, start]
+}
+
+/** 近 30 天（含今天）。结束用当日 00:00:00.000，配合 normalizeRangeEnd 展开。 */
+export function last30DaysDateRange(): [string, string] {
+  const end = new Date()
+  const start = new Date()
+  start.setDate(start.getDate() - 29)
+  return [formatDateTimeLocal(start, 0, 0, 0, 0), formatDateTimeLocal(end, 0, 0, 0, 0)]
 }

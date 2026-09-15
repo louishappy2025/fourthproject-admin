@@ -67,7 +67,7 @@
 | [代付超时与自动撤单](docs/withdraw-order-timeout-and-cancel.md) | 代付等待回调阶段的 Redis 延迟队列：超时提醒、自动撤单（按状态分支）、与代收过期的差异 |
 | [商户管理](docs/api-merchant.md) | 代收商户、代付商户的 CRUD、费率配置、余额调账 |
 | [供应链管理](docs/api-supply-chain.md) | 代收/代付供应商、通道、产品及代付管理员 |
-| [财务与统计](docs/api-finance.md) | 账单、账本流水、数据分析、实时监控 |
+| [财务与统计](docs/api-finance.md) | 账单、账本流水、数据分析（实时统计 §8）、代收每日日报（平台/商户/通道/产品/代理/商户-产品 §8.A）、实时监控、U充值、预付、报表 |
 | [系统与配置](docs/api-system.md) | 系统管理（角色/用户/代理）、配置中心、机器人、安全、监控日志 |
 | [总台管理](docs/api-platform.md) | 租户管理（仅超级管理员） |
 | [商户控制台](docs/api-merchant-portal.md) | `merchant_user` 角色专用接口（自助查看订单、流水、账户设置） |

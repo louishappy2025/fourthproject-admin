@@ -179,7 +179,13 @@ const router = createRouter({
           path: 'analytics',
           name: 'Analytics',
           component: () => import('@/views/analytics/AnalyticsView.vue'),
-          meta: { title: '数据分析', icon: 'TrendCharts' },
+          meta: { title: '实时统计', icon: 'TrendCharts', group: '数据分析' },
+        },
+        {
+          path: 'analytics/pay-daily',
+          name: 'PayDailyAnalytics',
+          component: () => import('@/views/analytics/PayDailyAnalyticsView.vue'),
+          meta: { title: '代收日报', icon: 'TrendCharts', group: '数据分析' },
         },
         // 实时监控
         {

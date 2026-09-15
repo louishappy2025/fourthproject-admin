@@ -80,10 +80,14 @@
         </el-sub-menu>
 
         <!-- 数据分析 -->
-        <el-menu-item index="/analytics">
-          <el-icon><TrendCharts /></el-icon>
-          <template #title>数据分析</template>
-        </el-menu-item>
+        <el-sub-menu index="analytics">
+          <template #title>
+            <el-icon><TrendCharts /></el-icon>
+            <span>数据分析</span>
+          </template>
+          <el-menu-item index="/analytics">实时统计</el-menu-item>
+          <el-menu-item index="/analytics/pay-daily">代收日报</el-menu-item>
+        </el-sub-menu>
 
         <!-- 实时监控 -->
         <el-menu-item index="/realtime">
@@ -178,10 +182,14 @@
         </el-sub-menu>
 
         <!-- 数据分析 -->
-        <el-menu-item v-if="showAnalytics" index="/analytics">
-          <el-icon><TrendCharts /></el-icon>
-          <template #title>数据分析</template>
-        </el-menu-item>
+        <el-sub-menu v-if="showAnalytics" index="analytics">
+          <template #title>
+            <el-icon><TrendCharts /></el-icon>
+            <span>数据分析</span>
+          </template>
+          <el-menu-item index="/analytics">实时统计</el-menu-item>
+          <el-menu-item index="/analytics/pay-daily">代收日报</el-menu-item>
+        </el-sub-menu>
 
         <!-- 实时监控 -->
         <el-menu-item v-if="showRealtime" index="/realtime">

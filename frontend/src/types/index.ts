@@ -1452,6 +1452,61 @@ export interface AnalyticsItem {
   [key: string]: unknown
 }
 
+/** 代收每日统计（日报）查询 */
+export interface PayDailyQuery {
+  startAt?: string
+  endAt?: string
+  merchantId?: number
+  merchantAccount?: string
+  channelId?: number
+  productId?: number
+  supplierId?: number
+  channelName?: string
+  agentId?: number
+  agentAccount?: string
+  productName?: string
+}
+
+export interface PayDailySummary {
+  totalCount?: number
+  successCount?: number
+  totalAmount?: number
+  successAmount?: number
+  fee?: number
+  platformIncome?: number
+  successRate?: number
+  channelCost?: number
+  agentCommission?: number
+  merchantIncome?: number
+}
+
+export interface PayDailyRow {
+  date: string
+  merchantId?: number
+  merchantName?: string
+  channelId?: number
+  channelName?: string
+  productId?: number
+  productName?: string
+  agentId?: number
+  agentAccount?: string
+  totalCount?: number
+  successCount?: number
+  totalAmount?: number
+  successAmount?: number
+  fee?: number
+  platformIncome?: number
+  successRate?: number
+  channelCost?: number
+  agentCommission?: number
+  merchantIncome?: number
+}
+
+export interface PayDailyResp {
+  summary: PayDailySummary
+  rows: PayDailyRow[]
+}
+
 // ===== Bot 用户命令权限 =====
 export interface BotCommandDef {
   command: string

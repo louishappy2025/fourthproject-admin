@@ -6,7 +6,14 @@
 
 - [7. 账单模块](#7-账单模块)
 - [8. 账本流水](#8-账本流水)
-- [9. 实时监控](#9-实时监控)
+- [8.A 代收每日统计（日报）](#8a-代收每日统计日报)
+    - [8.A.1 平台统计](#8a1-平台统计)
+    - [8.A.2 商户统计](#8a2-商户统计)
+    - [8.A.3 通道统计](#8a3-通道统计)
+    - [8.A.4 产品统计](#8a4-产品统计)
+    - [8.A.5 代理统计](#8a5-代理统计)
+    - [8.A.6 商户-产品统计](#8a6-商户-产品统计)
+- [9A. 实时监控](#9a-实时监控)
 - [10. U 充值模块](#10-u-充值模块)
 - [11. 报表模块](#11-报表模块)
 
@@ -334,6 +341,324 @@
 `GET /api/analytics/withdraw/channels`
 
 查询参数同 8.1，响应结构同 8.1。
+
+---
+
+## 8.A 代收每日统计（日报）
+
+> **权限**：`analytics.view`（所有查询 + 导出接口共用）  
+> **默认时间范围**：平台统计默认近 **30 天**；其余维度默认**今日**。  
+> **响应结构统一**：`{ "summary": { … 汇总卡片 … }, "rows": [ … 每行数据 … ] }`  
+> **导出**：所有查询接口均有对应的 `/export` 端点，返回 `.xlsx` 文件（`Content-Disposition: attachment`）。
+
+---
+
+### 8.A.1 平台统计
+
+`GET /api/analytics/pay/platform-daily`  `GET /api/analytics/pay/platform-daily/export`
+
+显示整个平台每日的代收汇总数据，无商户/产品拆分。
+
+**查询参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `startAt` | ISO-8601 datetime | 否 | 开始时间，默认近 30 天第 1 天 00:00 |
+| `endAt` | ISO-8601 datetime | 否 | 结束时间，默认明日 00:00 |
+
+**响应示例**：
+
+```json
+{
+  "summary": {
+    "totalCount": 3000,
+    "successCount": 2500,
+    "totalAmount": 1500000.00,
+    "successAmount": 1250000.00,
+    "fee": 7500.00,
+    "platformIncome": 3750.00,
+    "successRate": 83.333333
+  },
+  "rows": [
+    {
+      "date": "2026-09-14",
+      "totalCount": 120,
+      "successCount": 100,
+      "totalAmount": 60000.00,
+      "successAmount": 50000.00,
+      "fee": 300.00,
+      "platformIncome": 150.00,
+      "successRate": 83.333333
+    }
+  ]
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `fee` | 成功订单商户手续费合计 |
+| `platformIncome` | 成功订单平台净收益（fee − 通道成本 − 代理佣金） |
+| `successRate` | 成功率（百分比，6 位小数） |
+
+---
+
+### 8.A.2 商户统计
+
+`GET /api/analytics/pay/merchant-daily`  `GET /api/analytics/pay/merchant-daily/export`
+
+按 **日期 × 商户** 聚合，查看每个商户每日的代收数据。
+
+**查询参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `startAt` | ISO-8601 datetime | 否 | 默认今日 00:00 |
+| `endAt` | ISO-8601 datetime | 否 | 默认明日 00:00 |
+| `merchantId` | long | 否 | 精确匹配商户 ID |
+| `merchantAccount` | string | 否 | 模糊匹配商户账号或商户名称 |
+
+**响应示例**：
+
+```json
+{
+  "summary": {
+    "totalCount": 500,
+    "successCount": 420,
+    "successAmount": 210000.00,
+    "fee": 1260.00,
+    "platformIncome": 630.00,
+    "successRate": 84.000000
+  },
+  "rows": [
+    {
+      "date": "2026-09-14",
+      "merchantId": 3,
+      "merchantName": "xile168",
+      "totalCount": 57,
+      "successCount": 48,
+      "successAmount": 24000.00,
+      "fee": 144.00,
+      "platformIncome": 72.00,
+      "successRate": 84.210526
+    }
+  ]
+}
+```
+
+---
+
+### 8.A.3 通道统计
+
+`GET /api/analytics/pay/channel-daily`  `GET /api/analytics/pay/channel-daily/export`
+
+按 **日期 × 通道** 聚合，查看每个通道每日的代收数据。
+
+**查询参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `startAt` | ISO-8601 datetime | 否 | 默认今日 00:00 |
+| `endAt` | ISO-8601 datetime | 否 | 默认明日 00:00 |
+| `channelId` | long | 否 | 精确匹配通道 ID |
+| `productId` | long | 否 | 精确匹配产品 ID（过滤属于该产品的通道） |
+| `supplierId` | long | 否 | 精确匹配供应商 ID |
+| `channelName` | string | 否 | 模糊匹配通道名称 |
+
+**响应示例**：
+
+```json
+{
+  "summary": {
+    "totalCount": 200,
+    "successCount": 160,
+    "successAmount": 80000.00,
+    "channelCost": 480.00,
+    "successRate": 80.000000
+  },
+  "rows": [
+    {
+      "date": "2026-09-14",
+      "channelId": 12,
+      "channelName": "快捷支付A",
+      "productId": 1003,
+      "productName": "支付宝小额UID",
+      "totalCount": 50,
+      "successCount": 42,
+      "successAmount": 21000.00,
+      "channelCost": 126.00,
+      "successRate": 84.000000
+    }
+  ]
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `channelCost` | 成功订单通道成本合计（比例费 + 单笔固定费） |
+
+---
+
+### 8.A.4 产品统计
+
+`GET /api/analytics/pay/product-daily`  `GET /api/analytics/pay/product-daily/export`
+
+按 **日期 × 产品** 聚合，查看每个产品每日的代收数据。
+
+**查询参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `startAt` | ISO-8601 datetime | 否 | 默认今日 00:00 |
+| `endAt` | ISO-8601 datetime | 否 | 默认明日 00:00 |
+| `productId` | long | 否 | 精确匹配产品 ID |
+
+**响应示例**：
+
+```json
+{
+  "summary": {
+    "totalCount": 300,
+    "successCount": 240,
+    "totalAmount": 120000.00,
+    "successAmount": 96000.00,
+    "platformIncome": 576.00,
+    "successRate": 80.000000
+  },
+  "rows": [
+    {
+      "date": "2026-09-14",
+      "productId": 1003,
+      "productName": "支付宝小额UID",
+      "totalCount": 80,
+      "totalAmount": 32000.00,
+      "successCount": 65,
+      "successAmount": 26000.00,
+      "platformIncome": 156.00,
+      "successRate": 81.250000
+    }
+  ]
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `totalAmount` | 全部订单金额合计（不限状态） |
+| `platformIncome` | 成功订单平台净收益（fee − 通道成本 − 代理佣金） |
+
+---
+
+### 8.A.5 代理统计
+
+`GET /api/analytics/pay/agent-daily`  `GET /api/analytics/pay/agent-daily/export`
+
+按 **日期 × 代理** 聚合，查看代理名下商户的代收数据及代理佣金。
+
+**查询参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `startAt` | ISO-8601 datetime | 否 | 默认今日 00:00 |
+| `endAt` | ISO-8601 datetime | 否 | 默认明日 00:00 |
+| `agentId` | long | 否 | 精确匹配代理 ID |
+| `agentAccount` | string | 否 | 模糊匹配代理账号 |
+
+**响应示例**：
+
+```json
+{
+  "summary": {
+    "totalCount": 400,
+    "successCount": 320,
+    "totalAmount": 160000.00,
+    "successAmount": 128000.00,
+    "agentCommission": 768.00,
+    "successRate": 80.000000
+  },
+  "rows": [
+    {
+      "date": "2026-09-14",
+      "agentId": 5,
+      "agentAccount": "agent001",
+      "totalCount": 100,
+      "totalAmount": 40000.00,
+      "successCount": 80,
+      "successAmount": 32000.00,
+      "agentCommission": 192.00,
+      "successRate": 80.000000
+    }
+  ]
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `totalAmount` | 全部订单金额合计（不限状态） |
+| `agentCommission` | 成功订单代理佣金合计 |
+
+---
+
+### 8.A.6 商户-产品统计
+
+`GET /api/analytics/pay/merchant-product-daily`  `GET /api/analytics/pay/merchant-product-daily/export`
+
+按 **日期 × 商户 × 产品** 三维聚合，灵活支持两种查询场景：
+
+- **选商户**：传 `merchantId` 或 `merchantAccount` → 查看该商户跑了哪些产品、各产品成功情况
+- **选产品**：传 `productId` 或 `productName` → 查看该产品有哪些商户在跑、各自成功率
+
+**查询参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `startAt` | ISO-8601 datetime | 否 | 默认今日 00:00 |
+| `endAt` | ISO-8601 datetime | 否 | 默认明日 00:00 |
+| `merchantId` | long | 否 | 精确匹配商户 ID |
+| `merchantAccount` | string | 否 | 模糊匹配商户账号或商户名称 |
+| `productId` | long | 否 | 精确匹配产品 ID |
+| `productName` | string | 否 | 模糊匹配产品名称 |
+
+> 四个过滤参数可任意组合，均不传时返回全量商户×产品日报。结果按日期降序、成交金额降序排列。
+
+**响应示例**：
+
+```json
+{
+  "summary": {
+    "totalCount": 1228,
+    "successCount": 980,
+    "successAmount": 212545.00,
+    "fee": 14318.52,
+    "platformIncome": 1895.66,
+    "merchantIncome": 198226.48,
+    "successRate": 79.804559
+  },
+  "rows": [
+    {
+      "date": "2026-09-04",
+      "merchantId": 1782560326,
+      "merchantName": "sdx888",
+      "productId": 1003,
+      "productName": "支付宝小额UID",
+      "totalCount": 9,
+      "successCount": 3,
+      "successAmount": 1202.00,
+      "fee": 73.92,
+      "platformIncome": 14.14,
+      "merchantIncome": 1128.08,
+      "successRate": 33.333333
+    }
+  ]
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `fee` | 成功订单商户手续费合计（元） |
+| `platformIncome` | 成功订单平台净收益（元） |
+| `merchantIncome` | 商户实收 = `successAmount − fee`（元） |
+| `successRate` | 支付成功率（百分比，6 位小数） |
+
+**前端操作列**：行内可提供「费率明细」跳转链接，指向该商户的产品费率配置页（`merchantId` + `productId` 参数）。
 
 ---
 

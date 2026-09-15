@@ -1,7 +1,7 @@
 <template>
   <div class="page-container">
     <div class="page-title-bar">
-      <h2>数据分析</h2>
+      <h2>实时统计</h2>
       <div class="header-actions">
         <el-date-picker
           v-model="dateRange"

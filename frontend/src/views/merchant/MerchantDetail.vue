@@ -55,7 +55,7 @@
               <el-button type="primary" size="small" :icon="Plus" @click="openRateForm(null)">新增费率</el-button>
             </div>
           </div>
-          <el-table :data="rates" size="small" style="width: 100%" :border="false">
+          <el-table :data="rates" size="small" style="width: 100%" :border="false" :row-class-name="rateRowClassName">
             <el-table-column label="产品" prop="productName" min-width="100" />
             <el-table-column label="商户费率" min-width="100">
               <template #default="{ row }">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.merchantRate, row.agentPayRate)) }}</template>
@@ -166,7 +166,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Plus } from '@element-plus/icons-vue'
@@ -225,6 +225,12 @@ function rateLineProductId(rate: MerchantRate): number {
   return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
 }
 
+function rateRowClassName({ row }: { row: MerchantRate }): string {
+  const pid = Number(route.query.productId)
+  if (!pid || rateLineProductId(row) !== pid) return ''
+  return 'rate-row-highlight'
+}
+
 function displayDifference(m: Pick<Merchant, 'difference' | 'prepayCny' | 'balance'>): number | null {
   if (m.difference != null) return Number(m.difference)
   if (m.prepayCny != null && m.balance != null) return Number(m.prepayCny) - Number(m.balance)
@@ -253,6 +259,11 @@ async function loadData() {
     ])
     merchant.value = m
     rates.value = r
+    const highlightProductId = Number(route.query.productId)
+    if (highlightProductId) {
+      await nextTick()
+      document.querySelector('.rate-row-highlight')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
     try {
       settleTime.value = parseSettleTime(await payMerchantApi.getSettleConfig(merchantId))
     } catch {
@@ -415,4 +426,5 @@ onMounted(() => {
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
 .dialog-hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
 .settle-hint { font-size: 12px; font-weight: 400; color: #64748b; }
+:deep(.rate-row-highlight td) { background: #eff6ff !important; }
 </style>
