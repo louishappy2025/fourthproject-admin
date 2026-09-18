@@ -32,7 +32,7 @@
         </el-table-column>
         <el-table-column label="预付" min-width="110" align="right">
           <template #default="{ row }">
-            <span v-if="row.prepayCny != null">{{ formatCnyYuan(row.prepayCny) }}</span>
+            <span v-if="row.prepayCny != null" class="amount">{{ formatCnyYuan(row.prepayCny) }}</span>
             <span v-else class="text-muted">—</span>
           </template>
         </el-table-column>
@@ -55,7 +55,7 @@
         </el-table-column>
         <el-table-column label="差额" min-width="110" align="right">
           <template #default="{ row }">
-            <span v-if="row.difference != null" :class="row.difference < 0 ? 'amount-warn' : ''">{{ formatCnyYuan(row.difference) }}</span>
+            <span v-if="row.difference != null" :class="row.difference < 0 ? 'amount-red' : 'amount'">{{ formatCnyYuan(row.difference) }}</span>
             <span v-else class="text-muted">—</span>
           </template>
         </el-table-column>
@@ -531,8 +531,9 @@ onMounted(() => { loadData(); loadCallbackTypes(); loadGlobalSettleTime() })
 <style scoped>
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
+.amount { color: #1e293b; font-weight: 600; }
 .amount-green { color: #10b981; font-weight: 600; }
-.amount-warn { color: #d97706; font-weight: 600; }
+.amount-red { color: #ef4444; font-weight: 600; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
 .mock-pay-alert { margin-bottom: 16px; }
 .mock-pay-hints { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }

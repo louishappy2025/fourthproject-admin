@@ -27,17 +27,17 @@
             <div class="detail-row"><span class="label">实时通知</span><el-tag :type="merchant.realtimeEnabled ? 'success' : 'info'" size="small">{{ merchant.realtimeEnabled ? '开启' : '关闭' }}</el-tag></div>
             <div class="detail-row">
               <span class="label">预付</span>
-              <span class="value amount-green">{{ formatCnyYuan(merchant.prepayCny) }}</span>
+              <span class="value amount">{{ formatCnyYuan(merchant.prepayCny) }}</span>
               <el-button v-if="canAdjustBalance" type="primary" size="small" plain style="margin-left: 8px" @click="openPrepayAdjustDialog">调额</el-button>
             </div>
             <div class="detail-row">
               <span class="label">余额</span>
-              <span class="value">{{ formatCnyYuan(merchant.balance) }}</span>
+              <span class="value amount-green">{{ formatCnyYuan(merchant.balance) }}</span>
               <el-button v-if="canAdjustBalance" type="primary" size="small" plain style="margin-left: 8px" @click="openAdjustDialog">调账</el-button>
             </div>
             <div class="detail-row">
               <span class="label">差额</span>
-              <span class="value">{{ displayDifference(merchant) != null ? formatCnyYuan(displayDifference(merchant)) : '-' }}</span>
+              <span class="value" :class="(displayDifference(merchant) ?? 0) < 0 ? 'amount-red' : 'amount'">{{ displayDifference(merchant) != null ? formatCnyYuan(displayDifference(merchant)) : '-' }}</span>
             </div>
             <div class="detail-row"><span class="label">提醒金额</span><span class="value">{{ formatCnyYuan(merchant.remindAmount) }}</span></div>
             <div class="detail-row"><span class="label">飞机群ID</span><span class="value mono">{{ merchant.airplaneGroupIds || '-' }}</span></div>
@@ -421,7 +421,9 @@ onMounted(() => {
 .value { font-size: 13px; color: #1e293b; }
 .value.mono { font-family: 'Courier New', monospace; font-size: 12px; color: #64748b; }
 .value.small { font-size: 12px; word-break: break-all; }
+.amount { color: #1e293b; font-weight: 600; }
 .amount-green { color: #10b981; font-weight: 600; }
+.amount-red { color: #ef4444; font-weight: 600; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
 .dialog-hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }

@@ -45,16 +45,16 @@
         </el-table-column>
         <el-table-column label="预付" prop="prepayCny" min-width="110" align="right">
           <template #default="{ row }">
-            <span v-if="row.prepayCny != null">{{ formatCnyYuan(row.prepayCny) }}</span>
+            <span v-if="row.prepayCny != null" class="amount">{{ formatCnyYuan(row.prepayCny) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
         <el-table-column label="余额" prop="balance" min-width="100" align="right">
-          <template #default="{ row }">{{ formatCnyYuan(row.balance) }}</template>
+          <template #default="{ row }"><span class="amount-green">{{ formatCnyYuan(row.balance) }}</span></template>
         </el-table-column>
         <el-table-column label="差额" prop="difference" min-width="100" align="right">
           <template #default="{ row }">
-            <span v-if="displayDifference(row) != null">{{ formatCnyYuan(displayDifference(row)) }}</span>
+            <span v-if="displayDifference(row) != null" :class="Number(displayDifference(row)) < 0 ? 'amount-red' : 'amount'">{{ formatCnyYuan(displayDifference(row)) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -516,6 +516,9 @@ onMounted(() => { loadData(); loadAgentOptions(); loadGlobalSettleTime() })
 </script>
 
 <style scoped>
+.amount { color: #1e293b; font-weight: 600; }
+.amount-green { color: #10b981; font-weight: 600; }
+.amount-red { color: #ef4444; font-weight: 600; }
 .today-amount { color: #60a5fa; font-weight: 600; }
 .today-income { color: #10b981; font-weight: 600; }
 .rate-good { color: #10b981; font-weight: 600; }
