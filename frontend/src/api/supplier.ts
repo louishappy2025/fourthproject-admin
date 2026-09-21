@@ -1,7 +1,7 @@
 import http from './http'
 import type {
   PageResp, Supplier, SupplierForm, SupplierQuery, WithdrawSupplier, WithdrawSupplierForm,
-  WithdrawSupplierQuery, SupplierOption, OptionsQuery, SettleTimeConfig,
+  WithdrawSupplierQuery, SupplierOption, OptionsQuery, SettleTimeConfig, PayEntityStats,
 } from '@/types'
 
 export const paySupplierApi = {
@@ -22,7 +22,10 @@ export const paySupplierApi = {
     http.post<Supplier, Supplier>(`/api/pay/suppliers/${id}/adjust-balance`, data),
 
   settle: (id: number) =>
-    http.post(`/api/pay/suppliers/${id}/settle`),
+    http.post<Supplier, Supplier>(`/api/pay/suppliers/${id}/settle`),
+
+  getStats: (params?: Pick<SupplierQuery, 'supplierName' | 'status'>) =>
+    http.get<PayEntityStats, PayEntityStats>('/api/pay/suppliers/stats', { params }),
 
   settleAll: () =>
     http.post<number, number>('/api/pay/suppliers/settle-all'),

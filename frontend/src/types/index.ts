@@ -610,6 +610,14 @@ export interface MerchantQuery {
   status?: number
 }
 
+/** 代收商户/供应商列表汇总 GET /api/pay/merchants/stats、/api/pay/suppliers/stats */
+export interface PayEntityStats {
+  total: number
+  totalPrepayCny: number
+  totalBalance: number
+  totalDifference: number
+}
+
 export interface MerchantRate {
   id: number
   payMerchantId?: number

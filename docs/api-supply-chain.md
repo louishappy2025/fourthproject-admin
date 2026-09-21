@@ -80,6 +80,34 @@
 ["abpay", "default"]
 ```
 
+### 5.1B 代收供应商汇总统计
+`GET /api/pay/suppliers/stats`
+
+**权限**：`pay.supplier.view`
+
+与列表筛选条件联动，返回符合当前筛选的统计卡片数据。
+
+**查询参数**：supplierName（模糊）、status（与列表一致，均为可选）
+
+**响应示例**：
+```json
+{
+  "total": 8,
+  "totalPrepayCny": 50000.00,
+  "totalBalance": 12500.00,
+  "totalDifference": 37500.00
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `total` | 符合筛选条件的供应商总数 |
+| `totalPrepayCny` | 预付余额汇总（prepayCny 合计，即平台向供应商的预付款池） |
+| `totalBalance` | 余额汇总（balance 合计，即供应商代收到的资金） |
+| `totalDifference` | 差额汇总（totalPrepayCny - totalBalance） |
+
+---
+
 ### 5.2 代收供应商列表（分页）
 `GET /api/pay/suppliers`
 
@@ -269,30 +297,35 @@
 
 > 操作会记录操作日志，不写入资金账本（与 bot `+/-` 命令同源）。
 
-### 5.5A 代收供应商结算报告
+### 5.5A 代收供应商结算
 
-#### 手动触发单个供应商结算
-`POST /api/pay/suppliers/{id}/settle`（权限 `pay.supplier.settle`）
+#### 结算行为说明
 
-立即向该供应商绑定的 Telegram 群发送当日结算报告，无响应体（204）。
+与代收商户完全对称：
 
-发送内容格式：
+1. **账务**（三层并发防护）：`prepayCny -= balance`，`balance = 0`，写 `ledger_transaction`
+2. **Telegram 通知**：向供应商绑定的群发送结算报告
+
+结算报告格式：
 ```
 供应商：天域支付
 今日: 2026-09-10 结算信息
 跑量汇总: 17,597
 入账汇总: 16,807.32
 总手续费: 789.68
-总预付：20,262.87
+预付：20,262.87
+余额：2,300.00
+差额：17,962.87
 ————
-剩余预付: 3,455.55
+结算后余额: 0
 ```
 
-> - **跑量汇总**：当日成功订单 `amount` 合计（经由该供应商通道）
-> - **入账汇总**：当日成功订单 `cost` 合计（平台欠供应商金额）= 跑量 - 手续费
-> - **总手续费**：跑量 - 入账
-> - **总预付**：当前 `prepayCny` 余额快照
-> - **剩余预付**：总预付 - 入账汇总
+#### 手动触发单个供应商结算
+`POST /api/pay/suppliers/{id}/settle`（权限 `pay.supplier.settle`）
+
+执行结算并返回结算后的供应商最新快照（`PaySupplierResp`），前端可直接用返回值刷新 `prepayCny`/`balance`/`difference` 展示。
+
+> 未绑定 Telegram 群（`airplane_group_id` 为空）的供应商账务仍会执行，仅跳过发送通知。
 
 **常见错误**：
 

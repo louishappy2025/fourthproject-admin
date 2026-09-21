@@ -43,6 +43,34 @@
 
 > 前端交互约定（切换代收/代付、远程搜索）见 [frontend_integration.md · 代建弹窗商户选择](../frontend_integration.md#租户后台--页面建议)。
 
+#### 4.A.0 代收商户汇总统计
+`GET /api/pay/merchants/stats`
+
+**权限**：`pay.merchant.view`
+
+与列表筛选条件联动，返回符合当前筛选的统计卡片数据。
+
+**查询参数**：account（模糊）、agentId、status（与列表一致，均为可选）
+
+**响应示例**：
+```json
+{
+  "total": 39,
+  "totalPrepayCny": 0.00,
+  "totalBalance": 17802.53,
+  "totalDifference": -17802.53
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `total` | 符合筛选条件的商户总数 |
+| `totalPrepayCny` | 预付余额汇总（prepayCny 合计） |
+| `totalBalance` | 余额汇总（balance 合计） |
+| `totalDifference` | 差额汇总（totalPrepayCny - totalBalance） |
+
+---
+
 #### 4.A.1 代收商户列表（分页）
 `GET /api/pay/merchants`
 

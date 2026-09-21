@@ -22,6 +22,25 @@
       </el-form-item>
     </SearchBar>
 
+    <div v-if="stats" class="summary-row">
+      <div class="summary-item">
+        <div class="summary-label">供应商数</div>
+        <div class="summary-value">{{ stats.total }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">预付汇总</div>
+        <div class="summary-value amount">{{ formatCnyYuan(stats.totalPrepayCny) }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">余额汇总</div>
+        <div class="summary-value amount-green">{{ formatCnyYuan(stats.totalBalance) }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">差额汇总</div>
+        <div class="summary-value" :class="stats.totalDifference < 0 ? 'amount-red' : 'amount'">{{ formatCnyYuan(stats.totalDifference) }}</div>
+      </div>
+    </div>
+
     <div class="table-card">
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="70" />
@@ -238,7 +257,7 @@ import PageTable from '@/components/common/PageTable.vue'
 import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { paySupplierApi } from '@/api/supplier'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { Supplier, SupplierForm, SupplierQuery } from '@/types'
+import type { Supplier, SupplierForm, SupplierQuery, PayEntityStats } from '@/types'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import { parseSettleCount, parseSettleTime } from '@/utils/settleTime'
 
@@ -251,6 +270,7 @@ const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.sup
 const list = ref<Supplier[]>([])
 const total = ref(0)
 const loading = ref(false)
+const stats = ref<PayEntityStats | null>(null)
 const dialogVisible = ref(false)
 const saving = ref(false)
 const isEdit = ref(false)
@@ -317,10 +337,21 @@ const rules: FormRules = {
   secretKey: [{ required: true, message: '请输入密钥', trigger: 'blur' }],
 }
 
+async function loadStats() {
+  try {
+    stats.value = await paySupplierApi.getStats({
+      supplierName: query.supplierName || undefined,
+      status: query.status,
+    })
+  } catch {
+    stats.value = null
+  }
+}
+
 async function loadData() {
   loading.value = true
   try {
-    const res = await paySupplierApi.getList(query)
+    const [res] = await Promise.all([paySupplierApi.getList(query), loadStats()])
     list.value = res.records
     total.value = res.totalRow
   } finally { loading.value = false }
@@ -393,6 +424,7 @@ async function handleSyncBalance(row: Supplier & { _syncing?: boolean }) {
       row.difference = Number(row.prepayCny) - Number(balance)
     }
     ElMessage.success(`余额已同步：${formatBackendCnyYuan(Number(balance))}`)
+    loadStats()
   } finally { row._syncing = false }
 }
 
@@ -420,6 +452,7 @@ async function handleAdjust() {
     adjustDialogVisible.value = false
     const idx = list.value.findIndex(s => s.id === updated.id)
     if (idx >= 0) list.value[idx] = { ...list.value[idx], ...updated }
+    loadStats()
   } finally { adjustSaving.value = false }
 }
 
@@ -470,17 +503,24 @@ async function loadGlobalSettleTime() {
 async function handleSettle(row: Supplier) {
   try {
     await ElMessageBox.confirm(
-      `确定向供应商「${row.supplierName}」绑定的 Telegram 群发送今日结算报告？未配置飞机群时不会发出。`,
-      '发送结算报告',
-      { type: 'warning', confirmButtonText: '确认发送' },
+      `确定对供应商「${row.supplierName}」执行今日结算？将把余额并入预付并清零，并向绑定的 Telegram 群发送报告（未配群则只做账务）。`,
+      '确认结算',
+      { type: 'warning', confirmButtonText: '确认结算' },
     )
   } catch {
     return
   }
   settlingId.value = row.id
   try {
-    await paySupplierApi.settle(row.id)
-    ElMessage.success('结算报告已发送')
+    const updated = await paySupplierApi.settle(row.id)
+    ElMessage.success('结算完成')
+    if (updated?.id) {
+      const idx = list.value.findIndex(s => s.id === updated.id)
+      if (idx >= 0) list.value[idx] = { ...list.value[idx], ...updated }
+      loadStats()
+    } else {
+      loadData()
+    }
   } finally {
     settlingId.value = null
   }
@@ -489,9 +529,9 @@ async function handleSettle(row: Supplier) {
 async function handleSettleAll() {
   try {
     await ElMessageBox.confirm(
-      '确定向当前租户下所有启用中的代收供应商发送今日结算报告？未配置飞机群的供应商会跳过。',
+      '确定对当前租户下所有启用中的代收供应商执行今日结算？将把各供应商余额并入预付并清零；已配群的会发送结算报告。',
       '全部结算',
-      { type: 'warning', confirmButtonText: '确认发送' },
+      { type: 'warning', confirmButtonText: '确认结算' },
     )
   } catch {
     return
@@ -499,7 +539,8 @@ async function handleSettleAll() {
   settlingAll.value = true
   try {
     const count = parseSettleCount(await paySupplierApi.settleAll())
-    ElMessage.success(count > 0 ? `已发送 ${count} 个供应商的结算报告` : '没有可发送的供应商')
+    ElMessage.success(count > 0 ? `已完成 ${count} 个供应商的结算` : '结算完成')
+    loadData()
   } finally {
     settlingAll.value = false
   }
@@ -529,6 +570,21 @@ onMounted(() => { loadData(); loadCallbackTypes(); loadGlobalSettleTime() })
 </script>
 
 <style scoped>
+.summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.summary-item {
+  min-width: 140px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.summary-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.summary-value { font-size: 16px; font-weight: 600; color: #1e293b; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
 .amount { color: #1e293b; font-weight: 600; }

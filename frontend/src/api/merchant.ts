@@ -21,6 +21,7 @@ import type {
   PayMerchantApiInfo,
   WithdrawMerchantApiInfo,
   SettleTimeConfig,
+  PayEntityStats,
 } from '@/types'
 
 export const payMerchantApi = {
@@ -29,6 +30,9 @@ export const payMerchantApi = {
 
   getList: (params: MerchantQuery) =>
     http.get<PageResp<Merchant>, PageResp<Merchant>>('/api/pay/merchants', { params }),
+
+  getStats: (params?: Pick<MerchantQuery, 'account' | 'agentId' | 'status'>) =>
+    http.get<PayEntityStats, PayEntityStats>('/api/pay/merchants/stats', { params }),
 
   getDetail: (id: number) =>
     http.get<Merchant, Merchant>(`/api/pay/merchants/${id}`),

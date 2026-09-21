@@ -20,7 +20,31 @@
           <el-option label="禁用" :value="0" />
         </el-select>
       </el-form-item>
+      <el-form-item label="代理">
+        <el-select v-model="query.agentId" placeholder="全部" clearable filterable style="width: 160px">
+          <el-option v-for="a in agentOptions" :key="a.id" :label="a.account" :value="a.id" />
+        </el-select>
+      </el-form-item>
     </SearchBar>
+
+    <div v-if="stats" class="summary-row">
+      <div class="summary-item">
+        <div class="summary-label">商户数</div>
+        <div class="summary-value">{{ stats.total }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">预付汇总</div>
+        <div class="summary-value amount">{{ formatCnyYuan(stats.totalPrepayCny) }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">余额汇总</div>
+        <div class="summary-value amount-green">{{ formatCnyYuan(stats.totalBalance) }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">差额汇总</div>
+        <div class="summary-value" :class="stats.totalDifference < 0 ? 'amount-red' : 'amount'">{{ formatCnyYuan(stats.totalDifference) }}</div>
+      </div>
+    </div>
 
     <div class="table-card">
       <PageTable class="table-op-grid-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
@@ -237,7 +261,7 @@ import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { parseSettleCount, parseSettleTime } from '@/utils/settleTime'
-import type { Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantBalanceAdjustReq } from '@/types'
+import type { Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantBalanceAdjustReq, PayEntityStats } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 /** 按钮权限见 frontend_integration.md §1.2 代收/代付商户 */
@@ -255,6 +279,7 @@ const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
 const loading = ref(false)
+const stats = ref<PayEntityStats | null>(null)
 const dialogVisible = ref(false)
 const batchRateDialogVisible = ref(false)
 const batchRateMerchantId = ref(0)
@@ -315,10 +340,22 @@ const rules: FormRules = {
   merchantName: [{ required: true, message: '请输入商户名称' }],
 }
 
+async function loadStats() {
+  try {
+    stats.value = await payMerchantApi.getStats({
+      account: query.account || undefined,
+      agentId: query.agentId,
+      status: query.status,
+    })
+  } catch {
+    stats.value = null
+  }
+}
+
 async function loadData() {
   loading.value = true
   try {
-    const res = await payMerchantApi.getList(query)
+    const [res] = await Promise.all([payMerchantApi.getList(query), loadStats()])
     list.value = res.records
     total.value = res.totalRow
   } finally {
@@ -339,7 +376,7 @@ function displayDifference(m: Pick<Merchant, 'difference' | 'prepayCny' | 'balan
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, account: '', status: undefined }); loadData() }
+function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, account: '', agentId: undefined, status: undefined }); loadData() }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
 
 async function openForm(row: Merchant | null) {
@@ -429,6 +466,7 @@ async function handleSettle(row: Merchant) {
     if (updated?.id) {
       const idx = list.value.findIndex(m => m.id === updated.id)
       if (idx >= 0) list.value[idx] = { ...list.value[idx], ...updated }
+      loadStats()
     } else {
       loadData()
     }
@@ -481,6 +519,7 @@ async function handlePrepayAdjust() {
     prepayAdjustVisible.value = false
     const idx = list.value.findIndex(m => m.id === updated.id)
     if (idx >= 0) list.value[idx] = { ...list.value[idx], ...updated }
+    loadStats()
   } finally {
     prepayAdjustSaving.value = false
   }
@@ -516,6 +555,21 @@ onMounted(() => { loadData(); loadAgentOptions(); loadGlobalSettleTime() })
 </script>
 
 <style scoped>
+.summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.summary-item {
+  min-width: 140px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.summary-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.summary-value { font-size: 16px; font-weight: 600; color: #1e293b; }
 .amount { color: #1e293b; font-weight: 600; }
 .amount-green { color: #10b981; font-weight: 600; }
 .amount-red { color: #ef4444; font-weight: 600; }
