@@ -130,6 +130,11 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="text-muted">{{ row.remark || '-' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="时间" min-width="170">
           <template #default="{ row }">
             <div class="time-col">
@@ -140,7 +145,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="210" fixed="right" align="center">
+        <el-table-column label="操作" min-width="240" fixed="right" align="center">
           <template #default="{ row }">
             <div class="table-actions">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
@@ -210,6 +215,15 @@
               :loading="reversingId === row.platformOrderNo"
               @click="handleReverse(row.platformOrderNo)"
             >冲正</el-button>
+
+            <el-button
+              v-if="canManage"
+              text
+              type="info"
+              size="small"
+              :loading="remarkingId === row.platformOrderNo"
+              @click="openRemarkDialog(row)"
+            >备注</el-button>
 
             <!-- 更多菜单（标记成功/失败、重推） -->
             <el-dropdown
@@ -288,6 +302,18 @@
       <el-button type="primary" :loading="adjusting" @click="confirmAdjustAmount">确认入账</el-button>
     </template>
   </el-dialog>
+
+  <el-dialog v-model="remarkDialogVisible" title="修改订单备注" width="400px" :close-on-click-modal="false">
+    <el-form label-width="60px">
+      <el-form-item label="备注">
+        <el-input v-model="remarkText" type="textarea" :rows="3" placeholder="留空则清空备注" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="remarkDialogVisible = false">取消</el-button>
+      <el-button type="primary" :loading="remarkSaving" @click="handleSaveRemark">保存</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -320,6 +346,7 @@ const canAdjustAmount = computed(() => authStore.hasPermission('pay.order.adjust
 const canReverse = computed(() => authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canExport = computed(() => authStore.hasPermission('pay.order.export'))
+const canManage = computed(() => authStore.hasPermission('pay.order.manage'))
 
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const exporting = ref(false)
@@ -332,6 +359,12 @@ const adjustDialogVisible = ref(false)
 const adjustOrder = ref<PayOrder | null>(null)
 const adjustAmountValue = ref<number>(0)
 const adjusting = ref(false)
+
+const remarkingId = ref<string | null>(null)
+const remarkDialogVisible = ref(false)
+const remarkOrderNo = ref('')
+const remarkText = ref('')
+const remarkSaving = ref(false)
 
 const forwardPopoverOrderNo = ref('')
 const forwardChannelId = ref<number | undefined>(undefined)
@@ -464,6 +497,26 @@ function handleCommand(command: string, platformOrderNo: string) {
   else if (command === 'markFailed') handleMarkFailed(platformOrderNo)
   else if (command === 'adjustAmount') openAdjustDialog(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
+}
+
+function openRemarkDialog(row: PayOrder) {
+  remarkOrderNo.value = row.platformOrderNo
+  remarkText.value = row.remark ?? ''
+  remarkDialogVisible.value = true
+}
+
+async function handleSaveRemark() {
+  remarkSaving.value = true
+  remarkingId.value = remarkOrderNo.value
+  try {
+    await payApi.updateRemark(remarkOrderNo.value, remarkText.value.trim() || '')
+    ElMessage.success('备注已更新')
+    remarkDialogVisible.value = false
+    loadData()
+  } finally {
+    remarkSaving.value = false
+    remarkingId.value = null
+  }
 }
 
 function openAdjustDialog(platformOrderNo: string) {

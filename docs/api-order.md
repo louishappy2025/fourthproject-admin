@@ -560,6 +560,22 @@
 
 > 重推本身是异步的（`@Async`），接口返回 200 代表已成功触发，并不代表通知已送达。最终结果可通过查询 `GET /api/log/merchant-api-logs?apiType=pay_notify` 确认。
 
+### 3.7A 更新代收订单备注
+
+`PUT /api/pay/orders/{platformOrderNo}/remark`  
+**权限**：`pay.order.manage`
+
+更新指定代收订单的运营备注（任何状态均可操作，传空字符串或不传 `remark` 键则清空备注）。
+
+**请求体**：
+```json
+{ "remark": "客户已确认付款，等待三方回调" }
+```
+
+**响应**：`200` 无响应体。
+
+---
+
 ### 3.8 查看代收订单操作记录
 
 `GET /api/pay/orders/{platformOrderNo}/op-logs`  

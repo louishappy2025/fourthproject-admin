@@ -83,6 +83,10 @@
               <span class="label">失败原因</span>
               <span class="value" style="color:#f87171">{{ order.failReason }}</span>
             </div>
+            <div v-if="order.remark" class="detail-row">
+              <span class="label">备注</span>
+              <span class="value">{{ order.remark }}</span>
+            </div>
           </div>
         </div>
 
@@ -221,6 +225,12 @@
             @click="handleReverse"
           >冲正</el-button>
           <el-button
+            v-if="canManage && order"
+            type="info"
+            :loading="remarkSaving"
+            @click="openRemarkDialog"
+          >备注</el-button>
+          <el-button
             v-if="canOpLog && platformOrderNo"
             type="info"
             plain
@@ -300,6 +310,18 @@
       <el-button type="primary" :loading="adjusting" @click="confirmAdjustAmount">确认入账</el-button>
     </template>
   </el-dialog>
+
+  <el-dialog v-model="remarkDialogVisible" title="修改订单备注" width="400px" :close-on-click-modal="false" append-to-body>
+    <el-form label-width="60px">
+      <el-form-item label="备注">
+        <el-input v-model="remarkText" type="textarea" :rows="3" placeholder="留空则清空备注" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="remarkDialogVisible = false">取消</el-button>
+      <el-button type="primary" :loading="remarkSaving" @click="handleSaveRemark">保存</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
@@ -332,10 +354,15 @@ const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_fai
 const canAdjustAmount = computed(() => authStore.hasPermission('pay.order.adjust_amount'))
 const canReverse = computed(() => authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
+const canManage = computed(() => authStore.hasPermission('pay.order.manage'))
 
 const adjustDialogVisible = ref(false)
 const adjustAmountValue = ref(0)
 const adjusting = ref(false)
+
+const remarkDialogVisible = ref(false)
+const remarkText = ref('')
+const remarkSaving = ref(false)
 
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const forwardDialogVisible = ref(false)
@@ -533,6 +560,23 @@ async function handleReverse() {
     ElMessage.error('冲正失败，请稍后重试')
   } finally {
     reversing.value = false
+  }
+}
+
+function openRemarkDialog() {
+  remarkText.value = order.value?.remark ?? ''
+  remarkDialogVisible.value = true
+}
+
+async function handleSaveRemark() {
+  remarkSaving.value = true
+  try {
+    await payApi.updateRemark(platformOrderNo.value, remarkText.value.trim() || '')
+    ElMessage.success('备注已更新')
+    remarkDialogVisible.value = false
+    await reload()
+  } finally {
+    remarkSaving.value = false
   }
 }
 

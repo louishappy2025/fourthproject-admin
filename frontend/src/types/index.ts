@@ -167,6 +167,7 @@ export interface PayOrder {
   notifyStatusName?: string | null
   isTest: number
   failReason?: string | null
+  remark?: string | null
   callbackAt?: string | null
   forwardedAt?: string | null
   finishedAt?: string | null

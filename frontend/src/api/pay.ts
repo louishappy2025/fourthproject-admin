@@ -43,6 +43,9 @@ export const payApi = {
   reverse: (platformOrderNo: string) =>
     http.post(`/api/pay/orders/${platformOrderNo}/reverse`),
 
+  updateRemark: (platformOrderNo: string, remark: string | null) =>
+    http.put(`/api/pay/orders/${platformOrderNo}/remark`, { remark: remark ?? '' }),
+
   getOpLogs: (platformOrderNo: string) =>
     http.get<OpLog[], OpLog[]>(`/api/pay/orders/${platformOrderNo}/op-logs`),
 
