@@ -88,6 +88,7 @@
         </el-form-item>
         <el-form-item label="三方产品编号" prop="supplierProductId">
           <el-input v-model="form.supplierProductId" placeholder="通道 supplierProductId，如 BANK_CARD" />
+          <p class="form-hint">众赢通道有值时作为 cardtype，默认 0（人民币银行卡）</p>
         </el-form-item>
         <el-form-item label="费率">
           <el-input-number v-model="form.rate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
@@ -370,6 +371,7 @@ onMounted(() => { loadData(); loadOptions() })
 <style scoped>
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
 .products-dialog-body { padding: 4px 0; }
 .section-title { font-size: 13px; font-weight: 600; color: #94a3b8; margin-bottom: 10px; }
 .empty-tip { font-size: 13px; color: #6b7280; padding: 8px 0; }

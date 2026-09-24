@@ -792,3 +792,83 @@ USDT地址: {地址} (请勿在此复制地址,请勿在此复制地址)
   "createdAt": "2026-03-20T15:00:00"
 }
 ```
+
+---
+
+## 15. 账号黑名单
+
+> 维护代付收款账号黑名单（支付宝账号、银行卡号）。商户提交代付订单时，收款账号在黑名单内则直接拒单（返回 400）。
+
+### 15.1 查询黑名单列表
+
+`GET /api/blacklist/accounts`
+
+> 权限：`blacklist.view`
+
+**查询参数**:
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `pageNumber` | int | 否 | 页码，默认 1 |
+| `pageSize` | int | 否 | 每页条数，默认 20 |
+| `keyword` | string | 否 | 账号关键词，模糊匹配 |
+
+**响应示例**:
+```json
+{
+  "total": 1,
+  "pageNumber": 1,
+  "pageSize": 20,
+  "records": [
+    {
+      "id": 1,
+      "accountNo": "622848001234567890",
+      "accountType": "bank_card",
+      "remark": "套现账号",
+      "createdBy": "admin",
+      "createdAt": "2026-09-24T19:00:00"
+    }
+  ]
+}
+```
+
+`accountType` 取值：`alipay`（支付宝）、`bank_card`（银行卡）、`other`（其他）。
+
+### 15.2 新增黑名单条目
+
+`POST /api/blacklist/accounts`
+
+> 权限：`blacklist.manage`
+
+**请求体**:
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `accountNo` | string | **是** | 账号（支付宝账号 / 银行卡号） |
+| `accountType` | string | 否 | 类型：`alipay` / `bank_card` / `other`（默认 `other`） |
+| `remark` | string | 否 | 拉黑原因 / 备注 |
+
+**常见错误**:
+
+| HTTP | message |
+|---|---|
+| 400 | `账号不能为空` |
+| 400 | `该账号已在黑名单中：622848001234567890` |
+
+### 15.3 删除黑名单条目
+
+`DELETE /api/blacklist/accounts/{id}`
+
+> 权限：`blacklist.manage`
+
+只能删除本租户内的条目；跨租户操作或 id 不存在返回 400。
+
+### 15.4 代付下单黑名单拦截说明
+
+商户通过代付收银台（`POST /api/withdraw/cashier/batch`）提交订单时，如果 `accountNo` 字段与任一黑名单条目精确匹配，接口直接返回：
+
+```json
+{ "code": 400, "message": "收款账号已被列入黑名单，无法提交出款，请联系客服" }
+```
+
+此时**不创建订单**，商户余额不扣减。

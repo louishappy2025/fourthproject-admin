@@ -2023,6 +2023,38 @@ export interface IpLockListQuery {
   ip?: string
 }
 
+/** 代付收款账号黑名单 GET /api/blacklist/accounts */
+export type BlacklistAccountType = 'alipay' | 'bank_card' | 'other'
+
+export interface BlacklistAccount {
+  id: number
+  accountNo: string
+  accountType: BlacklistAccountType
+  remark?: string | null
+  createdBy?: string
+  createdAt?: string
+}
+
+export interface BlacklistAccountQuery {
+  pageNumber?: number
+  pageSize?: number
+  keyword?: string
+}
+
+export interface BlacklistAccountForm {
+  accountNo: string
+  accountType?: BlacklistAccountType
+  remark?: string
+}
+
+export interface BlacklistAccountPageResp {
+  pageNumber: number
+  pageSize: number
+  total?: number
+  totalRow?: number
+  records: BlacklistAccount[]
+}
+
 // ===== 系统监控 =====
 export interface LoginLog {
   id: number

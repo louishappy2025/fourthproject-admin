@@ -77,7 +77,7 @@
 
 **响应示例**:
 ```json
-["abpay", "default"]
+["abpay", "huangchao_pay", "mock_pay", "tianze_pay"]
 ```
 
 ### 5.1B 代收供应商汇总统计
@@ -212,7 +212,10 @@
 > | 值 | 对应三方 | 回调端点示例 | 回调方式 | 说明 |
 > |----|---------|------------|---------|------|
 > | `abpay` | AB 支付（代收） | `/api/thirdparty/pay/abpay/callback` | POST form-urlencoded | state=2/5 为成功 |
+> | `huangchao_pay` | 皇朝（代收） | `/api/thirdparty/pay/huangchao_pay/callback` | POST form-urlencoded | status=2/3 为成功，应答小写 `success` |
 > | `default` | 测试/未配置 | `/api/thirdparty/pay/callback` | POST JSON | 兜底实现，不调用真实三方 API |
+>
+> **皇朝（`huangchao_pay`）配置**：`merchantIdentifier` 填三方商户号 `mchId`，`secretKey` 填 MD5 密钥；通道的三方产品编号填 `productId`（如 8000 支付宝、8001 微信，以客服为准）。下单地址、查单地址由运营填写（文档示例分别为 `/api/pay/create_order`、`/api/pay/query_order`）。`callbackUrl` 留空时自动补全为 `/api/thirdparty/pay/huangchao_pay/callback`，不要在回调地址上附加查询参数。金额按分提交。余额接口使用商户后台登录账号和密码，与下单密钥不是同一套凭证，暂不支持同步余额。
 >
 > **动态获取可用值**：调用 `GET /api/pay/suppliers/callback-types` 获取后端当前已注册的全部 `callbackType`，无需前端硬编码。
 >
@@ -246,7 +249,7 @@
 
 > - 需要权限：`pay.supplier.sync_balance`
 > - 供应商未配置 `balanceQueryUrl` 时返回 400；查询失败（网络/三方响应异常）时返回 500。
-> - 当前已实现余额查询的适配器：`abpay`（POST JSON，余额单位分）、`xinhe_df`（GET，余额单位元）。
+> - 当前已实现余额查询的适配器：`abpay`（POST JSON，余额单位分）、`xinhe_df`（GET，余额单位元）。`huangchao_pay` 的余额接口凭证是后台登录账号和密码，暂不支持。
 
 **响应示例**:
 ```json
@@ -1003,10 +1006,13 @@
 > | 值 | 对应三方 | 回调端点示例 | 回调方式 | 说明 |
 > |----|---------|------------|---------|------|
 > | `huiying_df` | 汇盈代付 | `/api/thirdparty/withdraw/huiying_df/callback` | POST form-urlencoded | status=success 为成功 |
+> | `zhongying_df` | 众赢代付 | `/api/thirdparty/withdraw/zhongying_df/callback` | POST form-urlencoded | refCode=3 为成功，4/5 为失败，应答小写 `success` |
 > | `xinhe_df` | 信合汇通代付 | `/api/thirdparty/withdraw/xinhe_df/callback` | **GET** query string | status=3/4 为成功，6/7 为失败 |
 > | `default` | 测试/未配置 | `/api/thirdparty/withdraw/callback` | POST JSON | 兜底实现，不调用真实三方 API |
 >
 > **动态获取可用值**：调用 `GET /api/withdraw/suppliers/callback-types` 获取后端当前已注册的全部 `callbackType`，无需前端硬编码。
+>
+> **众赢（`zhongying_df`）配置**：`merchantIdentifier` 填商户号 `mchid`，`secretKey` 填 MD5 密钥。下单、查单、余额地址由运营填写（文档路径分别为 `/v1/dfapi/add`、`/v1/dfapi/query_order`、`/v1/dfapi/query_balance`）。金额单位为元，保留 2 位小数。`cardtype` 不参与签名，默认 `0`（人民币银行卡）；通道三方产品编号有值时作为 `cardtype`。回调地址留空时自动补全为 `/api/thirdparty/withdraw/zhongying_df/callback`。
 >
 > **`callbackIpWhitelist`**：回调 IP 白名单，多个 IP 以英文逗号分隔（如 `1.2.3.4,5.6.7.8`），留空则不校验。
 
@@ -1036,7 +1042,7 @@
 
 > - 需要权限：`withdraw.supplier.sync_balance`
 > - 供应商未配置 `balanceQueryUrl` 时返回 400；查询失败（网络/三方响应异常）时返回 500。
-> - 当前已实现余额查询的适配器：`xinhe_df`（GET，余额单位元）。
+> - 当前已实现余额查询的适配器：`xinhe_df`（GET，余额单位元）、`zhongying_df`（POST form，余额单位元）。
 
 **响应示例**:
 ```json

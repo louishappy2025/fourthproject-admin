@@ -62,6 +62,7 @@
           <el-menu-item index="/withdraw/channels">代付通道</el-menu-item>
           <el-menu-item index="/withdraw/products">代付产品</el-menu-item>
           <el-menu-item index="/withdraw/cashier">收银台(代付)</el-menu-item>
+          <el-menu-item index="/withdraw/blacklist">账号黑名单</el-menu-item>
         </el-sub-menu>
 
         <!-- 账单管理（只读）-->
@@ -163,6 +164,7 @@
           <el-menu-item v-if="showWithdrawChannels"  index="/withdraw/channels">代付通道</el-menu-item>
           <el-menu-item v-if="showWithdrawProducts"  index="/withdraw/products">代付产品</el-menu-item>
           <el-menu-item v-if="showWithdrawCashier"   index="/withdraw/cashier">收银台(代付)</el-menu-item>
+          <el-menu-item v-if="showBlacklist"         index="/withdraw/blacklist">账号黑名单</el-menu-item>
         </el-sub-menu>
 
         <!-- 账单管理 -->
@@ -288,10 +290,14 @@ const showWithdrawDfAdmin   = computed(() =>
   authStore.hasPermission('withdraw.df_admin.create') ||
   authStore.hasPermission('withdraw.df_admin.delete'),
 )
+const showBlacklist = computed(() =>
+  authStore.hasPermission('blacklist.view') ||
+  authStore.hasPermission('blacklist.manage'),
+)
 const showWithdrawMenu = computed(() =>
   showWithdrawOrders.value || showWithdrawCashier.value || showWithdrawMerchants.value ||
   showWithdrawSuppliers.value || showWithdrawChannels.value || showWithdrawProducts.value ||
-  showWithdrawDfAdmin.value,
+  showWithdrawDfAdmin.value || showBlacklist.value,
 )
 
 // 账单管理

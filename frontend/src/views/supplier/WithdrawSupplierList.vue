@@ -31,7 +31,9 @@
             <span v-else class="text-muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="回调类型" prop="callbackType" min-width="120" show-overflow-tooltip />
+        <el-table-column label="回调类型" prop="callbackType" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.callbackTypeName || callbackTypeLabel(row.callbackType) }}</template>
+        </el-table-column>
         <el-table-column label="回调超时(分)" prop="callbackTimeoutMinutes" min-width="110" align="center" />
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
@@ -83,9 +85,24 @@
         </el-form-item>
         <el-form-item label="回调类型">
           <el-select v-model="form.callbackType" style="width: 100%" :loading="loadingCallbackTypes" placeholder="请选择">
-            <el-option v-for="t in callbackTypes" :key="t" :label="t" :value="t" />
+            <el-option v-for="t in callbackTypes" :key="t" :label="callbackTypeLabel(t)" :value="t" />
           </el-select>
         </el-form-item>
+        <el-alert
+          v-if="isZhongyingDf"
+          type="info"
+          :closable="false"
+          show-icon
+          class="adapter-alert"
+          title="众赢代付（zhongying_df）配置"
+        >
+          <ul class="adapter-hints">
+            <li><strong>商户标识</strong>填商户号 mchid，<strong>密钥</strong>填 MD5 密钥</li>
+            <li>下单/查单/余额地址由运营填写（文档路径 <code>/v1/dfapi/add</code>、<code>/v1/dfapi/query_order</code>、<code>/v1/dfapi/query_balance</code>）</li>
+            <li>金额单位为元，保留 2 位小数。回调地址留空时自动补全为 <code>/api/thirdparty/withdraw/zhongying_df/callback</code></li>
+            <li>通道三方产品编号有值时作为 cardtype，默认 0（人民币银行卡）</li>
+          </ul>
+        </el-alert>
         <el-form-item label="回调超时(分)">
           <el-input-number v-model="form.callbackTimeoutMinutes" :min="1" style="width: 100%" />
         </el-form-item>
@@ -124,7 +141,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -147,6 +164,16 @@ const query = reactive<WithdrawSupplierQuery>({ pageNumber: 1, pageSize: 20 })
 // callbackType 可用值应从后端动态获取（见 frontend_integration.md）
 const callbackTypes = ref<string[]>([])
 const loadingCallbackTypes = ref(false)
+const CALLBACK_TYPE_LABELS: Record<string, string> = {
+  huiying_df: 'huiying_df（汇盈代付）',
+  zhongying_df: 'zhongying_df（众赢代付）',
+  xinhe_df: 'xinhe_df（信合汇通代付）',
+  default: 'default（测试/未配置）',
+}
+function callbackTypeLabel(code?: string | null): string {
+  if (!code) return '—'
+  return CALLBACK_TYPE_LABELS[code] ?? code
+}
 
 const secretKeyDialogVisible = ref(false)
 const savingSecretKey = ref(false)
@@ -165,6 +192,7 @@ const EMPTY_FORM: WithdrawSupplierForm = {
 }
 
 const form = reactive<WithdrawSupplierForm>({ ...EMPTY_FORM })
+const isZhongyingDf = computed(() => form.callbackType === 'zhongying_df')
 
 const rules: FormRules = {
   supplierName: [{ required: true, message: '请输入供应商名称' }],
@@ -272,4 +300,7 @@ onMounted(() => { loadData(); loadCallbackTypes() })
 <style scoped>
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
+.adapter-alert { margin-bottom: 16px; }
+.adapter-hints { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+.adapter-hints code { font-size: 12px; }
 </style>

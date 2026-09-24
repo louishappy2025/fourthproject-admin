@@ -95,6 +95,7 @@
         </el-form-item>
         <el-form-item label="三方产品编号" prop="supplierProductId">
           <el-input v-model="form.supplierProductId" placeholder="通道 supplierProductId，如 QUICK_A" />
+          <p class="form-hint">皇朝通道填三方 productId，如 8000 支付宝、8001 微信（以客服为准）</p>
         </el-form-item>
         <el-form-item label="费率">
           <el-input-number v-model="form.rate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
@@ -110,6 +111,7 @@
         </el-form-item>
         <el-form-item label="最高限额">
           <el-input v-model="form.maxAmount" placeholder="如: 50000.00（留空不限）" />
+          <p class="form-hint">限额为闭区间、单位元。金额不在范围内的通道会被选路跳过；全部通道都不覆盖则拒单且不创建订单</p>
         </el-form-item>
         <el-form-item label="限额规则">
           <el-input v-model="formLimitRules" type="textarea" :rows="2" placeholder="JSON（可选）" />

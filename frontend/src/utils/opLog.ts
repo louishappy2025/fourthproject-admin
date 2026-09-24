@@ -13,6 +13,7 @@ export type OpLogDisplayRow = {
 const MANUAL_FORWARD_BIZ_TYPES = new Set([
   'pay.order.manual_forward',
   'withdraw.order.manual_forward',
+  'withdraw.order.auto_forward',
 ])
 
 const MARK_FAILED_BIZ_TYPES = new Set([

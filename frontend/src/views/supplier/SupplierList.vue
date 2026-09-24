@@ -94,7 +94,10 @@
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="360" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="canSyncBalance" text type="primary" size="small" :loading="row._syncing" @click="handleSyncBalance(row)">同步余额</el-button>
+            <el-tooltip v-if="canSyncBalance && row.callbackType === 'huangchao_pay'" content="皇朝余额接口使用后台登录账号密码，暂不支持同步" placement="top">
+              <span><el-button text type="info" size="small" disabled>同步余额</el-button></span>
+            </el-tooltip>
+            <el-button v-else-if="canSyncBalance" text type="primary" size="small" :loading="row._syncing" @click="handleSyncBalance(row)">同步余额</el-button>
             <el-button v-if="canAdjustPrepay" text type="primary" size="small" @click="openAdjustDialog(row)">调额</el-button>
             <el-button v-if="canSettle" text type="primary" size="small" :loading="settlingId === row.id" @click="handleSettle(row)">结算</el-button>
             <el-button v-if="canSetSettleTime" text type="primary" size="small" @click="openSettleTime(row)">结算时间</el-button>
@@ -145,6 +148,22 @@
             <el-option v-for="t in callbackTypes" :key="t" :label="callbackTypeLabel(t)" :value="t" />
           </el-select>
         </el-form-item>
+        <el-alert
+          v-if="isHuangchaoPay"
+          type="info"
+          :closable="false"
+          show-icon
+          class="mock-pay-alert"
+          title="皇朝（huangchao_pay）配置"
+        >
+          <ul class="mock-pay-hints">
+            <li><strong>商户标识</strong>填三方商户号 mchId，<strong>密钥</strong>填 MD5 密钥</li>
+            <li>下单/查单地址由运营填写（文档示例 <code>/api/pay/create_order</code>、<code>/api/pay/query_order</code>）</li>
+            <li>回调地址留空时自动补全为 <code>/api/thirdparty/pay/huangchao_pay/callback</code>，不要附加查询参数</li>
+            <li>通道三方产品编号填 productId（如 8000 支付宝、8001 微信）。金额按分提交</li>
+            <li>余额接口凭证是后台登录账号密码，与下单密钥不同，<strong>暂不支持同步余额</strong></li>
+          </ul>
+        </el-alert>
         <el-alert
           v-if="isMockPay"
           type="warning"
@@ -290,6 +309,8 @@ const secretKeyRules: FormRules = {
 const CALLBACK_TYPE_LABELS: Record<string, string> = {
   mock_pay: 'mock_pay（模拟代收·仅测试）',
   abpay: 'abpay（AB支付）',
+  huangchao_pay: 'huangchao_pay（皇朝）',
+  tianze_pay: 'tianze_pay（天泽）',
   default: 'default（测试/未配置）',
 }
 
@@ -315,6 +336,7 @@ const form = reactive<SupplierForm>({ ...EMPTY_FORM })
 const callbackTypes = ref<string[]>([])
 const loadingCallbackTypes = ref(false)
 const isMockPay = computed(() => form.callbackType === 'mock_pay')
+const isHuangchaoPay = computed(() => form.callbackType === 'huangchao_pay')
 
 watch(() => form.callbackType, (type) => {
   if (type !== 'mock_pay') return

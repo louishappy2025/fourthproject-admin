@@ -55,6 +55,12 @@ const router = createRouter({
           component: () => import('@/views/cashier/WithdrawCashierView.vue'),
           meta: { title: '收银台(代付)', icon: 'Wallet', group: '代付管理' },
         },
+        {
+          path: 'withdraw/blacklist',
+          name: 'AccountBlacklist',
+          component: () => import('@/views/withdraw/AccountBlacklist.vue'),
+          meta: { title: '账号黑名单', icon: 'Warning', group: '代付管理' },
+        },
         // 支付商户
         {
           path: 'pay/merchants',

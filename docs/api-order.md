@@ -96,9 +96,11 @@
 > - `clientIp`：用户客户端 IP（顶层字段），为空时三方适配器使用默认值。
 > - `notifyUrl`：商户接收订单状态回调地址（顶层字段，必填）。
 > - `extraParams`：**商户透传字段**，填写任意字符串，平台原样回传给商户，不做业务解析。
-> - 路由策略：按「产品 -> 通道 -> 供应商」选路；若产品未配置通道或无可用通道/供应商，接口直接返回 400。
-> - 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**（`pay merchant disabled`）。
-> - 产品限额：若产品配置了 `minAmount` / `maxAmount`，订单金额超出范围时返回 **400**（`订单金额低于/超过产品限额`）。
+> - 路由策略：按「产品 -> 通道 -> 供应商」选路。产品完全未关联通道时返回 **400**（`该支付产品暂未开通，请联系客服`）。
+> - 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**。
+> - 产品限额：若产品配置了 `minAmount` / `maxAmount`（闭区间，单位元），订单金额超出范围时返回 **400**（`订单金额低于产品最低限额` / `订单金额超过产品最高限额`），**不创建订单**。
+> - 通道限额：选路跳过金额不在通道限额内的通道。若没有任何通道的限额能覆盖该金额，返回 **400**（`订单金额超出受理范围，请联系客服`），**不创建订单**。
+> - 金额落在限额内，但通道被禁用、供应商停用或授信不足时，仍创建 `created` 订单，由运营手动选路。
 
 **响应**（`CashierCreateResponse`）:
 ```json
@@ -611,6 +613,9 @@
 |---|---|---|
 | `pay.order.manual_forward` | `success` | 转三方通道代收，通道名：快捷通道A |
 | `pay.order.manual_forward` | `fail` | 转三方通道代收失败，通道名：快捷通道A，原因：xxx |
+| `pay.order.channel_callback` | `success` | 快捷通道A 回调支付成功 |
+| `pay.order.channel_callback` | `fail` | 快捷通道A 回调支付失败，原因：xxx |
+| `pay.order.update_remark` | `success` | 设置订单备注：商户要求取消 |
 | `pay.order.mark_failed` | `success` | 手动标记代收失败，原因：客户要求取消 |
 | `pay.order.mark_success` | `success` | （英文静态描述，结合 `bizTypeName` 展示） |
 
@@ -1358,8 +1363,12 @@ status == "split"
 
 | `bizType` | `opStatus` | `bizDescription` 示例 |
 |---|---|---|
+| `withdraw.order.auto_forward` | `success` | 转三方通道出款，通道名：众赢代付 |
 | `withdraw.order.manual_forward` | `success` | 转三方通道出款，通道名：欧易转卡 |
 | `withdraw.order.manual_forward` | `fail` | 转三方通道出款失败，通道名：欧易转卡，原因：xxx |
+| `withdraw.order.channel_callback` | `success` | 众赢代付 回调出款成功 |
+| `withdraw.order.channel_callback` | `fail` | 众赢代付 回调出款失败，原因：支付中断 |
+| `withdraw.order.update_remark` | `success` | 设置订单备注：商户要求取消 |
 | `withdraw.order.mark_failed` | `success` | 手动标记代付失败，原因：三方未出款 |
 | `withdraw.order.mark_success` | `success` | （英文静态描述，结合 `bizTypeName` 展示） |
 | `withdraw.order.reject` | `success` | （英文静态描述，结合 `bizTypeName` 展示） |
