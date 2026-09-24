@@ -22,6 +22,17 @@ export function roundPayMerchantRate(rate: number | null | undefined): number {
   return roundToNumber(rate, PAY_MERCHANT_RATE_DECIMALS)
 }
 
+/**
+ * 接口回读：运营常把 1 当成 1% 写入。
+ * >= 1 按百分数回退（1 → 0.0100），否则视为已是小数。
+ */
+export function normalizePayMerchantRate(rate: number | null | undefined): number | null {
+  if (rate == null || !Number.isFinite(Number(rate))) return null
+  const n = Number(rate)
+  if (n >= 1) return roundPayMerchantRate(n / 100)
+  return roundPayMerchantRate(n)
+}
+
 /** 单笔费规范化：与 amountFormat 一致，2 位小数 */
 export function roundPayMerchantSingleFee(fee: number | null | undefined): number {
   if (fee == null || !Number.isFinite(fee)) return 0
@@ -29,7 +40,9 @@ export function roundPayMerchantSingleFee(fee: number | null | undefined): numbe
 }
 
 export function displayPayMerchantRate(merchantRate: number, agentPayRate?: number | null): number {
-  return roundPayMerchantRate(merchantRate + (agentPayRate ?? 0))
+  const base = normalizePayMerchantRate(merchantRate) ?? 0
+  const agent = normalizePayMerchantRate(agentPayRate) ?? 0
+  return roundPayMerchantRate(base + agent)
 }
 
 /** 批量绑定预填：产品建议默认 + 代理佣金 */
@@ -37,17 +50,21 @@ export function suggestPayMerchantRate(
   productDefaultRate?: number | null,
   agentPayRate?: number | null,
 ): number {
-  return roundPayMerchantRate((productDefaultRate ?? 0) + (agentPayRate ?? 0))
+  return roundPayMerchantRate(
+    (normalizePayMerchantRate(productDefaultRate) ?? 0) + (normalizePayMerchantRate(agentPayRate) ?? 0),
+  )
 }
 
 export function formatPayMerchantRatePct(rate: number): string {
-  return `${(rate * 100).toFixed(PAY_MERCHANT_RATE_PCT_DECIMALS)}%`
+  const n = normalizePayMerchantRate(rate) ?? 0
+  return `${(n * 100).toFixed(PAY_MERCHANT_RATE_PCT_DECIMALS)}%`
 }
 
-/** API 小数费率 → 百分比输入值（0.0100 → 1） */
+/** API 小数费率 → 百分比输入值（0.0100 → 1；误存的 1 也回显为 1） */
 export function rateToPctInput(rate: number | null | undefined): number | undefined {
-  if (rate == null || !Number.isFinite(Number(rate))) return undefined
-  return roundToNumber(Number(rate) * 100, PAY_MERCHANT_RATE_PCT_DECIMALS)
+  const normalized = normalizePayMerchantRate(rate)
+  if (normalized == null) return undefined
+  return roundToNumber(normalized * 100, PAY_MERCHANT_RATE_PCT_DECIMALS)
 }
 
 /** 百分比输入值 → API 小数费率（1 → 0.0100）；空值回 null */

@@ -66,15 +66,19 @@
     >
       <el-form label-width="90px">
         <el-form-item label="商户费率" required>
-          <el-input-number
-            v-model="editForm.merchantRate"
-            :min="0"
-            :max="1"
-            :step="0.001"
-            :precision="4"
-            style="width: 100%"
-          />
-          <p v-if="editAgentHint" class="form-hint">{{ editAgentHint }}</p>
+          <div class="rate-input">
+            <el-input-number
+              v-model="editMerchantRatePct"
+              :min="0"
+              :max="100"
+              :step="0.01"
+              :precision="2"
+              placeholder="如 1 表示 1%"
+              style="width: 100%"
+            />
+            <span class="rate-suffix">%</span>
+          </div>
+          <p class="form-hint">按百分比填写，如 1 表示 1%{{ editAgentHint ? `。${editAgentHint}` : '' }}</p>
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="editForm.singleFee" :min="0" :precision="2" style="width: 100%" />
@@ -107,6 +111,8 @@ import {
   displayPayMerchantRate,
   formatPayMerchantRatePct,
   formatAgentPayRateHint,
+  pctInputToRate,
+  rateToPctInput,
 } from '@/utils/payMerchantRate'
 import type { ProductMerchantRate, ProductMerchantRateQuery } from '@/types'
 
@@ -131,6 +137,13 @@ const query = reactive<ProductMerchantRateQuery>({ merchantAccount: '', merchant
 const editDialogVisible = ref(false)
 const editingRow = ref<ProductMerchantRate | null>(null)
 const editForm = reactive({ merchantRate: 0, singleFee: 0 })
+
+const editMerchantRatePct = computed({
+  get: () => rateToPctInput(editForm.merchantRate) ?? 0,
+  set: (v: number | undefined | null) => {
+    editForm.merchantRate = pctInputToRate(v) ?? 0
+  },
+})
 
 const editAgentHint = computed(() => formatAgentPayRateHint(editingRow.value?.agentPayRate))
 
@@ -204,4 +217,6 @@ async function handleUnbind(row: ProductMerchantRate) {
 .empty-tip { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
+.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
 </style>

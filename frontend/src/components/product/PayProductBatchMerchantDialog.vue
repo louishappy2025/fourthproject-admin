@@ -14,7 +14,18 @@
 
     <el-form inline class="rate-form" label-width="88px">
       <el-form-item label="统一费率" required>
-        <el-input-number v-model="form.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" size="small" />
+        <div class="rate-input">
+          <el-input-number
+            v-model="merchantRatePct"
+            :min="0"
+            :max="100"
+            :step="0.01"
+            :precision="2"
+            placeholder="如 1 表示 1%"
+            size="small"
+          />
+          <span class="rate-suffix">%</span>
+        </div>
       </el-form-item>
       <el-form-item label="单笔费">
         <el-input-number v-model="form.singleFee" :min="0" :precision="2" size="small" />
@@ -89,6 +100,8 @@ import { payProductApi } from '@/api/product'
 import {
   displayPayMerchantRate,
   formatPayMerchantRatePct,
+  pctInputToRate,
+  rateToPctInput,
   suggestPayMerchantRate,
 } from '@/utils/payMerchantRate'
 import type { ProductMerchantRate } from '@/types'
@@ -117,6 +130,12 @@ const emit = defineEmits<{
 const loading = ref(false)
 const saving = ref(false)
 const form = reactive({ merchantRate: 0, singleFee: 0 })
+const merchantRatePct = computed({
+  get: () => rateToPctInput(form.merchantRate) ?? 0,
+  set: (v: number | undefined | null) => {
+    form.merchantRate = pctInputToRate(v) ?? 0
+  },
+})
 const rows = ref<BatchRow[]>([])
 const selectedRows = ref<BatchRow[]>([])
 const tableRef = ref<TableInstance>()
@@ -210,6 +229,8 @@ async function handleSubmit() {
 <style scoped>
 .hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
 .rate-form { margin-bottom: 12px; }
+.rate-input { display: flex; align-items: center; gap: 6px; }
+.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 .agent-tag { font-size: 12px; color: #64748b; }
 </style>

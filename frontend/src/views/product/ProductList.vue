@@ -148,7 +148,7 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { PAYMENT_METHOD_OPTIONS } from '@/utils/product'
 import type { Product, ProductForm, ProductQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
+import { normalizePayMerchantRate, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canUpdate = computed(() => canWrite.value && hasPermission('pay.product.update'))
@@ -201,7 +201,7 @@ function assignFormFromDetail(detail: Product) {
     limitRules: detail.limitRules ?? null,
     openTimeRules: detail.openTimeRules ?? null,
     status: detail.status,
-    defaultMerchantRate: detail.defaultMerchantRate == null ? null : Number(detail.defaultMerchantRate),
+    defaultMerchantRate: normalizePayMerchantRate(detail.defaultMerchantRate),
     defaultSingleFee: detail.defaultSingleFee ?? null,
   })
   formLimitRules.value = jsonToText(detail.limitRules)
