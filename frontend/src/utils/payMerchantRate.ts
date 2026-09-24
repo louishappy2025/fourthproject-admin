@@ -44,6 +44,18 @@ export function formatPayMerchantRatePct(rate: number): string {
   return `${(rate * 100).toFixed(PAY_MERCHANT_RATE_PCT_DECIMALS)}%`
 }
 
+/** API 小数费率 → 百分比输入值（0.0100 → 1） */
+export function rateToPctInput(rate: number | null | undefined): number | undefined {
+  if (rate == null || !Number.isFinite(Number(rate))) return undefined
+  return roundToNumber(Number(rate) * 100, PAY_MERCHANT_RATE_PCT_DECIMALS)
+}
+
+/** 百分比输入值 → API 小数费率（1 → 0.0100）；空值回 null */
+export function pctInputToRate(pct: number | null | undefined): number | null {
+  if (pct == null || !Number.isFinite(Number(pct))) return null
+  return roundPayMerchantRate(Number(pct) / 100)
+}
+
 export function formatAgentPayRateHint(agentPayRate?: number | null): string {
   if (agentPayRate == null || agentPayRate <= 0) return ''
   return `含代理 ${formatPayMerchantRatePct(agentPayRate)}`

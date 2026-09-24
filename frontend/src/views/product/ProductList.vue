@@ -86,16 +86,19 @@
           <el-input v-model="form.maxAmount" placeholder="如: 50000.00（留空不限）" />
         </el-form-item>
         <el-form-item label="默认费率">
-          <el-input-number
-            v-model="form.defaultMerchantRate"
-            :min="0"
-            :max="1"
-            :step="0.001"
-            :precision="4"
-            placeholder="批量绑定预填"
-            style="width: 100%"
-          />
-          <p class="form-hint">绑定新商户时的建议费率，不影响已有绑定</p>
+          <div class="rate-input">
+            <el-input-number
+              v-model="defaultMerchantRatePct"
+              :min="0"
+              :max="100"
+              :step="0.01"
+              :precision="2"
+              placeholder="如 1 表示 1%"
+              style="width: 100%"
+            />
+            <span class="rate-suffix">%</span>
+          </div>
+          <p class="form-hint">按百分比填写，如 1 表示 1%。绑定新商户时的建议费率，不影响已有绑定</p>
         </el-form-item>
         <el-form-item label="默认单笔费">
           <el-input-number
@@ -145,6 +148,7 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { PAYMENT_METHOD_OPTIONS } from '@/utils/product'
 import type { Product, ProductForm, ProductQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canUpdate = computed(() => canWrite.value && hasPermission('pay.product.update'))
@@ -166,6 +170,13 @@ const form = reactive<ProductForm>({
 })
 const formLimitRules = ref('')
 const formOpenTimeRules = ref('')
+
+const defaultMerchantRatePct = computed({
+  get: () => rateToPctInput(form.defaultMerchantRate),
+  set: (v: number | undefined | null) => {
+    form.defaultMerchantRate = pctInputToRate(v)
+  },
+})
 
 function jsonToText(val: unknown): string {
   if (val == null || val === '') return ''
@@ -190,7 +201,7 @@ function assignFormFromDetail(detail: Product) {
     limitRules: detail.limitRules ?? null,
     openTimeRules: detail.openTimeRules ?? null,
     status: detail.status,
-    defaultMerchantRate: detail.defaultMerchantRate ?? null,
+    defaultMerchantRate: detail.defaultMerchantRate == null ? null : Number(detail.defaultMerchantRate),
     defaultSingleFee: detail.defaultSingleFee ?? null,
   })
   formLimitRules.value = jsonToText(detail.limitRules)
@@ -284,4 +295,6 @@ onMounted(loadData)
 .text-muted { color: #6b7280; font-size: 13px; }
 .amount-text { color: #10b981; font-weight: 600; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
+.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
 </style>
