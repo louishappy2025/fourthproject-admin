@@ -26,10 +26,22 @@ export interface LoginResp {
   message?: string
   tenantId?: number | null
   userType?: UserType
+  /** 当前租户系统名称，超管为 null；用于登录后左上角标题 */
+  systemName?: string | null
   /** status=NEED_BIND_GOOGLE 时返回，5 分钟内有效 */
   bindToken?: string
   /** otpauth:// URI，前端据此生成二维码 */
   qrCodeUri?: string
+}
+
+/** GET /api/public/tenant-info，登录前按域名识别租户 */
+export interface PublicTenantInfo {
+  id: number
+  tenantCode: string
+  tenantName: string
+  systemName: string
+  domain: string
+  status: number
 }
 
 export interface GoogleBindReq {
@@ -101,14 +113,22 @@ export interface Tenant {
   id: number
   tenantCode: string
   tenantName: string
+  systemName: string
+  domain: string
   status: number
+  statusName?: string
   createdAt?: string
+  updatedAt?: string
+  /** 仅新建时返回 */
+  initAdminUsername?: string | null
 }
 
 export interface TenantForm {
   id?: number | null
   tenantCode: string
   tenantName: string
+  systemName: string
+  domain: string
   status: number
   /** 新建租户必填：首个管理员账号；编辑时不传 */
   initAdminUsername?: string

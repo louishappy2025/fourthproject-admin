@@ -383,9 +383,12 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
   "token": "eyJhbGciOiJIUzI1NiJ9...",
   "message": "ok",
   "tenantId": 1,
-  "userType": "tenant_admin"
+  "userType": "tenant_admin",
+  "systemName": "示例租户管理系统"
 }
 ```
+
+> `systemName`：当前租户的系统名称，前端可直接用于渲染登录后左上角标题栏。超级管理员（`tenantId=null`）的 `systemName` 为 `null`。
 
 **情况 B — 未绑定谷歌验证器（首次登录）**：
 只传 `username`、`password`（`googleCode` 不传），账号密码正确后返回：
@@ -418,7 +421,8 @@ const WITHDRAW_MERCHANT_WRITE_PERMS = [
   "token": "eyJhbGciOiJIUzI1NiJ9...",
   "message": "ok",
   "tenantId": 1,
-  "userType": "tenant_admin"
+  "userType": "tenant_admin",
+  "systemName": "示例租户管理系统"
 }
 ```
 
@@ -473,7 +477,8 @@ await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({
   "token": "eyJhbGciOiJIUzI1NiJ9...",
   "message": "ok",
   "tenantId": 1,
-  "userType": "tenant_admin"
+  "userType": "tenant_admin",
+  "systemName": "示例租户管理系统"
 }
 ```
 
@@ -484,7 +489,8 @@ await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({
   "token": "eyJhbGciOiJIUzI1NiJ9...",
   "message": "ok",
   "tenantId": null,
-  "userType": "super_admin"
+  "userType": "super_admin",
+  "systemName": null
 }
 ```
 
@@ -520,6 +526,57 @@ await fetch("/api/auth/login", { method: "POST", headers, body: JSON.stringify({
 > | 商户用户：代付商户已禁用 | 绑定的代付商户已禁用，无法登录 |
 >
 > **JWT 存活期内状态实时生效**：每次携带 JWT 请求受保护接口时，拦截器都会**实时查库**校验用户/租户/商户状态；禁用后**无需等 JWT 过期**即返回 `401`，`message` 示例：「账号已禁用，请重新登录或联系管理员」「所属租户已禁用，无法继续使用」。前端收到 `401` 时应清除本地 Token 并跳转登录页，并**直接展示 `message`**。
+
+### 1.1c 登录前：根据域名识别租户（公开接口）
+`GET /api/public/tenant-info?domain=<当前访问域名>`
+
+**无需 JWT、无需租户头**，前端在渲染登录页前调用，用于：
+1. 识别当前域名对应哪个租户
+2. 获取 `systemName` 在登录页标题及登录后顶栏展示
+3. 获取 `tenantCode` 供登录时 `X-Tenant-Code` 头使用
+
+**请求参数**：
+
+| 参数 | 必填 | 说明 |
+|---|---|---|
+| `domain` | ✅ | 当前浏览器访问的域名（如 `admin.example.com`），通过 `location.hostname` 获取 |
+
+**成功响应（200）**：
+```json
+{
+  "id": 1,
+  "tenantCode": "t001",
+  "tenantName": "示例租户",
+  "systemName": "示例租户管理系统",
+  "domain": "admin.example.com",
+  "status": 1
+}
+```
+
+**失败响应**：
+- `404`：域名未在系统中注册（前端可展示「该域名未配置，请联系管理员」）
+- `400`：domain 参数为空
+
+**推荐前端启动流程**：
+```js
+// 1. 页面加载，先查当前域名对应租户
+const domain = location.hostname;
+const resp = await fetch(`/api/public/tenant-info?domain=${encodeURIComponent(domain)}`);
+if (!resp.ok) {
+  // 404 → 展示「域名未配置」提示页；其他错误降级处理
+  showError("该域名未配置，请联系管理员");
+  return;
+}
+const tenantInfo = await resp.json();
+// 2. 展示系统名称（登录页 title / 顶栏）
+document.title = tenantInfo.systemName;
+// 3. 用 tenantCode 在登录时带 X-Tenant-Code 头
+loginWithTenantCode(tenantInfo.tenantCode);
+```
+
+> **平台超级管理员**：直接通过主域名（无租户）访问，前端不调用此接口，`X-Tenant-Code` 头也不传。
+
+---
 
 ### 1.2 获取当前用户信息
 `GET /api/auth/me`  

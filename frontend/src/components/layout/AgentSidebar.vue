@@ -6,7 +6,7 @@
       </div>
       <transition name="sidebar-fade">
         <div v-show="!appStore.sidebarCollapsed" class="logo-brand">
-          <span class="logo-text">Huixinpay</span>
+          <span class="logo-text" :title="tenantStore.displayName">{{ tenantStore.displayName }}</span>
           <span class="logo-sub">代理控制台</span>
         </div>
       </transition>
@@ -47,9 +47,11 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { UserFilled, DataLine, CreditCard, Money, List } from '@element-plus/icons-vue'
 import { useAppStore } from '@/stores/app'
+import { useTenantStore } from '@/stores/tenant'
 
 const route = useRoute()
 const appStore = useAppStore()
+const tenantStore = useTenantStore()
 
 const activeMenu = computed(() => route.path)
 </script>

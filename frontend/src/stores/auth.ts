@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import type { AdminUser, AgentLoginResp, AgentProfile, LoginResp, UserType } from '@/types'
 import { authApi } from '@/api/auth'
 import { agentPortalApi } from '@/api/agentPortal'
-import { resolveTenantCodeFromHost } from '@/utils/tenant'
+import { useTenantStore } from '@/stores/tenant'
 
 const STORAGE_TOKEN = 'token'
 const STORAGE_TENANT_ID = 'tenantId'
@@ -89,6 +89,9 @@ export const useAuthStore = defineStore('auth', () => {
     if (source.tenantId !== undefined) setTenantId(source.tenantId)
     const resolved = resolveUserType(source)
     if (resolved) setUserType(resolved)
+    if ('systemName' in source && source.systemName !== undefined) {
+      useTenantStore().applySystemName(source.systemName)
+    }
   }
 
   function clearAuth() {
@@ -141,7 +144,7 @@ export const useAuthStore = defineStore('auth', () => {
       password,
       ...(googleCode?.trim() ? { googleCode: googleCode.trim() } : {}),
     }
-    const resp = await authApi.login(payload, resolveTenantCodeFromHost())
+    const resp = await authApi.login(payload, useTenantStore().tenantCode)
     if (resp.status === 'NEED_BIND_GOOGLE') return resp
     applyLoginSuccess(resp)
     return resp
@@ -155,7 +158,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function loginAgent(account: string, password: string) {
-    const resp = await agentPortalApi.login({ account, password }, resolveTenantCodeFromHost())
+    const resp = await agentPortalApi.login({ account, password }, useTenantStore().tenantCode)
     setToken(resp.token)
     user.value = null
     applyAuthIdentity(resp)

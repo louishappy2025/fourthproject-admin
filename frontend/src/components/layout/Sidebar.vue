@@ -6,7 +6,7 @@
         <el-icon size="24"><Money /></el-icon>
       </div>
       <transition name="sidebar-fade">
-        <span v-show="!appStore.sidebarCollapsed" class="logo-text">Huixinpay</span>
+        <span v-show="!appStore.sidebarCollapsed" class="logo-text" :title="tenantStore.displayName">{{ tenantStore.displayName }}</span>
       </transition>
     </div>
 
@@ -241,6 +241,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
+import { useTenantStore } from '@/stores/tenant'
 import {
   DataLine, CreditCard, Document, TrendCharts,
   Setting, Tools, Monitor, Money, Grid, VideoPlay,
@@ -248,6 +249,7 @@ import {
 
 const appStore = useAppStore()
 const authStore = useAuthStore()
+const tenantStore = useTenantStore()
 const route = useRoute()
 const activeMenu = computed(() => route.path)
 

@@ -36,6 +36,8 @@
           </template>
         </el-table-column>
         <el-table-column label="租户名称" prop="tenantName" min-width="160" show-overflow-tooltip />
+        <el-table-column label="系统名称" prop="systemName" min-width="160" show-overflow-tooltip />
+        <el-table-column label="访问域名" prop="domain" min-width="180" show-overflow-tooltip />
         <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }">
             <el-switch
@@ -57,17 +59,23 @@
     </div>
 
     <!-- 新增/编辑弹窗 -->
-    <el-dialog v-model="formVisible" :title="formTitle" width="480px" destroy-on-close>
+    <el-dialog v-model="formVisible" :title="formTitle" width="520px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="120px">
         <el-form-item label="租户代码" prop="tenantCode">
           <el-input
             v-model="form.tenantCode"
-            placeholder="唯一标识，如 tenant_001"
+            placeholder="唯一标识，如 t001"
             :disabled="!!form.id"
           />
         </el-form-item>
         <el-form-item label="租户名称" prop="tenantName">
           <el-input v-model="form.tenantName" placeholder="请输入租户名称" />
+        </el-form-item>
+        <el-form-item label="系统名称" prop="systemName">
+          <el-input v-model="form.systemName" placeholder="登录后左上角展示，如 示例租户管理系统" />
+        </el-form-item>
+        <el-form-item label="访问域名" prop="domain">
+          <el-input v-model="form.domain" placeholder="全局唯一，如 admin.example.com" />
         </el-form-item>
         <template v-if="!form.id">
           <el-form-item label="初始管理员账号" prop="initAdminUsername">
@@ -119,6 +127,8 @@ const form = reactive<TenantForm>({
   id: null,
   tenantCode: '',
   tenantName: '',
+  systemName: '',
+  domain: '',
   status: 1,
   initAdminUsername: '',
   initAdminPassword: '',
@@ -128,6 +138,8 @@ const formTitle = computed(() => (form.id ? '编辑租户' : '新增租户'))
 const formRules = computed<FormRules>(() => ({
   tenantCode: [{ required: true, message: '请输入租户代码', trigger: 'blur' }],
   tenantName: [{ required: true, message: '请输入租户名称', trigger: 'blur' }],
+  systemName: [{ required: true, message: '请输入系统名称', trigger: 'blur' }],
+  domain: [{ required: true, message: '请输入访问域名', trigger: 'blur' }],
   ...(!form.id
     ? {
         initAdminUsername: [{ required: true, message: '请输入初始管理员账号', trigger: 'blur' }],
@@ -160,6 +172,8 @@ function openForm(row?: Tenant) {
       id: row.id,
       tenantCode: row.tenantCode,
       tenantName: row.tenantName,
+      systemName: row.systemName ?? '',
+      domain: row.domain ?? '',
       status: row.status,
       initAdminUsername: '',
       initAdminPassword: '',
@@ -169,6 +183,8 @@ function openForm(row?: Tenant) {
       id: null,
       tenantCode: '',
       tenantName: '',
+      systemName: '',
+      domain: '',
       status: 1,
       initAdminUsername: '',
       initAdminPassword: '',
@@ -183,16 +199,31 @@ async function handleSave() {
   saving.value = true
   try {
     const payload: TenantForm = form.id
-      ? { id: form.id, tenantCode: form.tenantCode, tenantName: form.tenantName, status: form.status }
+      ? {
+          id: form.id,
+          tenantCode: form.tenantCode,
+          tenantName: form.tenantName,
+          systemName: form.systemName,
+          domain: form.domain.trim(),
+          status: form.status,
+        }
       : {
           tenantCode: form.tenantCode,
           tenantName: form.tenantName,
+          systemName: form.systemName,
+          domain: form.domain.trim(),
           status: form.status,
           initAdminUsername: form.initAdminUsername,
           initAdminPassword: form.initAdminPassword,
         }
-    await platformApi.saveTenant(payload)
-    ElMessage.success(form.id ? '保存成功' : '创建成功')
+    const saved = await platformApi.saveTenant(payload)
+    ElMessage.success(
+      form.id
+        ? '保存成功'
+        : saved.initAdminUsername
+          ? `创建成功，初始管理员：${saved.initAdminUsername}`
+          : '创建成功',
+    )
     formVisible.value = false
     loadData()
   } finally {

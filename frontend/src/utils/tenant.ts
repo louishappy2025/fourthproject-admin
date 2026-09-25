@@ -1,8 +1,16 @@
 /**
- * 从 location.hostname 推导 X-Tenant-Code，见 docs/api-overview.md §1.1、frontend_integration.md
+ * 是否总台入口（主域名）。总台不调 tenant-info、登录不带 X-Tenant-Code。
+ * 见 docs/api-overview.md §1.1c、frontend_integration.md
  *
- * - 总台（不发头）：huixinpay.com、www.huixinpay.com、localhost
- * - 租户（发头）：子域名首段即 tenant_code，如 default.huixinpay.com → default
+ * - 总台：huixinpay.com、www.huixinpay.com、localhost
+ * - 租户：其余主机名（如 admin.example.com、default.localhost）
+ */
+export function isPlatformEntryHost(hostname = window.location.hostname): boolean {
+  return resolveTenantCodeFromHost(hostname) === null
+}
+
+/**
+ * 仅用于识别总台主机；租户码请用 GET /api/public/tenant-info 返回的 tenantCode。
  */
 export function resolveTenantCodeFromHost(hostname = window.location.hostname): string | null {
   const parts = hostname.split('.').filter(Boolean)

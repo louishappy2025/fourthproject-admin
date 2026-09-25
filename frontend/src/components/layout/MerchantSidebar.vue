@@ -6,7 +6,7 @@
       </div>
       <transition name="sidebar-fade">
         <div v-show="!appStore.sidebarCollapsed" class="logo-brand">
-          <span class="logo-text">Huixinpay</span>
+          <span class="logo-text" :title="tenantStore.displayName">{{ tenantStore.displayName }}</span>
           <span class="logo-sub">商户门户</span>
         </div>
       </transition>
@@ -72,10 +72,12 @@ import { useRoute } from 'vue-router'
 import { Money, DataLine, CreditCard, List, Setting, UserFilled, Coin, TrendCharts, Wallet } from '@element-plus/icons-vue'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
+import { useTenantStore } from '@/stores/tenant'
 
 const route = useRoute()
 const appStore = useAppStore()
 const authStore = useAuthStore()
+const tenantStore = useTenantStore()
 
 const canPayOrders = computed(() => authStore.hasPermission('merchant.order.view'))
 const canWithdrawOrders = computed(() => authStore.hasPermission('merchant.withdraw.view'))

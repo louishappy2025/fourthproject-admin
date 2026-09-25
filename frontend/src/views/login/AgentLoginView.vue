@@ -12,12 +12,26 @@
           <el-icon size="32" color="#fff"><UserFilled /></el-icon>
         </div>
         <div class="brand-info">
-          <h1>huixinpay agent</h1>
-          <p>代理控制台</p>
+          <h1>{{ tenantStore.displayName }}</h1>
+          <p>{{ tenantStore.tenantName ? `${tenantStore.tenantName} · 代理控制台` : '代理控制台' }}</p>
         </div>
       </div>
 
-      <div class="login-card">
+      <div v-if="tenantStore.loading && !tenantStore.domainReady" class="login-card">
+        <div class="card-header">
+          <h2>正在识别租户</h2>
+          <p>请稍候…</p>
+        </div>
+      </div>
+
+      <div v-else-if="tenantStore.domainUnconfigured" class="login-card">
+        <div class="card-header">
+          <h2>该域名未配置</h2>
+          <p>当前访问域名未在系统中注册，请联系管理员</p>
+        </div>
+      </div>
+
+      <div v-else class="login-card">
         <div class="card-header">
           <h2>代理登录</h2>
           <p>请使用代理账号登录</p>
@@ -70,19 +84,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { User, Lock, UserFilled } from '@element-plus/icons-vue'
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
+import { useTenantStore } from '@/stores/tenant'
 import { sanitizeLoginRedirect } from '@/utils/tenant'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
 const appStore = useAppStore()
+const tenantStore = useTenantStore()
+
+onMounted(() => {
+  tenantStore.resolveByDomain()
+})
 
 const formRef = ref<FormInstance>()
 const loading = ref(false)

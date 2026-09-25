@@ -6,7 +6,7 @@ export const platformApi = {
     http.get<PageResp<Tenant>, PageResp<Tenant>>('/api/platform/tenants', { params }),
 
   saveTenant: (data: TenantForm) =>
-    http.post<void, void>('/api/platform/tenants', data),
+    http.post<Tenant, Tenant>('/api/platform/tenants', data),
 
   updateStatus: (id: number, status: number) =>
     http.put<void, void>(`/api/platform/tenants/${id}/status`, { status }),

@@ -5,5 +5,12 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import { useTenantStore } from '@/stores/tenant'
+
+const tenantStore = useTenantStore()
+onMounted(() => {
+  tenantStore.resolveByDomain()
+})
 </script>

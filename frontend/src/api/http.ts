@@ -1,6 +1,13 @@
 import axios, { type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** 为 true 时拦截器不弹全局错误提示（如公开接口 404） */
+    skipErrorToast?: boolean
+  }
+}
+
 /** 递归将响应数据中 ISO 日期字符串（含 T 分隔符）格式化为 "YYYY-MM-DD HH:mm:ss" */
 function formatDates(val: unknown): unknown {
   if (typeof val === 'string') {
@@ -39,6 +46,7 @@ http.interceptors.response.use(
   (error) => {
     const status = error.response?.status
     const message = error.response?.data?.message || error.message || '请求失败'
+    const skipToast = !!error.config?.skipErrorToast
 
     if (status === 401) {
       if (isHandling401) return Promise.reject(error)
@@ -71,6 +79,8 @@ http.interceptors.response.use(
         const redirect = encodeURIComponent(pathname + window.location.search)
         window.location.replace(`${loginPath}?redirect=${redirect}`)
       }, 1500)
+    } else if (skipToast) {
+      return Promise.reject(error)
     } else if (status === 403) {
       ElMessage.error('无权限执行此操作')
       // 权限可能已被管理员修改，刷新 /api/auth/me 使 Pinia 内存同步最新权限，Vue 响应式自动隐藏失效的按钮/菜单
