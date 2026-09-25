@@ -1,8 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import axios from 'axios'
 import { publicApi } from '@/api/public'
-import { isPlatformEntryHost } from '@/utils/tenant'
 
 const DEFAULT_SYSTEM_NAME = 'Huixinpay'
 const DEFAULT_DOCUMENT_TITLE = 'huixinpay管理系统'
@@ -15,7 +13,6 @@ export const useTenantStore = defineStore('tenant', () => {
   const tenantName = ref<string | null>(null)
   const systemName = ref<string | null>(localStorage.getItem(STORAGE_SYSTEM_NAME))
   const domainReady = ref(false)
-  const domainUnconfigured = ref(false)
   const loading = ref(false)
 
   const displayName = computed(() => systemName.value?.trim() || DEFAULT_SYSTEM_NAME)
@@ -28,30 +25,22 @@ export const useTenantStore = defineStore('tenant', () => {
     document.title = next || DEFAULT_DOCUMENT_TITLE
   }
 
-  async function loadByDomain() {
-    if (isPlatformEntryHost()) {
-      tenantCode.value = null
-      tenantName.value = null
-      domainUnconfigured.value = false
-      if (!systemName.value) document.title = DEFAULT_DOCUMENT_TITLE
-      domainReady.value = true
-      return
-    }
+  function applyPlatformEntry() {
+    tenantCode.value = null
+    tenantName.value = null
+    applySystemName(null)
+  }
 
+  async function loadByDomain() {
     loading.value = true
     try {
       const info = await publicApi.getTenantInfo(window.location.hostname)
       tenantCode.value = info.tenantCode
       tenantName.value = info.tenantName
       applySystemName(info.systemName)
-      domainUnconfigured.value = false
-    } catch (e) {
-      if (axios.isAxiosError(e) && e.response?.status === 404) {
-        tenantCode.value = null
-        domainUnconfigured.value = true
-      } else {
-        domainUnconfigured.value = false
-      }
+    } catch {
+      // 未登记或接口失败：按总台入口（不带 X-Tenant-Code）
+      applyPlatformEntry()
     } finally {
       loading.value = false
       domainReady.value = true
@@ -75,7 +64,6 @@ export const useTenantStore = defineStore('tenant', () => {
     systemName,
     displayName,
     domainReady,
-    domainUnconfigured,
     loading,
     applySystemName,
     resolveByDomain,

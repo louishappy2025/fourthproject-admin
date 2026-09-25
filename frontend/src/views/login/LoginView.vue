@@ -24,13 +24,6 @@
         </div>
       </div>
 
-      <div v-else-if="tenantStore.domainUnconfigured" class="login-card">
-        <div class="card-header">
-          <h2>该域名未配置</h2>
-          <p>当前访问域名未在系统中注册，请联系管理员</p>
-        </div>
-      </div>
-
       <div v-else class="login-card">
         <!-- 正常登录 -->
         <template v-if="!bindMode">
