@@ -29,7 +29,7 @@
               <span class="label">通知状态</span>
               <el-tag
                 v-if="order.notifyStatus"
-                :type="order.notifyStatus === 'success' ? 'success' : order.notifyStatus === 'failed' ? 'danger' : 'info'"
+                :type="order.notifyStatus === 'success' ? 'success' : order.notifyStatus === 'failed' ? 'warning' : 'info'"
                 size="small"
               >{{ order.notifyStatusName || order.notifyStatus }}</el-tag>
               <span v-else class="text-muted">-</span>

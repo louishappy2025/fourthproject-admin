@@ -117,7 +117,7 @@
           <template #default="{ row }">
             <el-tag
               v-if="row.notifyStatus"
-              :type="row.notifyStatus === 'success' ? 'success' : row.notifyStatus === 'failed' ? 'danger' : 'info'"
+              :type="row.notifyStatus === 'success' ? 'success' : row.notifyStatus === 'failed' ? 'warning' : 'info'"
               size="small"
             >{{ row.notifyStatusName || row.notifyStatus }}</el-tag>
             <span v-else class="text-muted">-</span>
