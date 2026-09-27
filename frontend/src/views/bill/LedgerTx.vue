@@ -74,7 +74,12 @@
         <el-table-column label="变后余额" min-width="115" align="right">
           <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
         </el-table-column>
-        <el-table-column label="操作人" prop="operatorUsername" min-width="100" show-overflow-tooltip />
+        <el-table-column label="备注" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ formatLedgerBizPayload(row) }}</template>
+        </el-table-column>
+        <el-table-column label="操作人" min-width="100" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.operatorUsername || '—' }}</template>
+        </el-table-column>
         <el-table-column label="操作时间" prop="operatedAt" width="160" />
       </PageTable>
     </div>
@@ -100,6 +105,7 @@ import {
   formatDisplayAfter,
   shouldShowLedgerMerchantLine,
   formatLedgerOwnerLabel,
+  formatLedgerBizPayload,
 } from '@/utils/ledgerDisplay'
 
 const enumsStore = useEnumsStore()

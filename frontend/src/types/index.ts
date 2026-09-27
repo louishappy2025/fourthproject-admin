@@ -1080,7 +1080,8 @@ export interface LedgerTransaction {
   bizRef?: string
   /** 商户单号（仅订单类流水有值） */
   merchantOrderNo?: string | null
-  bizPayload?: string
+  /** 业务附加信息。人工调账为操作人填写的备注，其他类型通常为空 */
+  bizPayload?: string | null
   flowType: string
   flowTypeName?: string
   changeScope?: string

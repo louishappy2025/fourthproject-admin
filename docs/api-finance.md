@@ -100,11 +100,27 @@
 }
 ```
 
-新增字段说明：
+> **人工调账流水示例（`bizType=manual_adjust`）**：
+> ```json
+> {
+>   "bizType": "manual_adjust",
+>   "bizTypeName": "人工调账",
+>   "flowType": "credit",
+>   "flowTypeName": "入账",
+>   "amountChange": 300.00,
+>   "bizPayload": "补分",
+>   "operatorUsername": "admin01",
+>   "operatedAt": "2026-09-27T10:00:00"
+> }
+> ```
+
+字段说明：
 
 | 字段 | 说明 |
 |---|---|
 | `ownerName` | 所有者名称（商户名 / 供应商名 / 代理账号 / "平台"），由后端批量填充，前端可直接展示在账户ID旁 |
+| `bizPayload` | 业务附加信息。**人工调账**（`manual_adjust`）时为操作人填写的备注（如 `"补分"`）；其他流水类型通常为 `null` |
+| `operatorUsername` | 操作人用户名。系统自动触发的流水为 `"system"`；人工操作为登录管理员的用户名 |
 
 ---
 
