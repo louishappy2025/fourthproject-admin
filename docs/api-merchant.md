@@ -668,6 +668,30 @@
 | `todayPlatformIncome` | decimal | 今日平台记账金额（fee − cost − agent_commission） |
 | `last1hSuccessRate` | decimal | 近 1 小时成功率（百分比，如 100.00 表示 100%） |
 
+#### 4.B.1A 代付商户汇总统计
+`GET /api/withdraw/merchants/stats`（权限 `withdraw.merchant.view`）
+
+与列表筛选条件**完全联动**：传入与 `GET /api/withdraw/merchants` 相同的查询参数，返回当前筛选范围内的聚合数据。前端可在列表页顶部展示汇总卡片，无需额外请求。
+
+**查询参数**：与 `4.B.1` 列表接口相同（pageNumber / pageSize 被忽略，全量统计）。
+
+**响应示例**：
+```json
+{
+  "total": 12,
+  "totalBalance": 58320.00,
+  "totalPrepayUsdt": 1234.500000
+}
+```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `total` | long | 符合筛选条件的代付商户总数 |
+| `totalBalance` | decimal(18,2) | 余额汇总（CNY，元） |
+| `totalPrepayUsdt` | decimal(18,6) | U 欠款汇总（USDT） |
+
+---
+
 #### 4.B.2 代付商户详情（编辑前必调）
 `GET /api/withdraw/merchants/{id}`（权限 `withdraw.merchant.view`）
 

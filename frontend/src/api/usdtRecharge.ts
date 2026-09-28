@@ -7,12 +7,16 @@ import type {
   UsdtRechargeSetRateReq,
   UsdtRechargeCancelReq,
   UsdtRechargeSubmitTransferReq,
+  UsdtRechargeStats,
   OkxRateItem,
 } from '@/types'
 
 export const usdtRechargeApi = {
   getList: (params: UsdtRechargeQuery) =>
     http.get<PageResp<UsdtRechargeOrder>, PageResp<UsdtRechargeOrder>>('/api/usdt-recharge', { params }),
+
+  getStats: (params?: Omit<UsdtRechargeQuery, 'pageNumber' | 'pageSize'>) =>
+    http.get<UsdtRechargeStats, UsdtRechargeStats>('/api/usdt-recharge/stats', { params }),
 
   create: (data: UsdtRechargeCreateReq) =>
     http.post<UsdtRechargeOrder, UsdtRechargeOrder>('/api/usdt-recharge', data),

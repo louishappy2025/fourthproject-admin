@@ -124,10 +124,10 @@
 | `serviceName` | 服务名 |
 | `balanceQueryUrl` | 余额查询地址（代收专有） |
 | `callbackMonitor` | 回调监控配置 JSON（代收专有） |
-| `prepayCny` | **预付**（元）。我方欠供应商的累计金额：bot `+xxx` 时增加，代收订单成功时自动扣减 `amount - cost`，授信触及时自动关闭供应商。 |
-| `balance` | **余额**（元）。平台侧记账余额：每笔代收订单回调成功时自动 `+= order.amount`，代表累计代收资金。可通过 `sync-balance` 接口用三方实时余额覆盖校正。 |
-| `creditLimit` | **授信**（元）。`0` = 不限制（默认）；正值 = 预付降至此值时禁止拉单并自动关闭供应商；**负值 = 担保模式**（如 `-12000`：预付降至 -12000 时屏蔽）。通过 PUT 接口传 `creditLimit` 字段设置。 |
-| `difference` | **差额** = `prepayCny - balance`（只读计算字段） |
+| `prepayCny` | **预付**（元）。平台累计下发给供应商的预付总额。bot `+xxx` 时增加；结算时减少；代收订单**不**修改此字段。 |
+| `balance` | **余额**（元）。累计代收成功净入账：每笔回调成功时自动 `+= (order.amount - order.cost)`。可通过 `sync-balance` 接口用三方实时余额覆盖校正。 |
+| `creditLimit` | **授信线**（元）。`0` = 不限制（默认）；正值 = 差额降至此值时禁止拉单并自动关闭供应商；**负值 = 担保模式**（如 `-12000`：差额降至 -12000 时屏蔽）。通过 PUT 接口传 `creditLimit` 字段设置。 |
+| `difference` | **差额** = `prepayCny - balance`（只读计算字段，随每笔代收成功自然缩小） |
 | `status` | 状态（1=启用，0=停用） |
 
 ### 5.2 代收供应商详情（编辑前必调）
@@ -213,7 +213,10 @@
 > |----|---------|------------|---------|------|
 > | `abpay` | AB 支付（代收） | `/api/thirdparty/pay/abpay/callback` | POST form-urlencoded | state=2/5 为成功 |
 > | `huangchao_pay` | 皇朝（代收） | `/api/thirdparty/pay/huangchao_pay/callback` | POST form-urlencoded | status=2/3 为成功，应答小写 `success` |
+> | `shenlong_pay` | 圣龙（代收） | `/api/thirdparty/pay/shenlong_pay/callback` | POST JSON | state=1 为成功，应答 `success` |
 > | `default` | 测试/未配置 | `/api/thirdparty/pay/callback` | POST JSON | 兜底实现，不调用真实三方 API |
+>
+> **圣龙（`shenlong_pay`）配置**：`merchantIdentifier` 填商户号 `mchId`，`secretKey` 填 MD5 密钥；通道的三方产品编号填 `wayCode`（如 901，咨询圣龙客服获取）。下单地址填 `{siteurl}/Pay_SG.html`，查单填 `{siteurl}/Pay_Query.html`，余额填 `{siteurl}/Pay_Querybalance.html`（余额单位：元）。签名规则：非空且非 "0" 的字段 ASCII 排序后 MD5 小写，后缀 `key=密钥`。
 >
 > **皇朝（`huangchao_pay`）配置**：`merchantIdentifier` 填三方商户号 `mchId`，`secretKey` 填 MD5 密钥；通道的三方产品编号填 `productId`（如 8000 支付宝、8001 微信，以客服为准）。下单地址、查单地址由运营填写（文档示例分别为 `/api/pay/create_order`、`/api/pay/query_order`）。`callbackUrl` 留空时自动补全为 `/api/thirdparty/pay/huangchao_pay/callback`，不要在回调地址上附加查询参数。金额按分提交。余额接口使用商户后台登录账号和密码，与下单密钥不是同一套凭证，暂不支持同步余额。
 >
@@ -264,27 +267,32 @@
 
 | 字段 | 单位 | 含义 |
 |------|------|------|
-| `prepayCny` | 元 | **预付余额**（我方欠供应商多少钱）。供应商预付 3 万则初始为 30000；每笔代收成功后自动扣减 `order.amount - order.cost`（还款净额）。可通过 bot `+/-` 命令手动增减。 |
-| `creditLimit` | 元 | **授信线**（供应商欠我方担保金阈值）。 |
-| `difference` | 元 | **差额** = `prepayCny - balance`（只读计算字段，不存库）。 |
+| `prepayCny` | 元 | **预付总额**。平台累计下发给供应商的金额；只由运营手动或结算变动，**代收订单成功不修改此字段**。 |
+| `balance` | 元 | **余额**。累计代收成功净入账（`+= amount - cost`），随每笔成功订单增加。 |
+| `creditLimit` | 元 | **授信线**（差额阈值）。 |
+| `difference` | 元 | **差额** = `prepayCny - balance`（只读计算字段，不存库；随每笔代收成功自然缩小）。 |
 
 #### 授信线取值与行为
 
 | `creditLimit` 值 | 模式 | 触发条件 | 行为 |
 |---|---|---|---|
 | `0`（默认） | 不限制 | 无 | 不做预付限制，兼容存量供应商 |
-| 正值（如 `1000`） | 纯预付模式 | `prepayCny ≤ creditLimit` | 商户无法通过该供应商拉单；同时自动将供应商状态设为停用 |
-| 负值（如 `-12000`） | 担保模式 | `prepayCny ≤ creditLimit` | 同上，供应商以 USDT 担保，达到负值阈值时屏蔽 |
+| 正值（如 `1000`） | 纯预付模式 | `差额 ≤ creditLimit` | 商户无法通过该供应商拉单；同时自动将供应商状态设为停用 |
+| 负值（如 `-12000`） | 担保模式 | `差额 ≤ creditLimit` | 同上，供应商以 USDT 担保，达到负值阈值时屏蔽 |
 
 > **设置方式**：通过 `PUT /api/pay/suppliers/{id}` 传 `creditLimit` 字段即可更新授信线。
 
-#### 预付余额自动变动时机
+#### 预付（prepayCny）变动时机
 
-1. **代收订单成功回调**：`prepay_cny -= (order.amount - order.cost)`
-2. **Bot `+xxx` 命令**（供应商群）：`prepay_cny += amount`
-3. **Bot `-xxx` 命令**（供应商群）：`prepay_cny -= amount`
+| 操作 | 变动 |
+|---|---|
+| Bot `+xxx` 命令（供应商群） | `prepayCny += amount` |
+| Bot `-xxx` 命令（供应商群） | `prepayCny -= amount` |
+| 运营手动调额（`adjust-balance` 接口） | `prepayCny += amount`（正/负） |
+| 结算（`settle` 接口） | `prepayCny -= balance`（结算前余额），`balance → 0` |
+| **代收订单成功回调** | ❌ **不修改 prepayCny**；只增加 `balance`，差额自然缩小 |
 
-> 每次变动后若 `credit_limit ≠ 0` 且 `prepay_cny ≤ credit_limit`，系统自动将该供应商状态设为**停用（status=0）**，需人工介入恢复。
+> **授信自动停用**：每笔代收成功后，若 `credit_limit ≠ 0` 且 `差额（prepayCny - balance）≤ credit_limit`，系统自动将该供应商状态设为**停用（status=0）**，需人工介入恢复。
 
 ### 5.5B 手动调整供应商余额（调额）
 `POST /api/pay/suppliers/{id}/adjust-balance`（权限 `pay.supplier.adjust_balance`）

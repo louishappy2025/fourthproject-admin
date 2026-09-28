@@ -44,6 +44,22 @@
       </el-form-item>
     </SearchBar>
 
+    <div v-if="stats" class="summary-row">
+      <div class="summary-item">
+        <div class="summary-label">订单数</div>
+        <div class="summary-value">{{ stats.total }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">USDT 总额</div>
+        <div class="summary-value amount">{{ displayUsdtRechargeUsdt(stats.totalUsdtAmount) }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">上分人民币</div>
+        <div class="summary-value amount-green">¥{{ displayUsdtRechargeCny(stats.totalCnyAmount) }}</div>
+      </div>
+    </div>
+    <p v-if="stats && query.status !== 'completed'" class="stats-hint">筛选「已完成」可只统计实际已上分金额</p>
+
     <div class="table-card">
       <PageTable
         :data="list"
@@ -248,7 +264,7 @@ import {
   type AmountCalcDriver,
 } from '@/utils/usdtAmountCalc'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
-import type { UsdtRechargeOrder, UsdtRechargeQuery, OkxRateItem, MerchantSelectInfo } from '@/types'
+import type { UsdtRechargeOrder, UsdtRechargeQuery, UsdtRechargeStats, OkxRateItem, MerchantSelectInfo } from '@/types'
 
 const authStore = useAuthStore()
 const canManage = computed(() => authStore.hasPermission('finance.usdt_recharge.manage'))
@@ -282,6 +298,7 @@ function positiveDecimalRule(label: string) {
 const loading = ref(false)
 const list = ref<UsdtRechargeOrder[]>([])
 const total = ref(0)
+const stats = ref<UsdtRechargeStats | null>(null)
 const dateRange = ref<[string, string] | null>(null)
 const query = reactive<UsdtRechargeQuery>({ pageNumber: 1, pageSize: 20 })
 
@@ -298,6 +315,21 @@ function buildParams(): UsdtRechargeQuery {
     p.endAt = normalizeRangeEnd(dateRange.value[1])
   }
   return p
+}
+
+function statsParams(): Omit<UsdtRechargeQuery, 'pageNumber' | 'pageSize'> {
+  const p = buildParams()
+  delete p.pageNumber
+  delete p.pageSize
+  return p
+}
+
+async function loadStats() {
+  try {
+    stats.value = await usdtRechargeApi.getStats(statsParams())
+  } catch {
+    stats.value = null
+  }
 }
 
 function validateListDateRange(): boolean {
@@ -318,7 +350,7 @@ function validateListDateRange(): boolean {
 async function loadData() {
   loading.value = true
   try {
-    const res = await usdtRechargeApi.getList(buildParams())
+    const [res] = await Promise.all([usdtRechargeApi.getList(buildParams()), loadStats()])
     list.value = res.records ?? []
     total.value = res.totalRow ?? 0
   } finally {
@@ -649,6 +681,23 @@ onMounted(loadData)
 
 <style scoped>
 .amount-green { color: #059669; font-weight: 600; }
+.amount { color: #1e293b; font-weight: 600; }
+.summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.summary-item {
+  min-width: 140px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.summary-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.summary-value { font-size: 16px; font-weight: 600; color: #1e293b; }
+.stats-hint { margin: 0 0 12px; font-size: 12px; color: #94a3b8; }
 .amount-warn { color: #d97706; font-weight: 600; }
 .debt-alert { margin-bottom: 8px; }
 .preview-amount { font-weight: 600; color: #1e293b; }

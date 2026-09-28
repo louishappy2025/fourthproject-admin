@@ -95,7 +95,7 @@
         </el-form-item>
         <el-form-item label="三方产品编号" prop="supplierProductId">
           <el-input v-model="form.supplierProductId" placeholder="通道 supplierProductId，如 QUICK_A" />
-          <p class="form-hint">皇朝通道填三方 productId，如 8000 支付宝、8001 微信（以客服为准）</p>
+          <p class="form-hint">皇朝通道填三方 productId（如 8000/8001）；圣龙通道填 wayCode（如 901），均以客服为准</p>
         </el-form-item>
         <el-form-item label="费率">
           <el-input-number v-model="form.rate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />

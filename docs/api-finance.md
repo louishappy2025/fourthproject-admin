@@ -845,6 +845,33 @@ pending_rate → pending_transfer → pending_confirm → completed
 }
 ```
 
+### 10.1A U 充值汇总统计
+
+`GET /api/usdt-recharge/stats`  **权限**：`finance.usdt_recharge.view`
+
+与列表筛选条件**完全联动**：传入与 `10.1` 相同的查询参数，返回当前筛选范围内的聚合数据。
+
+> 如需仅统计**实际已上分**的数据，请在筛选条件中传 `status=completed`。
+
+**查询参数**：与 `10.1` 列表接口相同（pageNumber / pageSize 被忽略，全量统计）。
+
+**响应示例**：
+```json
+{
+  "total": 8,
+  "totalUsdtAmount": 2500.000000,
+  "totalCnyAmount": 17750.00
+}
+```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `total` | long | 符合筛选条件的订单总数 |
+| `totalUsdtAmount` | decimal(18,6) | USDT 总额 |
+| `totalCnyAmount` | decimal(18,2) | 上分人民币总额（元） |
+
+---
+
 ### 10.2 租户主动创建 U 充值 / 还预付款订单
 
 `POST /api/usdt-recharge`  **权限**：`finance.usdt_recharge.manage`

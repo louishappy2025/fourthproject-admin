@@ -165,6 +165,21 @@
           </ul>
         </el-alert>
         <el-alert
+          v-if="isShenlongPay"
+          type="info"
+          :closable="false"
+          show-icon
+          class="mock-pay-alert"
+          title="圣龙（shenlong_pay）配置"
+        >
+          <ul class="mock-pay-hints">
+            <li><strong>商户标识</strong>填商户号 mchId，<strong>密钥</strong>填 MD5 密钥</li>
+            <li>下单填 <code>{siteurl}/Pay_SG.html</code>，查单填 <code>{siteurl}/Pay_Query.html</code>，余额填 <code>{siteurl}/Pay_Querybalance.html</code>（余额单位：元）</li>
+            <li>通道三方产品编号填 wayCode（如 901，咨询圣龙客服）。回调为 POST JSON，state=1 为成功</li>
+            <li>签名：非空且非 "0" 的字段 ASCII 排序后 MD5 小写，后缀 <code>key=密钥</code></li>
+          </ul>
+        </el-alert>
+        <el-alert
           v-if="isMockPay"
           type="warning"
           :closable="false"
@@ -310,6 +325,7 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   mock_pay: 'mock_pay（模拟代收·仅测试）',
   abpay: 'abpay（AB支付）',
   huangchao_pay: 'huangchao_pay（皇朝）',
+  shenlong_pay: 'shenlong_pay（圣龙）',
   tianze_pay: 'tianze_pay（天泽）',
   default: 'default（测试/未配置）',
 }
@@ -337,6 +353,7 @@ const callbackTypes = ref<string[]>([])
 const loadingCallbackTypes = ref(false)
 const isMockPay = computed(() => form.callbackType === 'mock_pay')
 const isHuangchaoPay = computed(() => form.callbackType === 'huangchao_pay')
+const isShenlongPay = computed(() => form.callbackType === 'shenlong_pay')
 
 watch(() => form.callbackType, (type) => {
   if (type !== 'mock_pay') return
@@ -349,9 +366,9 @@ watch(() => form.callbackType, (type) => {
 
 const creditLimitHint = computed(() => {
   const mode = creditLimitMode(form.creditLimit)
-  if (mode === 'unlimited') return '0 = 不限制（默认）。预付降至授信时将自动停用供应商。'
-  if (mode === 'guarantee') return '负值 = 担保模式：预付降至该阈值时禁止拉单并自动停用。'
-  return '正值 = 纯预付模式：预付降至该阈值时禁止拉单并自动停用。'
+  if (mode === 'unlimited') return '0 = 不限制（默认）。差额（预付 − 余额）降至授信时将自动停用供应商。'
+  if (mode === 'guarantee') return '负值 = 担保模式：差额降至该阈值时禁止拉单并自动停用。'
+  return '正值 = 纯预付模式：差额降至该阈值时禁止拉单并自动停用。'
 })
 
 const rules: FormRules = {
@@ -525,7 +542,7 @@ async function loadGlobalSettleTime() {
 async function handleSettle(row: Supplier) {
   try {
     await ElMessageBox.confirm(
-      `确定对供应商「${row.supplierName}」执行今日结算？将把余额并入预付并清零，并向绑定的 Telegram 群发送报告（未配群则只做账务）。`,
+      `确定对供应商「${row.supplierName}」执行今日结算？将用当前余额冲减预付并清零余额，并向绑定的 Telegram 群发送报告（未配群则只做账务）。`,
       '确认结算',
       { type: 'warning', confirmButtonText: '确认结算' },
     )
@@ -551,7 +568,7 @@ async function handleSettle(row: Supplier) {
 async function handleSettleAll() {
   try {
     await ElMessageBox.confirm(
-      '确定对当前租户下所有启用中的代收供应商执行今日结算？将把各供应商余额并入预付并清零；已配群的会发送结算报告。',
+      '确定对当前租户下所有启用中的代收供应商执行今日结算？将用各供应商当前余额冲减预付并清零余额；已配群的会发送结算报告。',
       '全部结算',
       { type: 'warning', confirmButtonText: '确认结算' },
     )

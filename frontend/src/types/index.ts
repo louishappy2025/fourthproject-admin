@@ -638,6 +638,13 @@ export interface PayEntityStats {
   totalDifference: number
 }
 
+/** 代付商户列表汇总 GET /api/withdraw/merchants/stats */
+export interface WithdrawMerchantStats {
+  total: number
+  totalBalance: number
+  totalPrepayUsdt: number
+}
+
 export interface MerchantRate {
   id: number
   payMerchantId?: number
@@ -761,11 +768,11 @@ export interface Supplier {
   airplaneGroupId?: number | null
   singlePrefix?: string
   balance?: number
-  /** 预付（我方欠供应商，元） */
+  /** 预付总额：平台累计下发给供应商的金额，代收订单不修改此字段 */
   prepayCny?: number | null
-  /** 授信：0=不限制，正值=预付模式，负值=担保模式 */
+  /** 授信线：0=不限制，正值=纯预付，负值=担保；触发条件为差额 ≤ 授信 */
   creditLimit?: number | null
-  /** 差额 = prepayCny - balance（只读计算字段） */
+  /** 差额 = prepayCny - balance（只读，随代收成功自然缩小） */
   difference?: number | null
   status: number
   statusName?: string
@@ -789,7 +796,7 @@ export interface SupplierForm {
   callbackTimeoutMinutes?: number
   airplaneGroupId?: number | null
   singlePrefix?: string
-  /** 授信，默认 0 不限制 */
+  /** 授信线，默认 0 不限制；与差额比较 */
   creditLimit?: number | null
   status: number
 }
@@ -1213,6 +1220,13 @@ export interface UsdtRechargeOrder {
   confirmedAt?: string | null
   createdAt: string
   updatedAt?: string
+}
+
+/** GET /api/usdt-recharge/stats，与列表筛选联动 */
+export interface UsdtRechargeStats {
+  total: number
+  totalUsdtAmount: number
+  totalCnyAmount: number
 }
 
 export interface UsdtRechargeQuery {

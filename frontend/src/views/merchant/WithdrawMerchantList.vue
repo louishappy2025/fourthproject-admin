@@ -17,6 +17,21 @@
       </el-form-item>
     </SearchBar>
 
+    <div v-if="stats" class="summary-row">
+      <div class="summary-item">
+        <div class="summary-label">商户数</div>
+        <div class="summary-value">{{ stats.total }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">余额汇总</div>
+        <div class="summary-value amount-green">{{ formatCnyYuan(stats.totalBalance) }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">U 欠款汇总</div>
+        <div class="summary-value amount">{{ formatBackendUsdt(stats.totalPrepayUsdt) }}</div>
+      </div>
+    </div>
+
     <div class="table-card">
       <PageTable class="withdraw-merchant-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="70" />
@@ -247,7 +262,7 @@ import { withdrawMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendUsdt, formatCnyYuan } from '@/utils/amountFormat'
-import type { Merchant, MerchantForm, MerchantQuery, AgentOption, WithdrawMerchantApiInfo } from '@/types'
+import type { Merchant, MerchantForm, MerchantQuery, AgentOption, WithdrawMerchantApiInfo, WithdrawMerchantStats } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const hasDfAdminAccess = computed(() =>
@@ -263,6 +278,7 @@ const canViewApiInfo = computed(() => hasPermission('withdraw.merchant.view_api_
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
+const stats = ref<WithdrawMerchantStats | null>(null)
 const loading = ref(false)
 const dialogVisible = ref(false)
 const formLoading = ref(false)
@@ -322,10 +338,21 @@ const rules: FormRules = {
   merchantName: [{ required: true, message: '请输入商户名称' }],
 }
 
+async function loadStats() {
+  try {
+    stats.value = await withdrawMerchantApi.getStats({
+      account: query.account || undefined,
+      status: query.status,
+    })
+  } catch {
+    stats.value = null
+  }
+}
+
 async function loadData() {
   loading.value = true
   try {
-    const res = await withdrawMerchantApi.getList(query)
+    const [res] = await Promise.all([withdrawMerchantApi.getList(query), loadStats()])
     list.value = res.records
     total.value = res.totalRow
   } finally {
@@ -452,6 +479,23 @@ onMounted(() => { loadData(); loadAgentOptions() })
 </script>
 
 <style scoped>
+.summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.summary-item {
+  min-width: 140px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.summary-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.summary-value { font-size: 16px; font-weight: 600; color: #1e293b; }
+.amount { color: #1e293b; font-weight: 600; }
+.amount-green { color: #10b981; font-weight: 600; }
 .today-amount { color: #60a5fa; font-weight: 600; }
 .today-income { color: #10b981; font-weight: 600; }
 .rate-good { color: #10b981; font-weight: 600; }
