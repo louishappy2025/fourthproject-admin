@@ -98,7 +98,19 @@
           <p class="form-hint">皇朝通道填三方 productId（如 8000/8001）；圣龙通道填 wayCode（如 901），均以客服为准</p>
         </el-form-item>
         <el-form-item label="费率">
-          <el-input-number v-model="form.rate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
+          <div class="rate-input">
+            <el-input-number
+              v-model="channelRatePct"
+              :min="0"
+              :max="100"
+              :step="0.01"
+              :precision="2"
+              placeholder="如 22.5 表示 22.5%"
+              style="width: 100%"
+            />
+            <span class="rate-suffix">%</span>
+          </div>
+          <p class="form-hint">按百分比填写，如 22.5 表示 22.5%</p>
         </el-form-item>
         <el-form-item label="权重">
           <el-input-number v-model="form.weight" :min="0" :max="10000" style="width: 100%" />
@@ -268,6 +280,7 @@ import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, SupplierOption, ProductOption, ChannelTestOrderResult } from '@/types'
 import { formatBackendCnyYuan } from '@/utils/amountFormat'
+import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canTest = computed(() => canWrite.value && hasPermission('pay.channel.test'))
@@ -298,6 +311,13 @@ const form = reactive<ChannelForm>({
 const formLimitRules = ref('')
 const formOpenTimeRules = ref('')
 
+const channelRatePct = computed({
+  get: () => rateToPctInput(form.rate) ?? 0,
+  set: (v: number | undefined | null) => {
+    form.rate = pctInputToRate(v) ?? 0
+  },
+})
+
 function jsonToText(val: unknown): string {
   if (val == null || val === '') return ''
   return typeof val === 'string' ? val : JSON.stringify(val, null, 2)
@@ -315,7 +335,7 @@ function assignChannelForm(detail: Channel) {
     supplierId: detail.supplierId,
     channelName: detail.channelName,
     supplierProductId: detail.supplierProductId ?? detail.channelCode ?? '',
-    rate: detail.rate,
+    rate: detail.rate == null ? 0 : Number(detail.rate),
     weight: detail.weight,
     priorityStatus: detail.priorityStatus,
     singleFee: detail.singleFee,
@@ -605,6 +625,8 @@ onMounted(() => { loadData(); loadOptions(); loadAutoCutConfig() })
 .test-hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
 .test-prereq { margin-bottom: 16px; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
+.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
 .test-result { margin-top: 8px; padding: 12px; border-radius: 8px; font-size: 13px; }
 .test-result.is-success { background: #f0fdf4; border: 1px solid #bbf7d0; }
 .test-result.is-fail { background: #fef2f2; border: 1px solid #fecaca; }
