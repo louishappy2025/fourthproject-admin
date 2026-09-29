@@ -95,7 +95,7 @@
         </el-form-item>
         <el-form-item label="三方产品编号" prop="supplierProductId">
           <el-input v-model="form.supplierProductId" placeholder="通道 supplierProductId，如 QUICK_A" />
-          <p class="form-hint">皇朝通道填三方 productId（如 8000/8001）；圣龙通道填 wayCode（如 901），均以客服为准</p>
+          <p class="form-hint">皇朝填 productId（如 8000/8001）；圣龙/金博填 wayCode（如 901）；PN 填 wayCode（如 ALI_QR / WX_NATIVE），均以客服或三方后台为准</p>
         </el-form-item>
         <el-form-item label="费率">
           <div class="rate-input">
@@ -549,7 +549,7 @@ async function loadAutoCutConfig() {
 async function handleCloseAll() {
   try {
     await ElMessageBox.confirm(
-      '确定关闭当前租户下全部代收通道？已启用的通道将全部停用。关闭后可通过「打开最近启用」恢复近 2 小时内启用过的通道。',
+      '确定关闭当前租户下全部代收通道？已启用的通道将全部停用。关闭后 2 小时内可通过「打开最近启用」恢复关闭前处于启用状态的通道。',
       '关闭全部通道',
       { type: 'warning', confirmButtonText: '确认关闭' },
     )
@@ -569,7 +569,7 @@ async function handleCloseAll() {
 async function handleReopenRecent() {
   try {
     await ElMessageBox.confirm(
-      '确定将最近 2 小时内启用过、当前已停用的代收通道批量恢复为启用？',
+      '确定恢复关闭前处于启用状态的代收通道？关闭全部后 2 小时内可恢复（含长期连续启用的通道）；关闭前已单独停用且近 2 小时未启用过的通道不会被恢复。',
       '打开最近启用',
       { type: 'warning', confirmButtonText: '确认恢复' },
     )

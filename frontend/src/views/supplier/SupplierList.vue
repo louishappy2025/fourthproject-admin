@@ -119,7 +119,7 @@
           <el-input v-model="form.serviceName" placeholder="请输入" />
         </el-form-item>
         <el-form-item label="商户标识">
-          <el-input v-model="form.merchantIdentifier" placeholder="请输入" />
+          <el-input :placeholder="merchantIdentifierPlaceholder" v-model="form.merchantIdentifier" />
         </el-form-item>
         <el-form-item v-if="!isEdit" label="密钥" prop="secretKey">
           <el-input
@@ -177,6 +177,38 @@
             <li>下单填 <code>{siteurl}/Pay_SG.html</code>，查单填 <code>{siteurl}/Pay_Query.html</code>，余额填 <code>{siteurl}/Pay_Querybalance.html</code>（余额单位：元）</li>
             <li>通道三方产品编号填 wayCode（如 901，咨询圣龙客服）。回调为 POST JSON，state=1 为成功</li>
             <li>签名：非空且非 "0" 的字段 ASCII 排序后 MD5 小写，后缀 <code>key=密钥</code></li>
+          </ul>
+        </el-alert>
+        <el-alert
+          v-if="isPnPay"
+          type="info"
+          :closable="false"
+          show-icon
+          class="mock-pay-alert"
+          title="PN 代收（pn_pay，Jeepay 协议）配置"
+        >
+          <ul class="mock-pay-hints">
+            <li><strong>商户标识</strong>按 <code>mchNo|appId</code> 填写（竖线分隔，如 <code>M1621873433953|60cc09bce4b0f1c0b83761c9</code>）</li>
+            <li><strong>密钥</strong>填 Jeepay 商户私钥</li>
+            <li>下单填 <code>http://8.134.92.170:9003/api/pay/unifiedOrder</code>，查单填 <code>http://8.134.92.170:9003/api/pay/query</code></li>
+            <li>通道三方产品编号填 wayCode（如 <code>ALI_QR</code>、<code>WX_NATIVE</code>、<code>ALI_WAP</code>、<code>WX_H5</code>，以 Jeepay 后台为准）</li>
+            <li>签名：非空参数 ASCII 排序 + <code>&amp;key=密钥</code> → MD5 大写。回调为 POST form-urlencoded，state=2 为成功，应答小写 <code>success</code></li>
+          </ul>
+        </el-alert>
+        <el-alert
+          v-if="isJinboPay"
+          type="info"
+          :closable="false"
+          show-icon
+          class="mock-pay-alert"
+          title="金博代收（jinbo_pay）配置"
+        >
+          <ul class="mock-pay-hints">
+            <li><strong>商户标识</strong>填金博分配的 mchId，<strong>密钥</strong>填签名密钥</li>
+            <li>下单填 <code>https://api.jinbopay.xyz/api/pay/order</code>，查单填 <code>https://api.jinbopay.xyz/api/pay/query</code>，余额填 <code>https://api.jinbopay.xyz/api/mch/balance</code>（余额单位：分，系统自动除以 100 转元）</li>
+            <li>通道三方产品编号填 wayCode（如 901，以金博后台为准）</li>
+            <li>签名：非空参数 ASCII 排序 + <code>&amp;key=密钥</code> → MD5 小写（32 位）</li>
+            <li>回调端点自动生成为 <code>/api/thirdparty/pay/jinbo_pay/success-callback</code>，需告知金博配置此地址。回调 POST JSON，state=1 为成功，应答大写 <code>SUCCESS</code></li>
           </ul>
         </el-alert>
         <el-alert
@@ -326,6 +358,8 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   abpay: 'abpay（AB支付）',
   huangchao_pay: 'huangchao_pay（皇朝）',
   shenlong_pay: 'shenlong_pay（圣龙）',
+  pn_pay: 'pn_pay（PN 代收）',
+  jinbo_pay: 'jinbo_pay（金博代收）',
   tianze_pay: 'tianze_pay（天泽）',
   default: 'default（测试/未配置）',
 }
@@ -354,6 +388,13 @@ const loadingCallbackTypes = ref(false)
 const isMockPay = computed(() => form.callbackType === 'mock_pay')
 const isHuangchaoPay = computed(() => form.callbackType === 'huangchao_pay')
 const isShenlongPay = computed(() => form.callbackType === 'shenlong_pay')
+const isPnPay = computed(() => form.callbackType === 'pn_pay')
+const isJinboPay = computed(() => form.callbackType === 'jinbo_pay')
+const merchantIdentifierPlaceholder = computed(() => {
+  if (isPnPay.value) return 'mchNo|appId，如 M1621873433953|60cc09bce4b0f1c0b83761c9'
+  if (isJinboPay.value || isShenlongPay.value || isHuangchaoPay.value) return 'mchId'
+  return '请输入'
+})
 
 watch(() => form.callbackType, (type) => {
   if (type !== 'mock_pay') return

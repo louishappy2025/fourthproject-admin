@@ -1593,7 +1593,7 @@ export interface BotUserCommandGrantForm {
 }
 
 export interface BotUserCommandBatchGrantForm {
-  telegramUsername: string
+  telegramUsernames: string[]
   commands: string[]
   merchantId?: number
   remark?: string

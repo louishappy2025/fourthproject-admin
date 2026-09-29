@@ -98,11 +98,11 @@
 ### 9.3 批量授予权限
 `POST /api/bot/user-commands/batch`
 
-一次为同一账号、同一商户范围授予多条命令权限。
+一次为**一个或多个账号**、同一商户范围授予多条命令权限。
 
 ```json
 {
-  "telegramUsername": "alice",
+  "telegramUsernames": ["alice", "bob", "charlie"],
   "commands": ["ye", "dfcd", "dffl", "dfrb", "dfback"],
   "merchantId": 0,
   "remark": "初始化授权"
@@ -111,14 +111,14 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `telegramUsername` | string | ✅ | Telegram 用户名，含 @ 或不含均可 |
+| `telegramUsernames` | string[] | ✅ | Telegram 用户名列表，含 @ 或不含均可，支持同时授权多人 |
 | `commands` | string[] | ✅ | 命令名列表，不能为空 |
 | `merchantId` | number | | `0` 或不传 = 不限商户；具体数字 = 仅限该商户 ID |
-| `remark` | string | | 备注（统一应用到每条权限） |
+| `remark` | string | | 备注（统一应用到所有条目） |
 
 > 幂等：已存在的条目直接跳过，不影响其他条目写入。
 
-**响应**：`BotUserCommandResp[]`，顺序与入参 `commands` 一致。
+**响应**：`BotUserCommandResp[]` 扁平列表，包含所有用户所有命令的授权结果，每条含 `telegramUsername` 字段，前端可按需分组展示。
 
 ### 9.4 撤销单条权限
 `DELETE /api/bot/user-commands/{id}`

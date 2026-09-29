@@ -214,11 +214,17 @@
 > | `abpay` | AB 支付（代收） | `/api/thirdparty/pay/abpay/callback` | POST form-urlencoded | state=2/5 为成功 |
 > | `huangchao_pay` | 皇朝（代收） | `/api/thirdparty/pay/huangchao_pay/callback` | POST form-urlencoded | status=2/3 为成功，应答小写 `success` |
 > | `shenlong_pay` | 圣龙（代收） | `/api/thirdparty/pay/shenlong_pay/callback` | POST JSON | state=1 为成功，应答 `success` |
+> | `pn_pay` | PN 代收（Jeepay 协议） | `/api/thirdparty/pay/pn_pay/callback` | POST form-urlencoded | state=2 为成功，应答小写 `success` |
+> | `jinbo_pay` | 金博代收 | `/api/thirdparty/pay/jinbo_pay/success-callback` | POST JSON | state=1 为成功，应答大写 `SUCCESS` |
 > | `default` | 测试/未配置 | `/api/thirdparty/pay/callback` | POST JSON | 兜底实现，不调用真实三方 API |
 >
 > **圣龙（`shenlong_pay`）配置**：`merchantIdentifier` 填商户号 `mchId`，`secretKey` 填 MD5 密钥；通道的三方产品编号填 `wayCode`（如 901，咨询圣龙客服获取）。下单地址填 `{siteurl}/Pay_SG.html`，查单填 `{siteurl}/Pay_Query.html`，余额填 `{siteurl}/Pay_Querybalance.html`（余额单位：元）。签名规则：非空且非 "0" 的字段 ASCII 排序后 MD5 小写，后缀 `key=密钥`。
 >
 > **皇朝（`huangchao_pay`）配置**：`merchantIdentifier` 填三方商户号 `mchId`，`secretKey` 填 MD5 密钥；通道的三方产品编号填 `productId`（如 8000 支付宝、8001 微信，以客服为准）。下单地址、查单地址由运营填写（文档示例分别为 `/api/pay/create_order`、`/api/pay/query_order`）。`callbackUrl` 留空时自动补全为 `/api/thirdparty/pay/huangchao_pay/callback`，不要在回调地址上附加查询参数。金额按分提交。余额接口使用商户后台登录账号和密码，与下单密钥不是同一套凭证，暂不支持同步余额。
+>
+> **PN 代收（`pn_pay`，Jeepay 协议）配置**：`merchantIdentifier` 按 `mchNo|appId` 格式填写（竖线分隔两段，如 `M1621873433953|60cc09bce4b0f1c0b83761c9`）；`secretKey` 填 Jeepay 商户私钥；通道的三方产品编号填 `wayCode`（如 `ALI_QR`、`WX_NATIVE`、`ALI_WAP`、`WX_H5`，以 Jeepay 后台为准）。下单地址填 `http://8.134.92.170:9003/api/pay/unifiedOrder`，查单填 `http://8.134.92.170:9003/api/pay/query`。签名规则：非空参数 ASCII 排序 + `&key=密钥` → MD5 大写（标准 Jeepay 协议）。
+>
+> **金博代收（`jinbo_pay`）配置**：`merchantIdentifier` 填金博分配的 `mchId`；`secretKey` 填签名密钥；通道的三方产品编号填 `wayCode`（如 `901`，以金博后台为准）；下单地址填 `https://api.jinbopay.xyz/api/pay/order`，查单填 `https://api.jinbopay.xyz/api/pay/query`，余额填 `https://api.jinbopay.xyz/api/mch/balance`（余额单位：分，系统自动除以 100 转元）。签名规则：非空参数 ASCII 排序 + `&key=密钥` → MD5 **小写**（32位）。回调端点自动生成为 `/api/thirdparty/pay/jinbo_pay/success-callback`，需告知金博配置此地址。
 >
 > **动态获取可用值**：调用 `GET /api/pay/suppliers/callback-types` 获取后端当前已注册的全部 `callbackType`，无需前端硬编码。
 >
@@ -605,7 +611,12 @@
 
 > **典型场景**：通过「关闭全部通道」进行日切后，次日需要恢复昨日活跃的通道，点此一键恢复，无需逐条手动启用。
 
-每次 `toggleStatus` 或新建/编辑通道时将状态设为启用，系统会自动记录 `last_enabled_at`；本接口基于该时间戳查询。
+系统在以下时机刷新 `last_enabled_at`，本接口基于该时间戳查询：
+
+- `toggleStatus` 或新建/编辑通道时将状态设为启用；
+- 「关闭全部通道」（手动或自动日切）关闭某条启用中的通道时，记为关闭时刻（表示该通道此刻仍在启用）。
+
+因此「关闭全部」后 **2 小时内** 点击本接口，可恢复关闭前处于启用状态的全部通道（包括长期连续启用的通道）；关闭前就已单独停用、且 2 小时内未启用过的通道不会被恢复。
 
 **请求**：无 body。
 

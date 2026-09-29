@@ -84,8 +84,18 @@
   <!-- 批量授权弹窗 -->
   <el-dialog v-model="batchDialogVisible" title="批量授予命令权限" width="520px" :close-on-click-modal="false">
     <el-form ref="batchFormRef" :model="batchForm" :rules="batchRules" label-width="110px">
-      <el-form-item label="Telegram 用户" prop="telegramUsername">
-        <el-input v-model="batchForm.telegramUsername" placeholder="用户名（含 @ 或不含均可）" />
+      <el-form-item label="Telegram 用户" prop="telegramUsernames">
+        <el-select
+          v-model="batchForm.telegramUsernames"
+          multiple
+          filterable
+          allow-create
+          default-first-option
+          :reserve-keyword="false"
+          placeholder="输入用户名后回车，可同时授权多人"
+          style="width: 100%"
+        />
+        <p class="form-hint">含 @ 或不含均可；支持粘贴多个，用逗号或空格分隔</p>
       </el-form-item>
       <el-form-item label="命令列表" prop="commands">
         <el-select v-model="batchForm.commands" multiple filterable placeholder="可多选" style="width: 100%" :loading="commandsLoading">
@@ -126,7 +136,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="备注">
-        <el-input v-model="batchForm.remark" type="textarea" :rows="2" placeholder="选填，统一应用到每条权限" />
+        <el-input v-model="batchForm.remark" type="textarea" :rows="2" placeholder="选填，统一应用到所有条目" />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -137,7 +147,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -183,15 +193,21 @@ const merchantOptions = ref<MerchantPickOption[]>([])
 
 const query = reactive<BotUserCommandUserQuery>({ pageNumber: 1, pageSize: 20, username: '' })
 const batchMerchantScope = ref<'all' | 'specific'>('all')
-const batchForm = reactive<BotUserCommandBatchGrantForm & { commands: string[] }>({
-  telegramUsername: '',
+const batchForm = reactive<BotUserCommandBatchGrantForm>({
+  telegramUsernames: [],
   commands: [],
   merchantId: 0,
   remark: '',
 })
 
 const batchRules = computed<FormRules>(() => ({
-  telegramUsername: [{ required: true, message: '请输入 Telegram 用户名' }],
+  telegramUsernames: [{
+    type: 'array',
+    required: true,
+    min: 1,
+    message: '请至少输入一个 Telegram 用户名',
+    trigger: 'change',
+  }],
   commands: [{ required: true, type: 'array', min: 1, message: '请至少选择一条命令', trigger: 'change' }],
   merchantId: batchMerchantScope.value === 'specific'
     ? [{ required: true, message: '请选择商户', trigger: 'change' }]
@@ -225,6 +241,22 @@ function merchantScopeLabel(row: Pick<BotUserCommand, 'merchantId' | 'merchantAc
 
 function normalizeUsername(raw: string) {
   return raw.trim().replace(/^@+/, '')
+}
+
+function parseUsernames(raw: string[]) {
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const item of raw) {
+    for (const part of String(item).split(/[\s,;，；]+/)) {
+      const username = normalizeUsername(part)
+      if (!username) continue
+      const key = username.toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push(username)
+    }
+  }
+  return out
 }
 
 async function loadCommands(username?: string) {
@@ -316,30 +348,37 @@ function openDetail(row: BotUserCommandAccount) {
 
 function openBatchDialog(presetUsername?: string) {
   const username = typeof presetUsername === 'string' ? normalizeUsername(presetUsername) : ''
+  batchMerchantScope.value = 'all'
+  batchDialogVisible.value = true
   Object.assign(batchForm, {
-    telegramUsername: username,
+    telegramUsernames: username ? [username] : [],
     commands: [],
     merchantId: 0,
     remark: '',
   })
-  batchMerchantScope.value = 'all'
-  batchDialogVisible.value = true
-  // 有预设账号时过滤已授权命令，无账号时加载全量
-  loadCommands(username || undefined)
 }
+
+watch(
+  () => batchForm.telegramUsernames.slice(),
+  (names) => {
+    if (!batchDialogVisible.value) return
+    const parsed = parseUsernames(names)
+    loadCommands(parsed.length === 1 ? parsed[0] : undefined)
+  },
+)
 
 async function handleBatchGrant() {
   const valid = await batchFormRef.value?.validate().catch(() => false)
   if (!valid) return
-  const telegramUsername = normalizeUsername(batchForm.telegramUsername)
-  if (!telegramUsername) {
+  const telegramUsernames = parseUsernames(batchForm.telegramUsernames)
+  if (!telegramUsernames.length) {
     ElMessage.warning('请输入 Telegram 用户名')
     return
   }
   batchSaving.value = true
   try {
     const result = await botUserCommandApi.grantBatch({
-      telegramUsername,
+      telegramUsernames,
       commands: batchForm.commands,
       merchantId: batchMerchantScope.value === 'all' ? 0 : (batchForm.merchantId ?? 0),
       remark: batchForm.remark || undefined,
@@ -347,8 +386,8 @@ async function handleBatchGrant() {
     ElMessage.success(`批量授权成功，共授予 ${result.length} 条权限`)
     batchDialogVisible.value = false
     await loadList()
-    if (detailVisible.value && detailUsername.value === telegramUsername) {
-      await loadDetail(telegramUsername)
+    if (detailVisible.value && telegramUsernames.includes(detailUsername.value)) {
+      await loadDetail(detailUsername.value)
     }
   } finally {
     batchSaving.value = false
@@ -398,6 +437,12 @@ onMounted(async () => {
 .username-cell {
   font-weight: 500;
   color: #1e293b;
+}
+.form-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.4;
 }
 .detail-body {
   min-height: 200px;
