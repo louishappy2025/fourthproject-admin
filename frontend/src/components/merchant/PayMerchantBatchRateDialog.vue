@@ -10,7 +10,7 @@
     <el-tabs v-model="activeTab">
       <el-tab-pane label="产品费率" name="bind">
         <p class="hint">
-          各行费率输入为含代理佣金的合计值。未绑定产品可点行内「绑定」；已绑定可点「解绑」或勾选后批量保存/解绑。
+          各行费率按百分比填写（如 13 表示 13%），输入值为含代理佣金的合计。未绑定产品可点行内「绑定」；已绑定可点「解绑」或勾选后批量保存/解绑。
         </p>
 
         <el-table
@@ -43,16 +43,19 @@
           </el-table-column>
           <el-table-column label="商户费率" min-width="120">
             <template #default="{ row }">
-              <el-input-number
-                v-model="row.merchantRate"
-                :min="0"
-                :max="1"
-                :step="0.0001"
-                :precision="PAY_MERCHANT_RATE_DECIMALS"
-                size="small"
-                style="width: 100%"
-                @change="onRowRateChange(row)"
-              />
+              <div class="rate-input">
+                <el-input-number
+                  :model-value="rateToPctInput(row.merchantRate) ?? 0"
+                  :min="0"
+                  :max="100"
+                  :step="0.01"
+                  :precision="2"
+                  size="small"
+                  style="width: 100%"
+                  @update:model-value="(v: number | undefined | null) => setRowRatePct(row, v)"
+                />
+                <span class="rate-suffix">%</span>
+              </div>
             </template>
           </el-table-column>
           <el-table-column label="单笔费" min-width="100">
@@ -170,9 +173,10 @@ import type { TableInstance } from 'element-plus'
 import { payMerchantApi } from '@/api/merchant'
 import {
   formatPayMerchantRatePct,
+  pctInputToRate,
+  rateToPctInput,
   roundPayMerchantRate,
   roundPayMerchantSingleFee,
-  PAY_MERCHANT_RATE_DECIMALS,
 } from '@/utils/payMerchantRate'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { MerchantProductForBind, MerchantRateBindForm } from '@/types'
@@ -255,8 +259,8 @@ function onUnbindSelectionChange(selection: UnbindRow[]) {
   unbindSelected.value = selection
 }
 
-function onRowRateChange(row: BindRow) {
-  row.merchantRate = roundPayMerchantRate(row.merchantRate)
+function setRowRatePct(row: BindRow, v: number | undefined | null) {
+  row.merchantRate = pctInputToRate(v) ?? 0
 }
 
 function onRowFeeChange(row: BindRow) {
@@ -390,6 +394,8 @@ async function handleUnbind() {
 
 <style scoped>
 .hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
+.rate-input { display: flex; align-items: center; gap: 4px; width: 100%; }
+.rate-suffix { color: #64748b; font-size: 12px; flex-shrink: 0; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 .agent-tag { font-size: 12px; color: #64748b; }
 .empty-tip { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }

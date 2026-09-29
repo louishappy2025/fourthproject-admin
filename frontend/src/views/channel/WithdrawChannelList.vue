@@ -91,7 +91,19 @@
           <p class="form-hint">众赢通道有值时作为 cardtype，默认 0（人民币银行卡）</p>
         </el-form-item>
         <el-form-item label="费率">
-          <el-input-number v-model="form.rate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
+          <div class="rate-input">
+            <el-input-number
+              v-model="channelRatePct"
+              :min="0"
+              :max="100"
+              :step="0.01"
+              :precision="2"
+              placeholder="如 13 表示 13%"
+              style="width: 100%"
+            />
+            <span class="rate-suffix">%</span>
+          </div>
+          <p class="form-hint">按百分比填写，如 13 表示 13%</p>
         </el-form-item>
         <el-form-item label="权重">
           <el-input-number v-model="form.weight" :min="0" :max="10000" style="width: 100%" />
@@ -167,7 +179,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -178,6 +190,7 @@ import { withdrawProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, SupplierOption, ProductOption } from '@/types'
 import { formatBackendCnyYuan } from '@/utils/amountFormat'
+import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
 const { canWrite } = useTenantBusinessWrite()
 const list = ref<Channel[]>([])
@@ -204,6 +217,13 @@ const form = reactive<ChannelForm>({
 const formLimitRules = ref('')
 const formOpenTimeRules = ref('')
 
+const channelRatePct = computed({
+  get: () => rateToPctInput(form.rate) ?? 0,
+  set: (v: number | undefined | null) => {
+    form.rate = pctInputToRate(v) ?? 0
+  },
+})
+
 function jsonToText(val: unknown): string {
   if (val == null || val === '') return ''
   return typeof val === 'string' ? val : JSON.stringify(val, null, 2)
@@ -221,7 +241,7 @@ function assignChannelForm(detail: Channel) {
     supplierId: detail.supplierId,
     channelName: detail.channelName,
     supplierProductId: detail.supplierProductId ?? detail.channelCode ?? '',
-    rate: detail.rate,
+    rate: detail.rate == null ? 0 : Number(detail.rate),
     weight: detail.weight,
     priorityStatus: detail.priorityStatus,
     singleFee: detail.singleFee,
@@ -372,6 +392,8 @@ onMounted(() => { loadData(); loadOptions() })
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
+.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
 .products-dialog-body { padding: 4px 0; }
 .section-title { font-size: 13px; font-weight: 600; color: #94a3b8; margin-bottom: 10px; }
 .empty-tip { font-size: 13px; color: #6b7280; padding: 8px 0; }

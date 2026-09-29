@@ -129,8 +129,19 @@
           </el-select>
         </el-form-item>
         <el-form-item label="商户费率">
-          <el-input-number v-model="rateForm.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
-          <p v-if="rateAgentHint" class="form-hint">{{ rateAgentHint }}</p>
+          <div class="rate-input">
+            <el-input-number
+              v-model="merchantRatePct"
+              :min="0"
+              :max="100"
+              :step="0.01"
+              :precision="2"
+              placeholder="如 13 表示 13%"
+              style="width: 100%"
+            />
+            <span class="rate-suffix">%</span>
+          </div>
+          <p class="form-hint">按百分比填写，如 13 表示 13%{{ rateAgentHint ? `。${rateAgentHint}` : '' }}</p>
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="rateForm.singleFee" :min="0" :precision="2" style="width: 100%" />
@@ -182,6 +193,8 @@ import {
   displayPayMerchantRate,
   formatPayMerchantRatePct,
   formatAgentPayRateHint,
+  pctInputToRate,
+  rateToPctInput,
   suggestPayMerchantRate,
 } from '@/utils/payMerchantRate'
 import type {
@@ -220,6 +233,12 @@ const settleTimeVisible = ref(false)
 const settleTime = ref('')
 const editingRate = ref<MerchantRate | null>(null)
 const rateForm = reactive<MerchantRateForm>({ productId: undefined, merchantRate: 0, singleFee: 0 })
+const merchantRatePct = computed({
+  get: () => rateToPctInput(rateForm.merchantRate) ?? 0,
+  set: (v: number | undefined | null) => {
+    rateForm.merchantRate = pctInputToRate(v) ?? 0
+  },
+})
 
 function rateLineProductId(rate: MerchantRate): number {
   return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
@@ -426,6 +445,8 @@ onMounted(() => {
 .amount-red { color: #ef4444; font-weight: 600; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
+.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
 .dialog-hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
 .settle-hint { font-size: 12px; font-weight: 400; color: #64748b; }
 :deep(.rate-row-highlight td) { background: #eff6ff !important; }

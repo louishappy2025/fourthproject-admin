@@ -74,10 +74,34 @@
           <el-input-number v-model="form.balance" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
         <el-form-item label="代收费率">
-          <el-input-number v-model="form.payRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" placeholder="如 0.003 = 0.3%" />
+          <div class="rate-input">
+            <el-input-number
+              v-model="payRatePct"
+              :min="0"
+              :max="100"
+              :step="0.01"
+              :precision="2"
+              placeholder="如 0.3 表示 0.3%"
+              style="width: 100%"
+            />
+            <span class="rate-suffix">%</span>
+          </div>
+          <p class="form-hint">按百分比填写，如 0.3 表示 0.3%</p>
         </el-form-item>
         <el-form-item label="代付费率">
-          <el-input-number v-model="form.withdrawRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" placeholder="如 0.004 = 0.4%" />
+          <div class="rate-input">
+            <el-input-number
+              v-model="withdrawRatePct"
+              :min="0"
+              :max="100"
+              :step="0.01"
+              :precision="2"
+              placeholder="如 0.4 表示 0.4%"
+              style="width: 100%"
+            />
+            <span class="rate-suffix">%</span>
+          </div>
+          <p class="form-hint">按百分比填写，如 0.4 表示 0.4%</p>
         </el-form-item>
         <el-form-item label="U充值上浮">
           <el-input-number v-model="form.usdtMarkup" :min="0" :step="0.01" :precision="2" style="width: 100%" placeholder="如 0.20 元/USDT" />
@@ -122,6 +146,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Agent, AgentForm, AgentQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
 const authStore = useAuthStore()
 const { canWrite } = useTenantBusinessWrite()
@@ -158,6 +183,19 @@ const rules: FormRules = {
   account: [{ required: true, message: '请输入账号' }],
   password: [{ required: true, message: '请输入密码' }],
 }
+
+const payRatePct = computed({
+  get: () => rateToPctInput(form.payRate),
+  set: (v: number | undefined | null) => {
+    form.payRate = pctInputToRate(v) ?? undefined
+  },
+})
+const withdrawRatePct = computed({
+  get: () => rateToPctInput(form.withdrawRate),
+  set: (v: number | undefined | null) => {
+    form.withdrawRate = pctInputToRate(v) ?? undefined
+  },
+})
 
 function formatRate(rate?: number | null) {
   if (rate == null) return '-'
@@ -275,4 +313,6 @@ onMounted(loadData)
 .amount-blue { color: #60a5fa; font-weight: 600; }
 .text-muted { color: #6b7280; font-size: 13px; }
 .form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
+.rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
+.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
 </style>

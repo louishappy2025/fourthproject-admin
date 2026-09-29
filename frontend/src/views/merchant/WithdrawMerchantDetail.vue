@@ -81,7 +81,19 @@
           </el-select>
         </el-form-item>
         <el-form-item label="商户费率">
-          <el-input-number v-model="rateForm.merchantRate" :min="0" :max="1" :step="0.001" :precision="4" style="width: 100%" />
+          <div class="rate-input">
+            <el-input-number
+              v-model="merchantRatePct"
+              :min="0"
+              :max="100"
+              :step="0.01"
+              :precision="2"
+              placeholder="如 13 表示 13%"
+              style="width: 100%"
+            />
+            <span class="rate-suffix">%</span>
+          </div>
+          <p class="form-hint">按百分比填写，如 13 表示 13%</p>
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="rateForm.singleFee" :min="0" :precision="2" style="width: 100%" />
@@ -142,6 +154,7 @@ import { withdrawProductApi } from '@/api/product'
 import { withdrawChannelApi } from '@/api/channel'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
+import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 import type {
   Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq,
   ProductOption, ChannelOption, MerchantProductChannel, MerchantProductChannelForm,
@@ -184,6 +197,12 @@ const rateDialogVisible = ref(false)
 const rateSaving = ref(false)
 const editingRate = ref<MerchantRate | null>(null)
 const rateForm = reactive<MerchantRateForm>({ productId: undefined, merchantRate: 0, singleFee: 0 })
+const merchantRatePct = computed({
+  get: () => rateToPctInput(rateForm.merchantRate) ?? 0,
+  set: (v: number | undefined | null) => {
+    rateForm.merchantRate = pctInputToRate(v) ?? 0
+  },
+})
 
 function rateLineProductId(rate: MerchantRate): number {
   return rate.productId ?? rate.payProductId ?? rate.withdrawProductId ?? 0
@@ -231,7 +250,7 @@ function openRateForm(rate: MerchantRate | null) {
   if (rate) {
     Object.assign(rateForm, {
       productId: rateLineProductId(rate),
-      merchantRate: rate.merchantRate,
+      merchantRate: rate.merchantRate == null ? 0 : Number(rate.merchantRate),
       singleFee: rate.singleFee ?? 0,
     })
   } else {
@@ -347,4 +366,7 @@ onMounted(() => {
 .amount-green { color: #10b981; font-weight: 600; }
 .channel-form-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .channel-empty { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
+.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
 </style>
