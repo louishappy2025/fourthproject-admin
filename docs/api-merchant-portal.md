@@ -66,6 +66,8 @@ POST /api/auth/login
   "payMerchantName": "示例代收商户",
   "payBalance": 10000.00,
   "payPrepayUsdt": 100.000000,
+  "payPrepayCny": 12000.00,
+  "payPrepayRemaining": 2000.00,
   "payRemindAmount": 500.00,
   "payOrderEnabled": 1,
   "payOrderIpWhitelist": "1.2.3.4,5.6.7.8",
@@ -81,6 +83,8 @@ POST /api/auth/login
 
 > 若商户仅绑定了代收或代付单侧，另一侧的全部字段为 `null`。前端应据此隐藏相应模块。  
 > **`payPrepayUsdt` / `withdrawPrepayUsdt`**：向平台借的 USDT 欠款，精度 6 位；首页/账户页建议醒目展示，并在「还预付款」表单中校验还款额 ≤ 当前欠款。
+> **`payPrepayCny`**：人民币预付（机器人 `+/-金额` 命令维护，结算时清零），未设置时为 `0`。
+> **`payPrepayRemaining`**：剩余预付 = `payPrepayCny - payBalance`，与机器人「查询余额」中的「剩余预付」口径一致；可为负数（余额超过预付）。仅代收侧有，未绑定代收商户时为 `null`。
 
 ### 15.3 更新 IP 白名单
 

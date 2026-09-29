@@ -1668,6 +1668,10 @@ export interface MerchantSelf {
   payMerchantName?: string | null
   payBalance?: number | null
   payPrepayUsdt?: number | null
+  /** 人民币预付，机器人 +/-金额 维护，结算时清零；未设置时为 0 */
+  payPrepayCny?: number | null
+  /** 剩余预付 = payPrepayCny - payBalance，可为负数；未绑定代收时为 null */
+  payPrepayRemaining?: number | null
   payRemindAmount?: number | null
   payOrderEnabled?: number | null
   payOrderIpWhitelist?: string | null

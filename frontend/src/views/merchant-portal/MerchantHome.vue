@@ -21,6 +21,29 @@
           </div>
         </div>
         <div class="stat-card">
+          <div class="stat-icon" style="background: linear-gradient(135deg, #0f172a, #334155)">
+            <el-icon size="22" color="#fff"><Money /></el-icon>
+          </div>
+          <div class="stat-body">
+            <div class="stat-value">{{ formatMoney(self.payPrepayCny ?? 0) }}</div>
+            <div class="stat-label">人民币预付</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background: linear-gradient(135deg, #64748b, #94a3b8)">
+            <el-icon size="22" color="#fff"><TrendCharts /></el-icon>
+          </div>
+          <div class="stat-body">
+            <div
+              class="stat-value"
+              :class="Number(self.payPrepayRemaining) < 0 ? 'amount-red' : ''"
+            >
+              {{ formatMoney(self.payPrepayRemaining ?? 0) }}
+            </div>
+            <div class="stat-label">剩余预付</div>
+          </div>
+        </div>
+        <div class="stat-card">
           <div class="stat-icon" style="background: linear-gradient(135deg, #8b5cf6, #a78bfa)">
             <el-icon size="22" color="#fff"><Bell /></el-icon>
           </div>
@@ -133,7 +156,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Loading, CreditCard, Money, List, Setting, Wallet, Bell, CircleCheck, Coin } from '@element-plus/icons-vue'
+import { Loading, CreditCard, Money, List, Setting, Wallet, Bell, CircleCheck, Coin, TrendCharts } from '@element-plus/icons-vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
@@ -245,6 +268,10 @@ onMounted(async () => {
 
 .stat-value.amount-warn {
   color: #d97706;
+}
+
+.stat-value.amount-red {
+  color: #ef4444;
 }
 
 .repay-link {
