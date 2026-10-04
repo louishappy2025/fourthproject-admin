@@ -531,6 +531,12 @@ export interface SupplierOption {
   status: number
 }
 
+/** GET /api/pay|withdraw/suppliers/callback-types */
+export interface CallbackTypeOption {
+  code: string
+  label: string
+}
+
 export interface ChannelOption {
   id: number
   channelName: string

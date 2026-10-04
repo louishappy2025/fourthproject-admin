@@ -2,7 +2,7 @@ import http from './http'
 import { downloadExcelExport, toExportParams } from '@/utils/download'
 import type {
   PageResp, Supplier, SupplierForm, SupplierQuery, WithdrawSupplier, WithdrawSupplierForm,
-  WithdrawSupplierQuery, SupplierOption, OptionsQuery, SettleTimeConfig, PayEntityStats,
+  WithdrawSupplierQuery, SupplierOption, CallbackTypeOption, OptionsQuery, SettleTimeConfig, PayEntityStats,
 } from '@/types'
 
 export const paySupplierApi = {
@@ -10,7 +10,7 @@ export const paySupplierApi = {
     http.get<SupplierOption[], SupplierOption[]>('/api/pay/suppliers/options', { params }),
 
   getCallbackTypes: () =>
-    http.get<string[], string[]>('/api/pay/suppliers/callback-types'),
+    http.get<CallbackTypeOption[], CallbackTypeOption[]>('/api/pay/suppliers/callback-types'),
 
   updateSecretKey: (id: number, data: { secretKey: string; googleCode?: string }) =>
     http.put(`/api/pay/suppliers/${id}/secret-key`, data),
@@ -70,7 +70,7 @@ export const withdrawSupplierApi = {
     http.get<SupplierOption[], SupplierOption[]>('/api/withdraw/suppliers/options', { params }),
 
   getCallbackTypes: () =>
-    http.get<string[], string[]>('/api/withdraw/suppliers/callback-types'),
+    http.get<CallbackTypeOption[], CallbackTypeOption[]>('/api/withdraw/suppliers/callback-types'),
 
   updateSecretKey: (id: number, data: { secretKey: string; googleCode?: string }) =>
     http.put(`/api/withdraw/suppliers/${id}/secret-key`, data),

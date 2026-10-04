@@ -85,7 +85,7 @@
         </el-form-item>
         <el-form-item label="回调类型">
           <el-select v-model="form.callbackType" style="width: 100%" :loading="loadingCallbackTypes" placeholder="请选择">
-            <el-option v-for="t in callbackTypes" :key="t" :label="callbackTypeLabel(t)" :value="t" />
+            <el-option v-for="t in callbackTypes" :key="t.code" :label="t.label" :value="t.code" />
           </el-select>
         </el-form-item>
         <el-alert
@@ -164,8 +164,9 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { WithdrawSupplier, WithdrawSupplierForm, WithdrawSupplierQuery } from '@/types'
+import type { CallbackTypeOption, WithdrawSupplier, WithdrawSupplierForm, WithdrawSupplierQuery } from '@/types'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
+import { callbackTypeOptionLabel, normalizeCallbackTypes } from '@/utils/callbackType'
 
 const { canWrite } = useTenantBusinessWrite()
 const list = ref<WithdrawSupplier[]>([])
@@ -178,7 +179,7 @@ const formRef = ref<FormInstance>()
 const query = reactive<WithdrawSupplierQuery>({ pageNumber: 1, pageSize: 20 })
 
 // callbackType 可用值应从后端动态获取（见 frontend_integration.md）
-const callbackTypes = ref<string[]>([])
+const callbackTypes = ref<CallbackTypeOption[]>([])
 const loadingCallbackTypes = ref(false)
 const CALLBACK_TYPE_LABELS: Record<string, string> = {
   huiying_df: 'huiying_df（汇盈代付）',
@@ -188,8 +189,7 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   default: 'default（测试/未配置）',
 }
 function callbackTypeLabel(code?: string | null): string {
-  if (!code) return '—'
-  return CALLBACK_TYPE_LABELS[code] ?? code
+  return callbackTypeOptionLabel(code, callbackTypes.value, CALLBACK_TYPE_LABELS)
 }
 
 const secretKeyDialogVisible = ref(false)
@@ -239,7 +239,7 @@ async function openForm(row: WithdrawSupplier | null) {
     Object.assign(form, {
       ...EMPTY_FORM,
       id: null,
-      callbackType: callbackTypes.value[0] ?? 'default',
+      callbackType: callbackTypes.value[0]?.code ?? 'default',
     })
   }
   dialogVisible.value = true
@@ -303,11 +303,11 @@ async function handleDelete(row: WithdrawSupplier) {
 async function loadCallbackTypes() {
   loadingCallbackTypes.value = true
   try {
-    const res = await withdrawSupplierApi.getCallbackTypes()
+    const res = normalizeCallbackTypes(await withdrawSupplierApi.getCallbackTypes())
     callbackTypes.value = res
-    if (!form.callbackType && res.length) form.callbackType = res[0]
+    if (!form.callbackType && res.length) form.callbackType = res[0].code
   } catch {
-    callbackTypes.value = ['default']
+    callbackTypes.value = [{ code: 'default', label: '测试/未配置' }]
     if (!form.callbackType) form.callbackType = 'default'
   } finally { loadingCallbackTypes.value = false }
 }

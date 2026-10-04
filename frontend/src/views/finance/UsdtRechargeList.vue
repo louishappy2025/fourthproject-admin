@@ -58,7 +58,8 @@
         <div class="summary-value amount-green">¥{{ displayUsdtRechargeCny(stats.totalCnyAmount) }}</div>
       </div>
     </div>
-    <p v-if="stats && query.status !== 'completed'" class="stats-hint">筛选「已完成」可只统计实际已上分金额</p>
+    <p v-if="stats && !query.status" class="stats-hint">未筛状态时统计不含已取消订单。筛选「已完成」可只统计实际已上分金额；筛选「已取消」可查看取消单合计</p>
+    <p v-else-if="stats && query.status !== 'completed'" class="stats-hint">筛选「已完成」可只统计实际已上分金额</p>
 
     <div class="table-card">
       <PageTable

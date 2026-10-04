@@ -73,12 +73,26 @@
 ### 5.1A 代收供应商 callbackType 可用值列表
 `GET /api/pay/suppliers/callback-types`
 
-**无需参数**，动态返回后端已注册的所有代收 `callbackType` 枚举值。前端新增/编辑供应商时用此接口动态渲染 `callbackType` 下拉，无需在前端硬编码。
+**无需参数**，动态返回后端已注册的所有代收 `callbackType` 选项。前端新增/编辑供应商时用此接口动态渲染 `callbackType` 下拉，无需在前端硬编码。
 
 **响应示例**:
 ```json
-["abpay", "huangchao_pay", "mock_pay", "tianze_pay"]
+[
+  {"code": "abpay",         "label": "AB代收"},
+  {"code": "huangchao_pay", "label": "皇朝代收"},
+  {"code": "jinbo_pay",     "label": "金博代收"},
+  {"code": "mock_pay",      "label": "模拟代收(测试)"},
+  {"code": "pn_pay",        "label": "PN代收"},
+  {"code": "shenlong_pay",  "label": "圣龙代收"},
+  {"code": "tianze_pay",    "label": "天泽代收"},
+  {"code": "xinghe_pay",    "label": "星河代收"}
+]
 ```
+
+| 字段 | 说明 |
+|---|---|
+| `code` | 数据库存储值（保存供应商时填入 `callbackType` 字段） |
+| `label` | 中文名称，可直接用于前端下拉显示 |
 
 ### 5.1B 代收供应商汇总统计
 `GET /api/pay/suppliers/stats`
@@ -953,12 +967,31 @@
 ### 6.1A 代付供应商 callbackType 可用值列表
 `GET /api/withdraw/suppliers/callback-types`
 
-**无需参数**，动态返回后端已注册的所有代付 `callbackType` 枚举值。前端新增/编辑供应商时用此接口动态渲染 `callbackType` 下拉，无需在前端硬编码。
+**无需参数**，动态返回后端已注册的所有代付 `callbackType` 选项。前端新增/编辑供应商时用此接口动态渲染 `callbackType` 下拉，无需在前端硬编码。
 
 **响应示例**:
 ```json
-["huiying_df", "xinhe_df"]
+[
+  {"code": "baiyi_df",    "label": "柏亿代付"},
+  {"code": "beepay_df",   "label": "BeePay代付"},
+  {"code": "dfapi_df",    "label": "新支付宝代付"},
+  {"code": "haoyue_df",   "label": "皓月代付"},
+  {"code": "huanxi_df",   "label": "欢喜代付"},
+  {"code": "huiying_df",  "label": "汇盈代付"},
+  {"code": "huixin_df",   "label": "汇信代付"},
+  {"code": "mingyue_df",  "label": "明月代付"},
+  {"code": "ouyipay_df",  "label": "欧易代付"},
+  {"code": "tianze_df",   "label": "天泽代付"},
+  {"code": "xinhe_df",    "label": "信合汇通代付"},
+  {"code": "yifu_df",     "label": "懿代付"},
+  {"code": "zhongying_df","label": "众赢代付"}
+]
 ```
+
+| 字段 | 说明 |
+|---|---|
+| `code` | 数据库存储值（保存供应商时填入 `callbackType` 字段） |
+| `label` | 中文名称，可直接用于前端下拉显示 |
 
 ### 6.2 代付供应商列表（分页）
 `GET /api/withdraw/suppliers`

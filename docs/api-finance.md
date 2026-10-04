@@ -851,6 +851,8 @@ pending_rate → pending_transfer → pending_confirm → completed
 
 与列表筛选条件**完全联动**：传入与 `10.1` 相同的查询参数，返回当前筛选范围内的聚合数据。
 
+> **取消订单处理规则**：未传 `status` 筛选时，统计**默认排除** `cancelled`（已取消）订单，USDT 总额和上分人民币仅计入有效订单。如需查看已取消订单的金额合计，请显式传 `status=cancelled`。
+>
 > 如需仅统计**实际已上分**的数据，请在筛选条件中传 `status=completed`。
 
 **查询参数**：与 `10.1` 列表接口相同（pageNumber / pageSize 被忽略，全量统计）。

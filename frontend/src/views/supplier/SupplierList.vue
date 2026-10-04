@@ -23,7 +23,7 @@
       </el-form-item>
       <el-form-item label="回调类型">
         <el-select v-model="query.callbackType" placeholder="全部" clearable filterable style="width: 200px">
-          <el-option v-for="t in callbackTypes" :key="t" :label="callbackTypeLabel(t)" :value="t" />
+          <el-option v-for="t in callbackTypes" :key="t.code" :label="t.label" :value="t.code" />
         </el-select>
       </el-form-item>
     </SearchBar>
@@ -151,7 +151,7 @@
         </el-form-item>
         <el-form-item label="回调类型">
           <el-select v-model="form.callbackType" style="width: 100%" :loading="loadingCallbackTypes" placeholder="请选择">
-            <el-option v-for="t in callbackTypes" :key="t" :label="callbackTypeLabel(t)" :value="t" />
+            <el-option v-for="t in callbackTypes" :key="t.code" :label="t.label" :value="t.code" />
           </el-select>
         </el-form-item>
         <el-alert
@@ -345,9 +345,10 @@ import PageTable from '@/components/common/PageTable.vue'
 import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { paySupplierApi } from '@/api/supplier'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { Supplier, SupplierForm, SupplierQuery, PayEntityStats } from '@/types'
+import type { CallbackTypeOption, Supplier, SupplierForm, SupplierQuery, PayEntityStats } from '@/types'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import { parseSettleCount, parseSettleTime } from '@/utils/settleTime'
+import { callbackTypeOptionLabel, normalizeCallbackTypes } from '@/utils/callbackType'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canSyncBalance = computed(() => canWrite.value && hasPermission('pay.supplier.sync_balance'))
@@ -389,11 +390,6 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   default: 'default（测试/未配置）',
 }
 
-function callbackTypeLabel(code?: string | null): string {
-  if (!code) return '—'
-  return CALLBACK_TYPE_LABELS[code] ?? code
-}
-
 function creditLimitMode(limit?: number | null): 'unlimited' | 'prepaid' | 'guarantee' {
   if (limit == null || limit === 0) return 'unlimited'
   return limit < 0 ? 'guarantee' : 'prepaid'
@@ -408,8 +404,12 @@ const EMPTY_FORM: SupplierForm = {
 
 const form = reactive<SupplierForm>({ ...EMPTY_FORM })
 
-const callbackTypes = ref<string[]>([])
+const callbackTypes = ref<CallbackTypeOption[]>([])
 const loadingCallbackTypes = ref(false)
+
+function callbackTypeLabel(code?: string | null): string {
+  return callbackTypeOptionLabel(code, callbackTypes.value, CALLBACK_TYPE_LABELS)
+}
 const isMockPay = computed(() => form.callbackType === 'mock_pay')
 const isHuangchaoPay = computed(() => form.callbackType === 'huangchao_pay')
 const isShenlongPay = computed(() => form.callbackType === 'shenlong_pay')
@@ -486,7 +486,7 @@ async function openForm(row: Supplier | null) {
     Object.assign(form, {
       ...EMPTY_FORM,
       id: null,
-      callbackType: callbackTypes.value[0] ?? 'default',
+      callbackType: callbackTypes.value[0]?.code ?? 'default',
     })
   }
   dialogVisible.value = true
@@ -672,12 +672,12 @@ async function handleDelete(row: Supplier) {
 async function loadCallbackTypes() {
   loadingCallbackTypes.value = true
   try {
-    const res = await paySupplierApi.getCallbackTypes()
+    const res = normalizeCallbackTypes(await paySupplierApi.getCallbackTypes())
     callbackTypes.value = res
-    if (!form.callbackType && res.length) form.callbackType = res[0]
+    if (!form.callbackType && res.length) form.callbackType = res[0].code
   } catch {
     // 兜底给 default，避免新增/编辑时下拉为空
-    callbackTypes.value = ['default']
+    callbackTypes.value = [{ code: 'default', label: '测试/未配置' }]
     if (!form.callbackType) form.callbackType = 'default'
   } finally { loadingCallbackTypes.value = false }
 }
