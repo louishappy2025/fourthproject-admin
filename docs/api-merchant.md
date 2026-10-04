@@ -571,6 +571,28 @@
 | `payApiGateway` | 代收下单网关基地址 |
 | `serverIp` | 平台服务器公网 IP（商户需加入回调 IP 白名单） |
 
+#### 4.A.16 导出代收商户列表
+`GET /api/pay/merchants/export`（权限 `pay.merchant.export`）
+
+将当前筛选结果导出为 xlsx 文件，筛选参数与列表接口完全一致。
+**不含 secretKey 等敏感字段**；文件名格式：`代收商户_yyyyMMdd.xlsx`。
+
+| 参数 | 类型 | 是否必填 | 说明 |
+|---|---|---|---|
+| `account` | string | 否 | 商户号模糊搜索 |
+| `agentId` | number | 否 | 代理 ID 精确筛选 |
+| `status` | number | 否 | 状态：1 启用 / 0 停用 |
+
+**响应**：`Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`，`Content-Disposition: attachment; filename*=UTF-8''代收商户_yyyyMMdd.xlsx`
+
+**导出列**：商户号、商户名称、代理账号、余额(元)、预付(元)、差额(元)、状态、接单状态、实时到账、今日成功笔数、今日成功金额(元)、今日平台收益(元)、创建时间
+
+**常见错误**：
+
+| HTTP 状态 | message | 原因 |
+|---|---|---|
+| 403 | 无操作权限 | 账号未授予 `pay.merchant.export` 权限 |
+
 ---
 
 ### 4.B 代付商户管理（`/api/withdraw/merchants`）

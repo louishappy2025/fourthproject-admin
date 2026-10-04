@@ -1,4 +1,5 @@
 import http from './http'
+import { downloadExcelExport, toExportParams } from '@/utils/download'
 import type {
   PageResp,
   Merchant,
@@ -34,6 +35,9 @@ export const payMerchantApi = {
 
   getStats: (params?: Pick<MerchantQuery, 'account' | 'agentId' | 'status'>) =>
     http.get<PayEntityStats, PayEntityStats>('/api/pay/merchants/stats', { params }),
+
+  exportList: (params: MerchantQuery) =>
+    downloadExcelExport('/api/pay/merchants/export', toExportParams(params), '代收商户.xlsx'),
 
   getDetail: (id: number) =>
     http.get<Merchant, Merchant>(`/api/pay/merchants/${id}`),

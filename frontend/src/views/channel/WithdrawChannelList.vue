@@ -88,7 +88,7 @@
         </el-form-item>
         <el-form-item label="三方产品编号" prop="supplierProductId">
           <el-input v-model="form.supplierProductId" placeholder="通道 supplierProductId，如 BANK_CARD" />
-          <p class="form-hint">众赢通道有值时作为 cardtype，默认 0（人民币银行卡）</p>
+          <p class="form-hint">众赢通道有值时作为 cardtype，默认 0（人民币银行卡）；新支付宝代付（dfapi_df）默认 6（RMB 支付宝），支付宝付款码为 12</p>
         </el-form-item>
         <el-form-item label="费率">
           <div class="rate-input">

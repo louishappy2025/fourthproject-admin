@@ -6,6 +6,7 @@
         <span v-if="globalSettleTime" class="settle-hint">全局每日 {{ globalSettleTime }} 结算</span>
         <el-button v-if="canSetSettleTime" @click="openGlobalSettleTime">全局结算时间</el-button>
         <el-button v-if="canSettle" :loading="settlingAll" @click="handleSettleAll">全部结算</el-button>
+        <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
         <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增支付商户</el-button>
       </div>
     </div>
@@ -275,6 +276,8 @@ const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.mer
 const canViewApiInfo = computed(() => hasPermission('pay.merchant.view_api_info'))
 const canSettle = computed(() => canWrite.value && hasPermission('pay.merchant.settle'))
 const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.merchant.set_settle_time'))
+const canExport = computed(() => hasPermission('pay.merchant.export'))
+const exporting = ref(false)
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const total = ref(0)
@@ -377,6 +380,15 @@ function displayDifference(m: Pick<Merchant, 'difference' | 'prepayCny' | 'balan
 
 function onSearch() { query.pageNumber = 1; loadData() }
 function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, account: '', agentId: undefined, status: undefined }); loadData() }
+
+async function onExport() {
+  exporting.value = true
+  try {
+    await payMerchantApi.exportList(query)
+  } finally {
+    exporting.value = false
+  }
+}
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
 
 async function openForm(row: Merchant | null) {

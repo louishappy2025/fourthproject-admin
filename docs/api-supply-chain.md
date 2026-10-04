@@ -216,6 +216,7 @@
 > | `shenlong_pay` | 圣龙（代收） | `/api/thirdparty/pay/shenlong_pay/callback` | POST JSON | state=1 为成功，应答 `success` |
 > | `pn_pay` | PN 代收（Jeepay 协议） | `/api/thirdparty/pay/pn_pay/callback` | POST form-urlencoded | state=2 为成功，应答小写 `success` |
 > | `jinbo_pay` | 金博代收 | `/api/thirdparty/pay/jinbo_pay/success-callback` | POST JSON | state=1 为成功，应答大写 `SUCCESS` |
+> | `xinghe_pay` | 星河支付（代收） | `/api/thirdparty/pay/xinghe_pay/callback` | POST form-urlencoded | state=2 为成功，应答小写 `success` |
 > | `default` | 测试/未配置 | `/api/thirdparty/pay/callback` | POST JSON | 兜底实现，不调用真实三方 API |
 >
 > **圣龙（`shenlong_pay`）配置**：`merchantIdentifier` 填商户号 `mchId`，`secretKey` 填 MD5 密钥；通道的三方产品编号填 `wayCode`（如 901，咨询圣龙客服获取）。下单地址填 `{siteurl}/Pay_SG.html`，查单填 `{siteurl}/Pay_Query.html`，余额填 `{siteurl}/Pay_Querybalance.html`（余额单位：元）。签名规则：非空且非 "0" 的字段 ASCII 排序后 MD5 小写，后缀 `key=密钥`。
@@ -225,6 +226,8 @@
 > **PN 代收（`pn_pay`，Jeepay 协议）配置**：`merchantIdentifier` 按 `mchNo|appId` 格式填写（竖线分隔两段，如 `M1621873433953|60cc09bce4b0f1c0b83761c9`）；`secretKey` 填 Jeepay 商户私钥；通道的三方产品编号填 `wayCode`（如 `ALI_QR`、`WX_NATIVE`、`ALI_WAP`、`WX_H5`，以 Jeepay 后台为准）。下单地址填 `http://8.134.92.170:9003/api/pay/unifiedOrder`，查单填 `http://8.134.92.170:9003/api/pay/query`。签名规则：非空参数 ASCII 排序 + `&key=密钥` → MD5 大写（标准 Jeepay 协议）。
 >
 > **金博代收（`jinbo_pay`）配置**：`merchantIdentifier` 填金博分配的 `mchId`；`secretKey` 填签名密钥；通道的三方产品编号填 `wayCode`（如 `901`，以金博后台为准）；下单地址填 `https://api.jinbopay.xyz/api/pay/order`，查单填 `https://api.jinbopay.xyz/api/pay/query`，余额填 `https://api.jinbopay.xyz/api/mch/balance`（余额单位：分，系统自动除以 100 转元）。签名规则：非空参数 ASCII 排序 + `&key=密钥` → MD5 **小写**（32位）。回调端点自动生成为 `/api/thirdparty/pay/jinbo_pay/success-callback`，需告知金博配置此地址。
+>
+> **星河支付代收（`xinghe_pay`）配置**：`merchantIdentifier` 填星河分配的 `mchNo`；`secretKey` 填签名密钥；通道的三方产品编号填 `productId`（星河分配的产品编码）。下单地址填 `https://api.xhzhifu.com/open/pay/createOrder`，查单填 `https://api.xhzhifu.com/open/pay/query`，余额填 `https://api.xhzhifu.com/open/pay/queryBalance`（余额单位：分，系统自动除以 100 转元）。签名规则：非空参数 ASCII 排序 + `&key=密钥` → MD5 **大写**（32位）。回调端点自动生成为 `/api/thirdparty/pay/xinghe_pay/callback`（POST form-urlencoded），需在星河后台配置此公网地址。
 >
 > **动态获取可用值**：调用 `GET /api/pay/suppliers/callback-types` 获取后端当前已注册的全部 `callbackType`，无需前端硬编码。
 >
@@ -422,6 +425,28 @@
 
 ### 5.7 删除支付供应商
 `DELETE /api/pay/suppliers/{id}`
+
+### 5.8 导出代收供应商列表
+`GET /api/pay/suppliers/export`（权限 `pay.supplier.export`）
+
+将当前筛选结果导出为 xlsx 文件，筛选参数与列表接口完全一致。
+**不含 secretKey 等敏感字段**（导出时自动脱敏为 `***`）；文件名格式：`代收供应商_yyyyMMdd.xlsx`。
+
+| 参数 | 类型 | 是否必填 | 说明 |
+|---|---|---|---|
+| `supplierName` | string | 否 | 供应商名称模糊搜索 |
+| `status` | number | 否 | 状态：1 启用 / 0 停用 |
+| `callbackType` | string | 否 | 回调类型枚举值精确筛选 |
+
+**响应**：`Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`，`Content-Disposition: attachment; filename*=UTF-8''代收供应商_yyyyMMdd.xlsx`
+
+**导出列**：供应商名称、服务名称、商户标识、回调类型、余额(元)、预付(元)、信用额度(元)、差额(元)、状态、创建时间
+
+**常见错误**：
+
+| HTTP 状态 | message | 原因 |
+|---|---|---|
+| 403 | 无操作权限 | 账号未授予 `pay.supplier.export` 权限 |
 
 ---
 
@@ -1026,12 +1051,15 @@
 > |----|---------|------------|---------|------|
 > | `huiying_df` | 汇盈代付 | `/api/thirdparty/withdraw/huiying_df/callback` | POST form-urlencoded | status=success 为成功 |
 > | `zhongying_df` | 众赢代付 | `/api/thirdparty/withdraw/zhongying_df/callback` | POST form-urlencoded | refCode=3 为成功，4/5 为失败，应答小写 `success` |
+> | `dfapi_df` | 新支付宝代付 | `/api/thirdparty/withdraw/dfapi_df/callback` | POST form-urlencoded | refCode=3 为成功，4/5 为失败，应答小写 `success` |
 > | `xinhe_df` | 信合汇通代付 | `/api/thirdparty/withdraw/xinhe_df/callback` | **GET** query string | status=3/4 为成功，6/7 为失败 |
 > | `default` | 测试/未配置 | `/api/thirdparty/withdraw/callback` | POST JSON | 兜底实现，不调用真实三方 API |
 >
 > **动态获取可用值**：调用 `GET /api/withdraw/suppliers/callback-types` 获取后端当前已注册的全部 `callbackType`，无需前端硬编码。
 >
 > **众赢（`zhongying_df`）配置**：`merchantIdentifier` 填商户号 `mchid`，`secretKey` 填 MD5 密钥。下单、查单、余额地址由运营填写（文档路径分别为 `/v1/dfapi/add`、`/v1/dfapi/query_order`、`/v1/dfapi/query_balance`）。金额单位为元，保留 2 位小数。`cardtype` 不参与签名，默认 `0`（人民币银行卡）；通道三方产品编号有值时作为 `cardtype`。回调地址留空时自动补全为 `/api/thirdparty/withdraw/zhongying_df/callback`。
+>
+> **新支付宝代付（`dfapi_df`）配置**：与众赢同为通用 DfApi 协议（POST form，MD5 大写，金额单位元，`cardtype`/`success_time` 不参与签名）。`merchantIdentifier` 填 `mchid`，`secretKey` 填 apikey；下单/查单/余额地址分别为 `/v1/dfapi/add`、`/v1/dfapi/query_order`、`/v1/dfapi/query_balance`。`cardtype` 取值优先用通道三方产品编号，其次用代付订单卡类型，**默认 `6`（RMB 支付宝）**（支付宝付款码为 `12`）；`bankname`/`subbranch` 缺省按卡类型推断（支付宝类型填「支付宝」）。回调地址留空时自动补全为 `/api/thirdparty/withdraw/dfapi_df/callback`，成功应答小写 `success`。余额查询返回单位为元。
 >
 > **`callbackIpWhitelist`**：回调 IP 白名单，多个 IP 以英文逗号分隔（如 `1.2.3.4,5.6.7.8`），留空则不校验。
 
@@ -1061,7 +1089,7 @@
 
 > - 需要权限：`withdraw.supplier.sync_balance`
 > - 供应商未配置 `balanceQueryUrl` 时返回 400；查询失败（网络/三方响应异常）时返回 500。
-> - 当前已实现余额查询的适配器：`xinhe_df`（GET，余额单位元）、`zhongying_df`（POST form，余额单位元）。
+> - 当前已实现余额查询的适配器：`xinhe_df`（GET，余额单位元）、`zhongying_df`（POST form，余额单位元）、`dfapi_df`（POST form，余额单位元）。
 
 **响应示例**:
 ```json

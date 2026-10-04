@@ -6,6 +6,7 @@
         <span v-if="globalSettleTime" class="settle-hint">全局每日 {{ globalSettleTime }} 结算</span>
         <el-button v-if="canSetSettleTime" @click="openGlobalSettleTime">全局结算时间</el-button>
         <el-button v-if="canSettle" :loading="settlingAll" @click="handleSettleAll">全部结算</el-button>
+        <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
         <el-button v-if="canWrite" type="primary" :icon="Plus" @click="openForm(null)">新增供应商</el-button>
       </div>
     </div>
@@ -18,6 +19,11 @@
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 100px">
           <el-option label="启用" :value="1" />
           <el-option label="禁用" :value="0" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="回调类型">
+        <el-select v-model="query.callbackType" placeholder="全部" clearable filterable style="width: 200px">
+          <el-option v-for="t in callbackTypes" :key="t" :label="callbackTypeLabel(t)" :value="t" />
         </el-select>
       </el-form-item>
     </SearchBar>
@@ -212,6 +218,22 @@
           </ul>
         </el-alert>
         <el-alert
+          v-if="isXinghePay"
+          type="info"
+          :closable="false"
+          show-icon
+          class="mock-pay-alert"
+          title="星河支付（xinghe_pay）配置"
+        >
+          <ul class="mock-pay-hints">
+            <li><strong>商户标识</strong>填星河分配的 mchNo，<strong>密钥</strong>填签名密钥</li>
+            <li>下单填 <code>https://api.xhzhifu.com/open/pay/createOrder</code>，查单填 <code>https://api.xhzhifu.com/open/pay/query</code>，余额填 <code>https://api.xhzhifu.com/open/pay/queryBalance</code>（余额单位：分，系统自动除以 100 转元）</li>
+            <li>通道三方产品编号填 productId（星河分配的产品编码）</li>
+            <li>签名：非空参数 ASCII 排序 + <code>&amp;key=密钥</code> → MD5 大写（32 位）</li>
+            <li>回调端点自动生成为 <code>/api/thirdparty/pay/xinghe_pay/callback</code>（POST form-urlencoded，state=2 为成功，应答小写 <code>success</code>），需在星河后台配置此公网地址</li>
+          </ul>
+        </el-alert>
+        <el-alert
           v-if="isMockPay"
           type="warning"
           :closable="false"
@@ -333,6 +355,8 @@ const canAdjustPrepay = computed(() => canWrite.value && hasPermission('pay.supp
 const canSetSecretKey = computed(() => canWrite.value && hasPermission('pay.supplier.set_secret_key'))
 const canSettle = computed(() => canWrite.value && hasPermission('pay.supplier.settle'))
 const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.supplier.set_settle_time'))
+const canExport = computed(() => hasPermission('pay.supplier.export'))
+const exporting = ref(false)
 const list = ref<Supplier[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -360,6 +384,7 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   shenlong_pay: 'shenlong_pay（圣龙）',
   pn_pay: 'pn_pay（PN 代收）',
   jinbo_pay: 'jinbo_pay（金博代收）',
+  xinghe_pay: 'xinghe_pay（星河支付）',
   tianze_pay: 'tianze_pay（天泽）',
   default: 'default（测试/未配置）',
 }
@@ -390,8 +415,10 @@ const isHuangchaoPay = computed(() => form.callbackType === 'huangchao_pay')
 const isShenlongPay = computed(() => form.callbackType === 'shenlong_pay')
 const isPnPay = computed(() => form.callbackType === 'pn_pay')
 const isJinboPay = computed(() => form.callbackType === 'jinbo_pay')
+const isXinghePay = computed(() => form.callbackType === 'xinghe_pay')
 const merchantIdentifierPlaceholder = computed(() => {
   if (isPnPay.value) return 'mchNo|appId，如 M1621873433953|60cc09bce4b0f1c0b83761c9'
+  if (isXinghePay.value) return 'mchNo'
   if (isJinboPay.value || isShenlongPay.value || isHuangchaoPay.value) return 'mchId'
   return '请输入'
 })
@@ -438,7 +465,16 @@ async function loadData() {
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, supplierName: '', status: undefined }); loadData() }
+function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, supplierName: '', status: undefined, callbackType: undefined }); loadData() }
+
+async function onExport() {
+  exporting.value = true
+  try {
+    await paySupplierApi.exportList(query)
+  } finally {
+    exporting.value = false
+  }
+}
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
 async function openForm(row: Supplier | null) {

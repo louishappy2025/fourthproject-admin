@@ -103,6 +103,22 @@
             <li>通道三方产品编号有值时作为 cardtype，默认 0（人民币银行卡）</li>
           </ul>
         </el-alert>
+        <el-alert
+          v-if="isDfapiDf"
+          type="info"
+          :closable="false"
+          show-icon
+          class="adapter-alert"
+          title="新支付宝代付（dfapi_df）配置"
+        >
+          <ul class="adapter-hints">
+            <li>与众赢同为通用 DfApi 协议：POST form，MD5 大写，金额单位元，<code>cardtype</code>/<code>success_time</code> 不参与签名</li>
+            <li><strong>商户标识</strong>填 mchid，<strong>密钥</strong>填 apikey</li>
+            <li>下单/查单/余额地址分别为 <code>/v1/dfapi/add</code>、<code>/v1/dfapi/query_order</code>、<code>/v1/dfapi/query_balance</code>（余额单位：元）</li>
+            <li>通道三方产品编号优先作为 cardtype，其次用代付订单卡类型，<strong>默认 6（RMB 支付宝）</strong>；支付宝付款码为 12。bankname/subbranch 缺省按卡类型推断</li>
+            <li>回调地址留空时自动补全为 <code>/api/thirdparty/withdraw/dfapi_df/callback</code>，成功应答小写 <code>success</code></li>
+          </ul>
+        </el-alert>
         <el-form-item label="回调超时(分)">
           <el-input-number v-model="form.callbackTimeoutMinutes" :min="1" style="width: 100%" />
         </el-form-item>
@@ -167,6 +183,7 @@ const loadingCallbackTypes = ref(false)
 const CALLBACK_TYPE_LABELS: Record<string, string> = {
   huiying_df: 'huiying_df（汇盈代付）',
   zhongying_df: 'zhongying_df（众赢代付）',
+  dfapi_df: 'dfapi_df（新支付宝代付）',
   xinhe_df: 'xinhe_df（信合汇通代付）',
   default: 'default（测试/未配置）',
 }
@@ -193,6 +210,7 @@ const EMPTY_FORM: WithdrawSupplierForm = {
 
 const form = reactive<WithdrawSupplierForm>({ ...EMPTY_FORM })
 const isZhongyingDf = computed(() => form.callbackType === 'zhongying_df')
+const isDfapiDf = computed(() => form.callbackType === 'dfapi_df')
 
 const rules: FormRules = {
   supplierName: [{ required: true, message: '请输入供应商名称' }],

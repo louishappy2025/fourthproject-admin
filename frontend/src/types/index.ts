@@ -806,6 +806,7 @@ export interface SupplierQuery {
   pageSize?: number
   supplierName?: string
   status?: number
+  callbackType?: string
 }
 
 // ===== 代付供应商（/api/withdraw/suppliers）=====

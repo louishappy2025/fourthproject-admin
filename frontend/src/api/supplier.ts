@@ -1,4 +1,5 @@
 import http from './http'
+import { downloadExcelExport, toExportParams } from '@/utils/download'
 import type {
   PageResp, Supplier, SupplierForm, SupplierQuery, WithdrawSupplier, WithdrawSupplierForm,
   WithdrawSupplierQuery, SupplierOption, OptionsQuery, SettleTimeConfig, PayEntityStats,
@@ -26,6 +27,9 @@ export const paySupplierApi = {
 
   getStats: (params?: Pick<SupplierQuery, 'supplierName' | 'status'>) =>
     http.get<PayEntityStats, PayEntityStats>('/api/pay/suppliers/stats', { params }),
+
+  exportList: (params: SupplierQuery) =>
+    downloadExcelExport('/api/pay/suppliers/export', toExportParams(params), '代收供应商.xlsx'),
 
   settleAll: () =>
     http.post<number, number>('/api/pay/suppliers/settle-all'),
