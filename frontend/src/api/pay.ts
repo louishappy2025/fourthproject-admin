@@ -1,5 +1,6 @@
 import http from './http'
 import { downloadExcelExport, toExportParams } from '@/utils/download'
+import { orderWriteConfig } from '@/utils/order'
 import type {
   PageResp,
   PayOrder,
@@ -28,20 +29,20 @@ export const payApi = {
       `/api/pay/orders/${platformOrderNo}/available-channels`,
     ),
 
-  forward: (platformOrderNo: string, channelId: number) =>
-    http.post(`/api/pay/orders/${platformOrderNo}/forward`, { channelId }),
+  forward: (platformOrderNo: string, channelId: number, expectedStatus?: string | null) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/forward`, { channelId }, orderWriteConfig(expectedStatus)),
 
-  markSuccess: (platformOrderNo: string) =>
-    http.post(`/api/pay/orders/${platformOrderNo}/mark-success`),
+  markSuccess: (platformOrderNo: string, expectedStatus?: string | null) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/mark-success`, {}, orderWriteConfig(expectedStatus)),
 
-  markFailed: (platformOrderNo: string, reason: string) =>
-    http.post(`/api/pay/orders/${platformOrderNo}/mark-failed`, { reason }),
+  markFailed: (platformOrderNo: string, reason: string, expectedStatus?: string | null) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/mark-failed`, { reason }, orderWriteConfig(expectedStatus)),
 
-  adjustAmount: (platformOrderNo: string, amount: number) =>
-    http.post(`/api/pay/orders/${platformOrderNo}/adjust-amount`, { amount }),
+  adjustAmount: (platformOrderNo: string, amount: number, expectedStatus?: string | null) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/adjust-amount`, { amount }, orderWriteConfig(expectedStatus)),
 
-  reverse: (platformOrderNo: string) =>
-    http.post(`/api/pay/orders/${platformOrderNo}/reverse`),
+  reverse: (platformOrderNo: string, expectedStatus?: string | null) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/reverse`, {}, orderWriteConfig(expectedStatus)),
 
   updateRemark: (platformOrderNo: string, remark: string | null) =>
     http.put(`/api/pay/orders/${platformOrderNo}/remark`, { remark: remark ?? '' }),

@@ -244,6 +244,42 @@
 
 ## 3. 订单管理（支付订单 / 代付订单）
 
+### 3.0 订单写操作并发保护（所有订单操作按钮通用）
+
+**背景**：多人同时打开同一订单页面时，A 点「转发其他通道」、B 隔 2 秒点「标记失败」，B 看到的仍是旧状态。
+后端对订单写操作做了两层保护，**状态已变化时一律拒绝，前端须提示用户刷新**。
+
+**① 单订单操作锁（后端自动生效，前端无需改动）**：同一订单同一时刻只允许一个人工操作执行
+（包括转发时调用三方接口的那几秒）。另一人此时点击会立刻收到 409。
+
+**② 期望状态校验 `expectedStatus`（前端须传）**：调用下列接口时在 **URL 查询参数** 带上
+**当前页面上显示的订单 `status`**，后端加锁后比对数据库最新状态，不一致直接 409 拒绝，不执行任何操作。
+
+| 查询参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `expectedStatus` | string | 否（**强烈建议前端始终传**） | 页面上该订单当前展示的 `status` 原值，如 `forward_failed`。不传则只做 ① 加锁，不校验页面是否过期 |
+
+示例：`POST /api/pay/orders/P2026100400001/mark-failed?expectedStatus=forward_failed`
+
+**支持 `expectedStatus` 的接口**：
+
+| 模块 | 接口 |
+|---|---|
+| 代收 | `forward`、`mark-success`、`mark-failed`、`adjust-amount`、`reverse` |
+| 代付 | `forward`、`mark-success`、`mark-failed`、`reject`、`compensate-refund`、`reverse`、`split` |
+| 代付拆单父单 | `split-mark-success`、`split-mark-failed`（只加锁，不校验 `expectedStatus`） |
+
+**常见错误**（以上所有接口通用）：
+
+| HTTP | message | 前端处理 |
+|---|---|---|
+| 409 | `该订单正在被其他人操作，请稍后刷新页面查看最新状态` | 提示后刷新订单详情 / 列表行 |
+| 409 | `订单状态已变更为「等待回调」，请刷新页面查看最新状态后再操作` | 「」内为最新状态中文名；提示后刷新，按新状态重新渲染按钮 |
+| 409 | `并发冲突：订单状态已被其他操作修改，请刷新页面查看最新状态后重试` | 同上（数据库 CAS 兜底触发） |
+| 503 | `订单锁定服务暂不可用，请稍后重试` | Redis 不可用，提示稍后重试 |
+
+> Telegram 机器人的「驳回 / 撤单」指令同样走 ① + ②（以机器人读取到的订单状态为期望状态）。
+
 ### 3.1 支付订单列表
 `GET /api/pay/orders`
 
@@ -430,6 +466,8 @@
 >
 > 历史兼容：`status == "waiting_callback"` 且 `channelId == null` 的旧数据同样可转发。
 
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）
+
 **请求体**：
 ```json
 { "channelId": 3 }
@@ -446,6 +484,7 @@
 
 `POST /api/pay/orders/{platformOrderNo}/mark-success`  
 **权限**：`pay.order.mark_success`  
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 **适用状态**：`waiting_callback` / `forward_failed` / `expired`
 
 **使用场景**：
@@ -469,6 +508,7 @@
 
 `POST /api/pay/orders/{platformOrderNo}/mark-failed`  
 **权限**：`pay.order.mark_failed`  
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 **适用状态**：`waiting_callback` / `forward_failed`
 
 **使用场景**：
@@ -508,6 +548,7 @@
 
 `POST /api/pay/orders/{platformOrderNo}/adjust-amount`  
 **权限**：`pay.order.adjust_amount`  
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 **适用状态**：`created` / `waiting_callback` / `forward_failed`
 
 **使用场景**：用户实际支付金额与订单金额不一致时（如订单 1000 元，用户只付了 100 元），运营通过此接口按实际金额结算，无需等待三方回调。
@@ -664,6 +705,7 @@
 
 `POST /api/pay/orders/{platformOrderNo}/reverse`  
 **权限**：`pay.order.reverse`
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 
 三方回调已成功，但实际未收到款时，运营执行冲正操作。后端执行：
 
@@ -689,7 +731,8 @@
 |---|---|---|
 | 400 | 只有 success 状态的代收订单才能执行冲正 | 订单不在 success 状态 |
 | 400 | 测试订单无需冲正 | 订单为测试单（is_test=1） |
-| 400 | 并发冲突：订单状态已被修改，无法冲正 | 并发冲突，重试即可 |
+| 409 | 并发冲突：订单状态已被修改，无法冲正 | 状态已被他人修改，刷新后再操作 |
+| 409 | 订单状态已变更为「xx」，请刷新页面查看最新状态后再操作 | 传了 `expectedStatus` 且与最新状态不一致，见 3.0 |
 | 404 | 订单不存在：xxx | platformOrderNo 无效 |
 
 ---
@@ -975,6 +1018,7 @@
 
 `POST /api/withdraw/orders/{platformOrderNo}/forward`  
 **权限**：`withdraw.order.forward`  
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 **适用状态**：
 - `created`：订单已建单但尚未提交三方（无产品 / 无匹配通道 / 自动转发关闭），运营手动选路首次提交。
 - `forward_failed`：三方明确通知该订单失败后，运营重新选通道重试。
@@ -996,6 +1040,7 @@
 
 `POST /api/withdraw/orders/{platformOrderNo}/mark-success`  
 **权限**：`withdraw.order.mark_success`  
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 **适用状态**：`waiting_callback` / `forward_failed`
 
 **使用场景**：
@@ -1019,6 +1064,7 @@
 
 `POST /api/withdraw/orders/{platformOrderNo}/mark-failed`  
 **权限**：`withdraw.order.mark_failed`  
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 **适用状态**：`waiting_callback` / `forward_failed`
 
 **使用场景**：
@@ -1061,6 +1107,7 @@
 
 `POST /api/withdraw/orders/{platformOrderNo}/reject`  
 **权限**：`withdraw.order.reject`  
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 **适用状态**：`created`（尚未提交三方）/ `forward_failed`
 
 适用场景：商户提单后，运营发现订单不合规、通道暂不可用等，在转发出款前主动拒单。  
@@ -1103,6 +1150,7 @@
 
 `POST /api/withdraw/orders/{platformOrderNo}/reverse`  
 **权限**：`withdraw.order.reverse`  
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 **适用状态**：`success`
 
 三方回调已成功，但实际打款未到账时，运营执行冲正操作。后端执行：
@@ -1122,6 +1170,7 @@
 
 `POST /api/withdraw/orders/{platformOrderNo}/compensate-refund`  
 **权限**：`withdraw.order.compensate_refund`  
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 **适用状态**：`failed` / `cancelled` / `reversed`
 
 #### 使用场景
@@ -1160,6 +1209,7 @@ status in ["failed", "cancelled", "reversed"]
 
 `POST /api/withdraw/orders/{platformOrderNo}/split`  
 **权限**：`withdraw.order.split`  
+**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 **适用状态**：`forward_failed` 或 `waiting_callback`（`productId` 为 null）  
 **限制**：**子单不允许再次拆单**（`parentOrderNo` 不为 null 的订单调用此接口会返回 400）
 

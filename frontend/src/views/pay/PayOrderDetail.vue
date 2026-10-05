@@ -333,7 +333,7 @@ import { payApi } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, isPayTestOrder } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, isPayTestOrder, isOrderConcurrentConflict } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()
@@ -442,12 +442,13 @@ async function confirmForward() {
   if (!forwardChannelId.value) return
   forwarding.value = true
   try {
-    await payApi.forward(platformOrderNo.value, forwardChannelId.value)
+    await payApi.forward(platformOrderNo.value, forwardChannelId.value, order.value?.status)
     ElMessage.success('转发成功，订单已重新提交至三方')
     forwardDialogVisible.value = false
     reload()
-  } catch {
-    ElMessage.error('转发失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+    else ElMessage.error('转发失败，请稍后重试')
   } finally {
     forwarding.value = false
   }
@@ -465,11 +466,12 @@ async function handleMarkSuccess() {
   }
   marking.value = 'success'
   try {
-    await payApi.markSuccess(platformOrderNo.value)
+    await payApi.markSuccess(platformOrderNo.value, order.value?.status)
     ElMessage.success('已标记为成功')
     reload()
-  } catch {
-    ElMessage.error('操作失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+    else ElMessage.error('操作失败，请稍后重试')
   } finally {
     marking.value = null
   }
@@ -495,11 +497,12 @@ async function handleMarkFailed() {
   }
   marking.value = 'failed'
   try {
-    await payApi.markFailed(platformOrderNo.value, reason)
+    await payApi.markFailed(platformOrderNo.value, reason, order.value?.status)
     ElMessage.success('已标记为失败')
     reload()
-  } catch {
-    ElMessage.error('操作失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+    else ElMessage.error('操作失败，请稍后重试')
   } finally {
     marking.value = null
   }
@@ -528,10 +531,12 @@ async function confirmAdjustAmount() {
   }
   adjusting.value = true
   try {
-    await payApi.adjustAmount(platformOrderNo.value, amount)
+    await payApi.adjustAmount(platformOrderNo.value, amount, order.value.status)
     ElMessage.success('调额入账成功')
     adjustDialogVisible.value = false
     reload()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
   } finally {
     adjusting.value = false
   }
@@ -553,11 +558,12 @@ async function handleReverse() {
   }
   reversing.value = true
   try {
-    await payApi.reverse(platformOrderNo.value)
+    await payApi.reverse(platformOrderNo.value, order.value?.status)
     ElMessage.success('冲正成功')
     reload()
-  } catch {
-    ElMessage.error('冲正失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+    else ElMessage.error('冲正失败，请稍后重试')
   } finally {
     reversing.value = false
   }

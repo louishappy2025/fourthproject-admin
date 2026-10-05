@@ -499,6 +499,7 @@ import {
   canShowWithdrawReject,
   canShowWithdrawSplit,
   canShowWithdrawCompensateRefund,
+  isOrderConcurrentConflict,
 } from '@/utils/order'
 import { formatBackendCny, formatBackendCnyYuan, formatCalcCnyYuanOrDash, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -821,6 +822,10 @@ async function onForwardShow(platformOrderNo: string) {
   }
 }
 
+function expectedStatusOf(platformOrderNo: string) {
+  return list.value.find(o => o.platformOrderNo === platformOrderNo)?.status
+}
+
 async function onForwardChannelSelect(platformOrderNo: string, channelId: number) {
   if (!channelId || forwarding.value) return
   await confirmForward(platformOrderNo, channelId)
@@ -832,12 +837,13 @@ async function confirmForward(platformOrderNo: string, channelId?: number) {
   forwarding.value = true
   forwardPopoverOrderNo.value = platformOrderNo
   try {
-    await withdrawApi.forward(platformOrderNo, targetChannelId)
+    await withdrawApi.forward(platformOrderNo, targetChannelId, expectedStatusOf(platformOrderNo))
     ElMessage.success('转发成功，订单已重新提交至三方')
     forwardChannelId.value = undefined
     loadData()
-  } catch {
-    ElMessage.error('转发失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('转发失败，请稍后重试')
   } finally {
     forwarding.value = false
   }
@@ -855,11 +861,12 @@ async function handleMarkSuccess(platformOrderNo: string) {
   }
   markingId.value = platformOrderNo + '_success'
   try {
-    await withdrawApi.markSuccess(platformOrderNo)
+    await withdrawApi.markSuccess(platformOrderNo, expectedStatusOf(platformOrderNo))
     ElMessage.success('已标记为成功')
     loadData()
-  } catch {
-    ElMessage.error('操作失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('操作失败，请稍后重试')
   } finally {
     markingId.value = null
   }
@@ -885,11 +892,12 @@ async function handleMarkFailed(platformOrderNo: string) {
   }
   markingId.value = platformOrderNo + '_failed'
   try {
-    await withdrawApi.markFailed(platformOrderNo, reason)
+    await withdrawApi.markFailed(platformOrderNo, reason, expectedStatusOf(platformOrderNo))
     ElMessage.success('已标记为失败')
     loadData()
-  } catch {
-    ElMessage.error('操作失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('操作失败，请稍后重试')
   } finally {
     markingId.value = null
   }
@@ -915,11 +923,12 @@ async function handleReject(platformOrderNo: string) {
   }
   rejectingId.value = platformOrderNo
   try {
-    await withdrawApi.reject(platformOrderNo, reason)
+    await withdrawApi.reject(platformOrderNo, reason, expectedStatusOf(platformOrderNo))
     ElMessage.success('已驳回，商户余额已退还')
     loadData()
-  } catch {
-    ElMessage.error('驳回失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('驳回失败，请稍后重试')
   } finally {
     rejectingId.value = null
   }
@@ -958,8 +967,9 @@ async function handleSplitMarkSuccess(platformOrderNo: string) {
     await withdrawApi.splitMarkSuccess(platformOrderNo)
     ElMessage.success('已标记成功，商户回调已触发')
     loadData()
-  } catch {
-    ElMessage.error('操作失败，请确认所有子单已处于终态后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('操作失败，请确认所有子单已处于终态后重试')
   } finally {
     markingId.value = null
   }
@@ -978,8 +988,9 @@ async function handleSplitMarkFailed(platformOrderNo: string) {
     await withdrawApi.splitMarkFailed(platformOrderNo)
     ElMessage.success('已标记失败，商户回调已触发')
     loadData()
-  } catch {
-    ElMessage.error('操作失败，请确认所有子单已处于终态后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('操作失败，请确认所有子单已处于终态后重试')
   } finally {
     markingId.value = null
   }
@@ -1032,12 +1043,13 @@ async function confirmSplit() {
   if (!splitValid.value) return
   splitting.value = true
   try {
-    await withdrawApi.split(splitOrderNo.value, { splits: splitItems.value })
+    await withdrawApi.split(splitOrderNo.value, { splits: splitItems.value }, expectedStatusOf(splitOrderNo.value))
     ElMessage.success('拆单成功，子单已提交三方')
     splitDialogVisible.value = false
     loadData()
-  } catch {
-    ElMessage.error('拆单失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('拆单失败，请稍后重试')
   } finally {
     splitting.value = false
   }
@@ -1055,11 +1067,12 @@ async function handleReverse(platformOrderNo: string) {
   }
   reversingId.value = platformOrderNo
   try {
-    await withdrawApi.reverse(platformOrderNo)
+    await withdrawApi.reverse(platformOrderNo, expectedStatusOf(platformOrderNo))
     ElMessage.success('冲正成功')
     loadData()
-  } catch {
-    ElMessage.error('冲正失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('冲正失败，请稍后重试')
   } finally {
     reversingId.value = null
   }
@@ -1077,11 +1090,12 @@ async function handleCompensateRefund(platformOrderNo: string) {
   }
   compensatingId.value = platformOrderNo
   try {
-    await withdrawApi.compensateRefund(platformOrderNo)
+    await withdrawApi.compensateRefund(platformOrderNo, expectedStatusOf(platformOrderNo))
     ElMessage.success('补偿退款成功')
     loadData()
-  } catch {
-    ElMessage.error('补偿退款失败，请确认账本是否已有退款记录')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('补偿退款失败，请确认账本是否已有退款记录')
   } finally {
     compensatingId.value = null
   }

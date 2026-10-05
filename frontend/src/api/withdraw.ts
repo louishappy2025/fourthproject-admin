@@ -1,5 +1,6 @@
 import http from './http'
 import { downloadExcelExport, toExportParams } from '@/utils/download'
+import { orderWriteConfig } from '@/utils/order'
 import type {
   PageResp,
   WithdrawOrder,
@@ -41,29 +42,29 @@ export const withdrawApi = {
       `/api/withdraw/orders/${platformOrderNo}/available-channels`,
     ),
 
-  forward: (platformOrderNo: string, channelId: number) =>
-    http.post(`/api/withdraw/orders/${platformOrderNo}/forward`, { channelId }),
+  forward: (platformOrderNo: string, channelId: number, expectedStatus?: string | null) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/forward`, { channelId }, orderWriteConfig(expectedStatus)),
 
-  markSuccess: (platformOrderNo: string) =>
-    http.post(`/api/withdraw/orders/${platformOrderNo}/mark-success`),
+  markSuccess: (platformOrderNo: string, expectedStatus?: string | null) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/mark-success`, {}, orderWriteConfig(expectedStatus)),
 
-  markFailed: (platformOrderNo: string, reason: string) =>
-    http.post(`/api/withdraw/orders/${platformOrderNo}/mark-failed`, { reason }),
+  markFailed: (platformOrderNo: string, reason: string, expectedStatus?: string | null) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/mark-failed`, { reason }, orderWriteConfig(expectedStatus)),
 
-  reject: (platformOrderNo: string, reason: string) =>
-    http.post(`/api/withdraw/orders/${platformOrderNo}/reject`, { reason }),
+  reject: (platformOrderNo: string, reason: string, expectedStatus?: string | null) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/reject`, { reason }, orderWriteConfig(expectedStatus)),
 
   updateRemark: (platformOrderNo: string, remark: string | null) =>
     http.put(`/api/withdraw/orders/${platformOrderNo}/remark`, { remark }),
 
-  reverse: (platformOrderNo: string) =>
-    http.post(`/api/withdraw/orders/${platformOrderNo}/reverse`),
+  reverse: (platformOrderNo: string, expectedStatus?: string | null) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/reverse`, {}, orderWriteConfig(expectedStatus)),
 
-  compensateRefund: (platformOrderNo: string) =>
-    http.post(`/api/withdraw/orders/${platformOrderNo}/compensate-refund`),
+  compensateRefund: (platformOrderNo: string, expectedStatus?: string | null) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/compensate-refund`, {}, orderWriteConfig(expectedStatus)),
 
-  split: (platformOrderNo: string, data: WithdrawOrderSplitRequest) =>
-    http.post(`/api/withdraw/orders/${platformOrderNo}/split`, data),
+  split: (platformOrderNo: string, data: WithdrawOrderSplitRequest, expectedStatus?: string | null) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/split`, data, orderWriteConfig(expectedStatus)),
 
   splitMarkSuccess: (platformOrderNo: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/split-mark-success`),

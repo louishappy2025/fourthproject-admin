@@ -56,6 +56,20 @@
 
 > **注意**：还预付·还 U（`bizType=prepay_repay`，`repayMethod=usdt`）**不产生账本流水记录**（CNY 余额不变）。USDT 欠款的前后变动值请从预付记录列表（`GET /api/prepay/orders` / `GET /api/merchant/prepay`）的 `prepayUsdtBefore` / `prepayUsdtAfter` 字段获取。
 
+### 订单操作按钮 — 必须传 `expectedStatus` 防止旧页面误操作
+
+代收 / 代付订单所有写操作（转发、标记成功/失败、调额、驳回、补偿退款、冲正、拆单）均支持 URL 查询参数
+`expectedStatus`，值为**页面上该订单当前显示的 `status`**。后端发现数据库最新状态与之不一致时直接 409 拒绝。
+前端收到 409 后应弹出 `message` 并**刷新该订单**，按最新状态重新渲染按钮。详见
+[api-order.md 3.0](docs/api-order.md#30-订单写操作并发保护所有订单操作按钮通用)。
+
+| HTTP | message | 场景 |
+|---|---|---|
+| 409 | `该订单正在被其他人操作，请稍后刷新页面查看最新状态` | 别人正在操作同一订单（如转发调三方中） |
+| 409 | `订单状态已变更为「xx」，请刷新页面查看最新状态后再操作` | `expectedStatus` 与最新状态不一致 |
+| 409 | `并发冲突：订单状态已被其他操作修改，请刷新页面查看最新状态后重试` | 数据库层兜底检测到并发修改 |
+| 503 | `订单锁定服务暂不可用，请稍后重试` | Redis 不可用 |
+
 ---
 
 ## 子文档导航
@@ -75,7 +89,7 @@
 
 ## 快速索引：权限码
 
-> 租户可授权权限共 **113 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
+> 租户可授权权限共 **115 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
 
 **系统管理（system）**
 
@@ -122,6 +136,7 @@
 | `pay.supplier.adjust_balance` | 调整代收供应商余额 | pay.supplier | POST /api/pay/suppliers/{id}/adjust-balance |
 | `pay.supplier.settle` | 代收供应商结算报告 | pay.supplier | POST /api/pay/suppliers/{id}/settle、POST /api/pay/suppliers/settle-all |
 | `pay.supplier.set_settle_time` | 设置代收供应商自动结算时间 | pay.supplier | PUT /api/pay/suppliers/{id}/settle-config、PUT /api/pay/suppliers/auto-settle-config |
+| `pay.supplier.export` | 导出代收供应商 Excel | pay.supplier | GET /api/pay/suppliers/export |
 | `pay.channel.view` | 查看代收通道 | pay.channel | GET /api/pay/channels、/{id}、/{id}/products |
 | `pay.channel.create` | 新增代收通道 | pay.channel | POST /api/pay/channels |
 | `pay.channel.update` | 编辑代收通道/切换优先 | pay.channel | PUT /api/pay/channels/{id}、PUT /{id}/priority |
@@ -148,6 +163,7 @@
 | `pay.merchant.set_rate` | 配置代收商户产品费率 | pay.merchant | POST /api/pay/merchants/{id}/rate、DELETE /{id}/rates/{rateId}、POST /{id}/rates/bind（批量绑定）、POST /{id}/rates/unbind（批量解绑） |
 | `pay.merchant.set_channel` | 配置代收商户-通道绑定 | pay.merchant | POST /api/pay/merchants/{id}/channels/batch、DELETE /api/pay/merchants/{id}/channels/{channelId} |
 | `pay.merchant.view_api_info` | 查看代收商户对接信息 | pay.merchant | GET /api/pay/merchants/{id}/api-info |
+| `pay.merchant.export` | 导出代收商户 Excel | pay.merchant | GET /api/pay/merchants/export |
 | `pay.order.view` | 查看代收订单/查询可用通道 | pay.order | GET /api/pay/orders、GET /api/pay/orders/{no}/available-channels |
 | `pay.order.manage` | 代收下单/补单（收银台） | pay.order | POST /api/pay/cashier |
 | `pay.order.forward` | 手动转发代收订单 | pay.order | POST /api/pay/orders/{no}/forward |
@@ -349,7 +365,7 @@ U 充值**仅用于充值上分**，无需 `purpose` 筛选列。状态流：设
 
 **1. 首页 / 账户**
 
-`GET /api/merchant/self` → 展示 `payBalance`、`payPrepayUsdt`（及代付侧同名字段）。  
+`GET /api/merchant/self` → 展示 `payBalance`、`payPrepayUsdt`（及代付侧同名字段）、`payPrepayRemaining`（剩余预付，仅代收侧）。  
 欠款 > 0 时引导「还预付款」入口。
 
 **2. U 充值页 — 提交表单**

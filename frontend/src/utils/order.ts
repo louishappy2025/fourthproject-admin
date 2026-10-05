@@ -1,3 +1,14 @@
+/** 订单写操作查询参数：expectedStatus = 页面当前展示的 status（docs/api-order.md 3.0） */
+export function orderWriteConfig(expectedStatus?: string | null) {
+  return expectedStatus ? { params: { expectedStatus } } : {}
+}
+
+/** 409 状态过期/他人操作中，或 503 锁服务不可用 */
+export function isOrderConcurrentConflict(err: unknown): boolean {
+  const status = (err as { response?: { status?: number } })?.response?.status
+  return status === 409 || status === 503
+}
+
 /** 代收订单终态（docs/api-order.md） */
 const PAY_TERMINAL_STATUSES = ['success', 'failed', 'expired', 'cancelled', 'reversed'] as const
 

@@ -334,7 +334,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, isPayTestOrder } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, isPayTestOrder, isOrderConcurrentConflict } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
@@ -519,6 +519,10 @@ async function handleSaveRemark() {
   }
 }
 
+function expectedStatusOf(platformOrderNo: string) {
+  return list.value.find(o => o.platformOrderNo === platformOrderNo)?.status
+}
+
 function openAdjustDialog(platformOrderNo: string) {
   const row = list.value.find(o => o.platformOrderNo === platformOrderNo)
   if (!row) return
@@ -545,10 +549,12 @@ async function confirmAdjustAmount() {
   }
   adjusting.value = true
   try {
-    await payApi.adjustAmount(adjustOrder.value.platformOrderNo, amount)
+    await payApi.adjustAmount(adjustOrder.value.platformOrderNo, amount, adjustOrder.value.status)
     ElMessage.success('调额入账成功')
     adjustDialogVisible.value = false
     loadData()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
   } finally {
     adjusting.value = false
   }
@@ -583,11 +589,12 @@ async function handleReverse(platformOrderNo: string) {
   }
   reversingId.value = platformOrderNo
   try {
-    await payApi.reverse(platformOrderNo)
+    await payApi.reverse(platformOrderNo, expectedStatusOf(platformOrderNo))
     ElMessage.success('冲正成功')
     loadData()
-  } catch {
-    ElMessage.error('冲正失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('冲正失败，请稍后重试')
   } finally {
     reversingId.value = null
   }
@@ -611,11 +618,12 @@ async function confirmForward(platformOrderNo: string) {
   if (!forwardChannelId.value) return
   forwarding.value = true
   try {
-    await payApi.forward(platformOrderNo, forwardChannelId.value)
+    await payApi.forward(platformOrderNo, forwardChannelId.value, expectedStatusOf(platformOrderNo))
     ElMessage.success('转发成功，订单已重新提交至三方')
     loadData()
-  } catch {
-    ElMessage.error('转发失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('转发失败，请稍后重试')
   } finally {
     forwarding.value = false
   }
@@ -633,11 +641,12 @@ async function handleMarkSuccess(platformOrderNo: string) {
   }
   markingId.value = platformOrderNo + '_success'
   try {
-    await payApi.markSuccess(platformOrderNo)
+    await payApi.markSuccess(platformOrderNo, expectedStatusOf(platformOrderNo))
     ElMessage.success('已标记为成功')
     loadData()
-  } catch {
-    ElMessage.error('操作失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('操作失败，请稍后重试')
   } finally {
     markingId.value = null
   }
@@ -663,11 +672,12 @@ async function handleMarkFailed(platformOrderNo: string) {
   }
   markingId.value = platformOrderNo + '_failed'
   try {
-    await payApi.markFailed(platformOrderNo, reason)
+    await payApi.markFailed(platformOrderNo, reason, expectedStatusOf(platformOrderNo))
     ElMessage.success('已标记为失败')
     loadData()
-  } catch {
-    ElMessage.error('操作失败，请稍后重试')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+    else ElMessage.error('操作失败，请稍后重试')
   } finally {
     markingId.value = null
   }
