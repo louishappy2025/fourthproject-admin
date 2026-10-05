@@ -540,7 +540,8 @@
 | HTTP 状态 | message |
 |---|---|
 | 400 | `失败原因不能为空` |
-| 400 | `只有 waiting_callback 或 forward_failed 状态的订单才能强制标记失败` |
+| 400 | `只有 created、waiting_callback 或 forward_failed 状态的订单才能强制标记失败` |
+| 409 | `订单状态已变更为「…」，请刷新页面查看最新状态后再操作` | `expectedStatus` 与 DB 当前状态不一致 |
 
 响应 `200` 无响应体。
 
@@ -1100,6 +1101,7 @@
 |---|---|
 | 400 | `失败原因不能为空` |
 | 400 | `只有 created、waiting_callback 或 forward_failed 状态的订单才能强制标记失败` |
+| 409 | `订单状态已变更为「…」，请刷新页面查看最新状态后再操作` | `expectedStatus` 与 DB 当前状态不一致 |
 
 响应 `200` 无响应体。
 
