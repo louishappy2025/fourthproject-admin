@@ -24,6 +24,7 @@
 | `tenantName` | String | ✅ | 租户名称 |
 | `systemName` | String | ✅ | **系统名称**，登录后前端左上角展示（如「风叶四方支付系统」） |
 | `domain` | String | ✅ | **访问域名**（如 `admin.example.com`），全局唯一，前端据此识别当前租户 |
+| `apiDomain` | String | 否 | **租户专属 API 网关域名**（如 `https://api.example.com`）；不填则使用平台全局默认。商户端 API 请求会优先走此域名 |
 | `status` | Integer | 否 | 1=启用，0=禁用；新建时不传默认 1 |
 | `initAdminUsername` | String | 新建时✅ | 初始管理员账号 |
 | `initAdminPassword` | String | 新建时✅ | 初始管理员密码（明文，后端 SHA-256 存储） |
@@ -36,6 +37,7 @@
   "tenantName": "示例租户",
   "systemName": "示例租户管理系统",
   "domain": "admin.example.com",
+  "apiDomain": "https://api.example.com",
   "status": 1,
   "initAdminUsername": "admin",
   "initAdminPassword": "Admin@123"
@@ -57,6 +59,7 @@
   "tenantName": "示例租户（改名）",
   "systemName": "新系统名称",
   "domain": "admin.example.com",
+  "apiDomain": "https://api.example.com",
   "status": 1
 }
 ```
@@ -70,6 +73,7 @@
   "tenantName": "示例租户",
   "systemName": "示例租户管理系统",
   "domain": "admin.example.com",
+  "apiDomain": "https://api.example.com",
   "status": 1,
   "statusName": "启用",
   "createdAt": "2026-09-25T20:00:00",

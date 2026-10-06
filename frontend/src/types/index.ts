@@ -115,6 +115,8 @@ export interface Tenant {
   tenantName: string
   systemName: string
   domain: string
+  /** 租户专属 API 网关域名；空则使用平台全局默认 */
+  apiDomain?: string | null
   status: number
   statusName?: string
   createdAt?: string
@@ -129,6 +131,8 @@ export interface TenantForm {
   tenantName: string
   systemName: string
   domain: string
+  /** 可选；商户端 API 请求优先走此域名 */
+  apiDomain?: string
   status: number
   /** 新建租户必填：首个管理员账号；编辑时不传 */
   initAdminUsername?: string

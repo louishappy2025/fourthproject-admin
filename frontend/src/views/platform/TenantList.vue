@@ -38,6 +38,11 @@
         <el-table-column label="租户名称" prop="tenantName" min-width="160" show-overflow-tooltip />
         <el-table-column label="系统名称" prop="systemName" min-width="160" show-overflow-tooltip />
         <el-table-column label="访问域名" prop="domain" min-width="180" show-overflow-tooltip />
+        <el-table-column label="API 网关域名" prop="apiDomain" min-width="200" show-overflow-tooltip>
+          <template #default="{ row }">
+            {{ row.apiDomain || '—' }}
+          </template>
+        </el-table-column>
         <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }">
             <el-switch
@@ -59,7 +64,7 @@
     </div>
 
     <!-- 新增/编辑弹窗 -->
-    <el-dialog v-model="formVisible" :title="formTitle" width="520px" destroy-on-close>
+    <el-dialog v-model="formVisible" :title="formTitle" width="560px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="120px">
         <el-form-item label="租户代码" prop="tenantCode">
           <el-input
@@ -76,6 +81,10 @@
         </el-form-item>
         <el-form-item label="访问域名" prop="domain">
           <el-input v-model="form.domain" placeholder="全局唯一，如 admin.example.com" />
+        </el-form-item>
+        <el-form-item label="API 网关域名" prop="apiDomain">
+          <el-input v-model="form.apiDomain" placeholder="可选，如 https://api.example.com" />
+          <div class="form-hint">不填则使用平台全局默认；商户端 API 请求会优先走此域名</div>
         </el-form-item>
         <template v-if="!form.id">
           <el-form-item label="初始管理员账号" prop="initAdminUsername">
@@ -129,6 +138,7 @@ const form = reactive<TenantForm>({
   tenantName: '',
   systemName: '',
   domain: '',
+  apiDomain: '',
   status: 1,
   initAdminUsername: '',
   initAdminPassword: '',
@@ -174,6 +184,7 @@ function openForm(row?: Tenant) {
       tenantName: row.tenantName,
       systemName: row.systemName ?? '',
       domain: row.domain ?? '',
+      apiDomain: row.apiDomain ?? '',
       status: row.status,
       initAdminUsername: '',
       initAdminPassword: '',
@@ -185,6 +196,7 @@ function openForm(row?: Tenant) {
       tenantName: '',
       systemName: '',
       domain: '',
+      apiDomain: '',
       status: 1,
       initAdminUsername: '',
       initAdminPassword: '',
@@ -205,6 +217,7 @@ async function handleSave() {
           tenantName: form.tenantName,
           systemName: form.systemName,
           domain: form.domain.trim(),
+          apiDomain: form.apiDomain?.trim() || '',
           status: form.status,
         }
       : {
@@ -212,6 +225,7 @@ async function handleSave() {
           tenantName: form.tenantName,
           systemName: form.systemName,
           domain: form.domain.trim(),
+          apiDomain: form.apiDomain?.trim() || '',
           status: form.status,
           initAdminUsername: form.initAdminUsername,
           initAdminPassword: form.initAdminPassword,
@@ -258,5 +272,11 @@ onMounted(loadData)
   background: rgba(59, 130, 246, 0.1);
   padding: 2px 6px;
   border-radius: 4px;
+}
+.form-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  line-height: 1.4;
 }
 </style>
