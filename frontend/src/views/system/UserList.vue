@@ -204,7 +204,7 @@ const merchantUserFormRef = ref<FormInstance>()
 const query = reactive<SystemUserQuery>({ pageNumber: 1, pageSize: 20 })
 const roleOptions = ref<RoleOption[]>([])
 
-const createForm = reactive<SystemUserForm>({ username: '', password: '', roleId: 1, tenantId: undefined })
+const createForm = reactive<SystemUserForm>({ username: '', password: '', roleId: undefined, tenantId: undefined })
 const resetForm = reactive({ newPassword: '' })
 const deleteForm = reactive({ googleCode: '' })
 const merchantUserVisible = ref(false)
@@ -258,8 +258,12 @@ function onSearch() { query.pageNumber = 1; loadData() }
 function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, username: '', roleId: undefined, status: undefined }); loadData() }
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
+function defaultRoleId() {
+  return roleOptions.value[0]?.id
+}
+
 function openCreateForm() {
-  Object.assign(createForm, { username: '', password: '', roleId: 1, tenantId: undefined })
+  Object.assign(createForm, { username: '', password: '', roleId: defaultRoleId(), tenantId: undefined })
   createVisible.value = true
 }
 
@@ -290,7 +294,7 @@ async function handleCreateMerchantUser() {
 
 async function handleCreate() {
   const valid = await createFormRef.value?.validate().catch(() => false)
-  if (!valid) return
+  if (!valid || createForm.roleId == null) return
   saving.value = true
   try {
     const payload: SystemUserForm = {

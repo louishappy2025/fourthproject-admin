@@ -1653,7 +1653,8 @@ export interface SystemUser {
 export interface SystemUserForm {
   username: string
   password: string
-  roleId: number
+  /** 打开弹窗时取角色下拉第一项；无选项则为空 */
+  roleId?: number
   /** 超级管理员为指定租户创建用户时传入；留空表示平台账号 */
   tenantId?: number | null
 }
