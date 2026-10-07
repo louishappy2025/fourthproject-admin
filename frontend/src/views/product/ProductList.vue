@@ -9,7 +9,7 @@
       <el-form-item label="产品名称">
         <el-input v-model="query.productName" placeholder="请输入" clearable style="width: 160px" />
       </el-form-item>
-      <el-form-item label="产品标识">
+      <el-form-item label="产品编码">
         <el-input v-model="query.productIdentifier" placeholder="请输入" clearable style="width: 160px" />
       </el-form-item>
       <el-form-item label="状态">
@@ -24,7 +24,7 @@
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="70" />
         <el-table-column label="产品名称" prop="productName" min-width="140" show-overflow-tooltip />
-        <el-table-column label="产品标识" prop="productIdentifier" min-width="160">
+        <el-table-column label="产品编码" prop="productIdentifier" min-width="160">
           <template #default="{ row }"><span class="mono-text">{{ row.productIdentifier }}</span></template>
         </el-table-column>
         <el-table-column label="支付方式" prop="paymentMethodName" min-width="100" align="center">
@@ -71,7 +71,7 @@
         <el-form-item label="产品名称" prop="productName">
           <el-input v-model="form.productName" placeholder="如: 快捷支付" />
         </el-form-item>
-        <el-form-item label="产品标识" prop="productIdentifier">
+        <el-form-item label="产品编码" prop="productIdentifier">
           <el-input v-model="form.productIdentifier" placeholder="如: quick_pay" />
         </el-form-item>
         <el-form-item label="支付方式">
@@ -219,7 +219,7 @@ function resetForm() {
 }
 const rules: FormRules = {
   productName: [{ required: true, message: '请输入产品名称' }],
-  productIdentifier: [{ required: true, message: '请输入产品标识' }],
+  productIdentifier: [{ required: true, message: '请输入产品编码' }],
 }
 
 async function loadData() {
