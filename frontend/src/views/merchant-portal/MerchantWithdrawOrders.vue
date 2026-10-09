@@ -3,6 +3,7 @@
     <div class="page-title-bar">
       <h2>代付订单</h2>
       <div class="page-title-bar-actions">
+        <ListAutoRefresh v-model="intervalSeconds" />
         <el-button v-if="canSubmit" type="primary" :icon="Plus" @click="openSubmit">提交代付</el-button>
         <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
       </div>
@@ -236,6 +237,8 @@ import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import ListAutoRefresh from '@/components/common/ListAutoRefresh.vue'
+import { useListAutoRefresh } from '@/composables/useListAutoRefresh'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
 import { dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
@@ -342,24 +345,31 @@ function buildListParams(): MerchantOrderQuery {
   return params
 }
 
-async function loadData() {
-  loading.value = true
-  statsLoading.value = true
+async function loadData(opts?: { silent?: boolean }) {
+  const silent = !!opts?.silent
+  if (!silent) {
+    loading.value = true
+    statsLoading.value = true
+  }
   try {
     const [res, s] = await Promise.all([
-      merchantPortalApi.getWithdrawOrders(buildListParams()),
-      merchantPortalApi.getWithdrawOrdersStats(buildStatsParams()),
+      merchantPortalApi.getWithdrawOrders(buildListParams(), silent),
+      merchantPortalApi.getWithdrawOrdersStats(buildStatsParams(), silent),
     ])
     list.value = res.records ?? []
     total.value = res.totalRow ?? 0
     stats.value = s
   } catch {
-    ElMessage.error('加载失败')
+    if (!silent) ElMessage.error('加载失败')
   } finally {
-    loading.value = false
-    statsLoading.value = false
+    if (!silent) {
+      loading.value = false
+      statsLoading.value = false
+    }
   }
 }
+
+const { intervalSeconds } = useListAutoRefresh('merchant-withdraw-order-list-auto-refresh', () => loadData({ silent: true }))
 
 function onSearch() {
   query.pageNumber = 1

@@ -36,20 +36,20 @@ export const merchantPortalApi = {
   resetSecretKey: (data: { side: 'pay' | 'withdraw'; googleCode?: string }) =>
     http.post<{ secretKey: string }, { secretKey: string }>('/api/merchant/self/secret-key', data),
 
-  getPayOrders: (params: MerchantOrderQuery) =>
-    http.get<PageResp<MerchantPayOrder>, PageResp<MerchantPayOrder>>('/api/merchant/orders/pay', { params }),
+  getPayOrders: (params: MerchantOrderQuery, skipErrorToast = false) =>
+    http.get<PageResp<MerchantPayOrder>, PageResp<MerchantPayOrder>>('/api/merchant/orders/pay', { params, skipErrorToast }),
 
-  getPayOrdersStats: (params?: MerchantOrderStatsQuery) =>
-    http.get<MerchantPayOrderStats, MerchantPayOrderStats>('/api/merchant/orders/pay/stats', { params }),
+  getPayOrdersStats: (params?: MerchantOrderStatsQuery, skipErrorToast = false) =>
+    http.get<MerchantPayOrderStats, MerchantPayOrderStats>('/api/merchant/orders/pay/stats', { params, skipErrorToast }),
 
   getPayOrderDetail: (platformOrderNo: string) =>
     http.get<MerchantPayOrder, MerchantPayOrder>(`/api/merchant/orders/pay/${platformOrderNo}`),
 
-  getWithdrawOrders: (params: MerchantOrderQuery) =>
-    http.get<PageResp<MerchantWithdrawOrder>, PageResp<MerchantWithdrawOrder>>('/api/merchant/orders/withdraw', { params }),
+  getWithdrawOrders: (params: MerchantOrderQuery, skipErrorToast = false) =>
+    http.get<PageResp<MerchantWithdrawOrder>, PageResp<MerchantWithdrawOrder>>('/api/merchant/orders/withdraw', { params, skipErrorToast }),
 
-  getWithdrawOrdersStats: (params?: MerchantOrderStatsQuery) =>
-    http.get<MerchantWithdrawOrderStats, MerchantWithdrawOrderStats>('/api/merchant/orders/withdraw/stats', { params }),
+  getWithdrawOrdersStats: (params?: MerchantOrderStatsQuery, skipErrorToast = false) =>
+    http.get<MerchantWithdrawOrderStats, MerchantWithdrawOrderStats>('/api/merchant/orders/withdraw/stats', { params, skipErrorToast }),
 
   getWithdrawOrderDetail: (platformOrderNo: string) =>
     http.get<MerchantWithdrawOrder, MerchantWithdrawOrder>(`/api/merchant/orders/withdraw/${platformOrderNo}`),

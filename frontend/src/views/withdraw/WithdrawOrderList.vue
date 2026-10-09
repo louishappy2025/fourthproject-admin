@@ -2,9 +2,10 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>代付订单</h2>
-      <div style="display: flex; gap: 10px">
+      <div class="page-title-bar-actions">
+        <ListAutoRefresh v-model="intervalSeconds" />
         <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
-        <el-button type="primary" :icon="Refresh" @click="loadData">刷新</el-button>
+        <el-button type="primary" :icon="Refresh" @click="loadData()">刷新</el-button>
       </div>
     </div>
 
@@ -466,6 +467,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import ListAutoRefresh from '@/components/common/ListAutoRefresh.vue'
+import { useListAutoRefresh } from '@/composables/useListAutoRefresh'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import WithdrawOrderDetail from './WithdrawOrderDetail.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
@@ -693,22 +696,29 @@ watch(finishedDateRange, (v) => {
   query.finishedEndAt = normalizeRangeEnd(v?.[1])
 })
 
-async function loadData() {
-  loading.value = true
-  statsLoading.value = true
+async function loadData(opts?: { silent?: boolean }) {
+  const silent = !!opts?.silent
+  if (!silent) {
+    loading.value = true
+    statsLoading.value = true
+  }
   try {
     const [res, s] = await Promise.all([
-      withdrawApi.getOrders(query),
-      withdrawApi.getOrdersStats(buildStatsParams()),
+      withdrawApi.getOrders(query, silent),
+      withdrawApi.getOrdersStats(buildStatsParams(), silent),
     ])
     list.value = res.records
     total.value = res.totalRow
     stats.value = s
   } finally {
-    loading.value = false
-    statsLoading.value = false
+    if (!silent) {
+      loading.value = false
+      statsLoading.value = false
+    }
   }
 }
+
+const { intervalSeconds } = useListAutoRefresh('withdraw-order-list-auto-refresh', () => loadData({ silent: true }))
 
 async function onExport() {
   exporting.value = true

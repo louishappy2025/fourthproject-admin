@@ -15,8 +15,8 @@ export const payApi = {
   cashier: (data: PayCashierCreateRequest) =>
     http.post<CashierCreateResponse, CashierCreateResponse>('/api/pay/cashier', data),
 
-  getOrders: (params: PayOrderQuery) =>
-    http.get<PageResp<PayOrder>, PageResp<PayOrder>>('/api/pay/orders', { params }),
+  getOrders: (params: PayOrderQuery, skipErrorToast = false) =>
+    http.get<PageResp<PayOrder>, PageResp<PayOrder>>('/api/pay/orders', { params, skipErrorToast }),
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<PayOrder, PayOrder>(`/api/pay/orders/${platformOrderNo}`),

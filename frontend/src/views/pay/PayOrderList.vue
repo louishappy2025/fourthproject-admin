@@ -2,9 +2,10 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>支付订单</h2>
-      <div style="display: flex; gap: 10px">
+      <div class="page-title-bar-actions">
+        <ListAutoRefresh v-model="intervalSeconds" />
         <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
-        <el-button type="primary" :icon="Refresh" @click="loadData">刷新</el-button>
+        <el-button type="primary" :icon="Refresh" @click="loadData()">刷新</el-button>
       </div>
     </div>
 
@@ -322,6 +323,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import ListAutoRefresh from '@/components/common/ListAutoRefresh.vue'
+import { useListAutoRefresh } from '@/composables/useListAutoRefresh'
 import StatusTag from './components/StatusTag.vue'
 import PayOrderDetail from './PayOrderDetail.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
@@ -420,16 +423,19 @@ watch(dateRange, (v) => {
   query.endAt = normalizeRangeEnd(v?.[1])
 })
 
-async function loadData() {
-  loading.value = true
+async function loadData(opts?: { silent?: boolean }) {
+  const silent = !!opts?.silent
+  if (!silent) loading.value = true
   try {
-    const res = await payApi.getOrders(query)
+    const res = await payApi.getOrders(query, silent)
     list.value = res.records
     total.value = res.totalRow
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
   }
 }
+
+const { intervalSeconds } = useListAutoRefresh('pay-order-list-auto-refresh', () => loadData({ silent: true }))
 
 async function onExport() {
   exporting.value = true

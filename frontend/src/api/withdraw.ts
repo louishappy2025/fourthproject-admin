@@ -22,11 +22,11 @@ export const withdrawApi = {
   cashierBatch: (data: WithdrawCashierBatchRequest) =>
     http.post<CashierBatchResponse, CashierBatchResponse>('/api/withdraw/cashier/batch', data),
 
-  getOrders: (params: WithdrawOrderQuery) =>
-    http.get<PageResp<WithdrawOrder>, PageResp<WithdrawOrder>>('/api/withdraw/orders', { params }),
+  getOrders: (params: WithdrawOrderQuery, skipErrorToast = false) =>
+    http.get<PageResp<WithdrawOrder>, PageResp<WithdrawOrder>>('/api/withdraw/orders', { params, skipErrorToast }),
 
-  getOrdersStats: (params?: WithdrawOrderStatsQuery) =>
-    http.get<WithdrawOrderStats, WithdrawOrderStats>('/api/withdraw/orders/stats', { params }),
+  getOrdersStats: (params?: WithdrawOrderStatsQuery, skipErrorToast = false) =>
+    http.get<WithdrawOrderStats, WithdrawOrderStats>('/api/withdraw/orders/stats', { params, skipErrorToast }),
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<WithdrawOrder, WithdrawOrder>(`/api/withdraw/orders/${platformOrderNo}`),
