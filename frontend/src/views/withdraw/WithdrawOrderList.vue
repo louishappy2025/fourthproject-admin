@@ -3,7 +3,7 @@
     <div class="page-title-bar">
       <h2>代付订单</h2>
       <div class="page-title-bar-actions">
-        <ListAutoRefresh v-model="intervalSeconds" />
+        <ListAutoRefresh v-model:enabled="autoRefreshEnabled" v-model:interval="intervalSeconds" />
         <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
         <el-button type="primary" :icon="Refresh" @click="loadData()">刷新</el-button>
       </div>
@@ -718,7 +718,7 @@ async function loadData(opts?: { silent?: boolean }) {
   }
 }
 
-const { intervalSeconds } = useListAutoRefresh('withdraw-order-list-auto-refresh', () => loadData({ silent: true }))
+const { enabled: autoRefreshEnabled, intervalSeconds } = useListAutoRefresh('withdraw-order-list-auto-refresh', () => loadData({ silent: true }))
 
 async function onExport() {
   exporting.value = true

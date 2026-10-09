@@ -1,7 +1,6 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 export const LIST_AUTO_REFRESH_OPTIONS = [
-  { label: '关闭', value: 0 },
   { label: '5秒', value: 5 },
   { label: '10秒', value: 10 },
   { label: '20秒', value: 20 },
@@ -9,19 +8,48 @@ export const LIST_AUTO_REFRESH_OPTIONS = [
 
 export type ListAutoRefreshSeconds = (typeof LIST_AUTO_REFRESH_OPTIONS)[number]['value']
 
-function parseSeconds(raw: string | null): ListAutoRefreshSeconds {
+const DEFAULT_SECONDS: ListAutoRefreshSeconds = 20
+
+function isSeconds(n: number): n is ListAutoRefreshSeconds {
+  return n === 5 || n === 10 || n === 20
+}
+
+function readStored(storageKey: string): { enabled: boolean; seconds: ListAutoRefreshSeconds } {
+  const raw = localStorage.getItem(storageKey)
+  if (!raw) return { enabled: false, seconds: DEFAULT_SECONDS }
+  try {
+    const parsed = JSON.parse(raw) as { enabled?: unknown; seconds?: unknown }
+    if (typeof parsed === 'object' && parsed) {
+      const seconds = Number(parsed.seconds)
+      return {
+        enabled: parsed.enabled === true,
+        seconds: isSeconds(seconds) ? seconds : DEFAULT_SECONDS,
+      }
+    }
+  } catch {
+    /* 兼容旧版：直接存 0 / 5 / 10 / 20 */
+  }
   const n = Number(raw)
-  if (n === 5 || n === 10 || n === 20) return n
-  return 0
+  if (isSeconds(n)) return { enabled: true, seconds: n }
+  return { enabled: false, seconds: DEFAULT_SECONDS }
 }
 
 /**
- * 列表自动刷新：档位写入 localStorage；切到后台标签页时暂停；上一轮未完成则跳过本次。
+ * 列表自动刷新：默认关闭，档位默认 20 秒；切到后台标签页时暂停；上一轮未完成则跳过本次。
  */
 export function useListAutoRefresh(storageKey: string, refresh: () => Promise<void> | void) {
-  const intervalSeconds = ref<ListAutoRefreshSeconds>(parseSeconds(localStorage.getItem(storageKey)))
+  const stored = readStored(storageKey)
+  const enabled = ref(stored.enabled)
+  const intervalSeconds = ref<ListAutoRefreshSeconds>(stored.seconds)
   let timer: ReturnType<typeof setInterval> | null = null
   let inFlight = false
+
+  function persist() {
+    localStorage.setItem(storageKey, JSON.stringify({
+      enabled: enabled.value,
+      seconds: intervalSeconds.value,
+    }))
+  }
 
   function clearTimer() {
     if (timer == null) return
@@ -44,9 +72,8 @@ export function useListAutoRefresh(storageKey: string, refresh: () => Promise<vo
 
   function startTimer() {
     clearTimer()
-    const sec = intervalSeconds.value
-    if (sec <= 0) return
-    timer = setInterval(() => { void tick() }, sec * 1000)
+    if (!enabled.value) return
+    timer = setInterval(() => { void tick() }, intervalSeconds.value * 1000)
   }
 
   function onVisibility() {
@@ -54,8 +81,8 @@ export function useListAutoRefresh(storageKey: string, refresh: () => Promise<vo
     else clearTimer()
   }
 
-  watch(intervalSeconds, (sec) => {
-    localStorage.setItem(storageKey, String(sec))
+  watch([enabled, intervalSeconds], () => {
+    persist()
     startTimer()
   })
 
@@ -69,5 +96,5 @@ export function useListAutoRefresh(storageKey: string, refresh: () => Promise<vo
     clearTimer()
   })
 
-  return { intervalSeconds }
+  return { enabled, intervalSeconds }
 }

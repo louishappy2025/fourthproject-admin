@@ -1,7 +1,8 @@
 <template>
   <div class="list-auto-refresh">
     <span class="list-auto-refresh__label">自动刷新</span>
-    <el-radio-group :model-value="modelValue" size="small" @update:model-value="onChange">
+    <el-switch :model-value="enabled" size="small" @update:model-value="onEnabledChange" />
+    <el-radio-group :model-value="interval" size="small" @update:model-value="onIntervalChange">
       <el-radio-button
         v-for="opt in LIST_AUTO_REFRESH_OPTIONS"
         :key="opt.value"
@@ -20,16 +21,22 @@ import {
 } from '@/composables/useListAutoRefresh'
 
 defineProps<{
-  modelValue: ListAutoRefreshSeconds
+  enabled: boolean
+  interval: ListAutoRefreshSeconds
 }>()
 
 const emit = defineEmits<{
-  'update:modelValue': [value: ListAutoRefreshSeconds]
+  'update:enabled': [value: boolean]
+  'update:interval': [value: ListAutoRefreshSeconds]
 }>()
 
-function onChange(v: string | number | boolean | undefined) {
+function onEnabledChange(v: string | number | boolean) {
+  emit('update:enabled', v === true)
+}
+
+function onIntervalChange(v: string | number | boolean | undefined) {
   const n = Number(v)
-  emit('update:modelValue', n === 5 || n === 10 || n === 20 ? n : 0)
+  emit('update:interval', n === 5 || n === 10 || n === 20 ? n : 20)
 }
 </script>
 

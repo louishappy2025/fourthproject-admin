@@ -3,7 +3,7 @@
     <div class="page-title-bar">
       <h2>代付订单</h2>
       <div class="page-title-bar-actions">
-        <ListAutoRefresh v-model="intervalSeconds" />
+        <ListAutoRefresh v-model:enabled="autoRefreshEnabled" v-model:interval="intervalSeconds" />
         <el-button v-if="canSubmit" type="primary" :icon="Plus" @click="openSubmit">提交代付</el-button>
         <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
       </div>
@@ -369,7 +369,7 @@ async function loadData(opts?: { silent?: boolean }) {
   }
 }
 
-const { intervalSeconds } = useListAutoRefresh('merchant-withdraw-order-list-auto-refresh', () => loadData({ silent: true }))
+const { enabled: autoRefreshEnabled, intervalSeconds } = useListAutoRefresh('merchant-withdraw-order-list-auto-refresh', () => loadData({ silent: true }))
 
 function onSearch() {
   query.pageNumber = 1
