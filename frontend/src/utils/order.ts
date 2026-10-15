@@ -75,9 +75,12 @@ export function canShowPayMarkSuccess(row: { status: string }): boolean {
   return row.status === 'waiting_callback' || row.status === 'forward_failed' || row.status === 'expired'
 }
 
-/** 代收强制标记失败（docs 3.6）：created / waiting_callback / forward_failed */
+/** 代收强制标记失败（docs 3.6）：created / waiting_callback / forward_failed / expired */
 export function canShowPayMarkFailed(row: { status: string }): boolean {
-  return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'
+  return row.status === 'created'
+    || row.status === 'waiting_callback'
+    || row.status === 'forward_failed'
+    || row.status === 'expired'
 }
 
 /** 代收调额入账（docs 3.7）：created / waiting_callback / forward_failed */

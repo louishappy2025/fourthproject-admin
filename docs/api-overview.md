@@ -758,7 +758,7 @@ loginWithTenantCode(tenantInfo.tenantCode);
 | 手动回调重推 | `pay.order.notify_retry` | `notifyStatus != 'success'` |
 | 订单修复（补单） | `pay.order.manage` | `status` 为非终态（`waiting_callback`） |
 | 标记成功 | `pay.order.mark_success` | `status` ∈ {`waiting_callback`, `forward_failed`, `expired`} |
-| 标记失败 | `pay.order.mark_failed` | `status` ∈ {`created`, `waiting_callback`, `forward_failed`} |
+| 标记失败 | `pay.order.mark_failed` | `status` ∈ {`created`, `waiting_callback`, `forward_failed`, `expired`} |
 | 调额入账 | `pay.order.adjust_amount` | `status` ∈ {`created`, `waiting_callback`, `forward_failed`} |
 | 手动转发通道 | `pay.order.forward` | `status` ∈ {`created`, `waiting_callback`, `forward_failed`} |
 

@@ -370,7 +370,7 @@
 > - `created`（已创建，未提交三方）：运营可**手动转发**（见 3.4）或**标记失败**（见 3.6）。
 > - `waiting_callback`（已转发三方，等待回调）：若三方已处理但回调未到导致卡单，运营可**强制标记成功**或**强制标记失败**（见 3.5～3.6）。
 > - `forward_failed`：三方明确通知失败，运营可**再次转发**（见 3.4）、**强制标记成功**或**强制标记失败**（见 3.5～3.6）。
-> - `expired`：系统超时过期，运营确认实际已付款时可**强制标记成功**（见 3.5）。
+> - `expired`：系统超时过期，运营确认实际已付款时可**强制标记成功**（见 3.5）；确认未付款时可**强制标记失败**（见 3.6）以补发商户失败通知并留存失败原因。
 
 ### 3.2 支付订单详情
 `GET /api/pay/orders/{platformOrderNo}`  
@@ -509,11 +509,12 @@
 `POST /api/pay/orders/{platformOrderNo}/mark-failed`  
 **权限**：`pay.order.mark_failed`  
 **查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
-**适用状态**：`waiting_callback` / `forward_failed`
+**适用状态**：`waiting_callback` / `forward_failed` / `expired`
 
 **使用场景**：
 - `waiting_callback`：订单已转发三方，三方实际已拒绝但回调未到，导致卡单。
 - `forward_failed`：三方通知失败，运营确认无法继续处理，需关闭此单。
+- `expired`：订单已超时过期，运营需补发商户失败通知或留存失败原因。
 
 后端执行：
 - 写失败原因（`fail_reason = "operator_mark_failed: {reason}"`）
@@ -533,15 +534,15 @@
 
 > ⚠️ 操作不可逆。执行后订单进入终态 `failed`，商户将收到支付失败回调。
 
-**前端按钮显示条件**：`status == "created" || status == "waiting_callback" || status == "forward_failed"`
+**前端按钮显示条件**：`status == "created" || status == "waiting_callback" || status == "forward_failed" || status == "expired"`
 
 **常见错误**：
 
 | HTTP 状态 | message |
 |---|---|
 | 400 | `失败原因不能为空` |
-| 400 | `只有 created、waiting_callback 或 forward_failed 状态的订单才能强制标记失败` |
-| 409 | `订单状态已变更为「…」，请刷新页面查看最新状态后再操作` | `expectedStatus` 与 DB 当前状态不一致 |
+| 400 | `只有 created、waiting_callback、forward_failed 或 expired 状态的订单才能强制标记失败` |
+| 409 | `订单状态已变更为「…」，请刷新页面查看最新状态后再操作` |
 
 响应 `200` 无响应体。
 
