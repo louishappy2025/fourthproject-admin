@@ -15,6 +15,10 @@ html, body {
   height: 100%;
 }
 
+:root {
+  --app-header-height: 64px;
+}
+
 /* ── Element Plus 亮色主题变量 ── */
 :root {
   --el-color-primary: #3b82f6;
@@ -934,16 +938,24 @@ html, body {
 }
 
 @media (max-width: 768px) {
+  :root {
+    --app-header-height: 52px;
+  }
+
   .mobile-nav-mask.visible {
     display: block;
     position: fixed;
-    inset: 0;
+    top: var(--app-header-height);
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 180;
     background: rgba(15, 23, 42, 0.45);
   }
 
   .layout-sidebar.sidebar,
   .layout-sidebar.sidebar.collapsed {
+    top: var(--app-header-height);
     width: min(280px, 86vw);
     transform: translateX(-100%);
     transition: transform 0.25s ease;

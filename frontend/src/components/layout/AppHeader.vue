@@ -175,7 +175,7 @@ async function handleCommand(command: string) {
 
 <style scoped>
 .app-header {
-  height: 64px;
+  height: var(--app-header-height, 64px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -183,7 +183,8 @@ async function handleCommand(command: string) {
   background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
   flex-shrink: 0;
-  z-index: 99;
+  position: relative;
+  z-index: 210;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
@@ -279,7 +280,6 @@ async function handleCommand(command: string) {
 
 @media (max-width: 768px) {
   .app-header {
-    height: 52px;
     padding: 0 12px;
   }
   .header-left {

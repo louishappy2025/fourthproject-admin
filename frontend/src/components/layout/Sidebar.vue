@@ -23,6 +23,7 @@
       active-text-color="#2563eb"
       class="sidebar-menu"
       router
+      @select="appStore.closeMobileNav()"
     >
       <!-- ===== 超级管理员菜单（跨租户只读 + 平台管理）===== -->
       <template v-if="authStore.isSuperAdmin">

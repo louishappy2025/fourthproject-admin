@@ -19,6 +19,7 @@
         :total="total"
         :page-sizes="[10, 20, 50, 100]"
         :layout="paginationLayout"
+        :pager-count="appStore.isMobile ? 3 : 7"
         :small="appStore.isMobile"
         background
         @size-change="onPageChange"
@@ -54,7 +55,7 @@ const appStore = useAppStore()
 const currentPage = ref(props.page)
 const pageSize = ref(props.size)
 const paginationLayout = computed(() =>
-  appStore.isMobile ? 'total, prev, next' : 'total, sizes, prev, pager, next, jumper',
+  appStore.isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper',
 )
 
 watch(() => props.page, (v) => { currentPage.value = v })

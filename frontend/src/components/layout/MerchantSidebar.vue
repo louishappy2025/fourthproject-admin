@@ -24,6 +24,7 @@
       active-text-color="#2563eb"
       class="sidebar-menu"
       router
+      @select="appStore.closeMobileNav()"
     >
       <el-menu-item index="/merchant/home">
         <el-icon><DataLine /></el-icon>
