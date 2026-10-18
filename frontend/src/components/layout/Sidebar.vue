@@ -1,19 +1,22 @@
 <template>
-  <aside class="sidebar layout-sidebar" :class="{ collapsed: appStore.sidebarCollapsed }">
+  <aside
+    class="sidebar layout-sidebar"
+    :class="{ collapsed: appStore.sidebarCollapsed && !appStore.isMobile, 'mobile-open': appStore.mobileNavOpen }"
+  >
     <!-- Logo -->
     <div class="sidebar-logo">
       <div class="logo-icon">
         <el-icon size="24"><Money /></el-icon>
       </div>
       <transition name="sidebar-fade">
-        <span v-show="!appStore.sidebarCollapsed" class="logo-text" :title="tenantStore.displayName">{{ tenantStore.displayName }}</span>
+        <span v-show="!appStore.sidebarCollapsed || appStore.isMobile" class="logo-text" :title="tenantStore.displayName">{{ tenantStore.displayName }}</span>
       </transition>
     </div>
 
     <!-- Navigation -->
     <el-menu
       :default-active="activeMenu"
-      :collapse="appStore.sidebarCollapsed"
+      :collapse="appStore.sidebarCollapsed && !appStore.isMobile"
       :collapse-transition="false"
       background-color="transparent"
       text-color="#475569"

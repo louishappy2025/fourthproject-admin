@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { RouteLocationNormalized } from 'vue-router'
 import { useAuthStore, getPortalHomePath } from '@/stores/auth'
+import { MOBILE_MEDIA_QUERY } from '@/utils/viewport'
 
 export interface TabItem {
   path: string
@@ -25,13 +26,37 @@ function getHomeTab(): TabItem {
 export const useAppStore = defineStore('app', () => {
   const homeTab = ref<TabItem>(getHomeTab())
   const sidebarCollapsed = ref(false)
+  const isMobile = ref(false)
+  const mobileNavOpen = ref(false)
   const tabs = ref<TabItem[]>([{ ...homeTab.value }])
   const activeTabPath = ref(homeTab.value.path)
 
   const cachedPages = computed(() => tabs.value.map((t) => t.name).filter(Boolean))
 
+  function applyMobileMatch(matches: boolean) {
+    isMobile.value = matches
+    if (!matches) mobileNavOpen.value = false
+  }
+
+  let viewportInited = false
+  function initViewport() {
+    if (viewportInited || typeof window === 'undefined') return
+    viewportInited = true
+    const mq = window.matchMedia(MOBILE_MEDIA_QUERY)
+    applyMobileMatch(mq.matches)
+    mq.addEventListener('change', (e) => applyMobileMatch(e.matches))
+  }
+
   function toggleSidebar() {
+    if (isMobile.value) {
+      mobileNavOpen.value = !mobileNavOpen.value
+      return
+    }
     sidebarCollapsed.value = !sidebarCollapsed.value
+  }
+
+  function closeMobileNav() {
+    mobileNavOpen.value = false
   }
 
   // 登录/登出后重置首页 tab
@@ -89,13 +114,19 @@ export const useAppStore = defineStore('app', () => {
     removeAllTabs()
   }
 
+  if (typeof window !== 'undefined') initViewport()
+
   return {
     homeTab,
     sidebarCollapsed,
+    isMobile,
+    mobileNavOpen,
     tabs,
     activeTabPath,
     cachedPages,
     toggleSidebar,
+    closeMobileNav,
+    initViewport,
     resetHomeTab,
     addTab,
     removeTab,

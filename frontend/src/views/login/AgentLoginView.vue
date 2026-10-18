@@ -320,4 +320,15 @@ async function handleLogin() {
   color: #94a3b8;
   margin: 0;
 }
+
+@media (max-width: 768px) {
+  .login-container {
+    width: calc(100% - 32px);
+    max-width: 400px;
+    gap: 20px;
+  }
+  .login-card {
+    padding: 24px 20px;
+  }
+}
 </style>

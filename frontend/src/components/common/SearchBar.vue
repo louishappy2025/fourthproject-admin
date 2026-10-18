@@ -184,4 +184,38 @@ function onReset() {
   color: #64748b;
   font-size: 13px;
 }
+
+@media (max-width: 768px) {
+  .search-bar {
+    padding: 12px 12px 4px;
+  }
+
+  :deep(.el-form--inline) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :deep(.el-form--inline .el-form-item) {
+    margin-right: 0;
+    width: 100%;
+  }
+
+  :deep(.el-form--inline .el-form-item .el-form-item__content) {
+    width: 100%;
+  }
+
+  :deep(.el-form--inline .el-input),
+  :deep(.el-form--inline .el-select),
+  :deep(.el-form--inline .el-date-editor),
+  :deep(.el-form--inline .el-input-number) {
+    width: 100% !important;
+    max-width: 100%;
+  }
+
+  :deep(.el-form--inline .el-form-item:last-child .el-form-item__content) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
 </style>

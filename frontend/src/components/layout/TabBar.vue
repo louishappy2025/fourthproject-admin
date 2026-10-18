@@ -138,6 +138,13 @@ defineExpose({ onContextMenu })
   margin-bottom: 0;
 }
 
+@media (max-width: 768px) {
+  .tab-bar {
+    padding: 0 8px;
+    overflow-x: auto;
+  }
+}
+
 .tab-bar__tabs :deep(.el-tabs__nav-wrap::after) {
   display: none;
 }

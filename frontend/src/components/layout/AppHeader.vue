@@ -7,13 +7,14 @@
         @click="appStore.toggleSidebar()"
       >
         <el-icon size="20">
-          <Fold v-if="!appStore.sidebarCollapsed" />
-          <Expand v-else />
+          <Close v-if="appStore.isMobile && appStore.mobileNavOpen" />
+          <Expand v-else-if="appStore.isMobile || appStore.sidebarCollapsed" />
+          <Fold v-else />
         </el-icon>
       </el-button>
 
-      <!-- Breadcrumb -->
-      <el-breadcrumb separator="/">
+      <span class="mobile-page-title">{{ currentTitle || '首页' }}</span>
+      <el-breadcrumb class="desktop-breadcrumb" separator="/">
         <el-breadcrumb-item :to="{ path: homeRoute }">首页</el-breadcrumb-item>
         <el-breadcrumb-item v-if="currentTitle">{{ currentTitle }}</el-breadcrumb-item>
       </el-breadcrumb>
@@ -25,8 +26,8 @@
           <el-avatar :size="32" class="user-avatar">
             {{ userInitial }}
           </el-avatar>
-          <span class="username">{{ displayName }}</span>
-          <el-icon class="arrow-icon"><ArrowDown /></el-icon>
+          <span class="username desktop-only">{{ displayName }}</span>
+          <el-icon class="arrow-icon desktop-only"><ArrowDown /></el-icon>
         </div>
         <template #dropdown>
           <el-dropdown-menu>
@@ -76,7 +77,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { authApi } from '@/api/auth'
-import { Fold, Expand, ArrowDown, SwitchButton, Key } from '@element-plus/icons-vue'
+import { Fold, Expand, Close, ArrowDown, SwitchButton, Key } from '@element-plus/icons-vue'
 
 const appStore = useAppStore()
 const authStore = useAuthStore()
@@ -263,5 +264,39 @@ async function handleCommand(command: string) {
   background: rgba(59, 130, 246, 0.1);
   padding: 2px 8px;
   border-radius: 4px;
+}
+
+.mobile-page-title {
+  display: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 46vw;
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    height: 52px;
+    padding: 0 12px;
+  }
+  .header-left {
+    gap: 8px;
+    min-width: 0;
+  }
+  .desktop-breadcrumb {
+    display: none;
+  }
+  .mobile-page-title {
+    display: block;
+  }
+  .desktop-only {
+    display: none;
+  }
+  .user-info {
+    padding: 4px;
+  }
 }
 </style>

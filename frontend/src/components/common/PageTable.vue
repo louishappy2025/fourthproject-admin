@@ -1,5 +1,6 @@
 <template>
   <div class="page-table">
+    <div class="page-table-scroll">
     <el-table
       v-loading="loading"
       :data="data"
@@ -10,13 +11,15 @@
     >
       <slot />
     </el-table>
+    </div>
     <div v-if="total > 0" class="pagination-wrapper">
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
         :total="total"
         :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
+        :layout="paginationLayout"
+        :small="appStore.isMobile"
         background
         @size-change="onPageChange"
         @current-change="onPageChange"
@@ -26,7 +29,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
+import { useAppStore } from '@/stores/app'
 
 interface Props {
   data: unknown[]
@@ -46,8 +50,12 @@ const emit = defineEmits<{
   (e: 'page-change', page: number, size: number): void
 }>()
 
+const appStore = useAppStore()
 const currentPage = ref(props.page)
 const pageSize = ref(props.size)
+const paginationLayout = computed(() =>
+  appStore.isMobile ? 'total, prev, next' : 'total, sizes, prev, pager, next, jumper',
+)
 
 watch(() => props.page, (v) => { currentPage.value = v })
 watch(() => props.size, (v) => { pageSize.value = v })
@@ -68,6 +76,21 @@ function onPageChange() {
   display: flex;
   justify-content: flex-end;
   padding: 4px 0;
+}
+
+@media (max-width: 768px) {
+  .page-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .page-table-scroll :deep(.el-table) {
+    min-width: 720px;
+  }
+
+  .pagination-wrapper {
+    justify-content: center;
+  }
 }
 
 :deep(.el-table) {

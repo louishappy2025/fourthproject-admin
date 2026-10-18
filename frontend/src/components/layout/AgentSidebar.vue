@@ -1,11 +1,14 @@
 <template>
-  <aside class="sidebar layout-sidebar" :class="{ collapsed: appStore.sidebarCollapsed }">
+  <aside
+    class="sidebar layout-sidebar"
+    :class="{ collapsed: appStore.sidebarCollapsed && !appStore.isMobile, 'mobile-open': appStore.mobileNavOpen }"
+  >
     <div class="sidebar-logo">
       <div class="logo-icon">
         <el-icon size="24"><UserFilled /></el-icon>
       </div>
       <transition name="sidebar-fade">
-        <div v-show="!appStore.sidebarCollapsed" class="logo-brand">
+        <div v-show="!appStore.sidebarCollapsed || appStore.isMobile" class="logo-brand">
           <span class="logo-text" :title="tenantStore.displayName">{{ tenantStore.displayName }}</span>
           <span class="logo-sub">代理控制台</span>
         </div>
@@ -14,7 +17,7 @@
 
     <el-menu
       :default-active="activeMenu"
-      :collapse="appStore.sidebarCollapsed"
+      :collapse="appStore.sidebarCollapsed && !appStore.isMobile"
       :collapse-transition="false"
       background-color="transparent"
       text-color="#475569"

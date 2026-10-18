@@ -723,6 +723,20 @@ defineExpose({ open })
   gap: 8px;
 }
 
+@media (max-width: 768px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .detail-card.full-width {
+    grid-column: auto;
+  }
+  .dialog-footer,
+  .action-btns {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
 .dialog-tip  { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
 .dialog-empty { color: #f59e0b; font-size: 13px; margin-top: 8px; }
 .adjust-origin { margin: 0 0 16px; font-size: 14px; color: #475569; }

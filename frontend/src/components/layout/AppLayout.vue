@@ -1,5 +1,10 @@
 <template>
   <div class="app-layout">
+    <div
+      class="mobile-nav-mask"
+      :class="{ visible: appStore.mobileNavOpen }"
+      @click="appStore.closeMobileNav()"
+    />
     <Sidebar />
     <div class="main-container" :class="{ collapsed: appStore.sidebarCollapsed }">
       <AppHeader />
@@ -35,6 +40,7 @@ watch(
     if (to.meta?.hidden) return
     appStore.addTab(to)
     appStore.setActiveTab(to.path)
+    appStore.closeMobileNav()
   },
   { immediate: true },
 )
@@ -70,5 +76,15 @@ function onTabBarContextMenu(e: MouseEvent) {
   overflow-y: auto;
   padding: 20px;
   background: #f5f7fa;
+}
+
+@media (max-width: 768px) {
+  .main-container,
+  .main-container.collapsed {
+    margin-left: 0;
+  }
+  .page-content {
+    padding: 12px;
+  }
 }
 </style>

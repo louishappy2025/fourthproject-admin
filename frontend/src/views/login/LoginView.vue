@@ -351,6 +351,17 @@ async function handleBind() {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
 }
 
+@media (max-width: 768px) {
+  .login-container {
+    width: calc(100% - 32px);
+    max-width: 400px;
+    gap: 20px;
+  }
+  .login-card {
+    padding: 24px 20px;
+  }
+}
+
 .card-header {
   margin-bottom: 28px;
 }

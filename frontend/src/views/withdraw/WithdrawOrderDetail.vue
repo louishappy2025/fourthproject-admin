@@ -961,4 +961,18 @@ defineExpose({ open })
 .split-summary-nums { display: flex; gap: 20px; font-size: 13px; }
 .split-remaining.ok { color: #10b981; font-weight: 600; }
 .split-remaining.err { color: #f87171; font-weight: 600; }
+
+@media (max-width: 768px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .detail-card.full-width {
+    grid-column: auto;
+  }
+  .dialog-footer,
+  .action-btns {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
 </style>
