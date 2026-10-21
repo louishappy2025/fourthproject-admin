@@ -39,7 +39,7 @@ export function roundPayMerchantSingleFee(fee: number | null | undefined): numbe
   return roundToNumber(fee, AMOUNT_DECIMALS)
 }
 
-export function displayPayMerchantRate(merchantRate: number, agentPayRate?: number | null): number {
+export function displayPayMerchantRate(merchantRate?: number | null, agentPayRate?: number | null): number {
   const base = normalizePayMerchantRate(merchantRate) ?? 0
   const agent = normalizePayMerchantRate(agentPayRate) ?? 0
   return roundPayMerchantRate(base + agent)

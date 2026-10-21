@@ -9,7 +9,7 @@
     @open="onOpen"
   >
     <p class="hint">
-      对已选商户设置统一费率（含代理佣金的合计值）；尚未绑定该产品的商户会自动建立绑定。
+      对已勾选且已绑定的商户设置统一费率（含代理佣金的合计值）。未绑定商户会被跳过，请先在列表里绑定或使用「全部绑定」。
     </p>
 
     <el-form inline class="rate-form" label-width="88px">
@@ -67,7 +67,7 @@
       </el-table-column>
       <el-table-column label="当前费率" min-width="100" align="right">
         <template #default="{ row }">
-          <span v-if="row.bound">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.currentMerchantRate, row.agentPayRate)) }}</span>
+          <span v-if="row.bound && row.currentMerchantRate != null">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.currentMerchantRate, row.agentPayRate)) }}</span>
           <span v-else class="text-muted">—</span>
         </template>
       </el-table-column>
@@ -95,7 +95,6 @@ import { ref, reactive, computed, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { TableInstance } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
-import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import {
   displayPayMerchantRate,
@@ -111,7 +110,7 @@ interface BatchRow {
   merchantAccount: string
   merchantName: string
   merchantStatus: number
-  currentMerchantRate: number
+  currentMerchantRate: number | null
   agentPayRate: number | null
   bound: boolean
 }
@@ -169,36 +168,24 @@ async function onOpen() {
   resetQuery()
   Object.assign(form, { merchantRate: 0, singleFee: 0 })
   try {
-    const [merchants, boundRates, productDetail] = await Promise.all([
-      payMerchantApi.getOptions(),
-      payProductApi.getMerchants(props.productId),
-      payProductApi.getDetail(props.productId),
-    ])
-    const productDefaultRate = productDetail.defaultMerchantRate
-    const productDefaultSingleFee = productDetail.defaultSingleFee ?? 0
+    const list = await payProductApi.getMerchants(props.productId)
+    const first = list[0]
+    form.merchantRate = suggestPayMerchantRate(first?.productDefaultRate, null)
+    form.singleFee = first?.productDefaultSingleFee ?? 0
 
-    const rateMap = new Map<number, ProductMerchantRate>()
-    for (const r of boundRates) rateMap.set(r.merchantId, r)
-
-    form.merchantRate = suggestPayMerchantRate(productDefaultRate, null)
-    form.singleFee = productDefaultSingleFee
-
-    rows.value = (merchants || []).map(m => {
-      const existing = rateMap.get(m.id)
-      return {
-        merchantId: m.id,
-        merchantAccount: m.account,
-        merchantName: m.merchantName,
-        merchantStatus: m.status,
-        currentMerchantRate: existing?.merchantRate ?? 0,
-        agentPayRate: existing?.agentPayRate ?? null,
-        bound: !!existing,
-      }
-    })
+    rows.value = (list || []).map((m: ProductMerchantRate) => ({
+      merchantId: m.merchantId,
+      merchantAccount: m.merchantAccount,
+      merchantName: m.merchantName,
+      merchantStatus: m.merchantStatus,
+      currentMerchantRate: m.merchantRate ?? null,
+      agentPayRate: m.agentPayRate ?? null,
+      bound: !!m.bound,
+    }))
     await nextTick()
     tableRef.value?.clearSelection()
     for (const row of rows.value) {
-      tableRef.value?.toggleRowSelection(row, true)
+      if (row.bound) tableRef.value?.toggleRowSelection(row, true)
     }
   } finally {
     loading.value = false
@@ -206,8 +193,10 @@ async function onOpen() {
 }
 
 async function handleSubmit() {
-  if (selectedRows.value.length === 0) {
-    ElMessage.warning('请至少勾选一个商户')
+  const boundIds = selectedRows.value.filter(row => row.bound).map(row => row.merchantId)
+  const skipped = selectedRows.value.length - boundIds.length
+  if (boundIds.length === 0) {
+    ElMessage.warning('批量调整只对已绑定商户生效，请先绑定或勾选已绑定商户')
     return
   }
   saving.value = true
@@ -215,9 +204,13 @@ async function handleSubmit() {
     await payProductApi.batchMerchants(props.productId, {
       merchantRate: form.merchantRate,
       singleFee: form.singleFee,
-      merchantIds: selectedRows.value.map(row => row.merchantId),
+      merchantIds: boundIds,
     })
-    ElMessage.success('批量调整成功')
+    ElMessage.success(
+      skipped > 0
+        ? `已更新 ${boundIds.length} 个已绑定商户，跳过 ${skipped} 个未绑定`
+        : '批量调整成功',
+    )
     emit('update:modelValue', false)
     emit('success')
   } finally {

@@ -852,7 +852,7 @@
 ### 5.20A 产品-商户费率列表（「调整费率」弹窗）
 `GET /api/pay/products/{id}/merchants`（权限 `pay.product.update`）
 
-展示该产品下所有已配置费率的商户，用于「调整费率」弹窗的数据源。
+返回**本租户全部商户**（包含已绑定和未绑定），前端通过 `bound` 字段区分状态，用于「调整费率」弹窗展示及全绑/全解绑/批量调整费率操作。
 
 | 查询参数 | 类型 | 必填 | 说明 |
 |---|---|---|---|
@@ -863,21 +863,30 @@
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `bindingId` | number | `pay_merchant_product.id` |
+| `bindingId` | number \| null | `pay_merchant_product.id`；未绑定时为 `null` |
 | `merchantId` | number | 商户 id |
 | `merchantAccount` | string | 商户号 |
 | `merchantName` | string | 商户名 |
 | `merchantStatus` | number | 商户状态：1=正常 0=禁用 |
 | `agentId` | number \| null | 所属代理 id |
 | `agentAccount` | string \| null | 所属代理账号 |
-| `merchantRate` | number | 商户在该产品的费率（如 `0.0220` 表示 2.2%） |
-| `singleFee` | number | 单笔固定费（元） |
-| `productDefaultRate` | number \| null | 产品的默认建议费率（来自 `pay_product.default_merchant_rate`），**批量绑定时可用此值预填费率框**；null 表示产品未设置建议值 |
-| `productDefaultSingleFee` | number \| null | 产品的默认建议单笔手续费（来自 `pay_product.default_single_fee`），批量绑定预填用；null 表示无建议值 |
+| `merchantRate` | number \| null | 商户在该产品的费率（如 `0.0220` 表示 2.2%）；未绑定时为 `null` |
+| `singleFee` | number \| null | 单笔固定费（元）；未绑定时为 `null` |
+| `productDefaultRate` | number \| null | 产品的默认建议费率（来自 `pay_product.default_merchant_rate`），**未绑定商户执行绑定时可用此值预填费率框**；null 表示产品未设置建议值 |
+| `productDefaultSingleFee` | number \| null | 产品的默认建议单笔手续费（来自 `pay_product.default_single_fee`），绑定预填用；null 表示无建议值 |
 | `agentPayRate` | number \| null | 该商户所属代理的代收佣金费率；**前端展示费率 = merchantRate + agentPayRate**；运营输入时应填写并提交该累加值（后端直接存储，账单按此费率收取）；无代理时为 null |
-| `bound` | boolean | 是否已绑定（该接口返回的始终为 `true`） |
-| `createdAt` | string | 绑定时间 |
-| `updatedAt` | string | 最后修改时间 |
+| `bound` | boolean | 是否已绑定该产品；`true`=已绑定，`false`=未绑定 |
+| `createdAt` | string \| null | 绑定时间；未绑定时为 `null` |
+| `updatedAt` | string \| null | 最后修改时间；未绑定时为 `null` |
+
+**前端交互说明**：
+
+| 操作 | 接口 | 作用对象 |
+|---|---|---|
+| 全部绑定 | `POST /{id}/merchants/bind-all`（5.20E） | 本租户所有未绑定商户 |
+| 全部解绑 | `DELETE /{id}/merchants/unbind-all`（5.20F） | 本租户所有已绑定商户 |
+| 批量调整费率 | `POST /{id}/merchants/batch`（5.20D） | **仅对已勾选且 `bound=true` 的商户生效**；未绑定商户会被自动跳过 |
+| 单条修改费率 | `PUT /{id}/merchants/{merchantId}/rate`（5.20B） | 单个商户（未绑定时自动创建绑定） |
 
 ---
 
@@ -927,7 +936,8 @@
 
 对已绑定该产品的多个商户批量设置**统一费率**。费率值为最终费率（含代理费率），前端需在界面上将 `merchantRate + agentPayRate` 累加后提交。
 
-> **说明**：若商户尚未绑定该产品，接口会自动建立绑定关系（upsert）。
+> ⚠️ **重要**：此接口**只更新已绑定（`bound=true`）商户的费率**，传入的未绑定商户 ID 会被**静默跳过**，不会自动创建绑定关系。  
+> 若需要绑定新商户，请使用 5.20B（单条）或 5.20E（全量绑定）。
 
 **请求体**：
 
@@ -943,7 +953,25 @@
 |---|---|---|---|
 | `merchantRate` | number | 是 | 统一商户费率（最终费率，含代理费率） |
 | `singleFee` | number | 否 | 单笔固定手续费（元），null 视为 0 |
-| `merchantIds` | Long[] | 是 | 要设置费率的商户 ID 列表 |
+| `merchantIds` | Long[] | 是 | 要设置费率的商户 ID 列表（未绑定商户会被跳过） |
+
+**响应**：`200 OK`，无响应体。
+
+---
+
+### 5.20E 产品维度一键全绑定
+`POST /api/pay/products/{id}/merchants/bind-all`（权限 `pay.product.update`）
+
+将本租户下**所有**商户绑定到该产品，使用产品默认费率（`pay_product.default_merchant_rate`）。已绑定的商户不重复处理。
+
+**响应**：`200 OK`，无响应体。
+
+---
+
+### 5.20F 产品维度一键全解绑
+`DELETE /api/pay/products/{id}/merchants/unbind-all`（权限 `pay.product.update`）
+
+将本租户下所有商户从该产品解绑（删除所有 `pay_merchant_product` 记录）。
 
 **响应**：`200 OK`，无响应体。
 

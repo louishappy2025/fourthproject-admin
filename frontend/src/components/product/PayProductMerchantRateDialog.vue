@@ -8,6 +8,8 @@
     @open="onOpen"
   >
     <div v-if="canEdit" class="toolbar">
+      <el-button type="success" plain size="small" :loading="bindingAll" @click="handleBindAll">全部绑定</el-button>
+      <el-button type="danger" plain size="small" :loading="unbindingAll" @click="handleUnbindAll">全部解绑</el-button>
       <el-button type="primary" plain size="small" @click="batchDialogVisible = true">批量调整费率</el-button>
     </div>
 
@@ -18,9 +20,15 @@
       <el-form-item label="商户名">
         <el-input v-model="query.merchantName" placeholder="模糊搜索" clearable style="width: 140px" />
       </el-form-item>
+      <el-form-item label="绑定">
+        <el-select v-model="boundFilter" placeholder="全部" clearable style="width: 110px">
+          <el-option label="已绑定" value="bound" />
+          <el-option label="未绑定" value="unbound" />
+        </el-select>
+      </el-form-item>
     </SearchBar>
 
-    <el-table v-loading="loading" :data="merchants" size="small" style="width: 100%" max-height="480">
+    <el-table v-loading="loading" :data="displayedMerchants" size="small" style="width: 100%" max-height="480">
       <el-table-column label="商户号" prop="merchantAccount" min-width="110" show-overflow-tooltip />
       <el-table-column label="商户名称" prop="merchantName" min-width="120" show-overflow-tooltip />
       <el-table-column label="代理" prop="agentAccount" min-width="90" show-overflow-tooltip>
@@ -31,9 +39,16 @@
           <el-tag :type="row.merchantStatus ? 'success' : 'info'" size="small">{{ row.merchantStatus ? '正常' : '禁用' }}</el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="绑定" width="80" align="center">
+        <template #default="{ row }">
+          <el-tag v-if="row.bound" type="success" size="small">已绑定</el-tag>
+          <el-tag v-else type="info" size="small">未绑定</el-tag>
+        </template>
+      </el-table-column>
       <el-table-column label="商户费率" width="88" align="right">
         <template #default="{ row }">
-          {{ formatPayMerchantRatePct(displayPayMerchantRate(row.merchantRate, row.agentPayRate)) }}
+          <span v-if="row.bound">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.merchantRate, row.agentPayRate)) }}</span>
+          <span v-else class="text-muted">—</span>
         </template>
       </el-table-column>
       <el-table-column label="代理佣金" width="88" align="right">
@@ -43,23 +58,32 @@
         </template>
       </el-table-column>
       <el-table-column label="单笔费" width="80" align="right">
-        <template #default="{ row }">{{ row.singleFee > 0 ? formatCnyYuan(row.singleFee) : '—' }}</template>
+        <template #default="{ row }">{{ row.singleFee != null && row.singleFee > 0 ? formatCnyYuan(row.singleFee) : '—' }}</template>
       </el-table-column>
-      <el-table-column label="更新时间" prop="updatedAt" min-width="150" show-overflow-tooltip />
-      <el-table-column v-if="canEdit" label="操作" width="120" fixed="right" align="center">
+      <el-table-column label="更新时间" prop="updatedAt" min-width="150" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.updatedAt || '—' }}</template>
+      </el-table-column>
+      <el-table-column v-if="canEdit" label="操作" width="132" fixed="right" align="center">
         <template #default="{ row }">
           <div class="table-actions">
-            <el-button text type="warning" size="small" @click="openEditForm(row)">修改</el-button>
-            <el-button text type="danger" size="small" :loading="unbindingId === row.merchantId" @click="handleUnbind(row)">解绑</el-button>
+            <el-button text type="warning" size="small" @click="openEditForm(row)">{{ row.bound ? '修改' : '绑定' }}</el-button>
+            <el-button
+              v-if="row.bound"
+              text
+              type="danger"
+              size="small"
+              :loading="unbindingId === row.merchantId"
+              @click="handleUnbind(row)"
+            >解绑</el-button>
           </div>
         </template>
       </el-table-column>
     </el-table>
-    <p v-if="!loading && merchants.length === 0" class="empty-tip">暂无已配置费率的商户</p>
+    <p v-if="!loading && displayedMerchants.length === 0" class="empty-tip">暂无商户</p>
 
     <el-dialog
       v-model="editDialogVisible"
-      :title="`修改「${editingRow?.merchantName ?? ''}」费率`"
+      :title="`${editingRow?.bound ? '修改' : '绑定'}「${editingRow?.merchantName ?? ''}」费率`"
       width="400px"
       append-to-body
       :close-on-click-modal="false"
@@ -113,6 +137,7 @@ import {
   formatAgentPayRateHint,
   pctInputToRate,
   rateToPctInput,
+  suggestPayMerchantRate,
 } from '@/utils/payMerchantRate'
 import type { ProductMerchantRate, ProductMerchantRateQuery } from '@/types'
 
@@ -129,10 +154,19 @@ const canEdit = computed(() => canWrite.value && hasPermission('pay.product.upda
 
 const loading = ref(false)
 const saving = ref(false)
+const bindingAll = ref(false)
+const unbindingAll = ref(false)
 const batchDialogVisible = ref(false)
 const unbindingId = ref<number | null>(null)
 const merchants = ref<ProductMerchantRate[]>([])
+const boundFilter = ref<'bound' | 'unbound' | ''>('')
 const query = reactive<ProductMerchantRateQuery>({ merchantAccount: '', merchantName: '' })
+
+const displayedMerchants = computed(() => {
+  if (boundFilter.value === 'bound') return merchants.value.filter(m => m.bound)
+  if (boundFilter.value === 'unbound') return merchants.value.filter(m => !m.bound)
+  return merchants.value
+})
 
 const editDialogVisible = ref(false)
 const editingRow = ref<ProductMerchantRate | null>(null)
@@ -149,6 +183,7 @@ const editAgentHint = computed(() => formatAgentPayRateHint(editingRow.value?.ag
 
 function resetQuery() {
   Object.assign(query, { merchantAccount: '', merchantName: '' })
+  boundFilter.value = ''
   loadMerchants()
 }
 
@@ -170,8 +205,12 @@ function onOpen() {
 
 function openEditForm(row: ProductMerchantRate) {
   editingRow.value = row
-  editForm.merchantRate = displayPayMerchantRate(row.merchantRate, row.agentPayRate)
-  editForm.singleFee = row.singleFee ?? 0
+  editForm.merchantRate = row.bound
+    ? displayPayMerchantRate(row.merchantRate, row.agentPayRate)
+    : suggestPayMerchantRate(row.productDefaultRate, row.agentPayRate)
+  editForm.singleFee = row.bound
+    ? (row.singleFee ?? 0)
+    : (row.productDefaultSingleFee ?? 0)
   editDialogVisible.value = true
 }
 
@@ -183,7 +222,7 @@ async function saveRate() {
       merchantRate: editForm.merchantRate,
       singleFee: editForm.singleFee,
     })
-    ElMessage.success('费率已更新')
+    ElMessage.success(editingRow.value.bound ? '费率已更新' : '已绑定')
     editDialogVisible.value = false
     await loadMerchants()
   } finally {
@@ -210,13 +249,54 @@ async function handleUnbind(row: ProductMerchantRate) {
     unbindingId.value = null
   }
 }
+
+async function handleBindAll() {
+  try {
+    await ElMessageBox.confirm(
+      '将本租户所有未绑定商户绑定到该产品，已绑定的不受影响。费率使用产品默认建议值。',
+      '全部绑定',
+      { type: 'warning', confirmButtonText: '确认绑定' },
+    )
+  } catch {
+    return
+  }
+  bindingAll.value = true
+  try {
+    await payProductApi.bindAllMerchants(props.productId)
+    ElMessage.success('已全部绑定')
+    await loadMerchants()
+  } finally {
+    bindingAll.value = false
+  }
+}
+
+async function handleUnbindAll() {
+  try {
+    await ElMessageBox.confirm(
+      '将本租户所有商户从该产品解绑。解绑后这些商户将无法使用此产品下单。',
+      '全部解绑',
+      { type: 'warning', confirmButtonText: '确认解绑' },
+    )
+  } catch {
+    return
+  }
+  unbindingAll.value = true
+  try {
+    await payProductApi.unbindAllMerchants(props.productId)
+    ElMessage.success('已全部解绑')
+    await loadMerchants()
+  } finally {
+    unbindingAll.value = false
+  }
+}
 </script>
 
 <style scoped>
-.toolbar { margin-bottom: 8px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .empty-tip { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
 .rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
 .rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
+.table-actions { display: flex; justify-content: center; gap: 0; }
 </style>

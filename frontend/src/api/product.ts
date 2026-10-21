@@ -48,6 +48,12 @@ export const payProductApi = {
 
   batchMerchants: (productId: number, data: ProductMerchantRateBatchForm) =>
     http.post(`/api/pay/products/${productId}/merchants/batch`, data),
+
+  bindAllMerchants: (productId: number) =>
+    http.post(`/api/pay/products/${productId}/merchants/bind-all`),
+
+  unbindAllMerchants: (productId: number) =>
+    http.delete(`/api/pay/products/${productId}/merchants/unbind-all`),
 }
 
 export const withdrawProductApi = {

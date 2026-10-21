@@ -1018,23 +1018,23 @@ export interface ProductQuery {
   status?: number
 }
 
-/** 产品下已配置费率的商户（docs/api-supply-chain.md 5.20A） */
+/** 产品下本租户全部商户费率（docs/api-supply-chain.md 5.20A）；未绑定字段可为 null */
 export interface ProductMerchantRate {
-  bindingId: number
+  bindingId?: number | null
   merchantId: number
   merchantAccount: string
   merchantName: string
   merchantStatus: number
   agentId?: number | null
   agentAccount?: string | null
-  merchantRate: number
-  singleFee: number
+  merchantRate?: number | null
+  singleFee?: number | null
   productDefaultRate?: number | null
   productDefaultSingleFee?: number | null
   agentPayRate?: number | null
   bound: boolean
-  createdAt?: string
-  updatedAt?: string
+  createdAt?: string | null
+  updatedAt?: string | null
 }
 
 export interface ProductMerchantRateQuery {
