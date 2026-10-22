@@ -1309,6 +1309,36 @@ pending_rate → pending_confirm → completed
 
 - 仅 `pending_rate` / `pending_transfer` / `pending_confirm` 可取消；`completed` 返回 `400`。
 
+### 10.A.6 导出预付记录
+
+`GET /api/prepay/orders/export`  **权限**：`finance.prepay.export`
+
+查询参数与列表接口（10.A.1）完全相同，最多导出 50000 条。
+
+响应为 `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` 二进制文件流，文件名 `预付记录.xlsx`。
+
+**Excel 列说明：**
+
+| 列名 | 字段 | 说明 |
+|---|---|---|
+| 平台单号 | `platformOrderNo` | — |
+| 订单类型 | `orderType` | `borrow`=借款；`repay`=还预付 |
+| 还款方式 | `repayMethod` | `usdt`/`cny`（仅 repay 有值） |
+| 商户类型 | `merchantType` | `pay`/`withdraw` |
+| 商户账号 | `merchantAccount` | — |
+| USDT 金额 | `usdtAmount` | — |
+| USDT 基准汇率 | `usdtBaseRate` | — |
+| 汇率加成 | `usdtMarkup` | — |
+| 生效汇率 | `effectiveRate` | — |
+| 人民币金额（元） | `cnyAmount` | repay-usdt 时为 null |
+| 操作前预付欠款（USDT） | `prepayUsdtBefore` | 完成后填写 |
+| 操作后预付欠款（USDT） | `prepayUsdtAfter` | 完成后填写 |
+| 状态 | `status` | 见状态码一览表 |
+| 操作人 | `createdBy` | — |
+| 备注 | `note` | — |
+| 确认时间 | `confirmedAt` | — |
+| 创建时间 | `createdAt` | — |
+
 ### 商户详情中的欠款字段
 
 代收/代付商户列表与详情（`GET /api/pay/merchants`、`GET /api/withdraw/merchants`）响应新增：

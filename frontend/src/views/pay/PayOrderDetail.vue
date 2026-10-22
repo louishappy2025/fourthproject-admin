@@ -481,7 +481,7 @@ async function handleMarkFailed() {
   let reason = ''
   try {
     const { value } = await ElMessageBox.prompt(
-      '请输入失败原因（将通知商户，操作不可逆）',
+      '请输入失败原因（将通知商户，操作不可逆）。刚转发至三方的订单，5 分钟内不可强制标记失败。',
       '标记失败',
       {
         inputPlaceholder: '请输入失败原因',
@@ -502,7 +502,6 @@ async function handleMarkFailed() {
     reload()
   } catch (err) {
     if (isOrderConcurrentConflict(err)) reload()
-    else ElMessage.error('操作失败，请稍后重试')
   } finally {
     marking.value = null
   }

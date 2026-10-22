@@ -458,6 +458,8 @@ const PAY_ORDER_SUB_ACTIONS = new Set([
   'forward', 'mark_success', 'mark_failed', 'adjust_amount', 'reverse',
   'notify_retry', 'op_log', 'export', 'manage',
 ])
+/** 预付记录写/导出依赖 finance.prepay.view */
+const FINANCE_PREPAY_SUB_ACTIONS = new Set(['manage', 'export'])
 
 function toggleCode(code: string, checked: boolean) {
   if (permissionsReadOnly.value) return
@@ -495,6 +497,14 @@ function toggleCode(code: string, checked: boolean) {
         next.add(viewCode)
         const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
         ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（订单操作依赖此权限）`)
+      }
+    }
+    if (parts.length === 3 && parts[0] === 'finance' && parts[1] === 'prepay' && FINANCE_PREPAY_SUB_ACTIONS.has(parts[2])) {
+      const viewCode = 'finance.prepay.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（预付记录依赖此权限）`)
       }
     }
     if (code === 'blacklist.manage') {

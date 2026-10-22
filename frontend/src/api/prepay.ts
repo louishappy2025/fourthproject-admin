@@ -1,4 +1,5 @@
 import http from './http'
+import { downloadExcelExport, toExportParams } from '@/utils/download'
 import type {
   PageResp,
   PrepayOrder,
@@ -18,6 +19,9 @@ import type {
 export const prepayApi = {
   getList: (params: PrepayOrderQuery) =>
     http.get<PageResp<PrepayOrder>, PageResp<PrepayOrder>>('/api/prepay/orders', { params }),
+
+  exportOrders: (params: PrepayOrderQuery) =>
+    downloadExcelExport('/api/prepay/orders/export', toExportParams(params), '预付记录.xlsx'),
 
   create: (data: PrepayOrderCreateReq) =>
     http.post<PrepayOrder, PrepayOrder>('/api/prepay/orders', data),

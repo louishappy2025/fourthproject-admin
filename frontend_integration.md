@@ -69,6 +69,7 @@
 | 409 | `订单状态已变更为「xx」，请刷新页面查看最新状态后再操作` | `expectedStatus` 与最新状态不一致 |
 | 409 | `并发冲突：订单状态已被其他操作修改，请刷新页面查看最新状态后重试` | 数据库层兜底检测到并发修改 |
 | 503 | `订单锁定服务暂不可用，请稍后重试` | Redis 不可用 |
+| 400 | `订单刚刚转发至三方，为防止误操作请等待 5 分钟后再强制标记失败…` | `mark-failed` 专属：转发后 5 分钟内 `waiting_callback` 状态不允许强制失败，等待三方响应或 5 分钟后重试 |
 
 ---
 
@@ -89,7 +90,7 @@
 
 ## 快速索引：权限码
 
-> 租户可授权权限共 **115 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
+> 租户可授权权限共 **116 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
 
 **系统管理（system）**
 
@@ -240,6 +241,7 @@
 | `finance.usdt_recharge.manage` | U充值订单管理 | finance | finance.usdt_recharge | POST/PUT /api/usdt-recharge/** |
 | `finance.prepay.view` | 预付借款查看 | finance | finance.prepay | GET /api/prepay/orders |
 | `finance.prepay.manage` | 预付借款管理 | finance | finance.prepay | POST/PUT /api/prepay/orders/** |
+| `finance.prepay.export` | 预付记录导出 | finance | finance.prepay | GET /api/prepay/orders/export |
 | `finance.supplier_prepay.view` | 供应商预付查看 | finance | finance.supplier_prepay | GET /api/prepay/supplier-orders |
 | `finance.supplier_prepay.manage` | 供应商预付管理 | finance | finance.supplier_prepay | POST/PUT /api/prepay/supplier-orders/** |
 | `finance.channel_report.view` | 通道报表查看 | finance | finance.report | GET /api/finance/reports/channels |

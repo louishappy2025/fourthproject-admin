@@ -1,8 +1,9 @@
 <template>
   <div>
-    <div v-if="canManage" class="panel-toolbar">
-      <el-button type="primary" :icon="Plus" @click="openCreateBorrow">代商户创建借款</el-button>
-      <el-button type="warning" :icon="Plus" @click="openCreateRepay">代商户还预付</el-button>
+    <div v-if="canManage || canExport" class="panel-toolbar">
+      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openCreateBorrow">代商户创建借款</el-button>
+      <el-button v-if="canManage" type="warning" :icon="Plus" @click="openCreateRepay">代商户还预付</el-button>
+      <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -316,6 +317,8 @@ import type { PrepayOrder, PrepayOrderQuery, OkxRateItem, MerchantSelectInfo } f
 
 const authStore = useAuthStore()
 const canManage = computed(() => authStore.hasPermission('finance.prepay.manage'))
+const canExport = computed(() => authStore.hasPermission('finance.prepay.export'))
+const exporting = ref(false)
 
 function statusTagType(s: string) {
   if (s === 'completed') return 'success'
@@ -366,6 +369,15 @@ async function loadData() {
     total.value = res.totalRow ?? 0
   } finally {
     loading.value = false
+  }
+}
+
+async function onExport() {
+  exporting.value = true
+  try {
+    await prepayApi.exportOrders(buildParams())
+  } finally {
+    exporting.value = false
   }
 }
 
