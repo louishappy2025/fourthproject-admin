@@ -10,9 +10,14 @@
     <p class="hint">将通知商户并退还余额，操作不可逆。刚转发至三方的订单，5 分钟内不可强制标记失败。</p>
     <el-form label-position="top">
       <el-form-item label="失败原因" required>
-        <el-select v-model="reason" placeholder="请选择失败原因" style="width: 100%">
-          <el-option v-for="item in FAIL_REASON_OPTIONS" :key="item" :label="item" :value="item" />
-        </el-select>
+        <el-autocomplete
+          v-model="reason"
+          :fetch-suggestions="queryReasons"
+          placeholder="请选择或输入失败原因"
+          style="width: 100%"
+          trigger-on-focus
+          clearable
+        />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -39,6 +44,14 @@ const reason = ref('')
 let resolveFn: ((value: string | null) => void) | null = null
 let settled = false
 
+function queryReasons(query: string, cb: (items: { value: string }[]) => void) {
+  const q = query.trim()
+  const list = FAIL_REASON_OPTIONS
+    .filter(item => !q || item.includes(q))
+    .map(value => ({ value }))
+  cb(list)
+}
+
 function prompt(): Promise<string | null> {
   reason.value = ''
   settled = false
@@ -58,7 +71,7 @@ function settle(value: string | null) {
 function confirm() {
   const value = reason.value.trim()
   if (!value) {
-    ElMessage.warning('请选择失败原因')
+    ElMessage.warning('请选择或输入失败原因')
     return
   }
   visible.value = false
