@@ -3,7 +3,7 @@
     <div class="page-title-bar">
       <h2>用户管理</h2>
       <div v-if="canCreate" style="display: flex; gap: 10px">
-        <el-button type="success" :icon="Plus" @click="openMerchantUserForm">新增商户账号</el-button>
+        <el-button type="success" :icon="Plus" @click="merchantUserDialogRef?.open()">新增商户账号</el-button>
         <el-button type="primary" :icon="Plus" @click="openCreateForm">新增用户</el-button>
       </div>
     </div>
@@ -98,34 +98,7 @@
       </template>
     </el-dialog>
 
-    <!-- 新增商户登录账号 -->
-    <el-dialog v-model="merchantUserVisible" title="新增商户登录账号" width="480px" destroy-on-close>
-      <el-form ref="merchantUserFormRef" :model="merchantUserForm" :rules="merchantUserRules" label-width="110px">
-        <el-form-item v-if="authStore.isSuperAdmin" label="目标租户ID" prop="tenantId">
-          <el-input-number
-            v-model="merchantUserForm.tenantId"
-            :min="1"
-            :controls="false"
-            placeholder="填写目标租户 ID"
-            style="width: 100%"
-          />
-        </el-form-item>
-        <el-form-item label="用户名" prop="username">
-          <el-input v-model="merchantUserForm.username" placeholder="请输入登录用户名" />
-        </el-form-item>
-        <el-form-item label="密码" prop="password">
-          <el-input v-model="merchantUserForm.password" type="password" placeholder="请输入密码" show-password />
-        </el-form-item>
-        <el-form-item label="商户账号" prop="merchantAccount">
-          <el-input v-model="merchantUserForm.merchantAccount" placeholder="代收或代付商户的登录账号" />
-          <div class="form-hint">该账号须在目标租户下存在启用状态的代收或代付商户</div>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="merchantUserVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="handleCreateMerchantUser">创建</el-button>
-      </template>
-    </el-dialog>
+    <CreateMerchantUserDialog ref="merchantUserDialogRef" @created="loadData" />
 
     <!-- 删除用户 -->
     <el-dialog v-model="deleteVisible" title="删除管理员账号" width="420px" :close-on-click-modal="false">
@@ -169,9 +142,10 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
-import { userApi, roleApi, merchantUserApi } from '@/api/system'
+import CreateMerchantUserDialog from '@/components/system/CreateMerchantUserDialog.vue'
+import { userApi, roleApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
-import type { SystemUser, SystemUserForm, SystemUserQuery, MerchantUserForm, RoleOption } from '@/types'
+import type { SystemUser, SystemUserForm, SystemUserQuery, RoleOption } from '@/types'
 
 const authStore = useAuthStore()
 
@@ -200,16 +174,13 @@ const deleteTarget = ref<SystemUser | null>(null)
 const createFormRef = ref<FormInstance>()
 const resetFormRef = ref<FormInstance>()
 const deleteFormRef = ref<FormInstance>()
-const merchantUserFormRef = ref<FormInstance>()
+const merchantUserDialogRef = ref<InstanceType<typeof CreateMerchantUserDialog> | null>(null)
 const query = reactive<SystemUserQuery>({ pageNumber: 1, pageSize: 20 })
 const roleOptions = ref<RoleOption[]>([])
 
 const createForm = reactive<SystemUserForm>({ username: '', password: '', roleId: undefined, tenantId: undefined })
 const resetForm = reactive({ newPassword: '' })
 const deleteForm = reactive({ googleCode: '' })
-const merchantUserVisible = ref(false)
-const merchantUserForm = reactive<MerchantUserForm>({ username: '', password: '', merchantAccount: '', tenantId: undefined })
-
 const createRules: FormRules = {
   username: [{ required: true, message: '请输入用户名' }],
   password: [{ required: true, min: 6, message: '密码至少6位' }],
@@ -226,18 +197,6 @@ const deleteRules: FormRules = {
     { pattern: /^\d{6}$/, message: '请输入 6 位数字验证码', trigger: 'blur' },
   ],
 }
-
-const merchantUserRules = computed<FormRules>(() => {
-  const rules: FormRules = {
-    username: [{ required: true, message: '请输入用户名' }],
-    password: [{ required: true, min: 6, message: '密码至少6位' }],
-    merchantAccount: [{ required: true, message: '请输入商户账号' }],
-  }
-  if (authStore.isSuperAdmin) {
-    rules.tenantId = [{ required: true, type: 'number', min: 1, message: '请填写目标租户 ID' }]
-  }
-  return rules
-})
 
 async function loadData() {
   loading.value = true
@@ -265,31 +224,6 @@ function defaultRoleId() {
 function openCreateForm() {
   Object.assign(createForm, { username: '', password: '', roleId: defaultRoleId(), tenantId: undefined })
   createVisible.value = true
-}
-
-function openMerchantUserForm() {
-  Object.assign(merchantUserForm, { username: '', password: '', merchantAccount: '', tenantId: undefined })
-  merchantUserVisible.value = true
-}
-
-async function handleCreateMerchantUser() {
-  const valid = await merchantUserFormRef.value?.validate().catch(() => false)
-  if (!valid) return
-  saving.value = true
-  try {
-    const payload: MerchantUserForm = {
-      username: merchantUserForm.username,
-      password: merchantUserForm.password,
-      merchantAccount: merchantUserForm.merchantAccount,
-    }
-    if (authStore.isSuperAdmin) {
-      payload.tenantId = merchantUserForm.tenantId
-    }
-    await merchantUserApi.create(payload)
-    ElMessage.success('商户登录账号创建成功')
-    merchantUserVisible.value = false
-    loadData()
-  } finally { saving.value = false }
 }
 
 async function handleCreate() {

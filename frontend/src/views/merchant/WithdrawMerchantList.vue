@@ -2,7 +2,10 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>代付商户</h2>
-      <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增代付商户</el-button>
+      <div class="page-title-bar-actions">
+        <el-button v-if="canCreateMerchantUser" type="success" :icon="Plus" @click="merchantUserDialogRef?.open()">新增商户账号</el-button>
+        <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增代付商户</el-button>
+      </div>
     </div>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
@@ -268,6 +271,8 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
+
+    <CreateMerchantUserDialog ref="merchantUserDialogRef" :merchant-options="merchantUserOptions" />
   </div>
 </template>
 
@@ -278,6 +283,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import CreateMerchantUserDialog from '@/components/system/CreateMerchantUserDialog.vue'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
@@ -295,8 +301,11 @@ const canCreate = computed(() => canWrite.value && hasPermission('withdraw.merch
 const canUpdate = computed(() => canWrite.value && hasPermission('withdraw.merchant.update'))
 const canDelete = computed(() => canWrite.value && hasPermission('withdraw.merchant.delete'))
 const canViewApiInfo = computed(() => hasPermission('withdraw.merchant.view_api_info'))
+const canCreateMerchantUser = computed(() => hasPermission('system.user.create'))
+const merchantUserDialogRef = ref<InstanceType<typeof CreateMerchantUserDialog> | null>(null)
 const router = useRouter()
 const list = ref<Merchant[]>([])
+const merchantUserOptions = computed(() => list.value.map(m => ({ account: m.account, merchantName: m.merchantName })))
 const total = ref(0)
 const stats = ref<WithdrawMerchantStats | null>(null)
 const loading = ref(false)

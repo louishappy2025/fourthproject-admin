@@ -7,6 +7,7 @@
         <el-button v-if="canSetSettleTime" @click="openGlobalSettleTime">全局结算时间</el-button>
         <el-button v-if="canSettle" :loading="settlingAll" @click="handleSettleAll">全部结算</el-button>
         <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
+        <el-button v-if="canCreateMerchantUser" type="success" :icon="Plus" @click="merchantUserDialogRef?.open()">新增商户账号</el-button>
         <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增支付商户</el-button>
       </div>
     </div>
@@ -243,6 +244,8 @@
         <el-button type="primary" :loading="prepayAdjustSaving" @click="handlePrepayAdjust">确认调额</el-button>
       </template>
     </el-dialog>
+
+    <CreateMerchantUserDialog ref="merchantUserDialogRef" :merchant-options="merchantUserOptions" />
   </div>
 </template>
 
@@ -254,6 +257,7 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import PayMerchantApiInfoDialog from '@/components/merchant/PayMerchantApiInfoDialog.vue'
+import CreateMerchantUserDialog from '@/components/system/CreateMerchantUserDialog.vue'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import PayMerchantBatchChannelDialog from '@/components/merchant/PayMerchantBatchChannelDialog.vue'
 import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
@@ -277,9 +281,12 @@ const canViewApiInfo = computed(() => hasPermission('pay.merchant.view_api_info'
 const canSettle = computed(() => canWrite.value && hasPermission('pay.merchant.settle'))
 const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.merchant.set_settle_time'))
 const canExport = computed(() => hasPermission('pay.merchant.export'))
+const canCreateMerchantUser = computed(() => hasPermission('system.user.create'))
+const merchantUserDialogRef = ref<InstanceType<typeof CreateMerchantUserDialog> | null>(null)
 const exporting = ref(false)
 const router = useRouter()
 const list = ref<Merchant[]>([])
+const merchantUserOptions = computed(() => list.value.map(m => ({ account: m.account, merchantName: m.merchantName })))
 const total = ref(0)
 const loading = ref(false)
 const stats = ref<PayEntityStats | null>(null)
