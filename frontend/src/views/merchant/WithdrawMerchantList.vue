@@ -242,6 +242,15 @@
         <el-form-item label="备注">
           <el-input v-model="form.remark" placeholder="选填" />
         </el-form-item>
+        <template v-if="!isEdit">
+          <el-form-item label="登录用户名" prop="loginUsername">
+            <el-input v-model="form.loginUsername" placeholder="选填，填写则同步创建门户账号" />
+          </el-form-item>
+          <el-form-item label="开户密码" prop="loginPassword">
+            <el-input v-model="form.loginPassword" type="password" show-password placeholder="选填；创建门户账号时必填" />
+            <div class="form-hint">只填密码则写入对接信息；填写登录用户名时必须同时填密码</div>
+          </el-form-item>
+        </template>
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="状态">
@@ -330,6 +339,7 @@ const EMPTY_FORM: MerchantForm = {
   airplaneGroupIds: '', notifyPersons: '', remindAmount: null, usdtMarkup: '',
   status: 1, orderEnabled: 1, realtimeEnabled: 1, manualSubmitEnabled: 1,
   cancelTimeoutMinutes: 0, remark: '',
+  loginUsername: '', loginPassword: '',
 }
 
 const form = reactive<MerchantForm>({ ...EMPTY_FORM })
@@ -353,18 +363,40 @@ function assignFormFromDetail(detail: Merchant) {
     extendMode: detail.extendMode,
     monitorAmount: detail.monitorAmount ?? null,
     remark: detail.remark ?? '',
+    loginUsername: '',
+    loginPassword: '',
   })
 }
 
 function buildSavePayload(): MerchantForm {
   const payload: MerchantForm = { ...form }
   delete payload.id
+  if (isEdit.value) {
+    delete payload.loginUsername
+    delete payload.loginPassword
+  } else {
+    const username = payload.loginUsername?.trim()
+    const password = payload.loginPassword?.trim()
+    if (username) payload.loginUsername = username
+    else delete payload.loginUsername
+    if (password) payload.loginPassword = password
+    else delete payload.loginPassword
+  }
   return payload
 }
 
 const rules: FormRules = {
   account: [{ required: true, message: '请输入账号' }],
   merchantName: [{ required: true, message: '请输入商户名称' }],
+  loginPassword: [{
+    validator: (_rule, value, callback) => {
+      if (form.loginUsername?.trim() && !String(value ?? '').trim()) {
+        callback(new Error('创建门户账号时须填写开户密码'))
+        return
+      }
+      callback()
+    },
+  }],
 }
 
 async function loadStats() {

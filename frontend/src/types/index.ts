@@ -642,6 +642,10 @@ export interface MerchantForm {
   cancelTimeoutMinutes?: number | null
   usdtMarkup?: number | string | null
   remark?: string | null
+  /** 新增时可选：开户密码，写入对接信息 */
+  loginPassword?: string | null
+  /** 新增时可选：同步创建 merchant_user；填写时必须同时提供 loginPassword */
+  loginUsername?: string | null
 }
 
 export interface MerchantQuery {

@@ -156,13 +156,26 @@
   "usdtMarkup": 0.20,
   "status": 1,
   "orderEnabled": 1,
-  "realtimeEnabled": 1
+  "realtimeEnabled": 1,
+  "loginPassword": "Pass@2024",
+  "loginUsername": "pm001_user"
 }
 ```
 
 字段分组：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`loginPassword`
+
+**新增时同步创建登录账号（可选）**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `loginPassword` | string | 否 | 开户密码（明文），写入 `pay_merchant.login_password` 供对接信息接口展示 |
+| `loginUsername` | string | 否 | 若提供，同步在用户管理中创建一个绑定该商户的 `merchant_user` 账号；**提供 `loginUsername` 时 `loginPassword` 必须同时提供，否则返回 400** |
+
+> ℹ️ `loginUsername` 仅在**新增**时生效；**更新**接口（`PUT /{id}`）中该字段被忽略，不会重复创建账号。
+>
+> ℹ️ 两者均不传时行为与之前相同，商户创建成功，账号可后续在「用户管理 → 商户账号」单独创建。
 
 > ⚠️ `secretKey` 新增时由后端自动生成，更新接口不接受此字段。如需重置密钥，请使用专用的重置接口（待定）。
 
@@ -754,13 +767,26 @@
   "orderEnabled": 1,
   "realtimeEnabled": 1,
   "manualSubmitEnabled": 1,
-  "remark": "备注（可选）"
+  "remark": "备注（可选）",
+  "loginPassword": "Pass@2024",
+  "loginUsername": "wm001_user"
 }
 ```
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`manualSubmitEnabled`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`、`remark`
+- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`manualSubmitEnabled`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`、`remark`、`loginPassword`
+
+**新增时同步创建登录账号（可选）**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `loginPassword` | string | 否 | 开户密码（明文），写入 `withdraw_merchant.login_password` 供对接信息接口展示 |
+| `loginUsername` | string | 否 | 若提供，同步在用户管理中创建一个绑定该商户的 `merchant_user` 账号；**提供 `loginUsername` 时 `loginPassword` 必须同时提供，否则返回 400** |
+
+> ℹ️ `loginUsername` 仅在**新增**时生效；**更新**接口（`PUT /{id}`）中该字段被忽略，不会重复创建账号。
+>
+> ℹ️ 两者均不传时行为与之前相同，商户创建成功，账号可后续在「用户管理 → 商户账号」单独创建。
 
 > ⚠️ `secretKey` 新增时由后端自动生成，更新接口不接受此字段。如需重置密钥，请使用专用的重置接口（待定）。
 
