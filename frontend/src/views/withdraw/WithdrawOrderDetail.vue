@@ -262,6 +262,13 @@
             @click="handleUrgeReject"
           >催驳回</el-button>
           <el-button
+            v-if="canUrgeUrgent && order && canShowWithdrawUrgeUrgent(order)"
+            type="warning"
+            plain
+            :loading="urgingUrgent"
+            @click="handleUrgeUrgent"
+          >催加急</el-button>
+          <el-button
             v-if="canOpLog && platformOrderNo"
             type="info"
             plain
@@ -399,6 +406,7 @@ import {
   canShowOrderForward,
   canShowWithdrawNotifyRetry,
   canShowWithdrawUrgeReject,
+  canShowWithdrawUrgeUrgent,
   canShowWithdrawMarkSuccess,
   canShowWithdrawMarkFailed,
   canShowWithdrawSplit,
@@ -416,6 +424,7 @@ const order = ref<WithdrawOrder | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
 const urgingReject = ref(false)
+const urgingUrgent = ref(false)
 const marking = ref<'success' | 'failed' | 'split_success' | 'split_failed' | null>(null)
 const reversing = ref(false)
 const compensating = ref(false)
@@ -465,6 +474,7 @@ function onSplitAmountChange(changedIdx: number) {
 
 const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
 const canUrgeReject = computed(() => authStore.hasPermission('withdraw.order.urge_reject'))
+const canUrgeUrgent = computed(() => authStore.hasPermission('withdraw.order.urge_urgent'))
 const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
@@ -571,6 +581,19 @@ async function handleUrgeReject() {
     reload()
   } finally {
     urgingReject.value = false
+  }
+}
+
+async function handleUrgeUrgent() {
+  urgingUrgent.value = true
+  try {
+    await withdrawApi.urgeUrgent(platformOrderNo.value)
+    ElMessage.success('催加急消息已发送')
+    reload()
+  } catch {
+    reload()
+  } finally {
+    urgingUrgent.value = false
   }
 }
 

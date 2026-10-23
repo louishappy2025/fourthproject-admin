@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="modelValue"
     title="代收商户对接信息"
-    width="560px"
+    width="620px"
     :close-on-click-modal="false"
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onOpen"
@@ -24,15 +24,35 @@
             <span class="api-info-value mono secret">{{ apiInfo.secretKey }}</span>
           </div>
           <div class="api-info-row">
+            <span class="api-info-label">开户密码</span>
+            <span class="api-info-value mono secret">{{ apiInfo.loginPassword || '尚未设置' }}</span>
+          </div>
+          <div class="api-info-row">
             <span class="api-info-label">代收网关</span>
             <span class="api-info-value mono">{{ apiInfo.payApiGateway }}</span>
+          </div>
+          <div class="api-info-row">
+            <span class="api-info-label">下单地址</span>
+            <span class="api-info-value mono">{{ apiInfo.orderUrl || '-' }}</span>
+          </div>
+          <div class="api-info-row">
+            <span class="api-info-label">查询地址</span>
+            <span class="api-info-value mono">{{ apiInfo.queryUrl || '-' }}</span>
           </div>
           <div class="api-info-row">
             <span class="api-info-label">平台 IP</span>
             <span class="api-info-value mono">{{ apiInfo.serverIp }}</span>
           </div>
+          <div class="api-info-row">
+            <span class="api-info-label">回调 IP</span>
+            <span class="api-info-value mono">{{ apiInfo.callbackIp || apiInfo.serverIp }}</span>
+          </div>
+          <div class="api-info-row">
+            <span class="api-info-label">通道编码</span>
+            <span class="api-info-value mono">{{ formatChannelCodes(apiInfo.channelCodes) }}</span>
+          </div>
         </div>
-        <p class="api-info-hint">商户需将平台 IP 加入回调白名单；代收网关为商户提交代收订单的目标地址。</p>
+        <p class="api-info-hint">商户需将回调 IP 加入白名单；下单时 productId 传通道编码。</p>
       </template>
     </div>
     <template #footer>
@@ -60,13 +80,22 @@ defineEmits<{
 const loading = ref(false)
 const apiInfo = ref<PayMerchantApiInfo | null>(null)
 
+function formatChannelCodes(codes?: string[] | null) {
+  return codes?.length ? codes.join(', ') : '-'
+}
+
 function buildApiInfoText(info: PayMerchantApiInfo) {
   return [
     `商户号：${info.account}`,
     `商户名称：${info.merchantName}`,
     `API 密钥：${info.secretKey}`,
+    `开户密码：${info.loginPassword || '尚未设置'}`,
     `代收网关：${info.payApiGateway}`,
+    `下单地址：${info.orderUrl || '-'}`,
+    `查询地址：${info.queryUrl || '-'}`,
     `平台 IP：${info.serverIp}`,
+    `回调 IP：${info.callbackIp || info.serverIp}`,
+    `通道编码：${formatChannelCodes(info.channelCodes)}`,
   ].join('\n')
 }
 
@@ -102,7 +131,7 @@ async function copyAllApiInfo() {
   font-size: 13px;
 }
 .api-info-label {
-  width: 72px;
+  width: 80px;
   flex-shrink: 0;
   color: #64748b;
   line-height: 24px;

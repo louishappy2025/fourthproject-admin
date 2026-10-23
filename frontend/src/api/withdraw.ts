@@ -37,6 +37,9 @@ export const withdrawApi = {
   urgeReject: (platformOrderNo: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/urge-reject`),
 
+  urgeUrgent: (platformOrderNo: string) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/urge-urgent`),
+
   getAvailableChannels: (platformOrderNo: string) =>
     http.get<AvailableChannel[], AvailableChannel[]>(
       `/api/withdraw/orders/${platformOrderNo}/available-channels`,

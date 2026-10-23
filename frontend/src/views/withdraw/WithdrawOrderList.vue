@@ -112,6 +112,7 @@
           <span><strong>{{ card.group.count }}</strong> 笔</span>
           <span>金额 <em class="amount-text">¥{{ formatMoney(card.group.totalAmount) }}</em></span>
           <span>手续费 <em class="fee-text">¥{{ formatMoney(card.group.totalFee) }}</em></span>
+          <span v-if="card.key === 'success'">平均速度 <em>{{ formatAvgSuccessSeconds(stats.avgSuccessSeconds) }}</em></span>
         </div>
       </div>
     </div>
@@ -309,7 +310,7 @@
               @click="openRemarkDialog(row)"
             >备注</el-button>
 
-            <!-- 催驳回：待回调且已绑定通道供应商 -->
+            <!-- 催驳回 / 催加急：待回调且已绑定通道供应商 -->
             <el-button
               v-if="canUrgeReject && canShowWithdrawUrgeReject(row)"
               text
@@ -318,6 +319,14 @@
               :loading="urgingRejectId === row.platformOrderNo"
               @click="handleUrgeReject(row.platformOrderNo)"
             >催驳回</el-button>
+            <el-button
+              v-if="canUrgeUrgent && canShowWithdrawUrgeUrgent(row)"
+              text
+              type="warning"
+              size="small"
+              :loading="urgingUrgentId === row.platformOrderNo"
+              @click="handleUrgeUrgent(row.platformOrderNo)"
+            >催加急</el-button>
 
             <!-- 次要操作：拆单、冲正、重推、操作记录 -->
             <el-dropdown
@@ -499,18 +508,21 @@ import {
   canShowOrderForward,
   canShowWithdrawNotifyRetry,
   canShowWithdrawUrgeReject,
+  canShowWithdrawUrgeUrgent,
   canShowWithdrawMarkSuccess,
   canShowWithdrawMarkFailed,
   canShowWithdrawReject,
   canShowWithdrawSplit,
   canShowWithdrawCompensateRefund,
   isOrderConcurrentConflict,
+  formatAvgSuccessSeconds,
 } from '@/utils/order'
 import { formatBackendCny, formatBackendCnyYuan, formatCalcCnyYuanOrDash, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
 const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
 const canUrgeReject = computed(() => authStore.hasPermission('withdraw.order.urge_reject'))
+const canUrgeUrgent = computed(() => authStore.hasPermission('withdraw.order.urge_urgent'))
 const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
@@ -537,6 +549,7 @@ const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const failReasonDialogRef = ref<InstanceType<typeof WithdrawFailReasonDialog> | null>(null)
 const retryingId = ref<string | null>(null)
 const urgingRejectId = ref<string | null>(null)
+const urgingUrgentId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 const reversingId = ref<string | null>(null)
 const compensatingId = ref<string | null>(null)
@@ -806,6 +819,19 @@ async function handleUrgeReject(platformOrderNo: string) {
     loadData()
   } finally {
     urgingRejectId.value = null
+  }
+}
+
+async function handleUrgeUrgent(platformOrderNo: string) {
+  urgingUrgentId.value = platformOrderNo
+  try {
+    await withdrawApi.urgeUrgent(platformOrderNo)
+    ElMessage.success('催加急消息已发送')
+    loadData()
+  } catch {
+    loadData()
+  } finally {
+    urgingUrgentId.value = null
   }
 }
 

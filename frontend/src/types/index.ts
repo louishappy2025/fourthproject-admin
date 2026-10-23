@@ -247,6 +247,8 @@ export interface WithdrawOrderStats {
   waitingCallback: WithdrawOrderStatsGroup
   success: WithdrawOrderStatsGroup
   failed: WithdrawOrderStatsGroup
+  /** 平均出款速度（秒）；无成功订单时为 null */
+  avgSuccessSeconds?: number | null
 }
 
 /** 代付订单统计查询：与列表（3.9）筛选条件完全一致，不含分页 */
@@ -594,8 +596,13 @@ export interface PayMerchantApiInfo {
   account: string
   merchantName: string
   secretKey: string
+  loginPassword?: string | null
   payApiGateway: string
+  orderUrl?: string | null
+  queryUrl?: string | null
   serverIp: string
+  callbackIp?: string | null
+  channelCodes?: string[] | null
 }
 
 /** 代付商户对接信息（GET /api/withdraw/merchants/{id}/api-info） */
@@ -604,8 +611,13 @@ export interface WithdrawMerchantApiInfo {
   account: string
   merchantName: string
   secretKey: string
+  loginPassword?: string | null
   withdrawApiGateway: string
+  orderUrl?: string | null
+  queryUrl?: string | null
   serverIp: string
+  callbackIp?: string | null
+  channelCodes?: string[] | null
 }
 
 export interface MerchantForm {

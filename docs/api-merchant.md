@@ -550,7 +550,7 @@
 #### 4.A.15 代收商户对接信息
 `GET /api/pay/merchants/{id}/api-info`（权限 `pay.merchant.view_api_info`）
 
-查询运营需提供给商户的对接参数，包含商户号、密钥、网关地址、服务器 IP，供一键复制。
+查询运营需提供给商户的全套对接参数，供一键复制给商户。
 
 **响应示例**：
 ```json
@@ -559,8 +559,13 @@
   "account": "M20240001",
   "merchantName": "测试商户",
   "secretKey": "abc123...",
+  "loginPassword": "Pass@2024",
   "payApiGateway": "https://api.huixinpay.com",
-  "serverIp": "192.229.87.152"
+  "orderUrl": "https://api.huixinpay.com/open/pay/createOrder",
+  "queryUrl": "https://api.huixinpay.com/open/pay/query",
+  "serverIp": "192.229.87.152",
+  "callbackIp": "192.229.87.152",
+  "channelCodes": ["alipay_h5", "bank_card"]
 }
 ```
 
@@ -568,8 +573,13 @@
 |------|------|
 | `account` | 商户号（商户调用 API 时的 merchantId） |
 | `secretKey` | MD5 签名密钥（商户需妥善保管） |
-| `payApiGateway` | 代收下单网关基地址 |
+| `loginPassword` | 开户密码（明文，运营在商户详情页维护，首次由新建商户账号时自动写入；为 `null` 表示尚未设置） |
+| `payApiGateway` | 代收网关基地址 |
+| `orderUrl` | 下单地址（商户提交代收订单的完整路径） |
+| `queryUrl` | 查询地址（商户主动查询订单状态的完整路径） |
 | `serverIp` | 平台服务器公网 IP（商户需加入回调 IP 白名单） |
+| `callbackIp` | 回调 IP，与 `serverIp` 相同，商户侧白名单使用 |
+| `channelCodes` | 商户已绑定的通道编码列表，商户下单时 `productId` 字段传对应值 |
 
 #### 4.A.16 导出代收商户列表
 `GET /api/pay/merchants/export`（权限 `pay.merchant.export`）
@@ -916,8 +926,13 @@
   "account": "xinhadf",
   "merchantName": "信合代付",
   "secretKey": "u0ImAZoT5nz70p5rh4iFlSAXeFpC8Vvx...",
+  "loginPassword": "Pass@2024",
   "withdrawApiGateway": "https://api.huixinpay.com",
-  "serverIp": "45.58.177.108"
+  "orderUrl": "https://api.huixinpay.com/open/withdraw/createOrder",
+  "queryUrl": "https://api.huixinpay.com/open/withdraw/query",
+  "serverIp": "45.58.177.108",
+  "callbackIp": "45.58.177.108",
+  "channelCodes": ["BANK_TRANSFER", "ALIPAY"]
 }
 ```
 
@@ -925,8 +940,13 @@
 |---|---|
 | `account` | 商户号，商户用于对接平台 API 的唯一标识 |
 | `secretKey` | API 密钥，商户用于 MD5 签名 |
-| `withdrawApiGateway` | 代付网关基地址，商户提交代付订单的目标 URL |
+| `loginPassword` | 开户密码（明文，运营在商户详情页维护，首次由新建商户账号时自动写入；为 `null` 表示尚未设置） |
+| `withdrawApiGateway` | 代付网关基地址 |
+| `orderUrl` | 下单地址（商户提交代付订单的完整路径） |
+| `queryUrl` | 查询地址（商户主动查询订单状态的完整路径） |
 | `serverIp` | 平台服务器公网 IP，商户需将此 IP 加入回调/下发 IP 白名单 |
+| `callbackIp` | 回调 IP，与 `serverIp` 相同，商户侧白名单使用 |
+| `channelCodes` | 商户已绑定的通道编码列表，商户下单时 `productId` 字段传对应值 |
 
 > 网关地址和服务器 IP 由部署侧在 `application.yml` 中的 `app.platform.withdraw-api-gateway` / `app.platform.server-ip` 统一维护。
 

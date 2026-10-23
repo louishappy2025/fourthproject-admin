@@ -58,6 +58,24 @@ export function canShowWithdrawUrgeReject(row: {
   return row.status === 'waiting_callback' && row.supplierId != null
 }
 
+/** 代付催加急：与催驳回相同显示条件（docs 3.20） */
+export function canShowWithdrawUrgeUrgent(row: {
+  status: string
+  supplierId?: number | null
+}): boolean {
+  return canShowWithdrawUrgeReject(row)
+}
+
+/** 平均出款速度：整数秒格式化为「X 分 Y 秒」 */
+export function formatAvgSuccessSeconds(seconds?: number | null): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return '-'
+  const total = Math.round(seconds)
+  const m = Math.floor(total / 60)
+  const s = total % 60
+  if (m <= 0) return `${s} 秒`
+  return `${m} 分 ${s} 秒`
+}
+
 /**
  * 代收/代付手动转发（docs 3.4 / 3.11）
  * created / forward_failed；历史兼容 waiting_callback 且 channelId 为空

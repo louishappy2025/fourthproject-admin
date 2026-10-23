@@ -797,7 +797,8 @@
     "count": 3,
     "totalAmount": 1500.00,
     "totalFee": 7.50
-  }
+  },
+  "avgSuccessSeconds": 187
 }
 ```
 
@@ -809,8 +810,9 @@
 | `waitingCallback` | 待出款 | `waiting_callback` |
 | `success` | 出款成功 | `success` |
 | `failed` | 出款失败 | `failed` |
+| `avgSuccessSeconds` | 平均出款速度（秒） | 仅统计 `success` 且有 `finished_at` 的订单；无成功订单时返回 `null` |
 
-每组字段：`count`（笔数）、`totalAmount`（总金额，元）、`totalFee`（总手续费，元），空数据时均返回 `0`，不返回 `null`。
+每组字段：`count`（笔数）、`totalAmount`（总金额，元）、`totalFee`（总手续费，元），空数据时均返回 `0`，不返回 `null`。`avgSuccessSeconds` 为整数秒，可按需格式化为"X 分 Y 秒"。
 
 ---
 
@@ -1392,7 +1394,40 @@ status == "split"
 
 ---
 
-### 3.20 查看代付订单操作记录
+### 3.20 催加急
+
+`POST /api/withdraw/orders/{platformOrderNo}/urge-urgent`  
+**权限**：`withdraw.order.urge_urgent`
+
+机器人向该订单对应的通道群发送「**平台单号 加急**」消息，催促通道客服优先处理该笔出款。
+
+**前提条件（任意不满足均返回 400）**：
+
+| 条件 | 说明 |
+|------|------|
+| 订单状态 | 必须为 `waiting_callback`（其他状态无需催加急） |
+| 通道供应商 | `supplierId` 不能为空 |
+| 机器人已启用 | `app.telegram.enabled=true`，否则返回 500 |
+
+响应 `200` 无响应体。
+
+**常见错误**（HTTP 400，`message` 示例）：
+
+| 场景 | message 示例 |
+|------|-------------|
+| 订单已成功 | `订单【DF2026...】已出款成功，无需催加急` |
+| 订单已失败 | `订单【DF2026...】已失败，无需催加急` |
+| 订单已撤销/过期/冲正 | `订单【DF2026...】已撤销，无需催加急` 等 |
+| 转发失败待处置 | `订单【DF2026...】转发失败，请先重新转发三方再催加急` |
+| 尚未提交通道 | `该订单尚未分配通道供应商，无法发送催加急消息` |
+
+> 接口会**实时查询**订单当前状态；列表页展示为待回调、但点击时状态已变更，将返回上表对应提示，不会发送催加急消息。
+
+**按钮显示条件**：`status == "waiting_callback"` 且 `supplierId != null` 时显示「催加急」按钮（与催驳回按钮并列）。
+
+---
+
+### 3.21 查看代付订单操作记录
 
 `GET /api/withdraw/orders/{platformOrderNo}/op-logs`  
 **权限**：`withdraw.order.op_log`

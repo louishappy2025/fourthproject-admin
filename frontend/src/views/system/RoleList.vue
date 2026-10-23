@@ -460,6 +460,12 @@ const PAY_ORDER_SUB_ACTIONS = new Set([
 ])
 /** 预付记录写/导出依赖 finance.prepay.view */
 const FINANCE_PREPAY_SUB_ACTIONS = new Set(['manage', 'export'])
+/** 代付订单写子权限依赖 withdraw.order.view */
+const WITHDRAW_ORDER_SUB_ACTIONS = new Set([
+  'forward', 'mark_success', 'mark_failed', 'reject', 'reverse',
+  'compensate_refund', 'split', 'split_mark_success', 'split_mark_failed',
+  'notify_retry', 'op_log', 'urge_reject', 'urge_urgent', 'export', 'manage',
+])
 
 function toggleCode(code: string, checked: boolean) {
   if (permissionsReadOnly.value) return
@@ -493,6 +499,14 @@ function toggleCode(code: string, checked: boolean) {
     }
     if (parts.length === 3 && parts[0] === 'pay' && parts[1] === 'order' && PAY_ORDER_SUB_ACTIONS.has(parts[2])) {
       const viewCode = 'pay.order.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（订单操作依赖此权限）`)
+      }
+    }
+    if (parts.length === 3 && parts[0] === 'withdraw' && parts[1] === 'order' && WITHDRAW_ORDER_SUB_ACTIONS.has(parts[2])) {
+      const viewCode = 'withdraw.order.view'
       if (!next.has(viewCode)) {
         next.add(viewCode)
         const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
