@@ -1,0 +1,87 @@
+<template>
+  <el-dialog
+    v-model="visible"
+    title="标记失败"
+    width="480px"
+    :close-on-click-modal="false"
+    append-to-body
+    @closed="onClosed"
+  >
+    <p class="hint">将通知商户并退还余额，操作不可逆。刚转发至三方的订单，5 分钟内不可强制标记失败。</p>
+    <el-form label-position="top">
+      <el-form-item label="失败原因" required>
+        <el-select v-model="reason" placeholder="请选择失败原因" style="width: 100%">
+          <el-option v-for="item in FAIL_REASON_OPTIONS" :key="item" :label="item" :value="item" />
+        </el-select>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="cancel">取消</el-button>
+      <el-button type="primary" @click="confirm">确认标记</el-button>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { ElMessage } from 'element-plus'
+
+const FAIL_REASON_OPTIONS = [
+  '支付风险中断',
+  '支付中断,多次打款失败',
+  '风控黑名单拦截',
+  '支付宝账号无效，请核实无误后重新提交',
+  '商户要求驳回',
+] as const
+
+const visible = ref(false)
+const reason = ref('')
+let resolveFn: ((value: string | null) => void) | null = null
+let settled = false
+
+function prompt(): Promise<string | null> {
+  reason.value = ''
+  settled = false
+  visible.value = true
+  return new Promise((resolve) => {
+    resolveFn = resolve
+  })
+}
+
+function settle(value: string | null) {
+  if (settled) return
+  settled = true
+  resolveFn?.(value)
+  resolveFn = null
+}
+
+function confirm() {
+  const value = reason.value.trim()
+  if (!value) {
+    ElMessage.warning('请选择失败原因')
+    return
+  }
+  visible.value = false
+  settle(value)
+}
+
+function cancel() {
+  visible.value = false
+  settle(null)
+}
+
+function onClosed() {
+  settle(null)
+}
+
+defineExpose({ prompt })
+</script>
+
+<style scoped>
+.hint {
+  margin: 0 0 16px;
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  line-height: 1.6;
+}
+</style>

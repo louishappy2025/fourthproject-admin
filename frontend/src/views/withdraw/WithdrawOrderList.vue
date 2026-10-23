@@ -459,6 +459,7 @@
   <!-- 订单详情弹窗 -->
   <WithdrawOrderDetail ref="detailDialogRef" @refreshList="loadData" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="withdrawApi.getOpLogs" />
+  <WithdrawFailReasonDialog ref="failReasonDialogRef" />
 </template>
 
 <script setup lang="ts">
@@ -472,6 +473,7 @@ import { useListAutoRefresh } from '@/composables/useListAutoRefresh'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import WithdrawOrderDetail from './WithdrawOrderDetail.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
+import WithdrawFailReasonDialog from '@/components/order/WithdrawFailReasonDialog.vue'
 import { withdrawApi } from '@/api/withdraw'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { withdrawProductApi } from '@/api/product'
@@ -532,6 +534,7 @@ const canExport = computed(() => authStore.hasPermission('withdraw.order.export'
 const detailDialogRef = ref<InstanceType<typeof WithdrawOrderDetail> | null>(null)
 const exporting = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
+const failReasonDialogRef = ref<InstanceType<typeof WithdrawFailReasonDialog> | null>(null)
 const retryingId = ref<string | null>(null)
 const urgingRejectId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
@@ -883,23 +886,8 @@ async function handleMarkSuccess(platformOrderNo: string) {
 }
 
 async function handleMarkFailed(platformOrderNo: string) {
-  let reason = ''
-  try {
-    const { value } = await ElMessageBox.prompt(
-      '请输入失败原因（将通知商户并退还余额，操作不可逆）。刚转发至三方的订单，5 分钟内不可强制标记失败。',
-      '标记失败',
-      {
-        inputPlaceholder: '请输入失败原因',
-        confirmButtonText: '确认标记',
-        cancelButtonText: '取消',
-        type: 'warning',
-        inputValidator: (v) => (v?.trim() ? true : '失败原因不能为空'),
-      },
-    )
-    reason = value?.trim() ?? ''
-  } catch {
-    return
-  }
+  const reason = await failReasonDialogRef.value?.prompt()
+  if (!reason) return
   markingId.value = platformOrderNo + '_failed'
   try {
     await withdrawApi.markFailed(platformOrderNo, reason, expectedStatusOf(platformOrderNo))

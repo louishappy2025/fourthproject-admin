@@ -382,6 +382,7 @@
   </el-dialog>
 
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="withdrawApi.getOpLogs" />
+  <WithdrawFailReasonDialog ref="failReasonDialogRef" />
 </template>
 
 <script setup lang="ts">
@@ -389,6 +390,7 @@ import { ref, computed, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
+import WithdrawFailReasonDialog from '@/components/order/WithdrawFailReasonDialog.vue'
 import { withdrawApi } from '@/api/withdraw'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
@@ -480,6 +482,7 @@ const canSplitMarkFailed = computed(() =>
 const canOpLog = computed(() => authStore.hasPermission('withdraw.order.op_log'))
 
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
+const failReasonDialogRef = ref<InstanceType<typeof WithdrawFailReasonDialog> | null>(null)
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
 const forwardChannels = ref<AvailableChannel[]>([])
@@ -625,23 +628,8 @@ async function handleMarkSuccess() {
 }
 
 async function handleMarkFailed() {
-  let reason = ''
-  try {
-    const { value } = await ElMessageBox.prompt(
-      '请输入失败原因（将通知商户并退还余额，操作不可逆）。刚转发至三方的订单，5 分钟内不可强制标记失败。',
-      '标记失败',
-      {
-        inputPlaceholder: '请输入失败原因',
-        confirmButtonText: '确认标记',
-        cancelButtonText: '取消',
-        type: 'warning',
-        inputValidator: (v) => (v?.trim() ? true : '失败原因不能为空'),
-      },
-    )
-    reason = value?.trim() ?? ''
-  } catch {
-    return
-  }
+  const reason = await failReasonDialogRef.value?.prompt()
+  if (!reason) return
   marking.value = 'failed'
   try {
     await withdrawApi.markFailed(platformOrderNo.value, reason, order.value?.status)
