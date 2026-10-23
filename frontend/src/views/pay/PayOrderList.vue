@@ -140,7 +140,7 @@
           <template #default="{ row }">
             <div class="time-col">
               <span class="time-item"><span class="time-label">创建</span>{{ row.createdAt }}</span>
-              <span v-if="row.forwardedAt" class="time-item"><span class="time-label">转发</span>{{ row.forwardedAt }}</span>
+              <span v-if="row.forwardedAt" class="time-item"><span class="time-label">处理</span>{{ row.forwardedAt }}</span>
               <span v-if="row.finishedAt" class="time-item"><span class="time-label">完成</span>{{ row.finishedAt }}</span>
               <span v-if="row.callbackAt" class="time-item"><span class="time-label">回调</span>{{ row.callbackAt }}</span>
             </div>
