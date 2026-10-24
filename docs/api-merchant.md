@@ -194,6 +194,29 @@
 #### 4.A.6 删除代收商户
 `DELETE /api/pay/merchants/{id}`
 
+#### 4.A.6A 重置代收商户登录密码
+`PUT /api/pay/merchants/{id}/login-account/password`（权限 `pay.merchant.update`）
+
+**请求体**：
+```json
+{ "newPassword": "NewPass@2024" }
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `newPassword` | string | ✅ | 新明文密码，后端 SHA-256 存储；同时同步写入 `pay_merchant.login_password` 供对接信息展示 |
+
+**常见错误**：
+- `400 该商户尚未创建登录账号，请先在用户管理中创建`：商户还没有绑定 merchant_user 账号
+
+#### 4.A.6B 重置代收商户谷歌验证
+`DELETE /api/pay/merchants/{id}/login-account/google`（权限 `pay.merchant.update`）
+
+无请求体。调用后清空该商户登录账号的 `google_key` 和 `google_qrcode`，商户下次登录后可重新绑定。
+
+**常见错误**：
+- `400 该商户尚未创建登录账号，请先在用户管理中创建`
+
 #### 4.A.7 代收商户产品费率列表
 `GET /api/pay/merchants/{id}/rates`
 
@@ -834,6 +857,29 @@
 
 #### 4.B.7 删除代付商户
 `DELETE /api/withdraw/merchants/{id}`
+
+#### 4.B.7A 重置代付商户登录密码
+`PUT /api/withdraw/merchants/{id}/login-account/password`（权限 `withdraw.merchant.update`）
+
+**请求体**：
+```json
+{ "newPassword": "NewPass@2024" }
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `newPassword` | string | ✅ | 新明文密码，后端 SHA-256 存储；同时同步写入 `withdraw_merchant.login_password` 供对接信息展示 |
+
+**常见错误**：
+- `400 该商户尚未创建登录账号，请先在用户管理中创建`
+
+#### 4.B.7B 重置代付商户谷歌验证
+`DELETE /api/withdraw/merchants/{id}/login-account/google`（权限 `withdraw.merchant.update`）
+
+无请求体。调用后清空该商户登录账号的 `google_key` 和 `google_qrcode`，商户下次登录后可重新绑定。
+
+**常见错误**：
+- `400 该商户尚未创建登录账号，请先在用户管理中创建`
 
 #### 4.B.8 代付商户产品费率列表
 `GET /api/withdraw/merchants/{id}/rates`

@@ -121,6 +121,8 @@
               <el-button v-if="canSetRate" text type="primary" size="small" @click="openBatchRates(row)">费率</el-button>
               <el-button v-if="canViewChannels" text type="primary" size="small" @click="openChannelBind(row)">通道</el-button>
               <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+              <el-button v-if="canUpdate" text type="warning" size="small" @click="loginAccountRef?.openResetPassword(row.id, row.merchantName)">重置密码</el-button>
+              <el-button v-if="canUpdate" text type="danger" size="small" @click="loginAccountRef?.resetGoogle(row.id, row.merchantName)">重置谷歌</el-button>
               <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
             </div>
           </template>
@@ -255,6 +257,7 @@
     </el-dialog>
 
     <CreateMerchantUserDialog ref="merchantUserDialogRef" :merchant-options="merchantUserOptions" />
+    <MerchantLoginAccountActions ref="loginAccountRef" kind="pay" />
   </div>
 </template>
 
@@ -267,6 +270,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import PayMerchantApiInfoDialog from '@/components/merchant/PayMerchantApiInfoDialog.vue'
 import CreateMerchantUserDialog from '@/components/system/CreateMerchantUserDialog.vue'
+import MerchantLoginAccountActions from '@/components/merchant/MerchantLoginAccountActions.vue'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import PayMerchantBatchChannelDialog from '@/components/merchant/PayMerchantBatchChannelDialog.vue'
 import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
@@ -292,6 +296,7 @@ const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.mer
 const canExport = computed(() => hasPermission('pay.merchant.export'))
 const canCreateMerchantUser = computed(() => hasPermission('system.user.create'))
 const merchantUserDialogRef = ref<InstanceType<typeof CreateMerchantUserDialog> | null>(null)
+const loginAccountRef = ref<InstanceType<typeof MerchantLoginAccountActions> | null>(null)
 const exporting = ref(false)
 const router = useRouter()
 const list = ref<Merchant[]>([])

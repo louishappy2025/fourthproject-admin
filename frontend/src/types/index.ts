@@ -648,6 +648,11 @@ export interface MerchantForm {
   loginUsername?: string | null
 }
 
+/** PUT /merchants/{id}/login-account/password */
+export interface MerchantLoginPasswordReq {
+  newPassword: string
+}
+
 export interface MerchantQuery {
   pageNumber?: number
   pageSize?: number

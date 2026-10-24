@@ -17,6 +17,8 @@
               <el-button v-if="canSettle" type="primary" plain size="small" :loading="settling" @click="handleSettle">结算</el-button>
               <el-button v-if="canSetSettleTime" type="primary" plain size="small" @click="settleTimeVisible = true">结算时间</el-button>
               <el-button v-if="canViewApiInfo" type="primary" plain size="small" @click="apiInfoDialogVisible = true">对接信息</el-button>
+              <el-button v-if="canUpdate" type="warning" plain size="small" @click="loginAccountRef?.openResetPassword(merchantId, merchant.merchantName)">重置密码</el-button>
+              <el-button v-if="canUpdate" type="danger" plain size="small" @click="loginAccountRef?.resetGoogle(merchantId, merchant.merchantName)">重置谷歌</el-button>
             </div>
           </div>
           <div class="detail-rows">
@@ -164,6 +166,7 @@
       v-model="apiInfoDialogVisible"
       :merchant-id="merchantId"
     />
+    <MerchantLoginAccountActions ref="loginAccountRef" kind="pay" />
 
     <SettleTimeDialog
       v-model="settleTimeVisible"
@@ -185,6 +188,7 @@ import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import PayMerchantApiInfoDialog from '@/components/merchant/PayMerchantApiInfoDialog.vue'
+import MerchantLoginAccountActions from '@/components/merchant/MerchantLoginAccountActions.vue'
 import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
@@ -205,7 +209,9 @@ import type {
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.merchant.adjust_balance'))
 const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.set_rate'))
+const canUpdate = computed(() => canWrite.value && hasPermission('pay.merchant.update'))
 const canViewApiInfo = computed(() => hasPermission('pay.merchant.view_api_info'))
+const loginAccountRef = ref<InstanceType<typeof MerchantLoginAccountActions> | null>(null)
 const canSettle = computed(() => canWrite.value && hasPermission('pay.merchant.settle'))
 const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.merchant.set_settle_time'))
 const route = useRoute()

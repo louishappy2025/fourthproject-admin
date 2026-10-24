@@ -17,6 +17,7 @@ import type {
   MerchantProductChannelForm,
   MerchantBalanceAdjustReq,
   MerchantBalanceAdjustResp,
+  MerchantLoginPasswordReq,
   MerchantOption,
   OptionsQuery,
   PayMerchantApiInfo,
@@ -53,6 +54,12 @@ export const payMerchantApi = {
 
   delete: (id: number) =>
     http.delete(`/api/pay/merchants/${id}`),
+
+  resetLoginPassword: (id: number, data: MerchantLoginPasswordReq) =>
+    http.put(`/api/pay/merchants/${id}/login-account/password`, data),
+
+  resetLoginGoogle: (id: number) =>
+    http.delete(`/api/pay/merchants/${id}/login-account/google`),
 
   getRates: (id: number) =>
     http.get<MerchantRate[], MerchantRate[]>(`/api/pay/merchants/${id}/rates`),
@@ -147,6 +154,12 @@ export const withdrawMerchantApi = {
 
   delete: (id: number) =>
     http.delete(`/api/withdraw/merchants/${id}`),
+
+  resetLoginPassword: (id: number, data: MerchantLoginPasswordReq) =>
+    http.put(`/api/withdraw/merchants/${id}/login-account/password`, data),
+
+  resetLoginGoogle: (id: number) =>
+    http.delete(`/api/withdraw/merchants/${id}/login-account/google`),
 
   getRates: (id: number) =>
     http.get<MerchantRate[], MerchantRate[]>(`/api/withdraw/merchants/${id}/rates`),

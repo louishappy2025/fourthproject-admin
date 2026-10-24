@@ -121,6 +121,8 @@
                   <el-dropdown-menu>
                     <el-dropdown-item v-if="canViewApiInfo" command="apiInfo">对接信息</el-dropdown-item>
                     <el-dropdown-item v-if="hasDfAdminAccess" command="dfAdmin">管理员</el-dropdown-item>
+                    <el-dropdown-item v-if="canUpdate" command="resetPassword">重置密码</el-dropdown-item>
+                    <el-dropdown-item v-if="canUpdate" command="resetGoogle">重置谷歌</el-dropdown-item>
                     <el-dropdown-item v-if="canDelete" command="delete" class="dropdown-item-danger">删除</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -282,6 +284,7 @@
     </el-dialog>
 
     <CreateMerchantUserDialog ref="merchantUserDialogRef" :merchant-options="merchantUserOptions" />
+    <MerchantLoginAccountActions ref="loginAccountRef" kind="withdraw" />
   </div>
 </template>
 
@@ -293,6 +296,7 @@ import { Plus, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import CreateMerchantUserDialog from '@/components/system/CreateMerchantUserDialog.vue'
+import MerchantLoginAccountActions from '@/components/merchant/MerchantLoginAccountActions.vue'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
@@ -312,6 +316,7 @@ const canDelete = computed(() => canWrite.value && hasPermission('withdraw.merch
 const canViewApiInfo = computed(() => hasPermission('withdraw.merchant.view_api_info'))
 const canCreateMerchantUser = computed(() => hasPermission('system.user.create'))
 const merchantUserDialogRef = ref<InstanceType<typeof CreateMerchantUserDialog> | null>(null)
+const loginAccountRef = ref<InstanceType<typeof MerchantLoginAccountActions> | null>(null)
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const merchantUserOptions = computed(() => list.value.map(m => ({ account: m.account, merchantName: m.merchantName })))
@@ -493,7 +498,7 @@ function buildApiInfoText(info: WithdrawMerchantApiInfo) {
 }
 
 function hasMoreActions(_row: Merchant) {
-  return canViewApiInfo.value || hasDfAdminAccess.value || canDelete.value
+  return canViewApiInfo.value || hasDfAdminAccess.value || canUpdate.value || canDelete.value
 }
 
 function handleRowCommand(command: string, row: Merchant) {
@@ -501,6 +506,10 @@ function handleRowCommand(command: string, row: Merchant) {
     openApiInfoDialog(row.id)
   } else if (command === 'dfAdmin') {
     router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })
+  } else if (command === 'resetPassword') {
+    loginAccountRef.value?.openResetPassword(row.id, row.merchantName)
+  } else if (command === 'resetGoogle') {
+    loginAccountRef.value?.resetGoogle(row.id, row.merchantName)
   } else if (command === 'delete') {
     handleDelete(row)
   }

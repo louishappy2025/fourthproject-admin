@@ -10,7 +10,13 @@
     <div v-loading="loading" class="detail-content">
       <div v-if="merchant" class="detail-grid">
         <div class="detail-card">
-          <div class="detail-card-title">基本信息</div>
+          <div class="detail-card-title">
+            基本信息
+            <div class="detail-card-actions">
+              <el-button v-if="canUpdate" type="warning" plain size="small" @click="loginAccountRef?.openResetPassword(merchantId, merchant.merchantName)">重置密码</el-button>
+              <el-button v-if="canUpdate" type="danger" plain size="small" @click="loginAccountRef?.resetGoogle(merchantId, merchant.merchantName)">重置谷歌</el-button>
+            </div>
+          </div>
           <div class="detail-rows">
             <div class="detail-row"><span class="label">账号</span><span class="value mono">{{ merchant.account }}</span></div>
             <div class="detail-row"><span class="label">商户名称</span><span class="value">{{ merchant.merchantName }}</span></div>
@@ -141,6 +147,7 @@
       </el-table>
       <p v-if="!channelLoading && productChannels.length === 0" class="channel-empty">暂无通道绑定，选路时将按系统默认规则</p>
     </el-dialog>
+    <MerchantLoginAccountActions ref="loginAccountRef" kind="withdraw" />
   </div>
 </template>
 
@@ -150,6 +157,7 @@ import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { withdrawMerchantApi } from '@/api/merchant'
+import MerchantLoginAccountActions from '@/components/merchant/MerchantLoginAccountActions.vue'
 import { withdrawProductApi } from '@/api/product'
 import { withdrawChannelApi } from '@/api/channel'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
@@ -161,7 +169,9 @@ import type {
 } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
+const canUpdate = computed(() => canWrite.value && hasPermission('withdraw.merchant.update'))
 const canAdjustBalance = computed(() => canWrite.value && hasPermission('withdraw.merchant.adjust_balance'))
+const loginAccountRef = ref<InstanceType<typeof MerchantLoginAccountActions> | null>(null)
 const canSetRate = computed(() => canWrite.value && hasPermission('withdraw.merchant.set_rate'))
 const canSetChannel = computed(() => canWrite.value && hasPermission('withdraw.merchant.set_channel'))
 const route = useRoute()
@@ -356,7 +366,8 @@ onMounted(() => {
 .detail-content { min-height: 200px; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .detail-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-.detail-card-title { font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; }
+.detail-card-title { font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.detail-card-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
 .detail-rows { display: flex; flex-direction: column; gap: 12px; }
 .detail-row { display: flex; align-items: center; gap: 16px; }
 .label { font-size: 13px; color: #64748b; width: 80px; flex-shrink: 0; }
