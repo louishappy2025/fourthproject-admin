@@ -7,10 +7,6 @@
         <div>
           <div class="config-title">{{ item.configName || item.configKey }}</div>
           <div v-if="item.description" class="config-desc">{{ item.description }}</div>
-          <div class="config-meta">
-            <span class="mono">{{ item.configKey }}</span>
-            <el-tag v-if="item.configGroup" size="small" type="info">{{ item.configGroup }}</el-tag>
-          </div>
         </div>
         <div v-if="canWrite" class="config-actions">
           <el-button size="small" :loading="savingKey === item.configKey" @click="saveItem(item)">保存</el-button>
@@ -283,19 +279,6 @@ async function resetItem(item: SysConfig) {
   font-size: 13px;
   color: #64748b;
   line-height: 1.5;
-}
-
-.config-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.mono {
-  font-family: 'Courier New', monospace;
-  font-size: 12px;
-  color: #2563eb;
 }
 
 .config-actions {
