@@ -210,6 +210,12 @@ function templateHintOf(item: SysConfig): string {
   if (item.configKey === 'platform.maintenance.message') {
     return '平台维护模式开启后，除超管外所有入口返回 503 时展示此文案；留空则使用系统默认提示'
   }
+  if (item.configKey === 'withdraw.order.auto_forward_max_amount') {
+    return '超过该金额的代付订单不再自动转发，改为等待运营手动选路；留空或 0 表示不限制。总开关 withdraw.order.auto_forward_enabled 关闭时本项无效'
+  }
+  if (item.configKey === 'order.auto_fail_on_upstream_failure') {
+    return '开启后，上游同步下单/手动转发/回调失败时自动将订单标为失败并通知商户（代付同时退款）；关闭则停留在转发失败，由运营手动处置'
+  }
   return ''
 }
 

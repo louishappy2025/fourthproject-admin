@@ -463,6 +463,8 @@ export interface Merchant {
   merchantName: string
   agentId?: number
   agentName?: string
+  groupId?: number | null
+  groupName?: string | null
   orderIpWhitelist?: string
   /** 逗号分隔多个飞机群 ID（字符串，与供应商 airplaneGroupId 不同） */
   airplaneGroupIds?: string | null
@@ -625,6 +627,7 @@ export interface MerchantForm {
   account: string
   merchantName: string
   agentId?: number | null
+  groupId?: number | null
   orderIpWhitelist?: string
   /** 逗号分隔多个飞机群 ID（字符串） */
   airplaneGroupIds?: string | null
@@ -1655,6 +1658,59 @@ export interface RoleQuery {
   roleName?: string
   roleCode?: string
   status?: number
+}
+
+/** 商户分组 GET /api/system/merchant-groups */
+export interface MerchantGroup {
+  id: number
+  groupName: string
+  description?: string | null
+  status: number
+  statusName?: string
+  payMerchantCount?: number
+  withdrawMerchantCount?: number
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface MerchantGroupQuery {
+  pageNumber?: number
+  pageSize?: number
+  groupName?: string
+  status?: number
+}
+
+export interface MerchantGroupForm {
+  groupName: string
+  description?: string | null
+  status?: number
+}
+
+export interface MerchantGroupChannel {
+  id: number
+  groupId: number
+  channelId: number
+  channelName?: string
+  productId?: number | null
+  productName?: string | null
+  weight: number
+  createdAt?: string
+}
+
+export interface MerchantGroupPayChannelBindReq {
+  channelIds: number[]
+  weight?: number
+}
+
+export interface MerchantGroupWithdrawChannelBindReq {
+  productId: number
+  channelIds: number[]
+  weight?: number
+}
+
+export interface MerchantGroupWithdrawChannelUnbindReq {
+  productId: number
+  channelIds: number[]
 }
 
 // ===== 系统管理 - 用户 =====

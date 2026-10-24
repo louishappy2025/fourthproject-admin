@@ -54,6 +54,9 @@
         <el-table-column label="账号" prop="account" min-width="130" show-overflow-tooltip />
         <el-table-column label="商户名称" prop="merchantName" min-width="140" show-overflow-tooltip />
         <el-table-column label="代理" prop="agentName" min-width="100" show-overflow-tooltip />
+        <el-table-column label="分组" prop="groupName" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.groupName || '-' }}</template>
+        </el-table-column>
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
             <el-tag :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
@@ -148,6 +151,12 @@
           <el-select v-model="form.agentId" filterable clearable placeholder="选填" style="width: 100%">
             <el-option v-for="a in agentOptions" :key="a.id" :label="a.account" :value="a.id" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="商户分组">
+          <el-select v-model="form.groupId" filterable clearable placeholder="不分组" style="width: 100%">
+            <el-option v-for="g in groupOptions" :key="g.id" :label="g.groupName" :value="g.id" />
+          </el-select>
+          <div class="form-hint">分组通道作为备用路由，优先级低于商户自身绑定</div>
         </el-form-item>
         <el-form-item label="IP 白名单">
           <el-input v-model="form.orderIpWhitelist" placeholder="多个IP用逗号分隔" />
@@ -275,11 +284,11 @@ import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRa
 import PayMerchantBatchChannelDialog from '@/components/merchant/PayMerchantBatchChannelDialog.vue'
 import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { payMerchantApi } from '@/api/merchant'
-import { agentApi } from '@/api/system'
+import { agentApi, merchantGroupApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { parseSettleCount, parseSettleTime } from '@/utils/settleTime'
-import type { Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantBalanceAdjustReq, PayEntityStats } from '@/types'
+import type { Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantGroup, MerchantBalanceAdjustReq, PayEntityStats } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 /** 按钮权限见 frontend_integration.md §1.2 代收/代付商户 */
@@ -324,11 +333,12 @@ const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const agentOptions = ref<AgentOption[]>([])
+const groupOptions = ref<MerchantGroup[]>([])
 
 const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 
 const EMPTY_FORM: MerchantForm = {
-  account: '', merchantName: '', agentId: null, orderIpWhitelist: '',
+  account: '', merchantName: '', agentId: null, groupId: null, orderIpWhitelist: '',
   airplaneGroupIds: '', notifyPersons: '', remindAmount: null, usdtMarkup: '',
   status: 1, orderEnabled: 1, realtimeEnabled: 1, remark: '',
   loginUsername: '', loginPassword: '',
@@ -342,6 +352,7 @@ function assignFormFromDetail(detail: Merchant) {
     account: detail.account,
     merchantName: detail.merchantName,
     agentId: detail.agentId ?? null,
+    groupId: detail.groupId ?? null,
     orderIpWhitelist: detail.orderIpWhitelist || '',
     airplaneGroupIds: detail.airplaneGroupIds ?? '',
     notifyPersons: detail.notifyPersons ?? '',
@@ -370,6 +381,7 @@ function buildSavePayload(): MerchantForm {
     if (password) payload.loginPassword = password
     else delete payload.loginPassword
   }
+  payload.groupId = payload.groupId ?? null
   return payload
 }
 
@@ -413,6 +425,12 @@ async function loadData() {
 async function loadAgentOptions() {
   try {
     agentOptions.value = await agentApi.getOptions() || []
+  } catch { /* 加载失败不影响主流程 */ }
+}
+
+async function loadGroupOptions() {
+  try {
+    groupOptions.value = await merchantGroupApi.getOptions() || []
   } catch { /* 加载失败不影响主流程 */ }
 }
 
@@ -607,7 +625,7 @@ async function handleDelete(row: Merchant) {
   loadData()
 }
 
-onMounted(() => { loadData(); loadAgentOptions(); loadGlobalSettleTime() })
+onMounted(() => { loadData(); loadAgentOptions(); loadGroupOptions(); loadGlobalSettleTime() })
 </script>
 
 <style scoped>

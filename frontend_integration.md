@@ -90,7 +90,7 @@
 
 ## 快速索引：权限码
 
-> 租户可授权权限共 **116 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
+> 租户可授权权限共 **121 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
 
 **系统管理（system）**
 
@@ -116,6 +116,10 @@
 | `system.config.platform_manage` | 管理平台级配置 ⚠️**总台专属** | system.config | /api/system/config/platform/** |
 | `system.config.tenant_manage` | 管理租户级配置 | system.config | /api/system/config/tenant/** |
 | `system.robot.manage` | 机器人命令权限 | system.robot | GET/POST/DELETE /api/system/robots/**、/api/bot/user-commands/** |
+| `system.merchant_group.view` | 查看商户分组 | system.merchant_group | GET /api/system/merchant-groups |
+| `system.merchant_group.create` | 新增商户分组 | system.merchant_group | POST /api/system/merchant-groups |
+| `system.merchant_group.update` | 编辑分组/绑解通道 | system.merchant_group | PUT /api/system/merchant-groups/{id}、/batch-bind、/batch-unbind |
+| `system.merchant_group.delete` | 删除商户分组 | system.merchant_group | DELETE /api/system/merchant-groups/{id} |
 | `system.ip_lock.manage` | 管理IP封锁 ⚠️**总台专属** | system.ip_lock | GET/POST/DELETE /api/security/ip-lock/** |
 
 **代收（pay）**
@@ -221,6 +225,7 @@
 | `withdraw.order.notify_retry` | 手动重推代付回调 | withdraw.order | POST /api/withdraw/orders/{platformOrderNo}/notify-retry |
 | `withdraw.order.op_log` | 查看代付订单操作记录 | withdraw.order | GET /api/withdraw/orders/{platformOrderNo}/op-logs |
 | `withdraw.order.urge_reject` | 催驳回（机器人向通道群发三方单号 驳回） | withdraw.order | POST /api/withdraw/orders/{platformOrderNo}/urge-reject |
+| `withdraw.order.urge_urgent` | 催加急（机器人向通道群发平台单号 加急） | withdraw.order | POST /api/withdraw/orders/{platformOrderNo}/urge-urgent |
 | `withdraw.order.export` | 导出代付订单 Excel | withdraw.order | GET /api/withdraw/orders/export |
 | `withdraw.df_admin.view` | 查看代付管理员 | withdraw.df_admin | GET /api/withdraw/df-admins |
 | `withdraw.df_admin.create` | 添加代付管理员 | withdraw.df_admin | POST /api/withdraw/df-admins |

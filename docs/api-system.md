@@ -430,6 +430,138 @@
 
 ---
 
+## 10.11 商户分组（`/api/system/merchant-groups`）
+
+商户分组用于批量绑定代收/代付通道，避免运营逐一为商户分配通道。商户下单时路由优先级：**商户直接绑定通道 → 商户所属分组通道 → 产品级通道兜底**。
+
+### 10.11.0 商户分组下拉（新增/编辑商户时用）
+`GET /api/system/merchant-groups/options`
+
+无需特定权限（`@RequireRoles("*")`）。返回当前租户所有**启用中**的分组列表，用于新增/编辑代收/代付商户时选择所属分组。
+
+**响应示例**：
+```json
+[
+  {"id": 1, "groupName": "VIP商户组", "description": "高频大额商户", "status": 1, "statusName": "启用",
+   "payMerchantCount": 5, "withdrawMerchantCount": 3, "createdAt": "2026-10-01T00:00:00"}
+]
+```
+
+### 10.11.1 商户分组列表（分页）
+`GET /api/system/merchant-groups`（权限 `system.merchant_group.view`）
+
+**查询参数**：pageNumber、pageSize、groupName（模糊）、status（1启用/0停用）
+
+**响应示例**（records 内每条）：
+```json
+{
+  "id": 1,
+  "groupName": "VIP商户组",
+  "description": "高频大额商户",
+  "status": 1,
+  "statusName": "启用",
+  "payMerchantCount": 5,
+  "withdrawMerchantCount": 3,
+  "createdAt": "2026-10-01T00:00:00",
+  "updatedAt": "2026-10-24T00:00:00"
+}
+```
+
+### 10.11.2 新增商户分组
+`POST /api/system/merchant-groups`（权限 `system.merchant_group.create`）
+
+**请求体**：
+```json
+{"groupName": "VIP商户组", "description": "高频大额商户", "status": 1}
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `groupName` | string | 是 | 分组名称，同租户内唯一 |
+| `description` | string | 否 | 备注说明 |
+| `status` | number | 否 | 1=启用（默认），0=停用 |
+
+### 10.11.3 编辑商户分组
+`PUT /api/system/merchant-groups/{id}`（权限 `system.merchant_group.update`）
+
+请求体同新增（无需传 id）。
+
+### 10.11.4 删除商户分组
+`DELETE /api/system/merchant-groups/{id}`（权限 `system.merchant_group.delete`）
+
+> ⚠️ 如果分组下还有代收或代付商户，则拒绝删除，前端需提示用户先将商户改为其他分组或清空分组。
+
+**常见错误**：
+
+| HTTP | message | 原因 |
+|---|---|---|
+| 400 | 该分组下还有 N 个代收商户，请先移除后再删除 | 分组下仍有商户 |
+| 400 | 该分组下还有 N 个代付商户，请先移除后再删除 | 分组下仍有代付商户 |
+
+---
+
+### 10.11.5 查询分组已绑定的代收通道
+`GET /api/system/merchant-groups/{id}/pay-channels`（权限 `system.merchant_group.view`）
+
+**响应示例**：
+```json
+[
+  {"id": 1, "groupId": 1, "channelId": 10, "channelName": "AB支付-银行卡",
+   "productId": null, "productName": null, "weight": 5, "createdAt": "2026-10-01T00:00:00"}
+]
+```
+
+> 代收通道无 `productId`/`productName`（为 null）；代付通道有这两个字段。
+
+### 10.11.6 批量绑定代收通道到分组
+`POST /api/system/merchant-groups/{id}/pay-channels/batch-bind`（权限 `system.merchant_group.update`）
+
+```json
+{"channelIds": [10, 11, 12], "weight": 5}
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `channelIds` | number[] | 是 | 代收通道 ID 列表 |
+| `weight` | number | 否 | 权重（默认 1，范围 1~10000） |
+| `productId` | - | - | 代收无需此字段 |
+
+已绑定的通道会更新权重（幂等操作）。
+
+### 10.11.7 批量解绑代收通道
+`DELETE /api/system/merchant-groups/{id}/pay-channels/batch-unbind`（权限 `system.merchant_group.update`）
+
+**请求体**：`[10, 11]`（channelId 数组）
+
+---
+
+### 10.11.8 查询分组已绑定的代付通道
+`GET /api/system/merchant-groups/{id}/withdraw-channels`（权限 `system.merchant_group.view`）
+
+响应格式同代收，但含 `productId`/`productName`。
+
+### 10.11.9 批量绑定代付通道到分组
+`POST /api/system/merchant-groups/{id}/withdraw-channels/batch-bind`（权限 `system.merchant_group.update`）
+
+```json
+{"productId": 2, "channelIds": [20, 21], "weight": 3}
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `productId` | number | 是 | 产品 ID（代付必填） |
+| `channelIds` | number[] | 是 | 代付通道 ID 列表 |
+| `weight` | number | 否 | 权重（默认 1） |
+
+### 10.11.10 批量解绑代付通道
+`DELETE /api/system/merchant-groups/{id}/withdraw-channels/batch-unbind`（权限 `system.merchant_group.update`）
+
+```json
+{"productId": 2, "channelIds": [20, 21]}
+```
+
+---
+
 ## 11. 配置中心（System Config）
 
 配置项分为两个作用域：
@@ -561,8 +693,10 @@ POST /api/system/config/tenant
 
 | 分组 | configKey | uiWidget | 默认值 | 说明 |
 |---|---|---|---|---|
-| feature | `pay.order.auto_forward_enabled`        | switch   | `true` | 代收订单自动转发三方 |
-| feature | `withdraw.order.auto_forward_enabled`   | switch   | `true` | 代付订单自动转发三方 |
+| feature | `pay.order.auto_forward_enabled`              | switch   | `true`  | 代收订单自动转发三方 |
+| feature | `withdraw.order.auto_forward_enabled`         | switch   | `true`  | 代付订单自动转发三方 |
+| feature | `withdraw.order.auto_forward_max_amount`      | number   | 空（不限） | **代付自动转发金额上限（元）**：填入金额后，超过该金额的代付订单不再自动转发通道，改为等待运营手动选路处理；留空或填 `0` 表示不限制。与 `withdraw.order.auto_forward_enabled` 叠加生效（总开关关闭时本字段无效）。 |
+| feature | `order.auto_fail_on_upstream_failure`         | switch   | `false` | **上游失败自动标记失败**：开启后，上游（同步下单 / 手动转发 / 回调）返回失败时，系统自动将订单终态为 failed 并通知商户（代付同时退款），无需运营手动点击"标记失败"按钮；关闭时订单停留在 forward_failed，由运营手动处置。 |
 | feature | `tenant.maintenance.enabled`            | switch   | `false` | **租户维护模式开关**：开启后商户 API（`/open/**`）及手动收银台下单接口（`/api/pay/cashier`、`/api/withdraw/cashier/**`）均被拒绝，返回 503；不影响租户后台本身操作 |
 | feature | `tenant.maintenance.message`            | textarea | `null`  | 租户维护提示文案（留空使用默认文案「系统正在维护中，暂停服务，请稍后再试」） |
 | finance | `usdt_wallet_address`                   | textarea | `null` | USDT 收款钱包地址（TRC20，须为 `T` 开头 34 位 Base58 地址，保存时后端校验） |

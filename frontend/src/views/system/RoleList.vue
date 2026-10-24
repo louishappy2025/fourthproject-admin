@@ -311,6 +311,7 @@ const GROUP_LABELS: Record<string, string> = {
   'system.user': '管理员账号',
   'system.role': '角色管理',
   'system.agent': '代理管理',
+  'system.merchant_group': '商户分组',
   'system.config': '系统配置',
   'system.robot': '机器人命令权限',
   'system.ip_lock': 'IP 封锁',
@@ -460,6 +461,8 @@ const PAY_ORDER_SUB_ACTIONS = new Set([
 ])
 /** 预付记录写/导出依赖 finance.prepay.view */
 const FINANCE_PREPAY_SUB_ACTIONS = new Set(['manage', 'export'])
+/** 商户分组写子权限依赖 system.merchant_group.view */
+const MERCHANT_GROUP_SUB_ACTIONS = new Set(['create', 'update', 'delete'])
 /** 代付订单写子权限依赖 withdraw.order.view */
 const WITHDRAW_ORDER_SUB_ACTIONS = new Set([
   'forward', 'mark_success', 'mark_failed', 'reject', 'reverse',
@@ -511,6 +514,14 @@ function toggleCode(code: string, checked: boolean) {
         next.add(viewCode)
         const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
         ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（订单操作依赖此权限）`)
+      }
+    }
+    if (parts.length === 3 && parts[0] === 'system' && parts[1] === 'merchant_group' && MERCHANT_GROUP_SUB_ACTIONS.has(parts[2])) {
+      const viewCode = 'system.merchant_group.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（分组列表依赖此权限）`)
       }
     }
     if (parts.length === 3 && parts[0] === 'finance' && parts[1] === 'prepay' && FINANCE_PREPAY_SUB_ACTIONS.has(parts[2])) {

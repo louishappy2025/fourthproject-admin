@@ -219,6 +219,12 @@ const router = createRouter({
           component: () => import('@/views/system/AgentList.vue'),
           meta: { title: '代理管理', icon: 'Avatar', group: '系统管理' },
         },
+        {
+          path: 'system/merchant-groups',
+          name: 'MerchantGroups',
+          component: () => import('@/views/system/MerchantGroupList.vue'),
+          meta: { title: '商户分组', icon: 'Collection', group: '系统管理' },
+        },
         // 配置管理
         {
           path: 'config/sys',

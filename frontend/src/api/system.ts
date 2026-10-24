@@ -1,5 +1,12 @@
 import http from './http'
-import type { PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery, MerchantUserForm, DeleteSystemUserReq, Agent, AgentForm, AgentQuery, RoleOption, AgentOption, Permission, RolePermissionsSaveResp, RolePermissionsTree, OptionsQuery } from '@/types'
+import type {
+  PageResp, Role, RoleForm, RoleQuery, SystemUser, SystemUserForm, SystemUserQuery,
+  MerchantUserForm, DeleteSystemUserReq, Agent, AgentForm, AgentQuery, RoleOption, AgentOption,
+  Permission, RolePermissionsSaveResp, RolePermissionsTree, OptionsQuery,
+  MerchantGroup, MerchantGroupQuery, MerchantGroupForm, MerchantGroupChannel,
+  MerchantGroupPayChannelBindReq, MerchantGroupWithdrawChannelBindReq,
+  MerchantGroupWithdrawChannelUnbindReq,
+} from '@/types'
 
 export const permissionApi = {
   /** 获取全部权限定义（用于角色权限配置页的勾选列表） */
@@ -90,4 +97,39 @@ export const agentApi = {
 
   delete: (id: number) =>
     http.delete(`/api/system/agents/${id}`),
+}
+
+export const merchantGroupApi = {
+  getOptions: () =>
+    http.get<MerchantGroup[], MerchantGroup[]>('/api/system/merchant-groups/options'),
+
+  getList: (params: MerchantGroupQuery) =>
+    http.get<PageResp<MerchantGroup>, PageResp<MerchantGroup>>('/api/system/merchant-groups', { params }),
+
+  create: (data: MerchantGroupForm) =>
+    http.post<MerchantGroup, MerchantGroup>('/api/system/merchant-groups', data),
+
+  update: (id: number, data: MerchantGroupForm) =>
+    http.put<MerchantGroup, MerchantGroup>(`/api/system/merchant-groups/${id}`, data),
+
+  delete: (id: number) =>
+    http.delete(`/api/system/merchant-groups/${id}`),
+
+  getPayChannels: (id: number) =>
+    http.get<MerchantGroupChannel[], MerchantGroupChannel[]>(`/api/system/merchant-groups/${id}/pay-channels`),
+
+  bindPayChannels: (id: number, data: MerchantGroupPayChannelBindReq) =>
+    http.post(`/api/system/merchant-groups/${id}/pay-channels/batch-bind`, data),
+
+  unbindPayChannels: (id: number, channelIds: number[]) =>
+    http.delete(`/api/system/merchant-groups/${id}/pay-channels/batch-unbind`, { data: channelIds }),
+
+  getWithdrawChannels: (id: number) =>
+    http.get<MerchantGroupChannel[], MerchantGroupChannel[]>(`/api/system/merchant-groups/${id}/withdraw-channels`),
+
+  bindWithdrawChannels: (id: number, data: MerchantGroupWithdrawChannelBindReq) =>
+    http.post(`/api/system/merchant-groups/${id}/withdraw-channels/batch-bind`, data),
+
+  unbindWithdrawChannels: (id: number, data: MerchantGroupWithdrawChannelUnbindReq) =>
+    http.delete(`/api/system/merchant-groups/${id}/withdraw-channels/batch-unbind`, { data }),
 }

@@ -84,6 +84,8 @@
   "merchantName": "代收测试商户",
   "agentId": 2,
   "agentName": "代理A",
+  "groupId": 1,
+  "groupName": "VIP商户组",
   "orderIpWhitelist": "1.2.3.4,5.6.7.8",
   "airplaneGroupIds": "100,101",
   "notifyPersons": "张三,李四",
@@ -164,7 +166,9 @@
 
 字段分组：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`loginPassword`
+- 可选字段：`groupId`、`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`loginPassword`
+
+> **`groupId`**：商户所属分组 ID，来自 `GET /api/system/merchant-groups/options`（下拉数据）；留空表示不属于任何分组。分组下绑定的代收通道会作为该商户的备用路由通道（优先级低于商户自身绑定，高于产品级通道）。
 
 **新增时同步创建登录账号（可选）**：
 
@@ -687,6 +691,8 @@
   "merchantName": "代付测试商户",
   "agentId": 2,
   "agentName": "代理A",
+  "groupId": 1,
+  "groupName": "VIP商户组",
   "orderIpWhitelist": "1.2.3.4",
   "airplaneGroupIds": "100",
   "notifyPersons": "张三",
@@ -800,7 +806,9 @@
 
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`account`、`merchantName`、`agentId`
-- 可选字段：`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`manualSubmitEnabled`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`、`remark`、`loginPassword`
+- 可选字段：`groupId`、`orderIpWhitelist`、`airplaneGroupIds`、`notifyPersons`、`remindAmount`、`usdtMarkup`、`status`、`orderEnabled`、`realtimeEnabled`、`manualSubmitEnabled`、`extendMode`、`monitorAmount`、`cancelTimeoutMinutes`、`remark`、`loginPassword`
+
+> **`groupId`**：商户所属分组 ID，来自 `GET /api/system/merchant-groups/options`（下拉数据）；留空表示不属于任何分组。分组下绑定的代付通道会作为该商户的备用路由通道（优先级低于商户自身的 `withdraw_merchant_product_channel`，高于产品级通道兜底）。
 
 **新增时同步创建登录账号（可选）**：
 

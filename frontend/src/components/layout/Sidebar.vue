@@ -212,6 +212,7 @@
           <el-menu-item v-if="showSystemRoles"  index="/system/roles">角色管理</el-menu-item>
           <el-menu-item v-if="showSystemUsers"  index="/system/users">用户管理</el-menu-item>
           <el-menu-item v-if="showSystemAgents" index="/system/agents">代理管理</el-menu-item>
+          <el-menu-item v-if="showMerchantGroups" index="/system/merchant-groups">商户分组</el-menu-item>
         </el-sub-menu>
 
         <!-- 配置管理（权限码见文档：system.config.tenant_manage / system.config.platform_manage / system.robot.manage）-->
@@ -340,6 +341,7 @@ const showRealtime  = computed(() => authStore.hasPermission('realtime.view'))
 const showSystemRoles  = computed(() => authStore.hasPermission('system.role.view'))
 const showSystemUsers  = computed(() => authStore.hasPermission('system.user.view'))
 const showSystemAgents = computed(() => authStore.hasPermission('system.agent.view'))
+const showMerchantGroups = computed(() => authStore.hasPermission('system.merchant_group.view'))
 // 配置管理：兼容新旧权限码
 const showSystemConfig = computed(() =>
   authStore.hasPermission('system.config.manage') ||
@@ -348,7 +350,7 @@ const showSystemConfig = computed(() =>
 )
 const showSystemRobot  = computed(() => authStore.hasPermission('system.robot.manage'))
 const showSystemMenu   = computed(() =>
-  showSystemRoles.value || showSystemUsers.value || showSystemAgents.value,
+  showSystemRoles.value || showSystemUsers.value || showSystemAgents.value || showMerchantGroups.value,
 )
 
 // 系统监控
