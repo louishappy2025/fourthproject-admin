@@ -135,7 +135,7 @@ export function expectedStatusAfterMerchantCreate(_order?: unknown) {
 }
 
 export function merchantUsdtApplySuccessMessage(_order?: unknown) {
-  return '申请已提交，等待租户设置汇率'
+  return '申请已提交，等待后台设置汇率'
 }
 
 /** 列表 USDT：后端返回值，截断 2 位；待设汇率时为 null 显示 - */

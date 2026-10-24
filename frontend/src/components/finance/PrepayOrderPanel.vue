@@ -100,7 +100,7 @@
         </template>
       </el-table-column>
       <el-table-column label="创建方" width="80" align="center">
-        <template #default="{ row }">{{ row.createdBy === 'tenant' ? '租户' : '商户' }}</template>
+        <template #default="{ row }">{{ row.createdBy === 'tenant' ? '后台' : '商户' }}</template>
       </el-table-column>
       <el-table-column label="创建时间" prop="createdAt" min-width="160" />
       <el-table-column v-if="canManage" label="操作" min-width="240" fixed="right">

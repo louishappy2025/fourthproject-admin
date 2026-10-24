@@ -47,7 +47,7 @@
     <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑商户分组' : '新增商户分组'" width="480px" :close-on-click-modal="false">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
         <el-form-item label="分组名称" prop="groupName">
-          <el-input v-model="form.groupName" placeholder="同租户内唯一" />
+          <el-input v-model="form.groupName" placeholder="名称不可重复" />
         </el-form-item>
         <el-form-item label="说明">
           <el-input v-model="form.description" type="textarea" :rows="2" placeholder="选填" />

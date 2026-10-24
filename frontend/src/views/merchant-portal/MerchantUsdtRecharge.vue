@@ -405,7 +405,7 @@ async function submitTransfer() {
       : undefined
     const order = await merchantPortalApi.submitUsdtTransfer(currentOrder.value.platformOrderNo, payload)
     warnUnexpectedUsdtStatus(order.status, 'pending_confirm', '完成转账')
-    ElMessage.success('已提交，等待租户确认上分')
+    ElMessage.success('已提交，等待后台确认上分')
     transferVisible.value = false
     loadData()
   } finally {

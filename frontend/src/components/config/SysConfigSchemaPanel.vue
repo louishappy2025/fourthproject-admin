@@ -205,7 +205,7 @@ function templateHintOf(item: SysConfig): string {
     return '占位符：{walletAddress} {walletPrefix} {walletSuffix}；用于 Telegram 机器人 /usdt 命令回复'
   }
   if (item.configKey === 'tenant.maintenance.message') {
-    return '租户维护模式开启后，商户 API 与收银台下单接口返回 503 时展示此文案；留空则使用系统默认提示'
+    return '系统维护模式开启后，商户 API 与收银台下单接口返回 503 时展示此文案；留空则使用系统默认提示'
   }
   if (item.configKey === 'platform.maintenance.message') {
     return '平台维护模式开启后，除超管外所有入口返回 503 时展示此文案；留空则使用系统默认提示'

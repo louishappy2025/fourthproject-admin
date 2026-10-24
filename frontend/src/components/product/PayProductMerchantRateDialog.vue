@@ -253,7 +253,7 @@ async function handleUnbind(row: ProductMerchantRate) {
 async function handleBindAll() {
   try {
     await ElMessageBox.confirm(
-      '将本租户所有未绑定商户绑定到该产品，已绑定的不受影响。费率使用产品默认建议值。',
+      '将所有未绑定商户绑定到该产品，已绑定的不受影响。费率使用产品默认建议值。',
       '全部绑定',
       { type: 'warning', confirmButtonText: '确认绑定' },
     )
@@ -273,7 +273,7 @@ async function handleBindAll() {
 async function handleUnbindAll() {
   try {
     await ElMessageBox.confirm(
-      '将本租户所有商户从该产品解绑。解绑后这些商户将无法使用此产品下单。',
+      '将所有商户从该产品解绑。解绑后这些商户将无法使用此产品下单。',
       '全部解绑',
       { type: 'warning', confirmButtonText: '确认解绑' },
     )

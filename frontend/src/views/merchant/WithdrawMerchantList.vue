@@ -250,7 +250,7 @@
         </el-form-item>
         <el-form-item label="U充值上浮">
           <el-input v-model="form.usdtMarkup" placeholder="如 0.10" style="width: 100%" />
-          <div class="form-hint">商户 U 充值实际汇率 = 租户底价 + 此上浮；代理加价在代理配置中维护</div>
+          <div class="form-hint">商户 U 充值实际汇率 = 系统底价 + 此上浮；代理加价在代理配置中维护</div>
         </el-form-item>
         <el-form-item label="撤单超时(分)">
           <el-input-number v-model="form.cancelTimeoutMinutes" :min="0" :precision="0" style="width: 100%" placeholder="0 表示不启用自动撤单" />
@@ -286,7 +286,7 @@
           <el-col :span="12">
             <el-form-item label="手动提交">
               <el-switch v-model="form.manualSubmitEnabled" :active-value="1" :inactive-value="0" />
-              <div class="form-hint">关闭后租户后台无法对该商户手动提交代付</div>
+              <div class="form-hint">关闭后后台无法对该商户手动提交代付</div>
             </el-form-item>
           </el-col>
         </el-row>

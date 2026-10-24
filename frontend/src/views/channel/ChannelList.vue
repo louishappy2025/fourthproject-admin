@@ -246,7 +246,7 @@
     </el-dialog>
 
     <el-dialog v-model="autoCutDialogVisible" title="通道自动日切" width="420px" :close-on-click-modal="false">
-      <p class="test-hint">到达设定时间后，系统会自动关闭当前租户全部代收通道。清空时间并保存可取消日切。</p>
+      <p class="test-hint">到达设定时间后，系统会自动关闭全部代收通道。清空时间并保存可取消日切。</p>
       <el-form label-width="90px">
         <el-form-item label="日切时间">
           <el-time-picker
@@ -549,7 +549,7 @@ async function loadAutoCutConfig() {
 async function handleCloseAll() {
   try {
     await ElMessageBox.confirm(
-      '确定关闭当前租户下全部代收通道？已启用的通道将全部停用。关闭后 2 小时内可通过「打开最近启用」恢复关闭前处于启用状态的通道。',
+      '确定关闭全部代收通道？已启用的通道将全部停用。关闭后 2 小时内可通过「打开最近启用」恢复关闭前处于启用状态的通道。',
       '关闭全部通道',
       { type: 'warning', confirmButtonText: '确认关闭' },
     )

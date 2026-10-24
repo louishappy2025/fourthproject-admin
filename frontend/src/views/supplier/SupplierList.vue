@@ -320,15 +320,15 @@
     <SettleTimeDialog
       v-model="settleTimeVisible"
       title="供应商自动结算"
-      hint="到达设定时间后，系统会向该供应商绑定的 Telegram 群发送当日结算报告。与租户全局结算时间互相独立，可同时生效。报告里的总手续费是上游通道成本，不是商户手续费；跑量汇总为成功订单金额，入账汇总为金额减去通道成本。"
+      hint="到达设定时间后，系统会向该供应商绑定的 Telegram 群发送当日结算报告。与全局结算时间互相独立，可同时生效。报告里的总手续费是上游通道成本，不是商户手续费；跑量汇总为成功订单金额，入账汇总为金额减去通道成本。"
       :fetch-time="fetchSettleTime"
       :save-time="saveSettleTime"
     />
 
     <SettleTimeDialog
       v-model="globalSettleVisible"
-      title="租户全局自动结算"
-      hint="到达设定时间后，系统会向当前租户全部启用中的代收供应商发送结算报告。与单个供应商的结算时间互相独立，可同时生效。未配置飞机群的供应商会跳过。报告里的总手续费是上游通道成本，不是商户手续费；跑量汇总为成功订单金额，入账汇总为金额减去通道成本。"
+      title="全局自动结算"
+      hint="到达设定时间后，系统会向全部启用中的代收供应商发送结算报告。与单个供应商的结算时间互相独立，可同时生效。未配置飞机群的供应商会跳过。报告里的总手续费是上游通道成本，不是商户手续费；跑量汇总为成功订单金额，入账汇总为金额减去通道成本。"
       :fetch-time="fetchGlobalSettleTime"
       :save-time="saveGlobalSettleTime"
       @saved="onGlobalSettleSaved"
@@ -645,7 +645,7 @@ async function handleSettle(row: Supplier) {
 async function handleSettleAll() {
   try {
     await ElMessageBox.confirm(
-      '确定对当前租户下所有启用中的代收供应商执行今日结算？将用各供应商当前余额冲减预付并清零余额；已配群的会发送结算报告。报告中：跑量汇总=成功订单金额合计；入账汇总=供应商净入账（金额−通道成本）；总手续费=上游通道成本，不是商户手续费。',
+      '确定对所有启用中的代收供应商执行今日结算？将用各供应商当前余额冲减预付并清零余额；已配群的会发送结算报告。报告中：跑量汇总=成功订单金额合计；入账汇总=供应商净入账（金额−通道成本）；总手续费=上游通道成本，不是商户手续费。',
       '全部结算',
       { type: 'warning', confirmButtonText: '确认结算' },
     )

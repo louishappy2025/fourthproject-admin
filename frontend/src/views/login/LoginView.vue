@@ -19,7 +19,7 @@
 
       <div v-if="tenantStore.loading && !tenantStore.domainReady" class="login-card">
         <div class="card-header">
-          <h2>正在识别租户</h2>
+          <h2>正在加载</h2>
           <p>请稍候…</p>
         </div>
       </div>

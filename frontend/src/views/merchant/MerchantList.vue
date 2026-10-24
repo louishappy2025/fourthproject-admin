@@ -173,7 +173,7 @@
         </el-form-item>
         <el-form-item label="U充值上浮">
           <el-input v-model="form.usdtMarkup" placeholder="如 0.10" style="width: 100%" />
-          <div class="form-hint">商户 U 充值实际汇率 = 租户底价 + 此上浮；代理加价在代理配置中维护</div>
+          <div class="form-hint">商户 U 充值实际汇率 = 系统底价 + 此上浮；代理加价在代理配置中维护</div>
         </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="form.remark" placeholder="选填" />
@@ -219,15 +219,15 @@
     <SettleTimeDialog
       v-model="settleTimeVisible"
       title="商户自动结算"
-      hint="到达设定时间后，系统会对该商户执行结算：余额并入预付并清零，并向绑定群发送报告。与租户全局结算时间互相独立，可同时生效。"
+      hint="到达设定时间后，系统会对该商户执行结算：余额并入预付并清零，并向绑定群发送报告。与全局结算时间互相独立，可同时生效。"
       :fetch-time="fetchSettleTime"
       :save-time="saveSettleTime"
     />
 
     <SettleTimeDialog
       v-model="globalSettleVisible"
-      title="租户全局自动结算"
-      hint="到达设定时间后，系统会对当前租户全部启用中的代收商户执行结算。与单个商户的结算时间互相独立，可同时生效。"
+      title="全局自动结算"
+      hint="到达设定时间后，系统会对全部启用中的代收商户执行结算。与单个商户的结算时间互相独立，可同时生效。"
       :fetch-time="fetchGlobalSettleTime"
       :save-time="saveGlobalSettleTime"
       @saved="onGlobalSettleSaved"
@@ -552,7 +552,7 @@ async function handleSettle(row: Merchant) {
 async function handleSettleAll() {
   try {
     await ElMessageBox.confirm(
-      '确定对当前租户下所有启用中的代收商户执行今日结算？将把各商户余额并入预付并清零；已配群的会发送结算报告。',
+      '确定对所有启用中的代收商户执行今日结算？将把各商户余额并入预付并清零；已配群的会发送结算报告。',
       '全部结算',
       { type: 'warning', confirmButtonText: '确认结算' },
     )

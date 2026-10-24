@@ -384,7 +384,7 @@ async function submitBorrow() {
         ? { usdtAmount: parsed.value }
         : { cnyAmount: parsed.value }),
     })
-    ElMessage.success('借款申请已提交，等待租户设置汇率')
+    ElMessage.success('借款申请已提交，等待后台设置汇率')
     borrowVisible.value = false
     loadData()
   } finally {
@@ -495,7 +495,7 @@ async function submitRepay() {
     })
     const msg = mode === 'usdt'
       ? '还预付申请已提交，请向平台地址转账'
-      : '还预付申请已提交，等待租户设置汇率'
+      : '还预付申请已提交，等待后台设置汇率'
     ElMessage.success(msg)
     repayVisible.value = false
     loadData()
@@ -534,7 +534,7 @@ async function submitTransfer() {
   try {
     const payload = transferForm.receiptUrl.trim() ? { receiptUrl: transferForm.receiptUrl.trim() } : undefined
     await merchantPortalApi.submitPrepayTransfer(currentOrder.value.platformOrderNo, payload)
-    ElMessage.success('已提交，等待租户确认还款')
+    ElMessage.success('已提交，等待后台确认还款')
     transferVisible.value = false
     loadData()
   } finally {

@@ -26,7 +26,7 @@
       <el-form-item label="创建方">
         <el-select v-model="query.createdBy" placeholder="全部" clearable style="width: 110px">
           <el-option label="商户" value="merchant" />
-          <el-option label="租户" value="tenant" />
+          <el-option label="后台" value="tenant" />
         </el-select>
       </el-form-item>
       <el-form-item label="创建时间">
@@ -103,7 +103,7 @@
           </template>
         </el-table-column>
         <el-table-column label="创建方" prop="createdBy" width="80" align="center">
-          <template #default="{ row }">{{ row.createdBy === 'tenant' ? '租户' : '商户' }}</template>
+          <template #default="{ row }">{{ row.createdBy === 'tenant' ? '后台' : '商户' }}</template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="确认时间" prop="confirmedAt" min-width="160">

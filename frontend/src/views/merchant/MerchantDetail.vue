@@ -172,7 +172,7 @@
     <SettleTimeDialog
       v-model="settleTimeVisible"
       title="商户自动结算"
-      hint="到达设定时间后，系统会对该商户执行结算：余额并入预付并清零，并向绑定群发送报告。与租户全局结算时间互相独立，可同时生效。"
+      hint="到达设定时间后，系统会对该商户执行结算：余额并入预付并清零，并向绑定群发送报告。与全局结算时间互相独立，可同时生效。"
       :fetch-time="fetchSettleTime"
       :save-time="saveSettleTime"
       @saved="onSettleTimeSaved"
