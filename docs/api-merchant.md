@@ -677,6 +677,8 @@
 
 **查询参数**: pageNumber、pageSize、account（模糊）、agentId、status
 
+> **代理筛选下拉**：前端页面渲染代理筛选器时，先调用 `GET /api/system/agents/options`（无需传参）获取代理列表，用 `id` 作为选项值、`account` 作为显示文字，渲染为可搜索下拉（Select with search）。用户选择后将 `id` 作为 `agentId` 传入本接口，**禁止让运营手动输入代理 ID**。
+
 **响应示例**（`records` 内每条记录）:
 ```json
 {

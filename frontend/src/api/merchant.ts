@@ -129,7 +129,7 @@ export const withdrawMerchantApi = {
   getList: (params: MerchantQuery) =>
     http.get<PageResp<Merchant>, PageResp<Merchant>>('/api/withdraw/merchants', { params }),
 
-  getStats: (params?: Pick<MerchantQuery, 'account' | 'status'>) =>
+  getStats: (params?: Pick<MerchantQuery, 'account' | 'agentId' | 'status'>) =>
     http.get<WithdrawMerchantStats, WithdrawMerchantStats>('/api/withdraw/merchants/stats', { params }),
 
   getDetail: (id: number) =>

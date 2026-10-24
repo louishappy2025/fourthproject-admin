@@ -18,6 +18,11 @@
           <el-option label="禁用" :value="0" />
         </el-select>
       </el-form-item>
+      <el-form-item label="代理">
+        <el-select v-model="query.agentId" placeholder="全部" clearable filterable style="width: 160px">
+          <el-option v-for="a in agentOptions" :key="a.id" :label="a.account" :value="a.id" />
+        </el-select>
+      </el-form-item>
     </SearchBar>
 
     <div v-if="stats" class="summary-row">
@@ -408,6 +413,7 @@ async function loadStats() {
   try {
     stats.value = await withdrawMerchantApi.getStats({
       account: query.account || undefined,
+      agentId: query.agentId,
       status: query.status,
     })
   } catch {
@@ -433,7 +439,7 @@ async function loadAgentOptions() {
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, account: '', status: undefined }); loadData() }
+function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, account: '', agentId: undefined, status: undefined }); loadData() }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
 
 async function openForm(row: Merchant | null) {
