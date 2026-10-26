@@ -243,6 +243,7 @@
       v-model="channelDialogVisible"
       :merchant-id="channelMerchantId"
       :merchant-name="channelMerchantName"
+      :merchant-group-id="channelMerchantGroupId"
       :can-edit="canSetChannel"
     />
 
@@ -320,6 +321,7 @@ const batchRateMerchantName = ref('')
 const channelDialogVisible = ref(false)
 const channelMerchantId = ref(0)
 const channelMerchantName = ref('')
+const channelMerchantGroupId = ref<number | null>(null)
 const apiInfoDialogVisible = ref(false)
 const apiInfoMerchantId = ref(0)
 const settlingAll = ref(false)
@@ -478,6 +480,7 @@ function openBatchRates(row: Merchant) {
 function openChannelBind(row: Merchant) {
   channelMerchantId.value = row.id
   channelMerchantName.value = row.merchantName
+  channelMerchantGroupId.value = row.groupId ?? null
   channelDialogVisible.value = true
 }
 

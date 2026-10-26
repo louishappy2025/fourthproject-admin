@@ -182,7 +182,7 @@
 | `pay.merchant.settle` | 代收商户结算报告 | pay.merchant | POST /api/pay/merchants/{id}/settle、POST /api/pay/merchants/settle-all |
 | `pay.merchant.set_settle_time` | 设置代收商户自动结算时间 | pay.merchant | PUT /api/pay/merchants/{id}/settle-config、PUT /api/pay/merchants/auto-settle-config |
 | `pay.merchant.set_rate` | 配置代收商户产品费率 | pay.merchant | POST /api/pay/merchants/{id}/rate、DELETE /{id}/rates/{rateId}、POST /{id}/rates/bind（批量绑定）、POST /{id}/rates/unbind（批量解绑） |
-| `pay.merchant.set_channel` | 配置代收商户-通道绑定 | pay.merchant | POST /api/pay/merchants/{id}/channels/batch、DELETE /api/pay/merchants/{id}/channels/{channelId} |
+| `pay.merchant.set_channel` | 配置代收商户-通道绑定 | pay.merchant | POST /api/pay/merchants/{id}/channels/batch、POST /api/pay/merchants/{id}/channels/unbind、DELETE /api/pay/merchants/{id}/channels/{channelId}、POST /api/pay/merchants/{id}/channels/import-from-group（请求体 `groupIds` 可一次从多个商户分组导入，已有通道跳过） |
 | `pay.merchant.view_api_info` | 查看代收商户对接信息 | pay.merchant | GET /api/pay/merchants/{id}/api-info |
 | `pay.merchant.export` | 导出代收商户 Excel | pay.merchant | GET /api/pay/merchants/export |
 | `pay.order.view` | 查看代收订单/查询可用通道 | pay.order | GET /api/pay/orders、GET /api/pay/orders/{no}/available-channels |

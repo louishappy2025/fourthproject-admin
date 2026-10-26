@@ -13,6 +13,8 @@ import type {
   MerchantChannel,
   MerchantChannelBatchForm,
   MerchantChannelUnbindForm,
+  MerchantChannelImportFromGroupReq,
+  MerchantChannelImportFromGroupResp,
   MerchantProductChannel,
   MerchantProductChannelForm,
   MerchantProductChannelImportFromGroupReq,
@@ -94,6 +96,12 @@ export const payMerchantApi = {
 
   deleteChannel: (merchantId: number, channelId: number) =>
     http.delete(`/api/pay/merchants/${merchantId}/channels/${channelId}`),
+
+  importChannelsFromGroup: (merchantId: number, data: MerchantChannelImportFromGroupReq) =>
+    http.post<MerchantChannelImportFromGroupResp, MerchantChannelImportFromGroupResp>(
+      `/api/pay/merchants/${merchantId}/channels/import-from-group`,
+      data,
+    ),
 
   adjustBalance: (id: number, data: MerchantBalanceAdjustReq) =>
     http.post<MerchantBalanceAdjustResp, MerchantBalanceAdjustResp>(`/api/pay/merchants/${id}/adjust-balance`, data),

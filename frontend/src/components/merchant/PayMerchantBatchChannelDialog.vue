@@ -16,6 +16,13 @@
         当前为只读查看。通道费率请在「支付通道」页面维护；商户产品费率请查看商户详情「产品费率」。
       </template>
     </p>
+    <div v-if="canEdit" class="import-row">
+      <el-select v-model="importGroupIds" multiple filterable clearable collapse-tags collapse-tags-tooltip placeholder="从商户分组导入（可多选）" style="flex: 1">
+        <el-option v-for="g in groupOptions" :key="g.id" :label="g.groupName" :value="g.id" />
+      </el-select>
+      <el-button :loading="importing" :disabled="!importGroupIds.length" @click="importFromGroup">导入</el-button>
+    </div>
+    <p v-if="canEdit" class="tab-hint">可一次选多个分组，通道取并集；相同通道只导入一次，已绑定的会跳过。</p>
 
     <template v-if="canEdit">
       <el-tabs v-model="activeTab">
@@ -175,9 +182,10 @@ import { ref, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { TableInstance } from 'element-plus'
 import { payMerchantApi } from '@/api/merchant'
+import { merchantGroupApi } from '@/api/system'
 import { payChannelApi } from '@/api/channel'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import type { MerchantChannel } from '@/types'
+import type { MerchantChannel, MerchantGroup } from '@/types'
 
 interface BindRow {
   channelId: number
@@ -203,9 +211,11 @@ const props = withDefaults(defineProps<{
   modelValue: boolean
   merchantId: number
   merchantName?: string
+  merchantGroupId?: number | null
   /** 需 pay.merchant.set_channel；否则只读展示已绑定通道（pay.merchant.view） */
   canEdit?: boolean
 }>(), {
+  merchantGroupId: null,
   canEdit: true,
 })
 
@@ -225,6 +235,9 @@ const bindSelected = ref<BindRow[]>([])
 const unbindSelected = ref<UnbindRow[]>([])
 const bindTableRef = ref<TableInstance>()
 const unbindTableRef = ref<TableInstance>()
+const groupOptions = ref<MerchantGroup[]>([])
+const importGroupIds = ref<number[]>([])
+const importing = ref(false)
 
 function formatChannelRate(rate: number | null | undefined): string {
   return rate != null ? `${(rate * 100).toFixed(2)}%` : '—'
@@ -259,7 +272,47 @@ function onUnbindSelectionChange(selection: UnbindRow[]) {
 }
 
 async function onOpen() {
-  await loadRows()
+  importGroupIds.value = props.merchantGroupId ? [props.merchantGroupId] : []
+  await Promise.all([loadRows(), loadGroupOptions()])
+}
+
+async function loadGroupOptions() {
+  if (!props.canEdit) return
+  try {
+    groupOptions.value = await merchantGroupApi.getOptions() || []
+  } catch { /* 下拉失败不影响主流程 */ }
+}
+
+async function importFromGroup() {
+  if (!importGroupIds.value.length) {
+    ElMessage.warning('请至少选择一个商户分组')
+    return
+  }
+  const names = groupOptions.value
+    .filter(g => importGroupIds.value.includes(g.id))
+    .map(g => g.groupName)
+  const label = names.length ? names.join('、') : '所选分组'
+  try {
+    await ElMessageBox.confirm(
+      `将「${label}」中的代收通道导入到本商户。多个分组取并集，相同通道只导入一次；已绑定的会跳过。`,
+      '从分组导入',
+      { type: 'info' },
+    )
+  } catch {
+    return
+  }
+  importing.value = true
+  try {
+    const res = await payMerchantApi.importChannelsFromGroup(props.merchantId, {
+      groupIds: importGroupIds.value,
+    })
+    const added = res?.added ?? 0
+    ElMessage.success(added > 0 ? `已导入 ${added} 条通道` : '没有可导入的新通道')
+    emit('success')
+    await loadRows()
+  } finally {
+    importing.value = false
+  }
 }
 
 async function loadRows() {
@@ -389,6 +442,7 @@ async function handleUnbind() {
 
 <style scoped>
 .hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
+.import-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .tab-hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
 .text-muted { color: #94a3b8; font-size: 12px; }
 .empty-tip { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }

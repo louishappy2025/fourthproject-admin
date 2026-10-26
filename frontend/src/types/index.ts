@@ -768,6 +768,16 @@ export interface MerchantChannelUnbindForm {
   channelIds: number[]
 }
 
+/** POST /api/pay/merchants/{id}/channels/import-from-group */
+export interface MerchantChannelImportFromGroupReq {
+  groupIds?: number[]
+  groupId?: number
+}
+
+export interface MerchantChannelImportFromGroupResp {
+  added: number
+}
+
 /** 代付商户产品通道优先绑定（docs/api-merchant.md 4.B.11，仍按产品维度） */
 export interface MerchantProductChannel {
   id: number

@@ -463,6 +463,34 @@
 
 **响应**：`200 OK`，无响应体。
 
+#### 4.A.12b 从商户分组批量导入代收通道
+`POST /api/pay/merchants/{id}/channels/import-from-group`
+
+**权限**：`pay.merchant.set_channel`
+
+**请求体**（支持多选分组，已存在的通道跳过，多分组同一通道自动去重）：
+```json
+{ "groupIds": [1, 2, 3] }
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `groupIds` | Long[] | 与 `groupId` 二选一 | 商户分组 ID 列表（推荐） |
+| `groupId` | Long | 与 `groupIds` 二选一 | 兼容单分组写法，会合并到 `groupIds` 处理 |
+
+**响应**：
+```json
+{ "added": 2 }
+```
+`added` 表示本次实际新增的通道绑定条数；若分组下的通道商户已全部绑定则返回 `0`（幂等安全）。
+
+**常见错误**：
+| 状态码 | message |
+|---|---|
+| 400 | 请至少选择一个商户分组 |
+
+---
+
 #### 4.A.13 代收商户余额调账（`balance` 字段）
 `POST /api/pay/merchants/{id}/adjust-balance`
 
