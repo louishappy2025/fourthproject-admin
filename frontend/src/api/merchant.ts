@@ -15,6 +15,8 @@ import type {
   MerchantChannelUnbindForm,
   MerchantProductChannel,
   MerchantProductChannelForm,
+  MerchantProductChannelImportFromGroupReq,
+  MerchantProductChannelImportFromGroupResp,
   MerchantBalanceAdjustReq,
   MerchantBalanceAdjustResp,
   MerchantLoginPasswordReq,
@@ -177,6 +179,12 @@ export const withdrawMerchantApi = {
 
   setProductChannel: (merchantId: number, productId: number, data: MerchantProductChannelForm) =>
     http.post(`/api/withdraw/merchants/${merchantId}/products/${productId}/channels`, data),
+
+  importProductChannelsFromGroup: (merchantId: number, productId: number, data: MerchantProductChannelImportFromGroupReq) =>
+    http.post<MerchantProductChannelImportFromGroupResp, MerchantProductChannelImportFromGroupResp>(
+      `/api/withdraw/merchants/${merchantId}/products/${productId}/channels/import-from-group`,
+      data,
+    ),
 
   deleteProductChannel: (merchantId: number, productId: number, channelId: number) =>
     http.delete(`/api/withdraw/merchants/${merchantId}/products/${productId}/channels/${channelId}`),

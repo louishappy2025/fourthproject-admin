@@ -783,6 +783,15 @@ export interface MerchantProductChannelForm {
   weight: number
 }
 
+/** POST .../channels/import-from-group */
+export interface MerchantProductChannelImportFromGroupReq {
+  groupId: number
+}
+
+export interface MerchantProductChannelImportFromGroupResp {
+  added: number
+}
+
 // ===== 代收供应商（/api/pay/suppliers）=====
 export interface Supplier {
   id: number

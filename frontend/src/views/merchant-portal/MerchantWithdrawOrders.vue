@@ -222,7 +222,7 @@
           </template>
         </el-table-column>
       </el-table>
-      <p class="submit-hint">可一次提交多笔；某笔失败不影响其余笔。提交后订单进入「受理中」，由运营在后台选通道出款。</p>
+      <p class="submit-hint">可一次提交多笔；某笔失败不影响其余笔。提交后订单进入「受理中」，由运营在后台处理出款。</p>
       <template #footer>
         <el-button @click="submitVisible = false">取消</el-button>
         <el-button type="primary" :loading="submitSaving" @click="handleSubmit">确认提交</el-button>

@@ -978,6 +978,33 @@
 
 > 已绑定则更新权重（upsert）。
 
+#### 4.B.12b 从商户分组批量导入代付通道
+`POST /api/withdraw/merchants/{id}/products/{productId}/channels/import-from-group`
+
+**权限**：`withdraw.merchant.set_channel`
+
+**请求体**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `groupId` | Long | 是 | 商户分组 ID，来源：`GET /api/system/merchant-groups/options` |
+
+**响应**：
+
+```json
+{ "added": 3 }
+```
+
+> `added`：本次新增的通道数（已存在的通道幂等跳过，已有自定义权重的不覆盖）。
+
+**常见错误**：
+
+| HTTP | message |
+|---|---|
+| 400 | `groupId 不能为空` |
+
+---
+
 #### 4.B.13 解绑代付商户产品通道
 `DELETE /api/withdraw/merchants/{id}/products/{productId}/channels/{channelId}`
 

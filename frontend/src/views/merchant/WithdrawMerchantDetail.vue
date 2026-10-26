@@ -134,6 +134,13 @@
         <el-button type="primary" :loading="channelSaving" @click="saveChannel">{{ editingChannel ? '更新' : '绑定' }}</el-button>
         <el-button v-if="editingChannel" @click="resetChannelForm">取消编辑</el-button>
       </div>
+      <div v-if="canSetChannel" class="channel-form-row">
+        <el-select v-model="importGroupId" filterable clearable placeholder="从商户分组导入" style="flex: 1">
+          <el-option v-for="g in groupOptions" :key="g.id" :label="g.groupName" :value="g.id" />
+        </el-select>
+        <el-button :loading="importing" :disabled="!importGroupId" @click="importFromGroup">导入</el-button>
+      </div>
+      <p v-if="canSetChannel" class="form-hint">导入该分组下当前产品的通道；已绑定的会跳过，不覆盖现有权重。</p>
       <el-table v-loading="channelLoading" :data="productChannels" size="small" style="width: 100%; margin-top: 12px">
         <el-table-column label="通道" prop="channelName" min-width="140" />
         <el-table-column label="权重" prop="weight" width="80" align="center" />
@@ -158,6 +165,7 @@ import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { withdrawMerchantApi } from '@/api/merchant'
+import { merchantGroupApi } from '@/api/system'
 import MerchantLoginAccountActions from '@/components/merchant/MerchantLoginAccountActions.vue'
 import { withdrawProductApi } from '@/api/product'
 import { withdrawChannelApi } from '@/api/channel'
@@ -166,7 +174,7 @@ import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 import type {
   Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq,
-  ProductOption, ChannelOption, MerchantProductChannel, MerchantProductChannelForm,
+  ProductOption, ChannelOption, MerchantProductChannel, MerchantProductChannelForm, MerchantGroup,
 } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -192,6 +200,9 @@ const channelProductName = ref('')
 const productChannels = ref<MerchantProductChannel[]>([])
 const editingChannel = ref<MerchantProductChannel | null>(null)
 const channelForm = reactive<MerchantProductChannelForm>({ channelId: undefined, weight: 100 })
+const groupOptions = ref<MerchantGroup[]>([])
+const importGroupId = ref<number | undefined>()
+const importing = ref(false)
 
 const boundChannelIds = computed(() => new Set(productChannels.value.map(c => c.channelId)))
 
@@ -316,8 +327,43 @@ async function openChannelDialog(rate: MerchantRate) {
   channelProductId.value = rateLineProductId(rate)
   channelProductName.value = rate.productName ?? ''
   resetChannelForm()
+  importGroupId.value = merchant.value?.groupId ?? undefined
   channelDialogVisible.value = true
-  await loadProductChannels()
+  await Promise.all([loadProductChannels(), loadGroupOptions()])
+}
+
+async function loadGroupOptions() {
+  try {
+    groupOptions.value = await merchantGroupApi.getOptions() || []
+  } catch { /* 下拉失败不影响主流程 */ }
+}
+
+async function importFromGroup() {
+  if (!importGroupId.value || !channelProductId.value) {
+    ElMessage.warning('请选择商户分组')
+    return
+  }
+  const groupName = groupOptions.value.find(g => g.id === importGroupId.value)?.groupName ?? '该分组'
+  try {
+    await ElMessageBox.confirm(
+      `将「${groupName}」中当前产品的通道导入到本商户。已绑定的通道会跳过，不覆盖现有权重。`,
+      '从分组导入',
+      { type: 'info' },
+    )
+  } catch {
+    return
+  }
+  importing.value = true
+  try {
+    const res = await withdrawMerchantApi.importProductChannelsFromGroup(merchantId, channelProductId.value, {
+      groupId: importGroupId.value,
+    })
+    const added = res?.added ?? 0
+    ElMessage.success(added > 0 ? `已导入 ${added} 条通道` : '没有可导入的新通道')
+    await loadProductChannels()
+  } finally {
+    importing.value = false
+  }
 }
 
 function editChannel(row: MerchantProductChannel) {
