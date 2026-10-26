@@ -785,7 +785,8 @@ export interface MerchantProductChannelForm {
 
 /** POST .../channels/import-from-group */
 export interface MerchantProductChannelImportFromGroupReq {
-  groupId: number
+  groupIds?: number[]
+  groupId?: number
 }
 
 export interface MerchantProductChannelImportFromGroupResp {

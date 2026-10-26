@@ -987,7 +987,12 @@
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `groupId` | Long | 是 | 商户分组 ID，来源：`GET /api/system/merchant-groups/options` |
+| `groupIds` | Long[] | 二选一 | 商户分组 ID 列表，来源：`GET /api/system/merchant-groups/options`。一次可传多个，通道取并集 |
+| `groupId` | Long | 二选一 | 单个分组 ID（兼容单选）。与 `groupIds` 同时传入时会合并去重 |
+
+```json
+{ "groupIds": [1, 2, 3] }
+```
 
 **响应**：
 
@@ -995,13 +1000,13 @@
 { "added": 3 }
 ```
 
-> `added`：本次新增的通道数（已存在的通道幂等跳过，已有自定义权重的不覆盖）。
+> `added`：本次新增的通道数。多个分组中的相同通道只导入一次；商户已有该通道时跳过，不覆盖已有权重。
 
 **常见错误**：
 
 | HTTP | message |
 |---|---|
-| 400 | `groupId 不能为空` |
+| 400 | `请至少选择一个商户分组` |
 
 ---
 

@@ -135,12 +135,12 @@
         <el-button v-if="editingChannel" @click="resetChannelForm">取消编辑</el-button>
       </div>
       <div v-if="canSetChannel" class="channel-form-row">
-        <el-select v-model="importGroupId" filterable clearable placeholder="从商户分组导入" style="flex: 1">
+        <el-select v-model="importGroupIds" multiple filterable clearable collapse-tags collapse-tags-tooltip placeholder="从商户分组导入（可多选）" style="flex: 1">
           <el-option v-for="g in groupOptions" :key="g.id" :label="g.groupName" :value="g.id" />
         </el-select>
-        <el-button :loading="importing" :disabled="!importGroupId" @click="importFromGroup">导入</el-button>
+        <el-button :loading="importing" :disabled="!importGroupIds.length" @click="importFromGroup">导入</el-button>
       </div>
-      <p v-if="canSetChannel" class="form-hint">导入该分组下当前产品的通道；已绑定的会跳过，不覆盖现有权重。</p>
+      <p v-if="canSetChannel" class="form-hint">可一次选多个分组，通道取并集；相同通道只导入一次，已绑定的会跳过，不覆盖现有权重。</p>
       <el-table v-loading="channelLoading" :data="productChannels" size="small" style="width: 100%; margin-top: 12px">
         <el-table-column label="通道" prop="channelName" min-width="140" />
         <el-table-column label="权重" prop="weight" width="80" align="center" />
@@ -201,7 +201,7 @@ const productChannels = ref<MerchantProductChannel[]>([])
 const editingChannel = ref<MerchantProductChannel | null>(null)
 const channelForm = reactive<MerchantProductChannelForm>({ channelId: undefined, weight: 100 })
 const groupOptions = ref<MerchantGroup[]>([])
-const importGroupId = ref<number | undefined>()
+const importGroupIds = ref<number[]>([])
 const importing = ref(false)
 
 const boundChannelIds = computed(() => new Set(productChannels.value.map(c => c.channelId)))
@@ -327,7 +327,7 @@ async function openChannelDialog(rate: MerchantRate) {
   channelProductId.value = rateLineProductId(rate)
   channelProductName.value = rate.productName ?? ''
   resetChannelForm()
-  importGroupId.value = merchant.value?.groupId ?? undefined
+  importGroupIds.value = merchant.value?.groupId ? [merchant.value.groupId] : []
   channelDialogVisible.value = true
   await Promise.all([loadProductChannels(), loadGroupOptions()])
 }
@@ -339,14 +339,17 @@ async function loadGroupOptions() {
 }
 
 async function importFromGroup() {
-  if (!importGroupId.value || !channelProductId.value) {
-    ElMessage.warning('请选择商户分组')
+  if (!importGroupIds.value.length || !channelProductId.value) {
+    ElMessage.warning('请至少选择一个商户分组')
     return
   }
-  const groupName = groupOptions.value.find(g => g.id === importGroupId.value)?.groupName ?? '该分组'
+  const names = groupOptions.value
+    .filter(g => importGroupIds.value.includes(g.id))
+    .map(g => g.groupName)
+  const label = names.length ? names.join('、') : '所选分组'
   try {
     await ElMessageBox.confirm(
-      `将「${groupName}」中当前产品的通道导入到本商户。已绑定的通道会跳过，不覆盖现有权重。`,
+      `将「${label}」中当前产品的通道导入到本商户。多个分组取并集，相同通道只导入一次；已绑定的会跳过，不覆盖现有权重。`,
       '从分组导入',
       { type: 'info' },
     )
@@ -356,7 +359,7 @@ async function importFromGroup() {
   importing.value = true
   try {
     const res = await withdrawMerchantApi.importProductChannelsFromGroup(merchantId, channelProductId.value, {
-      groupId: importGroupId.value,
+      groupIds: importGroupIds.value,
     })
     const added = res?.added ?? 0
     ElMessage.success(added > 0 ? `已导入 ${added} 条通道` : '没有可导入的新通道')
