@@ -1,5 +1,7 @@
 import http from './http'
-import type { PublicTenantInfo } from '@/types'
+import type { PublicCashierSession, PublicTenantInfo } from '@/types'
+
+const publicOpts = { skipAuth: true, skipErrorToast: true } as const
 
 export const publicApi = {
   /** 登录前按访问域名识别租户；无需 JWT / 租户头 */
@@ -8,4 +10,24 @@ export const publicApi = {
       params: { domain },
       skipErrorToast: true,
     }),
+
+  getCashier: (token: string) =>
+    http.get<PublicCashierSession, PublicCashierSession>(`/api/public/cashier/${token}`, publicOpts),
+
+  startCashier: (token: string, realName: string) =>
+    http.post<PublicCashierSession, PublicCashierSession>(
+      `/api/public/cashier/${token}/start`,
+      { realName },
+      publicOpts,
+    ),
+
+  uploadCashierProof: (token: string, file: File) => {
+    const data = new FormData()
+    data.append('file', file)
+    return http.post<{ phase: string }, { phase: string }>(
+      `/api/public/cashier/${token}/proof`,
+      data,
+      { ...publicOpts, headers: { 'Content-Type': 'multipart/form-data' } },
+    )
+  },
 }

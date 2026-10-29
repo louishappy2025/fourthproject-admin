@@ -16,6 +16,12 @@ const router = createRouter({
       meta: { requiresAuth: false, title: '代理登录' },
     },
     {
+      path: '/cashier/:token',
+      name: 'PublicCashier',
+      component: () => import('@/views/cashier/PublicCashierView.vue'),
+      meta: { requiresAuth: false, title: '收银台' },
+    },
+    {
       path: '/',
       component: () => import('@/components/layout/AppLayout.vue'),
       meta: { requiresAuth: true },
@@ -430,11 +436,11 @@ router.beforeEach(async (to) => {
       })
     }
     // 代理用户只能访问 /agent/** 路由
-    if (authStore.isAgentUser && !to.path.startsWith('/agent')) {
+    if (authStore.isAgentUser && !to.path.startsWith('/agent') && !to.path.startsWith('/cashier/')) {
       return { path: '/agent/home' }
     }
     // 商户用户只能访问 /merchant/** 路由
-    if (authStore.isMerchantUser && !to.path.startsWith('/merchant')) {
+    if (authStore.isMerchantUser && !to.path.startsWith('/merchant') && !to.path.startsWith('/cashier/')) {
       return { path: '/merchant/home' }
     }
     // 非商户用户不能访问 /merchant/** 路由

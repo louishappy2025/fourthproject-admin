@@ -1,0 +1,399 @@
+<template>
+  <div class="cashier-page">
+    <div v-if="bootLoading" class="cashier-card state-card">
+      <el-icon class="spin" :size="28"><Loading /></el-icon>
+      <p>正在加载支付信息…</p>
+    </div>
+
+    <div v-else-if="loadError" class="cashier-card state-card">
+      <h2>链接无效</h2>
+      <p>{{ loadError }}</p>
+    </div>
+
+    <template v-else-if="session">
+      <iframe
+        v-if="session.phase === 'iframe' && session.payUrl"
+        class="pay-iframe"
+        :src="session.payUrl"
+        allow="payment *; fullscreen"
+        allowfullscreen
+        title="支付页面"
+      />
+
+      <div v-else class="cashier-card">
+        <header class="cashier-head">
+          <p class="cashier-kicker">收银台</p>
+          <p v-if="session.mchOrderNo" class="cashier-order">单号 {{ session.mchOrderNo }}</p>
+        </header>
+
+        <section v-if="session.phase === 'input_name'" class="cashier-body">
+          <p class="amount-label">支付金额</p>
+          <p class="amount-value">¥ {{ formatCnyYuan(session.amount) }}</p>
+          <el-input
+            v-model="realName"
+            maxlength="32"
+            placeholder="请输入您的真实姓名"
+            size="large"
+            @keyup.enter="submitName"
+          />
+          <el-button type="primary" size="large" class="full-btn" :loading="submitting" @click="submitName">确认</el-button>
+        </section>
+
+        <section v-else-if="session.phase === 'matched'" class="cashier-body">
+          <p class="hint-strong">请在 {{ formatExpire(session.expireAt) }} 前完成转账并上传凭证</p>
+          <p class="amount-label">需转账金额</p>
+          <p class="amount-value">¥ {{ formatCnyYuan(session.transferAmount ?? session.amount) }}</p>
+          <div class="bank-box">
+            <div class="bank-row"><span>收款银行</span><strong>{{ session.bankName || '-' }}</strong></div>
+            <div class="bank-row"><span>收款户名</span><strong>{{ session.accountName || '-' }}</strong></div>
+            <div class="bank-row"><span>收款卡号</span><strong class="card-no">{{ session.accountNo || '-' }}</strong></div>
+          </div>
+          <input
+            ref="fileInputRef"
+            class="file-input"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            @change="onFileChange"
+          >
+          <el-button type="primary" size="large" class="full-btn" :loading="uploading" @click="pickFile">上传凭证</el-button>
+          <p class="hint">支持 jpg / png / webp，不超过 5MB</p>
+        </section>
+
+        <section v-else-if="session.phase === 'pending_review'" class="cashier-body state-card">
+          <el-icon :size="36" color="#f59e0b"><Clock /></el-icon>
+          <h2>凭证已提交，正在人工核实，请耐心等待</h2>
+          <p>请勿关闭本页面</p>
+        </section>
+
+        <section v-else-if="session.phase === 'processing'" class="cashier-body state-card">
+          <el-icon class="spin" :size="32"><Loading /></el-icon>
+          <h2>正在处理</h2>
+          <p>请稍候，不要关闭页面</p>
+        </section>
+
+        <section v-else-if="session.phase === 'success'" class="cashier-body state-card">
+          <el-icon :size="42" color="#16a34a"><CircleCheck /></el-icon>
+          <h2>支付成功</h2>
+          <p>感谢您的付款，可返回商户或关闭本页</p>
+        </section>
+
+        <section v-else-if="session.phase === 'failed'" class="cashier-body state-card">
+          <el-icon :size="42" color="#dc2626"><CircleClose /></el-icon>
+          <h2>支付失败，请联系客服</h2>
+        </section>
+
+        <section v-else-if="session.phase === 'expired'" class="cashier-body state-card">
+          <el-icon :size="42" color="#64748b"><WarningFilled /></el-icon>
+          <h2>链接已过期</h2>
+          <p>请返回商户重新发起支付</p>
+        </section>
+
+        <section v-else class="cashier-body state-card">
+          <el-icon class="spin" :size="28"><Loading /></el-icon>
+          <p>正在处理…</p>
+        </section>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { CircleCheck, CircleClose, Clock, Loading, WarningFilled } from '@element-plus/icons-vue'
+import { publicApi } from '@/api/public'
+import { formatCnyYuan } from '@/utils/amountFormat'
+import type { CashierPhase, PublicCashierSession } from '@/types'
+
+const PROOF_MAX_BYTES = 5 * 1024 * 1024
+const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+
+const route = useRoute()
+const token = computed(() => String(route.params.token || ''))
+
+const bootLoading = ref(true)
+const loadError = ref('')
+const session = ref<PublicCashierSession | null>(null)
+const realName = ref('')
+const submitting = ref(false)
+const uploading = ref(false)
+const fileInputRef = ref<HTMLInputElement | null>(null)
+let pollTimer: ReturnType<typeof setInterval> | null = null
+
+function formatExpire(value?: string | null): string {
+  if (!value) return '规定时间'
+  return value.replace('T', ' ').slice(0, 19)
+}
+
+function stopPoll() {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+function pollIntervalMs(phase: CashierPhase): number | null {
+  if (phase === 'pending_review') return 5000
+  if (phase === 'processing') return 3000
+  return null
+}
+
+function applySession(next: PublicCashierSession) {
+  session.value = next
+  stopPoll()
+  const interval = pollIntervalMs(next.phase)
+  if (interval) {
+    pollTimer = setInterval(() => {
+      refresh().catch(() => {})
+    }, interval)
+  }
+}
+
+function axiosMessage(err: unknown, fallback: string): string {
+  const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+  return typeof msg === 'string' && msg.trim() ? msg.trim() : fallback
+}
+
+async function refresh() {
+  const data = await publicApi.getCashier(token.value)
+  applySession(data)
+}
+
+async function boot() {
+  if (!token.value) {
+    loadError.value = '收银台链接无效或已过期'
+    bootLoading.value = false
+    return
+  }
+  bootLoading.value = true
+  loadError.value = ''
+  try {
+    await refresh()
+  } catch (err) {
+    loadError.value = axiosMessage(err, '收银台链接无效或已过期')
+  } finally {
+    bootLoading.value = false
+  }
+}
+
+async function submitName() {
+  const name = realName.value.trim()
+  if (!name) {
+    ElMessage.warning('请输入您的真实姓名')
+    return
+  }
+  submitting.value = true
+  try {
+    const data = await publicApi.startCashier(token.value, name)
+    applySession(data)
+  } catch (err) {
+    ElMessage.error(axiosMessage(err, '提交失败，请重试'))
+  } finally {
+    submitting.value = false
+  }
+}
+
+function pickFile() {
+  fileInputRef.value?.click()
+}
+
+async function onFileChange(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!PROOF_TYPES.has(file.type) && !/\.(jpe?g|png|webp)$/i.test(file.name)) {
+    ElMessage.warning('仅支持 jpg、png、webp 格式的图片')
+    return
+  }
+  if (file.size > PROOF_MAX_BYTES) {
+    ElMessage.warning('凭证图片大小不能超过 5MB')
+    return
+  }
+  uploading.value = true
+  try {
+    const res = await publicApi.uploadCashierProof(token.value, file)
+    if (res?.phase) {
+      applySession({ ...(session.value as PublicCashierSession), phase: res.phase as CashierPhase })
+    }
+    await refresh()
+  } catch (err) {
+    ElMessage.error(axiosMessage(err, '上传失败，请重试'))
+  } finally {
+    uploading.value = false
+  }
+}
+
+onMounted(boot)
+onBeforeUnmount(stopPoll)
+</script>
+
+<style scoped>
+.cashier-page {
+  min-height: 100vh;
+  background: #0f172a;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  padding: 0;
+}
+
+.cashier-card {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  background: #fff;
+  padding: 28px 20px 40px;
+  box-sizing: border-box;
+}
+
+.cashier-head {
+  margin-bottom: 24px;
+}
+
+.cashier-kicker {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+  letter-spacing: 0.08em;
+}
+
+.cashier-order {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #94a3b8;
+  word-break: break-all;
+}
+
+.cashier-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.amount-label {
+  margin: 0;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.amount-value {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: 0.02em;
+}
+
+.hint-strong {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.bank-box {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+
+.bank-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 14px;
+  color: #64748b;
+}
+
+.bank-row:last-child {
+  border-bottom: 0;
+}
+
+.bank-row strong {
+  color: #0f172a;
+  text-align: right;
+  word-break: break-all;
+}
+
+.card-no {
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+
+.full-btn {
+  width: 100%;
+  height: 48px;
+  font-size: 16px;
+}
+
+.file-input {
+  display: none;
+}
+
+.state-card {
+  align-items: center;
+  text-align: center;
+  padding-top: 48px;
+}
+
+.state-card h2 {
+  margin: 8px 0 0;
+  font-size: 20px;
+  color: #0f172a;
+}
+
+.state-card p {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.pay-iframe {
+  width: 100%;
+  height: 100vh;
+  border: 0;
+  background: #fff;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (min-width: 520px) {
+  .cashier-page {
+    align-items: center;
+    padding: 24px 12px;
+    background: linear-gradient(180deg, #0f172a, #1e293b);
+  }
+  .cashier-card {
+    min-height: auto;
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.28);
+  }
+  .pay-iframe {
+    max-width: 480px;
+    height: min(100vh, 820px);
+    border-radius: 16px;
+  }
+}
+</style>

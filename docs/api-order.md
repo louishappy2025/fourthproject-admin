@@ -1512,11 +1512,11 @@ status == "split"
 
 ## 7. 收银台撮合（Cashier Match）
 
-> ⚠️ **本章节同时面向两类读者**：
-> - **运营后台前端**（Vue/React 管理端）：§7.5 审核接口
-> - **H5 收银台前端**：§7.4 公开接口 + §7.7 H5 页面开发规范
+> 本章节同时面向两类读者：
+> - **运营后台前端**：§7.5 审核接口
+> - **收银台 H5 开发者**：§7.4 公开接口 + §7.7 H5 页面开发规范
 >
-> H5 收银台页面是**独立的前端项目**，与管理后台分开部署，`cashier.base_url` 配置其域名根路径。
+> 收银台 H5 可以与管理后台放在同一前端项目里（新增 `/cashier/:token` 公开路由即可），也可单独部署。`cashier.base_url` 配置其域名根路径。
 
 ### 7.1 功能说明
 
@@ -1693,11 +1693,13 @@ POST /open/pay/cashier
 
 #### 页面路由
 
+在前端项目（管理后台或独立项目均可）中新增一个**公开路由**：
+
 | 路由 | 说明 |
 |------|------|
-| `/cashier/:token` | 收银台主页面入口（唯一路由，SPA 模式） |
+| `/cashier/:token` | 收银台主页面，无需登录、不挂 JWT 守卫 |
 
-`cashierUrl` 格式为 `{cashier.base_url}/cashier/{token}`，前端 SPA 路由需匹配 `/cashier/:token`。
+`cashierUrl` 格式为 `{cashier.base_url}/cashier/{token}`。如果收银台与管理后台同项目，`cashier.base_url` 填管理后台的域名根路径即可（如 `https://admin.huixinpay.com`）。
 
 #### 整体 UI 状态机
 

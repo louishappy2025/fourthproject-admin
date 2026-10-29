@@ -223,7 +223,7 @@ function templateHintOf(item: SysConfig): string {
     return '撮合成功后用户须在该时间内完成转账并上传凭证，超时代收单过期、代付单解锁'
   }
   if (item.configKey === 'cashier.base_url') {
-    return 'H5 收银台域名根路径，生成 cashierUrl 时使用，如 https://pay.example.com'
+    return '收银台 H5 域名根路径，生成 cashierUrl 时使用。与本后台同项目时填后台域名，如 https://admin.example.com'
   }
   if (item.configKey === 'cashier.split_enabled') {
     return '收银台撮合拆单总开关；还须同时开启对应代收商户的拆单开关才会拆单'

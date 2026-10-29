@@ -44,6 +44,30 @@ export interface PublicTenantInfo {
   status: number
 }
 
+/** GET /api/public/cashier/{token} */
+export type CashierPhase =
+  | 'input_name'
+  | 'matched'
+  | 'iframe'
+  | 'pending_review'
+  | 'processing'
+  | 'success'
+  | 'failed'
+  | 'expired'
+
+export interface PublicCashierSession {
+  token: string
+  mchOrderNo: string
+  amount: number
+  expireAt?: string | null
+  phase: CashierPhase
+  bankName?: string | null
+  accountName?: string | null
+  accountNo?: string | null
+  transferAmount?: number | null
+  payUrl?: string | null
+}
+
 export interface GoogleBindReq {
   bindToken: string
   googleCode: string

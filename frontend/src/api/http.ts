@@ -5,6 +5,8 @@ declare module 'axios' {
   interface AxiosRequestConfig {
     /** 为 true 时拦截器不弹全局错误提示（如公开接口 404） */
     skipErrorToast?: boolean
+    /** 为 true 时不携带 JWT，避免公开页被 401 踢去登录 */
+    skipAuth?: boolean
   }
 }
 
@@ -31,9 +33,11 @@ const http: AxiosInstance = axios.create({
 })
 
 http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = localStorage.getItem('token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
+  if (!config.skipAuth) {
+    const token = localStorage.getItem('token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
   }
   return config
 })
@@ -68,7 +72,7 @@ http.interceptors.response.use(
 
       const pathname = window.location.pathname
       // 已在登录页（含谷歌绑定流程）：只提示，不硬跳转，避免丢失绑定二维码状态
-      if (pathname === '/login' || pathname === '/agent/login') {
+      if (pathname === '/login' || pathname === '/agent/login' || pathname.startsWith('/cashier/')) {
         isHandling401 = false
         return Promise.reject(error)
       }

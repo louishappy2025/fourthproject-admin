@@ -106,34 +106,42 @@
 
 ---
 
-## H5 收银台页面（独立前端项目）
+## H5 收银台页面
 
-> ⚠️ **前端开发者必读** — 收银台撮合功能需要一套**独立于管理后台**的 H5 前端项目。
+> 收银台 H5 页面**可以放在管理后台同一个前端项目里**，只需新增公开路由 `/cashier/:token` 即可，无需单独部署。
 
 ### 什么是 H5 收银台？
 
-当商户调用 `POST /open/pay/cashier` 接口时，平台返回一个 `cashierUrl`，格式为：
+当商户调用 `POST /open/pay/cashier` 接口时，平台返回一个 `cashierUrl`：
 
 ```
-https://pay.example.com/cashier/{token}
+https://{cashier.base_url}/cashier/{token}
 ```
 
-这个链接由商户引导用户打开（浏览器直接访问 / WebView 加载）。用户在该页面完成支付，包括：
+这个链接由商户引导付款用户打开（浏览器直接访问 / WebView 加载）。用户在该页面完成支付，包括：
 1. 填写真实姓名
 2. 系统撮合：展示收款银行卡信息，用户线下转账后上传凭证
 3. 或转三方：以 iframe 展示第三方支付页面
 
-### 项目要求
+### 接入方式
+
+**方式 A（推荐）：与管理后台同一项目**
+
+在现有前端项目里添加公开路由 `/cashier/:token`，该路由无需鉴权（不挂 JWT 守卫）。将 `cashier.base_url` 配置为管理后台的域名根路径（如 `https://admin.huixinpay.com`）即可，`cashierUrl` 格式为 `https://admin.huixinpay.com/cashier/{token}`。
+
+**方式 B：单独前端项目**
+
+如果希望付款链接的域名与管理后台不同（如 `pay.huixinpay.com` 对外更美观），可单独部署一个只有 `/cashier/:token` 路由的轻量项目，并将 `cashier.base_url` 配置为该域名。
+
+> 两种方式仅影响 `cashierUrl` 的域名显示，后端接口和逻辑完全一致。
+
+### 开发要点
 
 | 项目 | 说明 |
 |------|------|
-| **类型** | 独立 H5 SPA 项目，与管理后台分开部署 |
-| **路由** | 唯一路由 `/cashier/:token`，无需登录、无 JWT |
-| **接口** | 调用 `/api/public/cashier/{token}` 系列（无鉴权） |
-| **部署域名** | 在系统配置 `cashier.base_url` 中配置（如 `https://pay.example.com`） |
+| **路由** | `/cashier/:token`，无需 JWT，不挂鉴权守卫 |
+| **接口** | `/api/public/cashier/{token}` 系列（后端已豁免鉴权） |
 | **移动端适配** | 必须适配手机浏览器（`viewport` meta、大字号展示卡号金额） |
-
-### 核心开发要点
 
 - **状态驱动**：通过 `GET /api/public/cashier/{token}` 返回的 `phase` 字段控制 UI，详见 [§7.7 H5 页面开发规范](docs/api-order.md#77-h5-收银台页面开发规范)
 - **无本地状态**：页面刷新后用 token 重新 GET 即可恢复，不需要 sessionStorage/localStorage
