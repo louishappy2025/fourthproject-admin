@@ -457,7 +457,7 @@ const PAY_SUPPLIER_SUB_ACTIONS = new Set([
 /** 代收订单写子权限依赖 pay.order.view */
 const PAY_ORDER_SUB_ACTIONS = new Set([
   'forward', 'mark_success', 'mark_failed', 'adjust_amount', 'reverse',
-  'notify_retry', 'op_log', 'export', 'manage',
+  'notify_retry', 'op_log', 'export', 'manage', 'match_review',
 ])
 /** 预付记录写/导出依赖 finance.prepay.view */
 const FINANCE_PREPAY_SUB_ACTIONS = new Set(['manage', 'export'])

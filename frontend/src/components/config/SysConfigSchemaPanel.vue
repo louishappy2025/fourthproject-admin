@@ -216,6 +216,21 @@ function templateHintOf(item: SysConfig): string {
   if (item.configKey === 'order.auto_fail_on_upstream_failure') {
     return '开启后，上游同步下单/手动转发/回调失败时自动将订单标为失败并通知商户（代付同时退款）；关闭则停留在转发失败，由运营手动处置'
   }
+  if (item.configKey === 'cashier.session_expire_minutes') {
+    return '收银台链接有效期（分钟）；过期后用户无法继续支付'
+  }
+  if (item.configKey === 'cashier.match_timeout_minutes') {
+    return '撮合成功后用户须在该时间内完成转账并上传凭证，超时代收单过期、代付单解锁'
+  }
+  if (item.configKey === 'cashier.base_url') {
+    return 'H5 收银台域名根路径，生成 cashierUrl 时使用，如 https://pay.example.com'
+  }
+  if (item.configKey === 'cashier.split_enabled') {
+    return '收银台撮合拆单总开关；还须同时开启对应代收商户的拆单开关才会拆单'
+  }
+  if (item.configKey === 'withdraw.order.share_enabled') {
+    return '开启后，本系统未转发的代付单可供收银台撮合使用'
+  }
   return ''
 }
 

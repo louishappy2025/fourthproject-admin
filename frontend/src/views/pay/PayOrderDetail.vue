@@ -195,6 +195,18 @@
             @click="openForwardSubDialog"
           >转发</el-button>
           <el-button
+            v-if="canMatchReview && order && canShowPayMatchReview(order)"
+            type="success"
+            :loading="reviewing === 'approve'"
+            @click="handleMatchApprove"
+          >审核通过</el-button>
+          <el-button
+            v-if="canMatchReview && order && canShowPayMatchReview(order)"
+            type="danger"
+            :loading="reviewing === 'reject'"
+            @click="handleMatchReject"
+          >审核驳回</el-button>
+          <el-button
             v-if="canMarkSuccess && order && canShowPayMarkSuccess(order)"
             type="success"
             :loading="marking === 'success'"
@@ -333,7 +345,7 @@ import { payApi } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, isPayTestOrder, isOrderConcurrentConflict } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchReview, isPayTestOrder, isOrderConcurrentConflict } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()
@@ -345,6 +357,7 @@ const order = ref<PayOrder | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
+const reviewing = ref<'approve' | 'reject' | null>(null)
 const reversing = ref(false)
 
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
@@ -355,6 +368,7 @@ const canAdjustAmount = computed(() => authStore.hasPermission('pay.order.adjust
 const canReverse = computed(() => authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canManage = computed(() => authStore.hasPermission('pay.order.manage'))
+const canMatchReview = computed(() => authStore.hasPermission('pay.order.match_review'))
 
 const adjustDialogVisible = ref(false)
 const adjustAmountValue = ref(0)
@@ -451,6 +465,58 @@ async function confirmForward() {
     else ElMessage.error('转发失败，请稍后重试')
   } finally {
     forwarding.value = false
+  }
+}
+
+async function handleMatchApprove() {
+  try {
+    await ElMessageBox.confirm('确认审核通过？代收与对应代付订单将同时标记成功。', '审核通过', {
+      type: 'warning',
+      confirmButtonText: '确认通过',
+      cancelButtonText: '取消',
+    })
+  } catch {
+    return
+  }
+  reviewing.value = 'approve'
+  try {
+    await payApi.matchApprove(platformOrderNo.value, order.value?.status)
+    ElMessage.success('审核已通过')
+    reload()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+  } finally {
+    reviewing.value = null
+  }
+}
+
+async function handleMatchReject() {
+  let reason = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '请输入驳回原因。代收单将失败，对应代付单会恢复为可撮合。',
+      '审核驳回',
+      {
+        inputPlaceholder: '请输入驳回原因',
+        confirmButtonText: '确认驳回',
+        cancelButtonText: '取消',
+        type: 'warning',
+        inputValidator: (v) => (v?.trim() ? true : '驳回原因不能为空'),
+      },
+    )
+    reason = value?.trim() ?? ''
+  } catch {
+    return
+  }
+  reviewing.value = 'reject'
+  try {
+    await payApi.matchReject(platformOrderNo.value, reason, order.value?.status)
+    ElMessage.success('已驳回')
+    reload()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+  } finally {
+    reviewing.value = null
   }
 }
 

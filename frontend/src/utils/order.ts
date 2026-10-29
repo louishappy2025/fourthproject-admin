@@ -101,6 +101,11 @@ export function canShowPayMarkFailed(row: { status: string }): boolean {
     || row.status === 'expired'
 }
 
+/** 收银台凭证审核（docs 7.5）：pending_review；权限 pay.order.match_review */
+export function canShowPayMatchReview(row: { status: string }): boolean {
+  return row.status === 'pending_review'
+}
+
 /** 代收调额入账（docs 3.7）：created / waiting_callback / forward_failed */
 export function canShowPayAdjustAmount(row: { status: string }): boolean {
   return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'

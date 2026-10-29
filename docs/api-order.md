@@ -161,6 +161,7 @@
 > - 路由策略：`paymentMethod` → 自动解析产品 → 「产品 -> 通道 -> 供应商」选路；若无匹配产品则降级为无产品路径（`waiting_callback`），由运营手动选路。
 > - 商户校验：`merchantId` 对应的商户须同时满足 `status=1`（启用）且 `orderEnabled=1`（允许下单），否则返回 **400**。
 > - 产品限额：若解析到的产品配置了 `minAmount` / `maxAmount`，订单金额超出范围时返回 **400**。
+> - 通道限额：与代收相同。选路跳过金额不在通道限额内的通道；若商户专属通道 / 分组通道 / 产品通道都无法覆盖该金额，该项返回失败（`出款金额超出受理范围，请联系客服`），**不创建订单**。仅在产品完全未配置任何通道时返回 `该出款产品暂未开通，请联系客服`。
 
 | 字段 | 说明 |
 |---|---|
@@ -1506,3 +1507,278 @@ status == "split"
 | 创建时间 | `yyyy-MM-dd HH:mm:ss` |
 
 **按钮显示条件**：有 `withdraw.order.export` 权限时在代付订单列表顶部显示「导出 Excel」按钮（任何筛选条件下均可使用）。
+
+---
+
+## 7. 收银台撮合（Cashier Match）
+
+> ⚠️ **本章节同时面向两类读者**：
+> - **运营后台前端**（Vue/React 管理端）：§7.5 审核接口
+> - **H5 收银台前端**：§7.4 公开接口 + §7.7 H5 页面开发规范
+>
+> H5 收银台页面是**独立的前端项目**，与管理后台分开部署，`cashier.base_url` 配置其域名根路径。
+
+### 7.1 功能说明
+
+收银台撮合是一套 **四方资金撮合** 流程：
+
+1. **商户**调用 `POST /open/pay/cashier` 生成收银台链接（`cashierUrl`），提供给付款用户。
+2. **付款用户** 在 H5 收银台页面填写真实姓名，系统自动尝试将代收订单与未转发的代付订单撮合。
+3. 撮合成功 → 展示代付收款方银行卡信息，用户线下转账后上传凭证图片。
+4. 运营审核凭证：**通过** → 代收+代付订单同时成功；**驳回** → 代收失败，代付单恢复可撮合。
+5. 超时未上传凭证 → 代收单过期，代付单解锁。
+
+### 7.2 撮合四步算法
+
+| 步骤 | 查询范围 | 条件 |
+|------|----------|------|
+| 1 | 本租户 | 金额完全相等，状态 created/forward_failed |
+| 2 | 共享租户（开启 `withdraw.order.share_enabled`）| 同上 |
+| 3 | 本租户拆单 | 代付金额为 [2x, 3x]，商户+租户均开启拆单开关 |
+| 4 | 共享租户拆单 | 同上（跨租户） |
+| 未命中 | 转三方 | 调现有下单流程 |
+
+**新用户判定**：当前租户下无 `userName + realName` 的历史成功代收单 → 视为新用户 → 直接转三方，不参与撮合。
+
+### 7.3 商户开放 API：创建收银台会话
+
+```
+POST /open/pay/cashier
+```
+
+需要商户签名（MD5，与代收统一下单一致）。
+
+**请求体**
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| mchNo | string | ✅ | 商户号 |
+| mchOrderNo | string | ✅ | 商户自定义订单号（幂等键） |
+| amount | long | ✅ | 支付金额，单位：**分**，必须 > 0 |
+| notifyUrl | string | ✅ | 异步回调地址 |
+| userName | string | ✅ | 付款方唯一标识（不变 ID，不对外展示） |
+| productId | string | | 产品标识符（可选，用于无撮合时转三方） |
+| clientIp | string | | 付款方 IP |
+| extParam | string | | 商户透传字段，回调原样返回 |
+| reqTime | long | ✅ | 13 位时间戳 |
+| sign | string | ✅ | MD5 签名 |
+
+**响应**
+
+```json
+{
+  "code": 0,
+  "msg": "SUCCESS",
+  "data": {
+    "mchOrderNo": "ORDER123",
+    "cashierUrl": "https://pay.example.com/cashier/abc123xyz",
+    "expireTime": "2026-10-26T22:00:00"
+  }
+}
+```
+
+错误时 `code=9999`，`data=null`。
+
+### 7.4 公开 API（付款 H5 页面调用，无需登录）
+
+**路径前缀**：`/api/public/cashier/{token}`
+
+#### GET /{token} - 获取当前阶段
+
+轮询接口，付款页面定期调用以刷新 UI 状态。
+
+**响应字段（JSON Object）**
+
+| 字段 | 类型 | 含义 |
+|------|------|------|
+| `token` | string | 会话 token |
+| `mchOrderNo` | string | 商户订单号 |
+| `amount` | number | 支付金额（**元**，BigDecimal） |
+| `expireAt` | string | 会话过期时间（ISO-8601，东八区） |
+| `phase` | string | 当前阶段（见下表） |
+| `bankName` | string | 收款行（**仅 phase=matched 时有值**） |
+| `accountName` | string | 收款户名（仅 phase=matched） |
+| `accountNo` | string | 收款卡号（仅 phase=matched） |
+| `transferAmount` | number | 需转账金额（元，仅 phase=matched；拆单时为原金额的一半） |
+| `payUrl` | string | 三方支付链接（**仅 phase=iframe 时有值**） |
+
+**phase 取值说明**
+
+| phase | 含义 | 前端展示 |
+|-------|------|----------|
+| `input_name` | 初始，等待用户填写真实姓名 | 输入框 + 提交按钮 |
+| `matched` | 已撮合，展示收款卡信息 | 卡号 + 上传凭证按钮 |
+| `iframe` | 转三方，以 iframe 展示 payUrl | 嵌入 iframe |
+| `pending_review` | 凭证已上传，等待审核 | 提示「审核中」 |
+| `processing` | 处理中 | Loading |
+| `success` | 支付成功 | 成功页 |
+| `failed` | 支付失败 | 失败页 |
+| `expired` | 链接已过期 | 过期提示 |
+
+#### POST /{token}/start - 启动收银台（接口 A）
+
+用户填写真实姓名后调用，触发撮合或转三方。**幂等**：已 started 直接返回当前阶段。
+
+**请求体**
+
+```json
+{ "realName": "张三" }
+```
+
+**响应**（与 GET /{token} 相同结构，含当前 phase 及撮合信息）
+
+#### POST /{token}/proof - 上传支付凭证
+
+仅限 `matched` 阶段调用。Content-Type: `multipart/form-data`。
+
+| 字段 | 说明 |
+|------|------|
+| file | 图片文件（jpg/png/webp，≤ 5MB） |
+
+**响应**
+
+```json
+{ "phase": "pending_review" }
+```
+
+**常见错误**
+
+| HTTP | message |
+|------|---------|
+| 400 | 请输入您的真实姓名 |
+| 400 | 仅支持 jpg、png、webp 格式的图片 |
+| 400 | 凭证图片大小不能超过 5MB |
+| 400 | 当前支付状态不支持此操作，请刷新页面 |
+| 404 | 收银台链接无效或已过期 |
+
+### 7.5 运营审核接口
+
+所需权限：`pay.order.match_review`
+
+#### POST /api/pay/orders/{platformOrderNo}/match-approve - 审核通过
+
+**前置状态**：代收单 `pending_review` + order_match `proof_submitted`
+
+**成功后状态**：代收单 `success`，代付单 `success`，order_match `success`
+
+**无请求体**（路径参数为代收平台订单号）
+
+**常见错误**
+
+| HTTP | message |
+|------|---------|
+| 400 | 收银台链接无效或已过期（订单不存在） |
+| 400 | 订单不在待审核状态，请刷新后重试 |
+| 409 | 并发冲突：代收/代付订单状态已变更，请刷新后重试 |
+
+#### POST /api/pay/orders/{platformOrderNo}/match-reject - 审核驳回
+
+**前置状态**：代收单 `pending_review` + order_match `proof_submitted`
+
+**成功后状态**：代收单 `failed`，代付单恢复至撮合前状态（`created` 或 `forward_failed`），order_match `failed`
+
+**请求体**
+
+```json
+{ "reason": "凭证图片模糊，无法核实" }
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| reason | string | ✅ | 驳回原因（必填） |
+
+### 7.7 H5 收银台页面开发规范
+
+> **本节供 H5 收银台前端开发者阅读。** H5 收银台是独立于管理后台的前端项目，部署后需将根路径配置到租户的 `cashier.base_url` 系统配置项中。
+
+#### 页面路由
+
+| 路由 | 说明 |
+|------|------|
+| `/cashier/:token` | 收银台主页面入口（唯一路由，SPA 模式） |
+
+`cashierUrl` 格式为 `{cashier.base_url}/cashier/{token}`，前端 SPA 路由需匹配 `/cashier/:token`。
+
+#### 整体 UI 状态机
+
+进入页面后，通过 token 轮询 `GET /api/public/cashier/{token}` 获取当前 `phase`，并切换展示内容：
+
+```
+[进入页面]
+    ↓
+GET /{token} → phase
+    ↓
+┌──────────────────────────────────────────────────────────────┐
+│ phase        │ UI 展示                   │ 用户操作           │
+├──────────────────────────────────────────────────────────────┤
+│ input_name   │ 真实姓名输入框 + 提交按钮 │ 填写姓名 → POST /start │
+│ matched      │ 收款方银行卡信息 + 上传   │ 上传凭证 → POST /proof  │
+│ iframe       │ 内嵌三方支付页面（iframe）│ 用户在 iframe 内完成   │
+│ pending_review│ 「凭证已提交，审核中」提示│ 仅展示，无操作         │
+│ processing   │ Loading / 处理中          │ 继续轮询               │
+│ success      │ 支付成功页                │ 关闭或返回商户         │
+│ failed       │ 支付失败页                │ 关闭或返回商户         │
+│ expired      │ 链接已过期页              │ 引导用户重新发起       │
+└──────────────────────────────────────────────────────────────┘
+```
+
+#### 各阶段展示要点
+
+**`input_name` — 填写姓名**
+- 展示支付金额（`amount` 字段，单位元）
+- 输入框 placeholder：「请输入您的真实姓名」
+- 点击「确认」调 `POST /{token}/start`，body：`{"realName":"张三"}`
+- 接口返回后刷新 phase，不要 loading 太久（通常 < 1s）
+
+**`matched` — 撮合成功，展示收款卡**
+- 展示收款行、户名、卡号、需转账金额（`transferAmount`，单位元）
+- 醒目展示：「请在 {expireAt} 前完成转账并上传凭证」
+- 提供「上传凭证」按钮，打开图片选择器
+- 上传调 `POST /{token}/proof`，Content-Type `multipart/form-data`，字段名 `file`
+- 支持 jpg/png/webp，限制 5MB（前端预检，超限给提示）
+
+**`iframe` — 转三方支付**
+- 将 `payUrl` 以 `<iframe>` 嵌入全屏展示
+- 移动端注意 `allowfullscreen`、高度撑满视口
+
+**`pending_review` — 等待运营审核**
+- 展示「凭证已提交，正在人工核实，请耐心等待」
+- 继续轮询（审核通过 → `success`，驳回 → `failed`）
+
+**`success` / `failed` / `expired`**
+- 终态，停止轮询
+- `success`：感谢页 + 引导回商户 APP 或关闭窗口
+- `failed`：展示失败提示（接口暂不返回驳回原因，前端统一显示「支付失败，请联系客服」）
+- `expired`：提示链接已超时，引导重新发起
+
+#### 轮询策略
+
+| 阶段 | 轮询间隔 | 轮询时机 |
+|------|----------|----------|
+| `input_name` | 不轮询 | 等用户提交 |
+| `matched` | 不轮询 | 等用户上传 |
+| `pending_review` | 每 **5 秒** 轮询一次 | 等运营审核 |
+| `processing` | 每 **3 秒** 轮询一次 | 处理中 |
+| 终态（success/failed/expired）| 停止轮询 | — |
+
+> 页面进入时先做一次 GET 请求，根据 phase 决定是否启动轮询，**避免在 `input_name` 阶段无效轮询**。
+
+#### 页面刷新与恢复
+- 用户刷新页面后，从 URL 中取 token 重新 `GET /{token}`，按返回 phase 恢复对应 UI，无需任何本地状态。
+
+#### 移动端适配要求
+- 页面使用 `<meta name="viewport" content="width=device-width, initial-scale=1">` 适配手机
+- 图片上传使用 `<input type="file" accept="image/*" capture="environment">` 支持直接拍照
+- 转账金额、卡号请使用大字号展示，确保用户可清晰核对
+
+### 7.6 相关租户配置
+
+| 配置键 | 默认值 | 含义 |
+|--------|--------|------|
+| `cashier.session_expire_minutes` | 30 | 收银台链接有效期（分钟） |
+| `cashier.match_timeout_minutes` | 15 | 撮合后用户上传凭证的超时时间（分钟） |
+| `cashier.base_url` | （系统默认） | 收银台 H5 地址前缀 |
+| `cashier.split_enabled` | false | 租户级拆单开关 |
+| `withdraw.order.share_enabled` | false | 是否开放代付单给其他租户撮合 |
+
+代收商户还有一个专属开关：`pay_merchant.split_enabled`（只有租户+商户双开才触发拆单）。

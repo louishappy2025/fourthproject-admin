@@ -149,7 +149,7 @@ export interface TenantQuery {
 }
 
 // ===== 支付订单 =====
-export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'success' | 'failed' | 'expired' | 'cancelled' | 'reversed' | 'split'
+export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'pending_review' | 'success' | 'failed' | 'expired' | 'cancelled' | 'reversed' | 'split'
 
 export interface AvailableChannel {
   id: number
@@ -483,7 +483,7 @@ export interface Merchant {
   orderEnabledName?: string
   realtimeEnabled: number
   realtimeEnabledName?: string
-  /** 代付商户：是否允许租户后台手动提交代付；代收商户无此字段 */
+  /** 代付商户：是否允许后台手动提交代付；代收商户无此字段 */
   manualSubmitEnabled?: number
   manualSubmitEnabledName?: string
   notifyUrl?: string

@@ -44,6 +44,12 @@ export const payApi = {
   reverse: (platformOrderNo: string, expectedStatus?: string | null) =>
     http.post(`/api/pay/orders/${platformOrderNo}/reverse`, {}, orderWriteConfig(expectedStatus)),
 
+  matchApprove: (platformOrderNo: string, expectedStatus?: string | null) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/match-approve`, {}, orderWriteConfig(expectedStatus)),
+
+  matchReject: (platformOrderNo: string, reason: string, expectedStatus?: string | null) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/match-reject`, { reason }, orderWriteConfig(expectedStatus)),
+
   updateRemark: (platformOrderNo: string, remark: string | null) =>
     http.put(`/api/pay/orders/${platformOrderNo}/remark`, { remark: remark ?? '' }),
 

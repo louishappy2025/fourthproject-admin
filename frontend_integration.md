@@ -94,7 +94,7 @@
 | 文档 | 内容 |
 |------|------|
 | [全局约定与权限体系](docs/api-overview.md) | 认证、多租户路由、RBAC 权限码、越权防护、费用模型、枚举规范、错误码、架构说明 |
-| [订单管理](docs/api-order.md) | 收银台下单（代收/代付）、订单列表详情（含三方单号/账号/收款人/银行名称筛选）、手动转发/标记成功/失败、手动重推回调 |
+| [订单管理](docs/api-order.md) | 收银台下单（代收/代付）、订单列表详情（含三方单号/账号/收款人/银行名称筛选）、手动转发/标记成功/失败、手动重推回调；收银台撮合（§7）：商户收银台 API、公开 H5 接口、运营审核通过/驳回；**H5 收银台页面开发规范（§7.7）** |
 | [代付超时与自动撤单](docs/withdraw-order-timeout-and-cancel.md) | 代付等待回调阶段的 Redis 延迟队列：超时提醒、自动撤单（按状态分支）、与代收过期的差异 |
 | [商户管理](docs/api-merchant.md) | 代收商户、代付商户的 CRUD、费率配置、余额调账 |
 | [供应链管理](docs/api-supply-chain.md) | 代收/代付供应商、通道、产品及代付管理员 |
@@ -104,9 +104,50 @@
 | [商户控制台](docs/api-merchant-portal.md) | `merchant_user` 角色专用接口（自助查看订单、流水、账户设置） |
 | [代理控制台](docs/api-agent-portal.md) | 代理专用接口（统一登录入口，`userType=agent_user` 路由 / 名下商户 / 账本 / 统计） |
 
+---
+
+## H5 收银台页面（独立前端项目）
+
+> ⚠️ **前端开发者必读** — 收银台撮合功能需要一套**独立于管理后台**的 H5 前端项目。
+
+### 什么是 H5 收银台？
+
+当商户调用 `POST /open/pay/cashier` 接口时，平台返回一个 `cashierUrl`，格式为：
+
+```
+https://pay.example.com/cashier/{token}
+```
+
+这个链接由商户引导用户打开（浏览器直接访问 / WebView 加载）。用户在该页面完成支付，包括：
+1. 填写真实姓名
+2. 系统撮合：展示收款银行卡信息，用户线下转账后上传凭证
+3. 或转三方：以 iframe 展示第三方支付页面
+
+### 项目要求
+
+| 项目 | 说明 |
+|------|------|
+| **类型** | 独立 H5 SPA 项目，与管理后台分开部署 |
+| **路由** | 唯一路由 `/cashier/:token`，无需登录、无 JWT |
+| **接口** | 调用 `/api/public/cashier/{token}` 系列（无鉴权） |
+| **部署域名** | 在系统配置 `cashier.base_url` 中配置（如 `https://pay.example.com`） |
+| **移动端适配** | 必须适配手机浏览器（`viewport` meta、大字号展示卡号金额） |
+
+### 核心开发要点
+
+- **状态驱动**：通过 `GET /api/public/cashier/{token}` 返回的 `phase` 字段控制 UI，详见 [§7.7 H5 页面开发规范](docs/api-order.md#77-h5-收银台页面开发规范)
+- **无本地状态**：页面刷新后用 token 重新 GET 即可恢复，不需要 sessionStorage/localStorage
+- **轮询**：仅在 `pending_review` / `processing` 阶段轮询（5秒/3秒），其他阶段等用户操作
+- **文件上传**：`POST /{token}/proof`，`multipart/form-data`，字段名 `file`，支持 jpg/png/webp，≤5MB
+- **iframe 支付**：`phase=iframe` 时将 `payUrl` 嵌入全屏 iframe
+
+**完整规范见 [docs/api-order.md §7.7](docs/api-order.md#77-h5-收银台页面开发规范)**
+
+---
+
 ## 快速索引：权限码
 
-> 租户可授权权限共 **121 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
+> 租户可授权权限共 **122 条**（`TENANT_ADMIN_GRANTABLE`），另有 2 条总台专属和 **11 条**商户门户专属。完整说明见 [全局约定与权限体系](docs/api-overview.md)。
 
 **系统管理（system）**
 
@@ -195,6 +236,7 @@
 | `pay.order.op_log` | 查看代收订单操作记录 | pay.order | GET /api/pay/orders/{platformOrderNo}/op-logs |
 | `pay.order.export` | 导出代收订单 Excel | pay.order | GET /api/pay/orders/export |
 | `pay.order.reverse` | 代收订单冲正 | pay.order | POST /api/pay/orders/{no}/reverse（仅 success 状态） |
+| `pay.order.match_review` | 审核收银台支付凭证 | pay.order | POST /api/pay/orders/{no}/match-approve、match-reject |
 
 **代付（withdraw）**
 
