@@ -21,6 +21,7 @@
           <el-option label="已创建" value="created" />
           <el-option label="待回调" value="waiting_callback" />
           <el-option label="转发失败" value="forward_failed" />
+          <el-option label="已撮合-待放款" value="matched" />
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failed" />
           <el-option label="已过期" value="expired" />
@@ -169,7 +170,7 @@
         </el-table-column>
         <el-table-column label="状态" prop="status" min-width="96" align="center" class-name="order-status-col">
           <template #default="{ row }">
-            <StatusTag :status="row.status" :fail-reason="row.failReason" />
+            <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" />
           </template>
         </el-table-column>
         <el-table-column label="通知状态" prop="notifyStatus" width="88" align="center">

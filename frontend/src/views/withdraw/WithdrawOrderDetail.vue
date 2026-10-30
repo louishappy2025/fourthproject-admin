@@ -23,7 +23,7 @@
             </div>
             <div class="detail-row">
               <span class="label">订单状态</span>
-              <StatusTag :status="order.status" :fail-reason="order.failReason" />
+              <StatusTag :status="order.status" :status-name="order.statusName" :fail-reason="order.failReason" />
             </div>
             <div class="detail-row">
               <span class="label">通知状态</span>

@@ -173,7 +173,7 @@ export interface TenantQuery {
 }
 
 // ===== 支付订单 =====
-export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'pending_review' | 'success' | 'failed' | 'expired' | 'cancelled' | 'reversed' | 'split'
+export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'matched' | 'pending_review' | 'success' | 'failed' | 'expired' | 'cancelled' | 'reversed' | 'split'
 
 export interface AvailableChannel {
   id: number
@@ -224,6 +224,13 @@ export interface PayOrder {
   clientIp?: string
   requestPayload?: string | null
   callbackPayload?: string | null
+  /** 收银台撮合：付款人真实姓名 */
+  payerRealName?: string | null
+  /** locked / proof_submitted / success / failed / released */
+  matchStatus?: string | null
+  matchProofPath?: string | null
+  matchExpireAt?: string | null
+  withdrawOrderNo?: string | null
   createdAt: string
   updatedAt?: string
 }

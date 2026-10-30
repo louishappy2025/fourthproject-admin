@@ -1,6 +1,6 @@
 <template>
   <div class="status-cell">
-    <el-tag :type="tagType" size="small" class="status-tag">{{ label }}</el-tag>
+    <el-tag :type="tagType" size="small" class="status-tag" :class="extraClass">{{ label }}</el-tag>
     <div v-if="showFailReason" class="status-fail-reason" :title="failReason!">
       {{ failReason }}
     </div>
@@ -12,24 +12,44 @@ import { computed } from 'vue'
 
 const props = defineProps<{
   status: string
+  statusName?: string | null
   failReason?: string | null
 }>()
 
-const statusMap: Record<string, { label: string; type: 'success' | 'warning' | 'danger' | 'info' }> = {
-  created: { label: '已创建', type: 'info' },
-  waiting_callback: { label: '待回调', type: 'warning' },
-  forward_failed: { label: '转发失败', type: 'danger' },
-  pending_review: { label: '待审核', type: 'warning' },
-  success: { label: '成功', type: 'success' },
-  failed: { label: '失败', type: 'danger' },
-  expired: { label: '已过期', type: 'info' },
-  cancelled: { label: '已撤销', type: 'warning' },
-  reversed: { label: '已冲正', type: 'info' },
-  split: { label: '已拆单', type: 'warning' },
+/** 无 statusName 时的兜底文案（docs/api-order.md 3.1 / 3.9） */
+const fallbackLabel: Record<string, string> = {
+  created: '已创建',
+  waiting_callback: '等待回调',
+  forward_failed: '转发失败-待处置',
+  matched: '已撮合',
+  pending_review: '待审核',
+  success: '成功',
+  failed: '失败',
+  expired: '已过期',
+  cancelled: '已取消',
+  reversed: '已冲正',
+  split: '已拆单',
 }
 
-const tagType = computed(() => statusMap[props.status]?.type || 'info')
-const label = computed(() => statusMap[props.status]?.label || props.status)
+type TagType = 'success' | 'warning' | 'danger' | 'info' | 'primary'
+
+const colorMap: Record<string, { type: TagType; extra?: string }> = {
+  created: { type: 'info' },
+  waiting_callback: { type: 'primary' },
+  forward_failed: { type: 'warning' },
+  matched: { type: 'info', extra: 'status-tag--purple' },
+  pending_review: { type: 'warning' },
+  success: { type: 'success' },
+  failed: { type: 'danger' },
+  expired: { type: 'info' },
+  cancelled: { type: 'info' },
+  reversed: { type: 'danger' },
+  split: { type: 'info' },
+}
+
+const tagType = computed(() => colorMap[props.status]?.type || 'info')
+const extraClass = computed(() => colorMap[props.status]?.extra || '')
+const label = computed(() => props.statusName?.trim() || fallbackLabel[props.status] || props.status)
 
 const showFailReason = computed(() =>
   props.status === 'forward_failed' && !!props.failReason?.trim(),
@@ -48,6 +68,12 @@ const showFailReason = computed(() =>
 
 .status-tag {
   flex-shrink: 0;
+}
+
+.status-tag--purple {
+  --el-tag-bg-color: #f3e8ff;
+  --el-tag-border-color: #d8b4fe;
+  --el-tag-text-color: #7e22ce;
 }
 
 .status-fail-reason {

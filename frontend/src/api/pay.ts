@@ -21,6 +21,9 @@ export const payApi = {
   getOrderDetail: (platformOrderNo: string) =>
     http.get<PayOrder, PayOrder>(`/api/pay/orders/${platformOrderNo}`),
 
+  getProofImage: (platformOrderNo: string) =>
+    http.get<Blob, Blob>(`/api/pay/orders/${platformOrderNo}/proof-image`, { responseType: 'blob' }),
+
   notifyRetry: (platformOrderNo: string) =>
     http.post(`/api/pay/orders/${platformOrderNo}/notify-retry`),
 

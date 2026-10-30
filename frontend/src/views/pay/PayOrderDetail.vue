@@ -23,7 +23,7 @@
             </div>
             <div class="detail-row">
               <span class="label">订单状态</span>
-              <StatusTag :status="order.status" :fail-reason="order.failReason" />
+              <StatusTag :status="order.status" :status-name="order.statusName" :fail-reason="order.failReason" />
             </div>
             <div class="detail-row">
               <span class="label">通知状态</span>
@@ -144,6 +144,22 @@
             <div class="detail-row">
               <span class="label">平台净收益</span>
               <span class="value income">{{ formatCnyYuan(order.income) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="order.payerRealName || order.matchStatus || order.withdrawOrderNo" class="detail-card">
+          <div class="detail-card-title">收银台撮合</div>
+          <div class="detail-rows">
+            <div class="detail-row"><span class="label">付款人</span><span class="value">{{ order.payerRealName || '-' }}</span></div>
+            <div class="detail-row"><span class="label">代付单号</span><span class="value mono">{{ order.withdrawOrderNo || '-' }}</span></div>
+            <div v-if="withdrawMatchOrder" class="detail-row"><span class="label">收款银行</span><span class="value">{{ withdrawMatchOrder.bankName || '-' }}</span></div>
+            <div v-if="withdrawMatchOrder" class="detail-row"><span class="label">收款户名</span><span class="value">{{ withdrawMatchOrder.accountName || '-' }}</span></div>
+            <div v-if="withdrawMatchOrder" class="detail-row"><span class="label">收款卡号</span><span class="value mono">{{ withdrawMatchOrder.accountNo || '-' }}</span></div>
+            <div v-if="order.matchExpireAt" class="detail-row"><span class="label">凭证时限</span><span class="value">{{ order.matchExpireAt }}</span></div>
+            <div v-if="proofUrl" class="detail-row col">
+              <span class="label">转账凭证</span>
+              <img :src="proofUrl" alt="转账凭证" class="proof-img" @click="openProof">
             </div>
           </div>
         </div>
@@ -337,14 +353,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from './components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import { payApi } from '@/api/pay'
+import { withdrawApi } from '@/api/withdraw'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
-import type { PayOrder, AvailableChannel } from '@/types'
+import type { PayOrder, WithdrawOrder, AvailableChannel } from '@/types'
 import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchReview, isPayTestOrder, isOrderConcurrentConflict } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -406,6 +423,35 @@ async function syncForwardBalance() {
 }
 const forwardChannelsLoading = ref(false)
 const forwarding = ref(false)
+const withdrawMatchOrder = ref<WithdrawOrder | null>(null)
+const proofUrl = ref('')
+
+function revokeProof() {
+  if (proofUrl.value) URL.revokeObjectURL(proofUrl.value)
+  proofUrl.value = ''
+}
+
+async function loadMatchExtras(detail: PayOrder) {
+  withdrawMatchOrder.value = null
+  revokeProof()
+  if (detail.withdrawOrderNo) {
+    try {
+      withdrawMatchOrder.value = await withdrawApi.getOrderDetail(detail.withdrawOrderNo)
+    } catch { /* 无代付查看权限时只展示单号 */ }
+  }
+  if (detail.matchProofPath) {
+    try {
+      const blob = await payApi.getProofImage(detail.platformOrderNo)
+      if (blob instanceof Blob && blob.size > 0 && blob.type !== 'application/json') {
+        proofUrl.value = URL.createObjectURL(blob)
+      }
+    } catch { /* 凭证尚未上传或 404 */ }
+  }
+}
+
+function openProof() {
+  if (proofUrl.value) window.open(proofUrl.value, '_blank')
+}
 
 function openOpLogs() {
   if (platformOrderNo.value) opLogsDialogRef.value?.open(platformOrderNo.value)
@@ -418,6 +464,7 @@ async function open(orderNo: string) {
   loading.value = true
   try {
     order.value = await payApi.getOrderDetail(orderNo)
+    if (order.value) await loadMatchExtras(order.value)
   } catch {
     ElMessage.error('加载订单详情失败')
   } finally {
@@ -655,6 +702,7 @@ async function reload() {
   loading.value = true
   try {
     order.value = await payApi.getOrderDetail(platformOrderNo.value)
+    if (order.value) await loadMatchExtras(order.value)
     emit('refreshList')
   } catch {
     // ignore
@@ -667,6 +715,8 @@ function formatJson(raw: string | null | undefined): string {
   if (!raw) return ''
   try { return JSON.stringify(JSON.parse(raw), null, 2) } catch { return raw }
 }
+
+onBeforeUnmount(revokeProof)
 
 defineExpose({ open })
 </script>
@@ -812,4 +862,5 @@ defineExpose({ open })
 .ch-meta { font-size: 11px; color: #94a3b8; }
 .ch-ok { color: #16a34a; font-weight: 600; }
 .ch-low { color: #dc2626; font-weight: 600; }
+.proof-img { display: block; width: 100%; max-height: 360px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: zoom-in; }
 </style>

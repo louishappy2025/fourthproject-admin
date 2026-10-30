@@ -19,6 +19,7 @@
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 140px">
           <el-option label="受理中" value="waiting_callback" />
           <el-option label="处理中" value="forward_failed" />
+          <el-option label="付款中" value="matched" />
           <el-option label="审核中" value="pending_review" />
           <el-option label="支付成功" value="success" />
           <el-option label="支付失败" value="failed" />
@@ -86,7 +87,7 @@
         </el-table-column>
         <el-table-column label="状态" min-width="100" align="center">
           <template #default="{ row }">
-            <el-tag :type="statusType(row.status)" size="small">{{ row.statusName || statusLabel(row.status) }}</el-tag>
+            <el-tag :type="statusType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="通知状态" min-width="90" align="center">
@@ -157,6 +158,7 @@ const query = reactive<MerchantOrderQuery>({
 const statusMap: Record<string, { label: string; type: string }> = {
   waiting_callback: { label: '受理中', type: 'warning' },
   forward_failed: { label: '处理中', type: 'warning' },
+  matched: { label: '付款中', type: 'warning' },
   pending_review: { label: '审核中', type: 'warning' },
   success: { label: '支付成功', type: 'success' },
   failed: { label: '支付失败', type: 'danger' },

@@ -21,6 +21,7 @@
           <el-option label="已创建" value="created" />
           <el-option label="待回调" value="waiting_callback" />
           <el-option label="转发失败" value="forward_failed" />
+          <el-option label="已撮合-待付款" value="matched" />
           <el-option label="待审核" value="pending_review" />
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failed" />
@@ -112,7 +113,7 @@
         </el-table-column>
         <el-table-column label="状态" prop="status" min-width="96" align="center" class-name="order-status-col">
           <template #default="{ row }">
-            <StatusTag :status="row.status" :fail-reason="row.failReason" />
+            <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" />
           </template>
         </el-table-column>
         <el-table-column label="通知状态" prop="notifyStatus" min-width="90" align="center">
@@ -212,19 +213,10 @@
             <el-button
               v-if="canMatchReview && canShowPayMatchReview(row)"
               text
-              type="success"
+              type="warning"
               size="small"
-              :loading="reviewingId === `${row.platformOrderNo}_approve`"
-              @click="handleMatchApprove(row.platformOrderNo)"
-            >审核通过</el-button>
-            <el-button
-              v-if="canMatchReview && canShowPayMatchReview(row)"
-              text
-              type="danger"
-              size="small"
-              :loading="reviewingId === `${row.platformOrderNo}_reject`"
-              @click="handleMatchReject(row.platformOrderNo)"
-            >审核驳回</el-button>
+              @click="openMatchReview(row.platformOrderNo)"
+            >审核</el-button>
             <el-button
               v-if="canReverse && canShowPayReverse(row)"
               text
@@ -290,6 +282,7 @@
 
   <!-- 订单详情弹窗 -->
   <PayOrderDetail ref="detailDialogRef" @refreshList="loadData" />
+  <PayMatchReviewDialog ref="matchReviewRef" @success="loadData" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
 
   <el-dialog
@@ -344,6 +337,7 @@ import ListAutoRefresh from '@/components/common/ListAutoRefresh.vue'
 import { useListAutoRefresh } from '@/composables/useListAutoRefresh'
 import StatusTag from './components/StatusTag.vue'
 import PayOrderDetail from './PayOrderDetail.vue'
+import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
@@ -370,12 +364,12 @@ const canManage = computed(() => authStore.hasPermission('pay.order.manage'))
 const canMatchReview = computed(() => authStore.hasPermission('pay.order.match_review'))
 
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
+const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(null)
 const exporting = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const retryingId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 const reversingId = ref<string | null>(null)
-const reviewingId = ref<string | null>(null)
 
 const adjustDialogVisible = ref(false)
 const adjustOrder = ref<PayOrder | null>(null)
@@ -654,56 +648,8 @@ async function confirmForward(platformOrderNo: string) {
   }
 }
 
-async function handleMatchApprove(platformOrderNo: string) {
-  try {
-    await ElMessageBox.confirm('确认审核通过？代收与对应代付订单将同时标记成功。', '审核通过', {
-      type: 'warning',
-      confirmButtonText: '确认通过',
-      cancelButtonText: '取消',
-    })
-  } catch {
-    return
-  }
-  reviewingId.value = `${platformOrderNo}_approve`
-  try {
-    await payApi.matchApprove(platformOrderNo, expectedStatusOf(platformOrderNo))
-    ElMessage.success('审核已通过')
-    loadData()
-  } catch (err) {
-    if (isOrderConcurrentConflict(err)) loadData()
-  } finally {
-    reviewingId.value = null
-  }
-}
-
-async function handleMatchReject(platformOrderNo: string) {
-  let reason = ''
-  try {
-    const { value } = await ElMessageBox.prompt(
-      '请输入驳回原因。代收单将失败，对应代付单会恢复为可撮合。',
-      '审核驳回',
-      {
-        inputPlaceholder: '请输入驳回原因',
-        confirmButtonText: '确认驳回',
-        cancelButtonText: '取消',
-        type: 'warning',
-        inputValidator: (v) => (v?.trim() ? true : '驳回原因不能为空'),
-      },
-    )
-    reason = value?.trim() ?? ''
-  } catch {
-    return
-  }
-  reviewingId.value = `${platformOrderNo}_reject`
-  try {
-    await payApi.matchReject(platformOrderNo, reason, expectedStatusOf(platformOrderNo))
-    ElMessage.success('已驳回')
-    loadData()
-  } catch (err) {
-    if (isOrderConcurrentConflict(err)) loadData()
-  } finally {
-    reviewingId.value = null
-  }
+function openMatchReview(platformOrderNo: string) {
+  matchReviewRef.value?.open(platformOrderNo)
 }
 
 async function handleMarkSuccess(platformOrderNo: string) {

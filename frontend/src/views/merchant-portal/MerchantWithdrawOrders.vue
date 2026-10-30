@@ -20,6 +20,7 @@
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 130px">
           <el-option label="受理中" value="waiting_callback" />
           <el-option label="处理中" value="forward_failed" />
+          <el-option label="处理中" value="matched" />
           <el-option label="出款成功" value="success" />
           <el-option label="出款失败" value="failed" />
           <el-option label="已过期" value="expired" />
@@ -110,7 +111,7 @@
         <el-table-column label="银行" prop="bankName" min-width="100" show-overflow-tooltip />
         <el-table-column label="状态" min-width="110" align="center">
           <template #default="{ row }">
-            <el-tag :type="statusType(row.status)" size="small">{{ row.statusName || statusLabel(row.status) }}</el-tag>
+            <el-tag :type="statusType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
             <el-tag v-if="row.isReversed && row.status !== 'reversed'" size="small" type="info" style="margin-left: 4px">已冲正</el-tag>
           </template>
         </el-table-column>
@@ -298,6 +299,7 @@ const query = reactive<MerchantOrderQuery>({
 const statusMap: Record<string, { label: string; type: string }> = {
   waiting_callback: { label: '受理中', type: 'warning' },
   forward_failed: { label: '处理中', type: 'warning' },
+  matched: { label: '处理中', type: 'warning' },
   success: { label: '出款成功', type: 'success' },
   failed: { label: '出款失败', type: 'danger' },
   expired: { label: '已过期', type: 'info' },

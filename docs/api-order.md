@@ -291,7 +291,7 @@
 | pageSize | int | 每页条数，默认 20 |
 | platformOrderNo | string | 平台订单号（模糊） |
 | merchantOrderNo | string | 商户订单号（模糊） |
-| status | string | 状态过滤：`created` / `waiting_callback` / `forward_failed` / `success` / `failed` / `expired`（代付另含 `cancelled`） |
+| status | string | 状态过滤：`created` / `waiting_callback` / `forward_failed` / `matched` / `pending_review` / `success` / `failed` / `expired` |
 | isTest | int | 是否测试单 |
 | merchantId | long | 商户 ID |
 | productId | long | 产品 ID |
@@ -356,22 +356,28 @@
 | `agentCommission` | 代理佣金 = `amount × agentRate`，成功时打入代理余额 |
 | `income` | 平台净收益 = `fee − cost − agentCommission` |
 
-> **status 枚举值**
+> **status 枚举值**（`statusName` 为后端返回的中文标签，前端应优先使用，无需本地维护映射表）
 >
-> | 值 | 含义 | 是否终态 |
-> |----|------|----------|
-> | `created` | 已创建，待运营手动选路（尚未提交三方） | 否 |
-> | `waiting_callback` | 等待三方回调（已提交三方） | 否 |
-> | `forward_failed` | 三方回调失败，待运营处置 | 否 |
-> | `success` | 支付成功 | ✅ |
-> | `failed` | 支付失败 | ✅ |
-> | `expired` | 等待超时，系统自动过期 | ✅ |
+> | 值 | `statusName` | 含义 | 是否终态 | 推荐标签颜色 |
+> |----|------|------|----------| ---- |
+> | `created` | 已创建 | 待运营手动选路（尚未提交三方） | 否 | 灰 |
+> | `waiting_callback` | 等待回调 | 已提交三方，等待三方回调 | 否 | 蓝 |
+> | `forward_failed` | 转发失败-待处置 | 三方回调失败，待运营处置 | 否 | 橙 |
+> | `matched` | 已撮合-待付款 | **收银台撮合单**：用户已被分配收款卡，等待转账 | 否 | 紫 |
+> | `pending_review` | 待审核 | **收银台撮合单**：用户已上传转账凭证，等待运营审核 | 否 | 橙 |
+> | `success` | 支付成功 | 支付成功 | ✅ | 绿 |
+> | `failed` | 支付失败 | 支付失败 | ✅ | 红 |
+> | `expired` | 已过期 | 等待超时，系统自动过期 | ✅ | 灰 |
+>
+> ⚠️ `matched` 和 `pending_review` 是收银台撮合流程专属状态，普通三方订单不会进入这两个状态。  
+> 前端标签组件需确保已包含这两个状态的文字与颜色定义，否则会显示原始英文 code。
 >
 > **非终态处置入口**：
 > - `created`（已创建，未提交三方）：运营可**手动转发**（见 3.4）或**标记失败**（见 3.6）。
 > - `waiting_callback`（已转发三方，等待回调）：若三方已处理但回调未到导致卡单，运营可**强制标记成功**或**强制标记失败**（见 3.5～3.6）。
 > - `forward_failed`：三方明确通知失败，运营可**再次转发**（见 3.4）、**强制标记成功**或**强制标记失败**（见 3.5～3.6）。
 > - `expired`：系统超时过期，运营确认实际已付款时可**强制标记成功**（见 3.5）；确认未付款时可**强制标记失败**（见 3.6）以补发商户失败通知并留存失败原因。
+> - `matched` / `pending_review`：通过收银台审核接口处理（见 §7.5 审核通过 / §7.6 审核驳回），不走普通转发/标记流程。
 
 ### 3.2 支付订单详情
 `GET /api/pay/orders/{platformOrderNo}`  
@@ -829,7 +835,7 @@
 | platformOrderNo | string | 平台订单号（模糊） |
 | merchantOrderNo | string | 商户订单号（模糊） |
 | supplierOrderNo | string | 三方订单号（精确匹配） |
-| status | string | 状态过滤：`created` / `waiting_callback` / `forward_failed` / `success` / `failed` / `cancelled` / `expired` / `reversed` |
+| status | string | 状态过滤：`created` / `waiting_callback` / `forward_failed` / `matched` / `success` / `failed` / `cancelled` / `expired` / `reversed` |
 | notifyStatus | string | 商户通知状态：`pending` / `success` / `failed` |
 | isTest | int | 是否测试单（0 正式 / 1 测试） |
 | merchantId | long | 商户 ID |
@@ -901,22 +907,29 @@
 
 > **status 枚举值**
 >
-> | 值 | 含义 | 是否终态 |
-> |----|------|----------|
-> | `created` | 已创建，待运营手动选路（尚未提交三方） | 否 |
-> | `waiting_callback` | 等待三方回调（已提交三方） | 否 |
-> | `forward_failed` | 三方回调失败，待运营处置 | 否 |
-> | `success` | 代付成功 | ✅ |
-> | `failed` | 代付失败 | ✅ |
-> | `reversed` | 已冲正（成功后发现打款未到账，运营冲正退款） | ✅ |
-> | `split` | 已拆单（父单被拆为多笔子单，商户通知等所有子单终态后统一触发） | ✅ |
-> | `cancelled` | 已取消 | ✅ |
-> | `expired` | 等待超时，系统自动过期 | ✅ |
+> **status 枚举值**（`statusName` 为后端返回的中文标签，前端应优先使用）
+>
+> | 值 | `statusName` | 含义 | 是否终态 | 推荐标签颜色 |
+> |----|------|------|----------| ---- |
+> | `created` | 已创建 | 待运营手动选路（尚未提交三方） | 否 | 灰 |
+> | `waiting_callback` | 等待回调 | 已提交三方，等待三方回调 | 否 | 蓝 |
+> | `forward_failed` | 转发失败-待处置 | 三方回调失败，待运营处置 | 否 | 橙 |
+> | `matched` | 已撮合-待放款 | **收银台撮合单**：已被锁定用于撮合，等待用户转账核实后放款 | 否 | 紫 |
+> | `success` | 代付成功 | 代付成功 | ✅ | 绿 |
+> | `failed` | 代付失败 | 代付失败 | ✅ | 红 |
+> | `reversed` | 已冲正 | 成功后发现打款未到账，运营冲正退款 | ✅ | 红 |
+> | `split` | 已拆单 | 父单被拆为多笔子单，商户通知等所有子单终态后统一触发 | ✅ | 灰 |
+> | `cancelled` | 已取消 | 已取消 | ✅ | 灰 |
+> | `expired` | 已过期 | 等待超时，系统自动过期 | ✅ | 灰 |
+>
+> ⚠️ `matched` 是收银台撮合流程专属状态，普通代付订单不会进入该状态。  
+> 前端标签组件需确保已包含 `matched` 状态的文字与颜色定义，否则会显示原始英文 code。
 >
 > **非终态处置入口**：
 > - `created`（已创建，未提交三方）：运营可**手动转发**（见 3.11）、**驳回**（见 3.13.1）或**拆单**（见 3.15）。
 > - `waiting_callback`（已转发三方，等待回调）：若三方已处理但回调未到导致卡单，运营可**强制标记成功**或**强制标记失败**（见 3.12～3.13）。
 > - `forward_failed`：三方明确通知失败，运营可**再次转发**、**强制标记成功**、**强制标记失败**或**拆单**（见 3.10～3.13、3.15）。
+> - `matched`：通过收银台审核接口处理（见 §7.5 审核通过 / §7.6 审核驳回），不走普通转发/标记流程。
 >
 > **子单说明**：通过 `parentOrderNo` 字段判断该订单是否为子单。子单**只和三方交互**（接收三方回调、由运营转发给三方、运营手动确认三方结果），**不与商户有任何交互**。商户通知由父单统一负责：父单所有子单终态后，运营在父单上手动标记成功/失败，触发商户回调。子单**不允许**再次拆单。
 
@@ -1655,7 +1668,38 @@ POST /open/pay/cashier
 
 所需权限：`pay.order.match_review`
 
+#### GET /api/pay/orders/{platformOrderNo} — 代收单详情（含撮合信息）
+
+> **审核前必须先调此接口**，从中取得付款人姓名和凭证路径后再展示审核页。
+
+**权限**：`pay.order.view`
+
+撮合单在普通字段基础上额外返回以下字段（非撮合订单这些字段均为 `null`）：
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `payerRealName` | string | 付款方真实姓名（用户在收银台输入） |
+| `matchStatus` | string | 撮合记录状态：`locked` / `proof_submitted` / `success` / `failed` / `released` |
+| `matchProofPath` | string | 凭证文件名（非 null 时表示已上传，可通过下方接口获取图片） |
+| `matchExpireAt` | datetime | 撮合超时时间（用户须在此时间前上传凭证） |
+| `withdrawOrderNo` | string | 对应代付平台单号（点击可跳到代付列表查看） |
+
+#### GET /api/pay/orders/{platformOrderNo}/proof-image — 查看支付凭证
+
+**权限**：`pay.order.view`
+
+直接返回图片二进制流（`Content-Type: image/jpeg` 或 `image/png` 等），前端用 `<img src="...">` 展示。
+仅当 `matchProofPath` 不为 null 时可用，否则返回 404。
+
+**前端审核页推荐布局**：
+1. 调用详情接口取得 `payerRealName`、`matchProofPath`、`withdrawOrderNo`
+2. 展示付款人姓名、对应代付卡号（可通过 `withdrawOrderNo` 查代付单详情获取）
+3. 用 `<img src="/api/pay/orders/{platformOrderNo}/proof-image">` 展示转账截图
+4. 提供「审核通过」和「审核驳回」两个按钮
+
 #### POST /api/pay/orders/{platformOrderNo}/match-approve - 审核通过
+
+**权限**：`pay.order.match_review`
 
 **前置状态**：代收单 `pending_review` + order_match `proof_submitted`
 
@@ -1672,6 +1716,8 @@ POST /open/pay/cashier
 | 409 | 并发冲突：代收/代付订单状态已变更，请刷新后重试 |
 
 #### POST /api/pay/orders/{platformOrderNo}/match-reject - 审核驳回
+
+**权限**：`pay.order.match_review`
 
 **前置状态**：代收单 `pending_review` + order_match `proof_submitted`
 

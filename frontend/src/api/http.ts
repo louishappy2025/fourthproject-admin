@@ -46,7 +46,12 @@ http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 let isHandling401 = false
 
 http.interceptors.response.use(
-  (response: AxiosResponse) => formatDates(response.data) as AxiosResponse,
+  (response: AxiosResponse) => {
+    if (response.config.responseType === 'blob' || response.data instanceof Blob) {
+      return response.data as AxiosResponse
+    }
+    return formatDates(response.data) as AxiosResponse
+  },
   (error) => {
     const status = error.response?.status
     const message = error.response?.data?.message || error.message || '请求失败'
