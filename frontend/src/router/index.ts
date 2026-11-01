@@ -44,6 +44,12 @@ const router = createRouter({
           meta: { title: '支付订单', icon: 'CreditCard', group: '支付管理' },
         },
         {
+          path: 'pay/cashier-orders',
+          name: 'PayCashierOrders',
+          component: () => import('@/views/pay/CashierOrderList.vue'),
+          meta: { title: '收银台订单', icon: 'CreditCard', group: '支付管理' },
+        },
+        {
           path: 'pay/cashier',
           name: 'PayCashier',
           component: () => import('@/views/cashier/PayCashierView.vue'),

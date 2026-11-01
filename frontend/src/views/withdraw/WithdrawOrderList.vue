@@ -516,6 +516,7 @@ import {
   canShowWithdrawSplit,
   canShowWithdrawCompensateRefund,
   isOrderConcurrentConflict,
+  alertWithdrawUpstreamAcceptedIfNeeded,
   formatAvgSuccessSeconds,
 } from '@/utils/order'
 import { formatBackendCny, formatBackendCnyYuan, formatCalcCnyYuanOrDash, formatCnyYuan } from '@/utils/amountFormat'
@@ -882,7 +883,8 @@ async function confirmForward(platformOrderNo: string, channelId?: number) {
     forwardChannelId.value = undefined
     loadData()
   } catch (err) {
-    if (isOrderConcurrentConflict(err)) loadData()
+    if (await alertWithdrawUpstreamAcceptedIfNeeded(err)) loadData()
+    else if (isOrderConcurrentConflict(err)) loadData()
     else ElMessage.error('转发失败，请稍后重试')
   } finally {
     forwarding.value = false

@@ -46,6 +46,7 @@
             <span>支付管理</span>
           </template>
           <el-menu-item index="/pay/orders">支付订单</el-menu-item>
+          <el-menu-item index="/pay/cashier-orders">收银台订单</el-menu-item>
           <el-menu-item index="/pay/merchants">支付商户</el-menu-item>
           <el-menu-item index="/pay/suppliers">支付供应商</el-menu-item>
           <el-menu-item index="/pay/channels">支付通道</el-menu-item>
@@ -148,6 +149,7 @@
             <span>支付管理</span>
           </template>
           <el-menu-item v-if="showPayOrders"    index="/pay/orders">支付订单</el-menu-item>
+          <el-menu-item v-if="showPayOrders"    index="/pay/cashier-orders">收银台订单</el-menu-item>
           <el-menu-item v-if="showPayMerchants" index="/pay/merchants">支付商户</el-menu-item>
           <el-menu-item v-if="showPaySuppliers" index="/pay/suppliers">支付供应商</el-menu-item>
           <el-menu-item v-if="showPayChannels"  index="/pay/channels">支付通道</el-menu-item>

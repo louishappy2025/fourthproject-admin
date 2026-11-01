@@ -1,7 +1,10 @@
 <template>
   <div class="page-container">
     <div class="page-title-bar">
-      <h2>支付订单</h2>
+      <div class="page-title-text">
+        <h2>支付订单</h2>
+        <span class="page-title-hint">不含收银台撮合单，请到「收银台订单」查看</span>
+      </div>
       <div class="page-title-bar-actions">
         <ListAutoRefresh v-model:enabled="autoRefreshEnabled" v-model:interval="intervalSeconds" />
         <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
@@ -21,8 +24,6 @@
           <el-option label="已创建" value="created" />
           <el-option label="待回调" value="waiting_callback" />
           <el-option label="转发失败" value="forward_failed" />
-          <el-option label="已撮合-待付款" value="matched" />
-          <el-option label="待审核" value="pending_review" />
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failed" />
           <el-option label="已过期" value="expired" />
@@ -211,13 +212,6 @@
             </el-popover>
 
             <el-button
-              v-if="canMatchReview && canShowPayMatchReview(row)"
-              text
-              type="warning"
-              size="small"
-              @click="openMatchReview(row.platformOrderNo)"
-            >审核</el-button>
-            <el-button
               v-if="canReverse && canShowPayReverse(row)"
               text
               type="danger"
@@ -282,7 +276,6 @@
 
   <!-- 订单详情弹窗 -->
   <PayOrderDetail ref="detailDialogRef" @refreshList="loadData" />
-  <PayMatchReviewDialog ref="matchReviewRef" @success="loadData" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
 
   <el-dialog
@@ -337,7 +330,6 @@ import ListAutoRefresh from '@/components/common/ListAutoRefresh.vue'
 import { useListAutoRefresh } from '@/composables/useListAutoRefresh'
 import StatusTag from './components/StatusTag.vue'
 import PayOrderDetail from './PayOrderDetail.vue'
-import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
@@ -348,7 +340,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchReview, isPayTestOrder, isOrderConcurrentConflict } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, isPayTestOrder, isOrderConcurrentConflict } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
@@ -361,10 +353,8 @@ const canReverse = computed(() => authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canExport = computed(() => authStore.hasPermission('pay.order.export'))
 const canManage = computed(() => authStore.hasPermission('pay.order.manage'))
-const canMatchReview = computed(() => authStore.hasPermission('pay.order.match_review'))
 
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
-const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(null)
 const exporting = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const retryingId = ref<string | null>(null)
@@ -648,10 +638,6 @@ async function confirmForward(platformOrderNo: string) {
   }
 }
 
-function openMatchReview(platformOrderNo: string) {
-  matchReviewRef.value?.open(platformOrderNo)
-}
-
 async function handleMarkSuccess(platformOrderNo: string) {
   try {
     await ElMessageBox.confirm('确认将此订单标记为成功？此操作不可逆，商户将收到支付成功回调。', '标记成功', {
@@ -725,6 +711,19 @@ onMounted(() => { loadData(); loadOptions() })
 </script>
 
 <style scoped>
+.page-title-text {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.page-title-hint {
+  font-size: 13px;
+  font-weight: 400;
+  color: #94a3b8;
+}
+
 .range-sep {
   padding: 0 6px;
   color: #6b7280;

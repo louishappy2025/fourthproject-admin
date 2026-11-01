@@ -284,6 +284,9 @@
 ### 3.1 支付订单列表
 `GET /api/pay/orders`
 
+> ⚠️ **此列表仅返回非收银台撮合订单**（即正常走支付通道的代收单）。  
+> 通过收银台撮合成功的代收单会在 **[3.1-B 收银台订单列表](#31-b-收银台订单列表)** 中单独呈现，两个列表互不重叠。
+
 **查询参数**:
 | 参数 | 类型 | 说明 |
 |------|------|------|
@@ -378,6 +381,59 @@
 > - `forward_failed`：三方明确通知失败，运营可**再次转发**（见 3.4）、**强制标记成功**或**强制标记失败**（见 3.5～3.6）。
 > - `expired`：系统超时过期，运营确认实际已付款时可**强制标记成功**（见 3.5）；确认未付款时可**强制标记失败**（见 3.6）以补发商户失败通知并留存失败原因。
 > - `matched` / `pending_review`：通过收银台审核接口处理（见 §7.5 审核通过 / §7.6 审核驳回），不走普通转发/标记流程。
+
+### 3.1-B 收银台订单列表
+`GET /api/pay/cashier-orders`  
+**权限**：`pay.order.view`
+
+专门展示通过收银台撮合成功的代收单（`is_cashier_matched=1`）。每条记录在普通代收列表（3.1）中不再出现。
+
+**查询参数**:
+
+| 参数 | 类型 | 说明 |
+|------|------|------|
+| pageNumber | int | 页码，默认 1 |
+| pageSize | int | 每页条数，默认 20 |
+| platformOrderNo | string | 平台订单号（模糊） |
+| merchantOrderNo | string | 商户订单号（模糊） |
+| status | string | 代收单状态（`matched` / `pending_review` / `success` / `failed` 等） |
+| isTest | int | 是否测试单 |
+| merchantId | long | 商户 ID |
+| amountMin | decimal | 最小金额 |
+| amountMax | decimal | 最大金额 |
+| agentId | long | 代理 ID |
+| startAt | datetime | 创建时间起（ISO 8601） |
+| endAt | datetime | 创建时间止（ISO 8601） |
+
+**响应示例**（`records` 内每条记录，在 3.1 的基础上额外携带撮合字段）：
+
+```json
+{
+  "platformOrderNo": "PAY20260101000001",
+  "merchantOrderNo": "CASH123",
+  "merchantId": 1,
+  "merchantName": "测试商户",
+  "amount": 100.00,
+  "status": "pending_review",
+  "statusName": "待审核",
+  "payerRealName": "张三",
+  "matchStatus": "proof_submitted",
+  "matchProofPath": "DS2026..._uuid.jpg",
+  "matchExpireAt": "2026-01-01T00:15:00",
+  "withdrawOrderNo": "WD20260101000001",
+  "createdAt": "2026-01-01T00:00:00"
+}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `payerRealName` | 付款方自填真实姓名 |
+| `matchStatus` | 撮合记录状态：`locked`（已锁定，等待付款方上传凭证）/ `proof_submitted`（已上传凭证，待审核）/ `success`（审核通过）/ `failed`（审核驳回）/ `released`（超时或异常释放） |
+| `matchProofPath` | 凭证图片文件名；通过 `GET /api/pay/orders/{platformOrderNo}/proof-image` 获取图片内容 |
+| `matchExpireAt` | 撮合超时时间（`locked` 状态下，超时后自动释放并重新开放给其他付款方） |
+| `withdrawOrderNo` | 关联的代付平台单号（可在代付订单列表中搜索对应出款单） |
+
+审核操作（通过 / 驳回）见 §7.5 / §7.6。
 
 ### 3.2 支付订单详情
 `GET /api/pay/orders/{platformOrderNo}`  
@@ -1053,6 +1109,18 @@
 > 历史兼容：`status == "waiting_callback"` 且 `channelId == null` 的旧数据同样可转发。
 
 无产品订单转发时，系统将根据所选通道绑定的产品自动计算费率，并**补扣手续费**（下单时仅预扣本金）。
+
+**成功后状态**：`waiting_callback`。
+
+**常见错误**：
+
+| HTTP | message 示例 | 说明 / 前端处理 |
+|---|---|---|
+| 409 | `代付下单失败：{三方返回原因}` | 三方拒单，订单仍为 `forward_failed`，可换通道重试 |
+| 409 | `三方出款请求已提交成功，但订单状态更新失败，请勿重复转发。请联系管理员核实出款结果后处理。` | **三方已受理出款**，但本地状态未更新，订单页面仍显示 `forward_failed`/`created`。前端须醒目弹窗展示，**禁止自动重试**；运营不得再次转发，应由管理员核实后标记成功/失败 |
+| 409 | `操作冲突：三方出款请求已提交，但订单状态已被其他操作修改……` | 三方已受理，但同时有人改了订单状态，处理方式同上 |
+
+> 三方受理之后的辅助步骤（重置超时任务、写操作日志）失败时，接口仍返回 `200`，订单正常进入 `waiting_callback`，后端记录 ERROR 日志供排查。
 
 ### 3.12 强制标记代付订单成功
 

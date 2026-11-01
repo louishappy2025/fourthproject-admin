@@ -94,7 +94,7 @@
 | 文档 | 内容 |
 |------|------|
 | [全局约定与权限体系](docs/api-overview.md) | 认证、多租户路由、RBAC 权限码、越权防护、费用模型、枚举规范、错误码、架构说明 |
-| [订单管理](docs/api-order.md) | 收银台下单（代收/代付）、订单列表详情（含三方单号/账号/收款人/银行名称筛选）、手动转发/标记成功/失败、手动重推回调；收银台撮合（§7）：商户收银台 API、公开 H5 接口、运营审核通过/驳回；**H5 收银台页面开发规范（§7.7）** |
+| [订单管理](docs/api-order.md) | 收银台下单（代收/代付）、代收通道订单列表与收银台撮合订单列表（互不重叠）、订单详情、手动转发/标记成功/失败、手动重推回调；代付转发 409（三方已受理勿重试）；收银台撮合（§7）：商户收银台 API、公开 H5 接口、运营审核通过/驳回；**H5 收银台页面开发规范（§7.7）** |
 | [代付超时与自动撤单](docs/withdraw-order-timeout-and-cancel.md) | 代付等待回调阶段的 Redis 延迟队列：超时提醒、自动撤单（按状态分支）、与代收过期的差异 |
 | [商户管理](docs/api-merchant.md) | 代收商户、代付商户的 CRUD、费率配置、余额调账 |
 | [供应链管理](docs/api-supply-chain.md) | 代收/代付供应商、通道、产品及代付管理员 |
@@ -234,7 +234,7 @@ https://{cashier.base_url}/cashier/{token}
 | `pay.merchant.set_channel` | 配置代收商户-通道绑定 | pay.merchant | POST /api/pay/merchants/{id}/channels/batch、POST /api/pay/merchants/{id}/channels/unbind、DELETE /api/pay/merchants/{id}/channels/{channelId}、POST /api/pay/merchants/{id}/channels/import-from-group（请求体 `groupIds` 可一次从多个商户分组导入，已有通道跳过） |
 | `pay.merchant.view_api_info` | 查看代收商户对接信息 | pay.merchant | GET /api/pay/merchants/{id}/api-info |
 | `pay.merchant.export` | 导出代收商户 Excel | pay.merchant | GET /api/pay/merchants/export |
-| `pay.order.view` | 查看代收订单/查询可用通道 | pay.order | GET /api/pay/orders、GET /api/pay/orders/{no}/available-channels |
+| `pay.order.view` | 查看代收订单/查询可用通道 | pay.order | GET /api/pay/orders、GET /api/pay/cashier-orders、GET /api/pay/orders/{no}/available-channels |
 | `pay.order.manage` | 代收下单/补单（收银台） | pay.order | POST /api/pay/cashier |
 | `pay.order.forward` | 手动转发代收订单 | pay.order | POST /api/pay/orders/{no}/forward |
 | `pay.order.mark_success` | 手动标记代收订单成功 | pay.order | POST /api/pay/orders/{no}/mark-success |

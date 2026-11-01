@@ -18,6 +18,9 @@ export const payApi = {
   getOrders: (params: PayOrderQuery, skipErrorToast = false) =>
     http.get<PageResp<PayOrder>, PageResp<PayOrder>>('/api/pay/orders', { params, skipErrorToast }),
 
+  getCashierOrders: (params: PayOrderQuery, skipErrorToast = false) =>
+    http.get<PageResp<PayOrder>, PageResp<PayOrder>>('/api/pay/cashier-orders', { params, skipErrorToast }),
+
   getOrderDetail: (platformOrderNo: string) =>
     http.get<PayOrder, PayOrder>(`/api/pay/orders/${platformOrderNo}`),
 

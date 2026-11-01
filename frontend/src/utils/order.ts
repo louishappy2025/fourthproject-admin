@@ -1,3 +1,5 @@
+import { ElMessageBox } from 'element-plus'
+
 /** 订单写操作查询参数：expectedStatus = 页面当前展示的 status（docs/api-order.md 3.0） */
 export function orderWriteConfig(expectedStatus?: string | null) {
   return expectedStatus ? { params: { expectedStatus } } : {}
@@ -7,6 +9,43 @@ export function orderWriteConfig(expectedStatus?: string | null) {
 export function isOrderConcurrentConflict(err: unknown): boolean {
   const status = (err as { response?: { status?: number } })?.response?.status
   return status === 409 || status === 503
+}
+
+export function axiosErrorMessage(err: unknown): string {
+  const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+  return typeof msg === 'string' ? msg : ''
+}
+
+/** 代付转发：三方已受理出款但本地状态未更新（docs/api-order.md 3.11） */
+export function isWithdrawUpstreamAcceptedConflict(err: unknown): boolean {
+  const status = (err as { response?: { status?: number } })?.response?.status
+  if (status !== 409) return false
+  return axiosErrorMessage(err).includes('出款请求已提交')
+}
+
+/** 醒目提示且禁止自动重试；已处理则返回 true */
+export async function alertWithdrawUpstreamAcceptedIfNeeded(err: unknown): Promise<boolean> {
+  if (!isWithdrawUpstreamAcceptedConflict(err)) return false
+  const msg = axiosErrorMessage(err) || '出款请求已提交，请勿重复转发。'
+  await ElMessageBox.alert(
+    `${msg}\n\n请勿再次转发。请联系管理员核实出款结果后，再标记成功或失败。`,
+    '请勿重复转发',
+    { type: 'error', confirmButtonText: '我知道了' },
+  )
+  return true
+}
+
+const MATCH_STATUS_LABEL: Record<string, string> = {
+  locked: '已锁定',
+  proof_submitted: '已上传凭证',
+  success: '审核通过',
+  failed: '审核驳回',
+  released: '已释放',
+}
+
+export function matchStatusLabel(status?: string | null): string {
+  if (!status) return '-'
+  return MATCH_STATUS_LABEL[status] || status
 }
 
 /** 代收订单终态（docs/api-order.md） */
