@@ -14,10 +14,10 @@ export const publicApi = {
   getCashier: (token: string) =>
     http.get<PublicCashierSession, PublicCashierSession>(`/api/public/cashier/${token}`, publicOpts),
 
-  startCashier: (token: string, realName: string) =>
+  startCashier: (token: string, realName?: string) =>
     http.post<PublicCashierSession, PublicCashierSession>(
       `/api/public/cashier/${token}/start`,
-      { realName },
+      realName ? { realName } : {},
       publicOpts,
     ),
 

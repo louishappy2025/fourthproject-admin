@@ -29,14 +29,28 @@
         <section v-if="session.phase === 'input_name'" class="cashier-body">
           <p class="amount-label">支付金额</p>
           <p class="amount-value">¥ {{ formatCnyYuan(session.amount) }}</p>
-          <el-input
-            v-model="realName"
-            maxlength="32"
-            placeholder="请输入您的真实姓名"
-            size="large"
-            @keyup.enter="submitName"
-          />
-          <el-button type="primary" size="large" class="full-btn" :loading="submitting" @click="submitName">确认</el-button>
+          <template v-if="knownRealName && !useManualName">
+            <p class="known-name">确认以「{{ knownRealName }}」身份支付</p>
+            <el-button type="primary" size="large" class="full-btn" :loading="submitting" @click="submitKnownName">确认</el-button>
+            <el-button text type="primary" class="change-name-btn" @click="useManualName = true">不是我？更换姓名</el-button>
+          </template>
+          <template v-else>
+            <el-input
+              v-model="realName"
+              maxlength="32"
+              placeholder="请输入您的真实姓名"
+              size="large"
+              @keyup.enter="submitName"
+            />
+            <el-button type="primary" size="large" class="full-btn" :loading="submitting" @click="submitName">确认</el-button>
+            <el-button
+              v-if="knownRealName"
+              text
+              type="primary"
+              class="change-name-btn"
+              @click="useManualName = false"
+            >返回使用「{{ knownRealName }}」</el-button>
+          </template>
         </section>
 
         <section v-else-if="session.phase === 'matched'" class="cashier-body">
@@ -117,9 +131,11 @@ const bootLoading = ref(true)
 const loadError = ref('')
 const session = ref<PublicCashierSession | null>(null)
 const realName = ref('')
+const useManualName = ref(false)
 const submitting = ref(false)
 const uploading = ref(false)
 const fileInputRef = ref<HTMLInputElement | null>(null)
+const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
 function formatExpire(value?: string | null): string {
@@ -178,12 +194,7 @@ async function boot() {
   }
 }
 
-async function submitName() {
-  const name = realName.value.trim()
-  if (!name) {
-    ElMessage.warning('请输入您的真实姓名')
-    return
-  }
+async function startWithName(name?: string) {
   submitting.value = true
   try {
     const data = await publicApi.startCashier(token.value, name)
@@ -193,6 +204,19 @@ async function submitName() {
   } finally {
     submitting.value = false
   }
+}
+
+function submitKnownName() {
+  void startWithName()
+}
+
+function submitName() {
+  const name = realName.value.trim()
+  if (!name) {
+    ElMessage.warning('请输入您的真实姓名')
+    return
+  }
+  void startWithName(name)
 }
 
 function pickFile() {
@@ -286,6 +310,20 @@ onBeforeUnmount(stopPoll)
   font-weight: 700;
   color: #0f172a;
   letter-spacing: 0.02em;
+}
+
+.known-name {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.5;
+}
+
+.change-name-btn {
+  height: auto;
+  padding: 0;
+  font-size: 13px;
 }
 
 .hint-strong {

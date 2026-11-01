@@ -1677,6 +1677,7 @@ POST /open/pay/cashier
 | `amount` | number | 支付金额（**元**，BigDecimal） |
 | `expireAt` | string | 会话过期时间（ISO-8601，东八区） |
 | `phase` | string | 当前阶段（见下表） |
+| `knownRealName` | string | 历史已知姓名（**仅 phase=input_name 且该用户曾成功支付过时有值**，见下方说明） |
 | `bankName` | string | 收款行（**仅 phase=matched 时有值**） |
 | `accountName` | string | 收款户名（仅 phase=matched） |
 | `accountNo` | string | 收款卡号（仅 phase=matched） |
@@ -1705,6 +1706,9 @@ POST /open/pay/cashier
 ```json
 { "realName": "张三" }
 ```
+
+> **`realName` 可选**：若 GET /{token} 返回了 `knownRealName`，前端可直接用该值提交（无需用户再次输入），即发送 `{"realName":"<knownRealName>"}` 或省略 `realName` 字段（后端会自动补全历史姓名）。  
+> 若无历史姓名且 `realName` 为空，则返回 400。
 
 **响应**（与 GET /{token} 相同结构，含当前 phase 及撮合信息）
 
@@ -1842,8 +1846,13 @@ GET /{token} → phase
 
 **`input_name` — 填写姓名**
 - 展示支付金额（`amount` 字段，单位元）
-- 输入框 placeholder：「请输入您的真实姓名」
-- 点击「确认」调 `POST /{token}/start`，body：`{"realName":"张三"}`
+- **若响应包含 `knownRealName`**（该用户曾在此商户下成功支付过）：  
+  - 展示「确认以「{knownRealName}」身份支付」 + 「确认」按钮  
+  - 点击「确认」时调 `POST /{token}/start`，body 可不传 `realName`（后端自动从历史补全）或传 `{"realName":"<knownRealName>"}`  
+  - 可提供「不是我？更换姓名」入口，让用户手动覆盖
+- **若无 `knownRealName`**（首次用户）：  
+  - 输入框 placeholder：「请输入您的真实姓名」  
+  - 点击「确认」调 `POST /{token}/start`，body：`{"realName":"张三"}`  
 - 接口返回后刷新 phase，不要 loading 太久（通常 < 1s）
 
 **`matched` — 撮合成功，展示收款卡**

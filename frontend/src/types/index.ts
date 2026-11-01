@@ -61,6 +61,8 @@ export interface PublicCashierSession {
   amount: number
   expireAt?: string | null
   phase: CashierPhase
+  /** 仅 phase=input_name 且该用户曾成功支付过时有值 */
+  knownRealName?: string | null
   bankName?: string | null
   accountName?: string | null
   accountNo?: string | null
