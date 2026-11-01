@@ -83,6 +83,14 @@
           >
           <el-button type="primary" size="large" class="full-btn" :loading="uploading" :disabled="matchTimedOut" @click="pickAlbum">选择照片</el-button>
           <el-button size="large" class="full-btn" :loading="uploading" :disabled="matchTimedOut" @click="pickCamera">拍照</el-button>
+          <el-button
+            text
+            type="info"
+            class="cancel-pay-btn"
+            :loading="cancelling"
+            :disabled="matchTimedOut || uploading"
+            @click="cancelPay"
+          >取消支付</el-button>
           <p class="hint">优先从相册选择转账截图，也可现场拍照。支持 jpg / png / webp，不超过 5MB</p>
         </section>
 
@@ -115,6 +123,12 @@
           <p>请返回商户重新发起支付</p>
         </section>
 
+        <section v-else-if="session.phase === 'cancelled'" class="cashier-body state-card">
+          <el-icon :size="42" color="#64748b"><WarningFilled /></el-icon>
+          <h2>已取消支付</h2>
+          <p>请返回商户重新发起</p>
+        </section>
+
         <section v-else class="cashier-body state-card">
           <el-icon class="spin" :size="28"><Loading /></el-icon>
           <p>正在处理…</p>
@@ -127,7 +141,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { CircleCheck, CircleClose, Clock, Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
@@ -146,6 +160,7 @@ const realName = ref('')
 const useManualName = ref(false)
 const submitting = ref(false)
 const uploading = ref(false)
+const cancelling = ref(false)
 const albumInputRef = ref<HTMLInputElement | null>(null)
 const cameraInputRef = ref<HTMLInputElement | null>(null)
 const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
@@ -278,6 +293,29 @@ function submitName() {
   void startWithName(name)
 }
 
+async function cancelPay() {
+  try {
+    await ElMessageBox.confirm('确认取消本次支付？取消后需返回商户重新发起。', '取消支付', {
+      type: 'warning',
+      confirmButtonText: '确认取消',
+      cancelButtonText: '继续支付',
+    })
+  } catch {
+    return
+  }
+  cancelling.value = true
+  try {
+    const res = await publicApi.cancelCashier(token.value)
+    const phase = (res?.phase || 'cancelled') as CashierPhase
+    applySession({ ...(session.value as PublicCashierSession), phase })
+  } catch (err) {
+    ElMessage.error(axiosMessage(err, '取消失败，请刷新页面'))
+    refresh().catch(() => {})
+  } finally {
+    cancelling.value = false
+  }
+}
+
 function pickAlbum() {
   albumInputRef.value?.click()
 }
@@ -390,6 +428,13 @@ onBeforeUnmount(() => {
   height: auto;
   padding: 0;
   font-size: 13px;
+}
+
+.cancel-pay-btn {
+  height: auto;
+  padding: 4px 0;
+  font-size: 14px;
+  color: #64748b;
 }
 
 .hint-strong {

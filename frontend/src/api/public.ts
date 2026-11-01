@@ -21,6 +21,9 @@ export const publicApi = {
       publicOpts,
     ),
 
+  cancelCashier: (token: string) =>
+    http.delete<{ phase: string }, { phase: string }>(`/api/public/cashier/${token}`, publicOpts),
+
   uploadCashierProof: (token: string, file: File) => {
     const data = new FormData()
     data.append('file', file)

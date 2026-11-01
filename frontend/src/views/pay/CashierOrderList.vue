@@ -25,6 +25,7 @@
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failed" />
           <el-option label="已过期" value="expired" />
+          <el-option label="已取消" value="cancelled" />
           <el-option label="已冲正" value="reversed" />
         </el-select>
       </el-form-item>

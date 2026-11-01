@@ -54,6 +54,7 @@ export type CashierPhase =
   | 'success'
   | 'failed'
   | 'expired'
+  | 'cancelled'
 
 export interface PublicCashierSession {
   token: string
