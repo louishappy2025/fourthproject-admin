@@ -170,7 +170,7 @@
         </el-table-column>
         <el-table-column label="状态" prop="status" min-width="96" align="center" class-name="order-status-col">
           <template #default="{ row }">
-            <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" />
+            <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" :split-summary="row.splitSummary" />
           </template>
         </el-table-column>
         <el-table-column label="通知状态" prop="notifyStatus" width="88" align="center">

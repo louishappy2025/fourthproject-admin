@@ -1,6 +1,7 @@
 <template>
   <div class="status-cell">
     <el-tag :type="tagType" size="small" class="status-tag" :class="extraClass">{{ label }}</el-tag>
+    <div v-if="splitCountText" class="status-split-summary">{{ splitCountText }}</div>
     <div v-if="showFailReason" class="status-fail-reason" :title="failReason!">
       {{ failReason }}
     </div>
@@ -9,11 +10,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { WithdrawSplitSummary } from '@/types'
 
 const props = defineProps<{
   status: string
   statusName?: string | null
   failReason?: string | null
+  splitSummary?: WithdrawSplitSummary | null
 }>()
 
 /** 无 statusName 时的兜底文案（docs/api-order.md 3.1 / 3.9） */
@@ -47,9 +50,36 @@ const colorMap: Record<string, { type: TagType; extra?: string }> = {
   split: { type: 'info' },
 }
 
-const tagType = computed(() => colorMap[props.status]?.type || 'info')
+const splitDisplayColor: Record<string, TagType> = {
+  成功: 'success',
+  部分成功: 'warning',
+  失败: 'danger',
+  部分失败: 'danger',
+  '成功-失败': 'warning',
+  进行中: 'primary',
+}
+
+const splitDisplay = computed(() => props.splitSummary?.display?.trim() || '')
+
+const tagType = computed(() => {
+  if (props.status === 'split' && splitDisplay.value) {
+    return splitDisplayColor[splitDisplay.value] || 'info'
+  }
+  return colorMap[props.status]?.type || 'info'
+})
 const extraClass = computed(() => colorMap[props.status]?.extra || '')
-const label = computed(() => props.statusName?.trim() || fallbackLabel[props.status] || props.status)
+const label = computed(() => {
+  if (props.status === 'split' && splitDisplay.value) {
+    return `已拆单 · ${splitDisplay.value}`
+  }
+  return props.statusName?.trim() || fallbackLabel[props.status] || props.status
+})
+
+const splitCountText = computed(() => {
+  const s = props.splitSummary
+  if (props.status !== 'split' || !s) return ''
+  return `成功 ${s.success} / 失败 ${s.failed} / 进行中 ${s.pending}`
+})
 
 const showFailReason = computed(() =>
   props.status === 'forward_failed' && !!props.failReason?.trim(),
@@ -74,6 +104,14 @@ const showFailReason = computed(() =>
   --el-tag-bg-color: #f3e8ff;
   --el-tag-border-color: #d8b4fe;
   --el-tag-text-color: #7e22ce;
+}
+
+.status-split-summary {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #64748b;
+  word-break: break-word;
+  white-space: normal;
 }
 
 .status-fail-reason {

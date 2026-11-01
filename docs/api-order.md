@@ -1049,6 +1049,7 @@
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | `parentOrderNo` | string \| null | 父单平台订单号。**不为 null 时表示该订单是拆单子单**；为 null 时为普通单或拆单父单（可通过 `status == "split"` 区分父单） |
+| `splitSummary` | object \| null | **拆单聚合摘要，仅 `status=split` 的父单有值**（子单和普通订单为 null），见下表 |
 | `supplierOrderNo` | string \| null | 三方供应商订单号，提交三方后由三方返回写入 |
 | `forwardedAt` | datetime \| null | 最近一次提交三方的时间，未提交过则为 null |
 | `finishedAt` | datetime \| null | 订单进入终态（success/failed/expired/cancelled/reversed/split）的时间，未终态则为 null |
@@ -1056,6 +1057,29 @@
 | `notifyStatus` | string | 商户通知状态：`pending`（待通知）、`success`（已通知成功）、`failed`（通知失败） |
 
 > **子单的 notifyStatus**：子单本身的 `notifyStatus` 始终为 `pending`（子单不通知商户）；商户通知通过父单触发，查询父单的 `notifyStatus` 可了解通知结果。
+
+**`splitSummary` 字段说明**（仅 `status=split` 的父单有值）：
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `total` | int | 子单总数 |
+| `success` | int | 已成功的子单数（`status=success`） |
+| `failed` | int | 已失败的子单数（`status ∈ {failed, expired, cancelled, reversed}`） |
+| `pending` | int | 进行中的子单数（`created / waiting_callback / forward_failed / matched` 等非终态） |
+| `display` | string | 聚合状态文案（见下表） |
+
+**`display` 取值规则**：
+
+| 条件 | display |
+|------|---------|
+| 全部子单成功 | `成功` |
+| 有成功 + 无失败 + 有进行中 | `部分成功` |
+| 全部子单失败（终态非成功） | `失败` |
+| 无成功 + 有失败 + 有进行中 | `部分失败` |
+| 有成功 + 有失败（无论是否有进行中） | `成功-失败` |
+| 全部子单进行中（无任何终态） | `进行中` |
+
+> `display` 仅用于前端展示，不存储在数据库，随子单状态实时计算。父单的 `status` 始终为 `split`，不随子单状态变化。
 
 ### 3.9.1 更新代付订单备注
 `PUT /api/withdraw/orders/{platformOrderNo}/remark`  

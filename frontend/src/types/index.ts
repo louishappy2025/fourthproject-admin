@@ -411,6 +411,8 @@ export interface WithdrawOrder {
   accountNo?: string
   supplierOrderNo?: string | null
   parentOrderNo?: string | null
+  /** 仅 status=split 的父单有值 */
+  splitSummary?: WithdrawSplitSummary | null
   status: OrderStatus
   statusName?: string
   notifyStatus?: string | null
@@ -426,6 +428,14 @@ export interface WithdrawOrder {
   callbackPayload?: string | null
   createdAt: string
   updatedAt?: string
+}
+
+export interface WithdrawSplitSummary {
+  total: number
+  success: number
+  failed: number
+  pending: number
+  display: string
 }
 
 export interface WithdrawOrderSplitItem {
