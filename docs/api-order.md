@@ -1858,7 +1858,7 @@ GET /{token} → phase
 **`matched` — 撮合成功，展示收款卡**
 - 展示收款行、户名、卡号、需转账金额（`transferAmount`，单位元）
 - 醒目展示：「请在 {expireAt} 前完成转账并上传凭证」
-- 提供「上传凭证」按钮，打开图片选择器
+- 提供「选择照片」（默认，打开相册）和「拍照」两个入口
 - 上传调 `POST /{token}/proof`，Content-Type `multipart/form-data`，字段名 `file`
 - 支持 jpg/png/webp，限制 5MB（前端预检，超限给提示）
 
@@ -1893,7 +1893,7 @@ GET /{token} → phase
 
 #### 移动端适配要求
 - 页面使用 `<meta name="viewport" content="width=device-width, initial-scale=1">` 适配手机
-- 图片上传使用 `<input type="file" accept="image/*" capture="environment">` 支持直接拍照
+- 图片上传拆成两个 input：**选择照片** 使用 `<input type="file" accept="image/*">`（不要加 `capture`，否则部分 Android/WebView 会直接打开相机）；**拍照** 使用 `<input type="file" accept="image/*" capture="environment">` 调起后置摄像头。默认入口必须是相册，不能只留带 `capture` 的按钮。
 - 转账金额、卡号请使用大字号展示，确保用户可清晰核对
 
 ### 7.6 相关租户配置

@@ -63,15 +63,23 @@
             <div class="bank-row"><span>收款卡号</span><strong class="card-no">{{ session.accountNo || '-' }}</strong></div>
           </div>
           <input
-            ref="fileInputRef"
+            ref="albumInputRef"
+            class="file-input"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/*"
+            @change="onFileChange"
+          >
+          <input
+            ref="cameraInputRef"
             class="file-input"
             type="file"
             accept="image/*"
             capture="environment"
             @change="onFileChange"
           >
-          <el-button type="primary" size="large" class="full-btn" :loading="uploading" @click="pickFile">上传凭证</el-button>
-          <p class="hint">支持 jpg / png / webp，不超过 5MB</p>
+          <el-button type="primary" size="large" class="full-btn" :loading="uploading" @click="pickAlbum">选择照片</el-button>
+          <el-button size="large" class="full-btn" :loading="uploading" @click="pickCamera">拍照</el-button>
+          <p class="hint">优先从相册选择转账截图，也可现场拍照。支持 jpg / png / webp，不超过 5MB</p>
         </section>
 
         <section v-else-if="session.phase === 'pending_review'" class="cashier-body state-card">
@@ -134,7 +142,8 @@ const realName = ref('')
 const useManualName = ref(false)
 const submitting = ref(false)
 const uploading = ref(false)
-const fileInputRef = ref<HTMLInputElement | null>(null)
+const albumInputRef = ref<HTMLInputElement | null>(null)
+const cameraInputRef = ref<HTMLInputElement | null>(null)
 const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
@@ -219,8 +228,12 @@ function submitName() {
   void startWithName(name)
 }
 
-function pickFile() {
-  fileInputRef.value?.click()
+function pickAlbum() {
+  albumInputRef.value?.click()
+}
+
+function pickCamera() {
+  cameraInputRef.value?.click()
 }
 
 async function onFileChange(ev: Event) {
