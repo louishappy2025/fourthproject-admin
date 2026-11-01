@@ -1681,6 +1681,7 @@ POST /open/pay/cashier
 | `bankName` | string | 收款行（**仅 phase=matched 时有值**） |
 | `accountName` | string | 收款户名（仅 phase=matched） |
 | `accountNo` | string | 收款卡号（仅 phase=matched） |
+| `matchExpireAt` | string | 撮合倒计时截止时间 ISO 8601（**仅 phase=matched 时有值**，前端据此展示倒计时；到期后轮询 phase 可得 expired） |
 | `transferAmount` | number | 需转账金额（元，仅 phase=matched；拆单时为原金额的一半） |
 | `payUrl` | string | 三方支付链接（**仅 phase=iframe 时有值**） |
 
@@ -1857,8 +1858,10 @@ GET /{token} → phase
 
 **`matched` — 撮合成功，展示收款卡**
 - 展示收款行、户名、卡号、需转账金额（`transferAmount`，单位元）
-- 醒目展示：「请在 {expireAt} 前完成转账并上传凭证」
-- 提供「选择照片」（默认，打开相册）和「拍照」两个入口
+- 用 `matchExpireAt` 展示**倒计时**：「请在 MM:SS 内完成转账并上传凭证」
+  - 倒计时归零后，后端自动将代收单置 `expired`、代付单还原为撮合前状态（无需前端操作）
+  - 归零后前端继续轮询（建议切换为 3 秒一次），等到 `phase=expired/failed` 时展示超时提示
+- 提供「上传凭证」按钮，打开图片选择器
 - 上传调 `POST /{token}/proof`，Content-Type `multipart/form-data`，字段名 `file`
 - 支持 jpg/png/webp，限制 5MB（前端预检，超限给提示）
 
@@ -1881,7 +1884,7 @@ GET /{token} → phase
 | 阶段 | 轮询间隔 | 轮询时机 |
 |------|----------|----------|
 | `input_name` | 不轮询 | 等用户提交 |
-| `matched` | 不轮询 | 等用户上传 |
+| `matched` | 倒计时归零后每 **3 秒**轮询一次 | 等用户上传；倒计时归零前不轮询 |
 | `pending_review` | 每 **5 秒** 轮询一次 | 等运营审核 |
 | `processing` | 每 **3 秒** 轮询一次 | 处理中 |
 | 终态（success/failed/expired）| 停止轮询 | — |
@@ -1893,7 +1896,7 @@ GET /{token} → phase
 
 #### 移动端适配要求
 - 页面使用 `<meta name="viewport" content="width=device-width, initial-scale=1">` 适配手机
-- 图片上传拆成两个 input：**选择照片** 使用 `<input type="file" accept="image/*">`（不要加 `capture`，否则部分 Android/WebView 会直接打开相机）；**拍照** 使用 `<input type="file" accept="image/*" capture="environment">` 调起后置摄像头。默认入口必须是相册，不能只留带 `capture` 的按钮。
+- 图片上传使用 `<input type="file" accept="image/*" capture="environment">` 支持直接拍照
 - 转账金额、卡号请使用大字号展示，确保用户可清晰核对
 
 ### 7.6 相关租户配置

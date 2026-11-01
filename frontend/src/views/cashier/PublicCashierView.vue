@@ -54,7 +54,11 @@
         </section>
 
         <section v-else-if="session.phase === 'matched'" class="cashier-body">
-          <p class="hint-strong">请在 {{ formatExpire(session.expireAt) }} 前完成转账并上传凭证</p>
+          <p class="hint-strong">
+            <template v-if="!hasMatchDeadline">请尽快完成转账并上传凭证</template>
+            <template v-else-if="matchRemainMs > 0">请在 <strong>{{ matchCountdown }}</strong> 内完成转账并上传凭证</template>
+            <template v-else>时间已到，正在确认结果…</template>
+          </p>
           <p class="amount-label">需转账金额</p>
           <p class="amount-value">¥ {{ formatCnyYuan(session.transferAmount ?? session.amount) }}</p>
           <div class="bank-box">
@@ -77,8 +81,8 @@
             capture="environment"
             @change="onFileChange"
           >
-          <el-button type="primary" size="large" class="full-btn" :loading="uploading" @click="pickAlbum">选择照片</el-button>
-          <el-button size="large" class="full-btn" :loading="uploading" @click="pickCamera">拍照</el-button>
+          <el-button type="primary" size="large" class="full-btn" :loading="uploading" :disabled="matchTimedOut" @click="pickAlbum">选择照片</el-button>
+          <el-button size="large" class="full-btn" :loading="uploading" :disabled="matchTimedOut" @click="pickCamera">拍照</el-button>
           <p class="hint">优先从相册选择转账截图，也可现场拍照。支持 jpg / png / webp，不超过 5MB</p>
         </section>
 
@@ -145,12 +149,33 @@ const uploading = ref(false)
 const albumInputRef = ref<HTMLInputElement | null>(null)
 const cameraInputRef = ref<HTMLInputElement | null>(null)
 const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
+const nowMs = ref(Date.now())
 let pollTimer: ReturnType<typeof setInterval> | null = null
+let tickTimer: ReturnType<typeof setInterval> | null = null
 
-function formatExpire(value?: string | null): string {
-  if (!value) return '规定时间'
-  return value.replace('T', ' ').slice(0, 19)
+function parseDateMs(value?: string | null): number | null {
+  if (!value) return null
+  const iso = value.includes('T') ? value : value.replace(' ', 'T')
+  const parsed = Date.parse(iso)
+  if (!Number.isNaN(parsed)) return parsed
+  const m = value.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/)
+  if (!m) return null
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])).getTime()
 }
+
+const matchExpireMs = computed(() => parseDateMs(session.value?.matchExpireAt))
+const hasMatchDeadline = computed(() => matchExpireMs.value != null)
+const matchRemainMs = computed(() => {
+  if (matchExpireMs.value == null) return 0
+  return matchExpireMs.value - nowMs.value
+})
+const matchTimedOut = computed(() => hasMatchDeadline.value && matchRemainMs.value <= 0)
+const matchCountdown = computed(() => {
+  const totalSec = Math.max(0, Math.ceil(matchRemainMs.value / 1000))
+  const m = Math.floor(totalSec / 60)
+  const s = totalSec % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+})
 
 function stopPoll() {
   if (pollTimer) {
@@ -159,21 +184,46 @@ function stopPoll() {
   }
 }
 
+function stopTick() {
+  if (tickTimer) {
+    clearInterval(tickTimer)
+    tickTimer = null
+  }
+}
+
+function startPoll(intervalMs: number) {
+  if (pollTimer) return
+  pollTimer = setInterval(() => {
+    refresh().catch(() => {})
+  }, intervalMs)
+}
+
 function pollIntervalMs(phase: CashierPhase): number | null {
   if (phase === 'pending_review') return 5000
   if (phase === 'processing') return 3000
   return null
 }
 
+function syncMatchedTimers() {
+  stopTick()
+  nowMs.value = Date.now()
+  tickTimer = setInterval(() => {
+    nowMs.value = Date.now()
+    if (matchTimedOut.value) startPoll(3000)
+  }, 1000)
+  if (matchTimedOut.value) startPoll(3000)
+}
+
 function applySession(next: PublicCashierSession) {
   session.value = next
   stopPoll()
-  const interval = pollIntervalMs(next.phase)
-  if (interval) {
-    pollTimer = setInterval(() => {
-      refresh().catch(() => {})
-    }, interval)
+  stopTick()
+  if (next.phase === 'matched') {
+    syncMatchedTimers()
+    return
   }
+  const interval = pollIntervalMs(next.phase)
+  if (interval) startPoll(interval)
 }
 
 function axiosMessage(err: unknown, fallback: string): string {
@@ -264,7 +314,10 @@ async function onFileChange(ev: Event) {
 }
 
 onMounted(boot)
-onBeforeUnmount(stopPoll)
+onBeforeUnmount(() => {
+  stopPoll()
+  stopTick()
+})
 </script>
 
 <style scoped>
@@ -347,6 +400,12 @@ onBeforeUnmount(stopPoll)
   color: #c2410c;
   font-size: 14px;
   line-height: 1.5;
+}
+
+.hint-strong strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
 }
 
 .hint {
