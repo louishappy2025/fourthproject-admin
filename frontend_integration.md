@@ -84,6 +84,7 @@
 | 409 | `该订单正在被其他人操作，请稍后刷新页面查看最新状态` | 别人正在操作同一订单（如转发调三方中） |
 | 409 | `订单状态已变更为「xx」，请刷新页面查看最新状态后再操作` | `expectedStatus` 与最新状态不一致 |
 | 409 | `并发冲突：订单状态已被其他操作修改，请刷新页面查看最新状态后重试` | 数据库层兜底检测到并发修改 |
+| 409 | `三方出款请求已提交成功，但订单状态更新失败，请勿重复转发。请联系管理员核实出款结果后处理。` | 代付 `forward` 专属：三方已受理但本地状态未更新，页面仍可能显示转发按钮。**必须醒目弹窗、禁止自动重试**，详见 [api-order.md 3.11](docs/api-order.md#311-手动转发代付订单) |
 | 503 | `订单锁定服务暂不可用，请稍后重试` | Redis 不可用 |
 | 400 | `订单刚刚转发至三方，为防止误操作请等待 5 分钟后再强制标记失败…` | `mark-failed` 专属：转发后 5 分钟内 `waiting_callback` 状态不允许强制失败，等待三方响应或 5 分钟后重试 |
 
@@ -94,7 +95,7 @@
 | 文档 | 内容 |
 |------|------|
 | [全局约定与权限体系](docs/api-overview.md) | 认证、多租户路由、RBAC 权限码、越权防护、费用模型、枚举规范、错误码、架构说明 |
-| [订单管理](docs/api-order.md) | 收银台下单（代收/代付）、代收通道订单列表与收银台撮合订单列表（互不重叠）、订单详情、手动转发/标记成功/失败、手动重推回调；代付转发 409（三方已受理勿重试）；收银台撮合（§7）：商户收银台 API、公开 H5 接口、运营审核通过/驳回；**H5 收银台页面开发规范（§7.7）** |
+| [订单管理](docs/api-order.md) | 收银台下单（代收/代付）、订单列表详情（含三方单号/账号/收款人/银行名称筛选）、手动转发/标记成功/失败、手动重推回调；收银台撮合（§7）：商户收银台 API、公开 H5 接口、运营审核通过/驳回；**H5 收银台页面开发规范（§7.7）** |
 | [代付超时与自动撤单](docs/withdraw-order-timeout-and-cancel.md) | 代付等待回调阶段的 Redis 延迟队列：超时提醒、自动撤单（按状态分支）、与代收过期的差异 |
 | [商户管理](docs/api-merchant.md) | 代收商户、代付商户的 CRUD、费率配置、余额调账 |
 | [供应链管理](docs/api-supply-chain.md) | 代收/代付供应商、通道、产品及代付管理员 |
@@ -112,14 +113,14 @@
 
 ### 什么是 H5 收银台？
 
-当商户调用 `POST /open/pay/cashier` 接口时，平台返回一个 `cashierUrl`：
+当商户调用 `POST /open/pay/createOrder`（`payMode=cashier`）下单时，平台在响应 `data.payData` 中返回收银台链接：
 
 ```
 https://{cashier.base_url}/cashier/{token}
 ```
 
 这个链接由商户引导付款用户打开（浏览器直接访问 / WebView 加载）。用户在该页面完成支付，包括：
-1. 填写真实姓名（若 GET 返回 `knownRealName`，可确认历史姓名后直接提交，无需再输入）
+1. 填写真实姓名（若 GET 返回 `knownRealName`，可确认历史姓名后直接提交）
 2. 系统撮合：展示收款银行卡信息，用户线下转账后上传凭证
 3. 或转三方：以 iframe 展示第三方支付页面
 
@@ -127,13 +128,13 @@ https://{cashier.base_url}/cashier/{token}
 
 **方式 A（推荐）：与管理后台同一项目**
 
-在现有前端项目里添加公开路由 `/cashier/:token`，该路由无需鉴权（不挂 JWT 守卫）。将 `cashier.base_url` 配置为管理后台的域名根路径（如 `https://admin.huixinpay.com`）即可，`cashierUrl` 格式为 `https://admin.huixinpay.com/cashier/{token}`。
+在现有前端项目里添加公开路由 `/cashier/:token`，该路由无需鉴权（不挂 JWT 守卫）。将 `cashier.base_url` 配置为管理后台的域名根路径（如 `https://admin.huixinpay.com`）即可，收银台链接格式为 `https://admin.huixinpay.com/cashier/{token}`。
 
 **方式 B：单独前端项目**
 
 如果希望付款链接的域名与管理后台不同（如 `pay.huixinpay.com` 对外更美观），可单独部署一个只有 `/cashier/:token` 路由的轻量项目，并将 `cashier.base_url` 配置为该域名。
 
-> 两种方式仅影响 `cashierUrl` 的域名显示，后端接口和逻辑完全一致。
+> 两种方式仅影响收银台链接的域名显示，后端接口和逻辑完全一致。
 
 ### 开发要点
 
@@ -145,8 +146,9 @@ https://{cashier.base_url}/cashier/{token}
 
 - **状态驱动**：通过 `GET /api/public/cashier/{token}` 返回的 `phase` 字段控制 UI，详见 [§7.7 H5 页面开发规范](docs/api-order.md#77-h5-收银台页面开发规范)
 - **无本地状态**：页面刷新后用 token 重新 GET 即可恢复，不需要 sessionStorage/localStorage
-- **轮询**：仅在 `pending_review` / `processing` 阶段轮询（5秒/3秒），其他阶段等用户操作
+- **轮询**：`matched` 倒计时归零后每 3 秒；`pending_review` / `processing` 分别为 5 秒 / 3 秒；其余阶段等用户操作
 - **文件上传**：`POST /{token}/proof`，`multipart/form-data`，字段名 `file`，支持 jpg/png/webp，≤5MB
+- **取消支付**：`matched` 阶段可 `DELETE /{token}`，成功后 `phase=cancelled`
 - **iframe 支付**：`phase=iframe` 时将 `payUrl` 嵌入全屏 iframe
 
 **完整规范见 [docs/api-order.md §7.7](docs/api-order.md#77-h5-收银台页面开发规范)**

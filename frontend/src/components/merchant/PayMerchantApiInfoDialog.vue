@@ -52,7 +52,7 @@
             <span class="api-info-value mono">{{ formatChannelCodes(apiInfo.channelCodes) }}</span>
           </div>
         </div>
-        <p class="api-info-hint">商户需将回调 IP 加入白名单；下单时 productId 传通道编码。</p>
+        <p class="api-info-hint">商户需将回调 IP 加入白名单；下单时 productId 传通道编码。收银台请走同一下单地址，传 payMode=cashier 与 userId，支付链接在返回的 payData。</p>
       </template>
     </div>
     <template #footer>
@@ -96,6 +96,7 @@ function buildApiInfoText(info: PayMerchantApiInfo) {
     `平台 IP：${info.serverIp}`,
     `回调 IP：${info.callbackIp || info.serverIp}`,
     `通道编码：${formatChannelCodes(info.channelCodes)}`,
+    '收银台：同一下单地址，增加 payMode=cashier、userId；支付链接字段为 payData',
   ].join('\n')
 }
 

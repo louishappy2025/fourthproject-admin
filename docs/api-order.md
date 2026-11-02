@@ -1627,7 +1627,7 @@ status == "split"
 
 收银台撮合是一套 **四方资金撮合** 流程：
 
-1. **商户**调用 `POST /open/pay/cashier` 生成收银台链接（`cashierUrl`），提供给付款用户。
+1. **商户**调用 `POST /open/pay/createOrder`（`payMode=cashier`）获取平台订单号与收银台链接（`payData`），提供给付款用户。
 2. **付款用户** 在 H5 收银台页面填写真实姓名，系统自动尝试将代收订单与未转发的代付订单撮合。
 3. 撮合成功 → 展示代付收款方银行卡信息，用户线下转账后上传凭证图片。
 4. 运营审核凭证：**通过** → 代收+代付订单同时成功；**驳回** → 代收失败，代付单恢复可撮合。
@@ -1645,44 +1645,56 @@ status == "split"
 
 **新用户判定**：当前租户下无 `userName + realName` 的历史成功代收单 → 视为新用户 → 直接转三方，不参与撮合。
 
-### 7.3 商户开放 API：创建收银台会话
+### 7.3 商户开放 API：收银台下单
 
 ```
-POST /open/pay/cashier
+POST /open/pay/createOrder   （payMode=cashier）
 ```
 
-需要商户签名（MD5，与代收统一下单一致）。
+与代收统一下单为同一接口，需要商户签名（MD5）。原 `POST /open/pay/cashier` 已移除。
 
-**请求体**
+**请求体**（与代收统一下单字段一致，新增 `payMode`）
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | mchNo | string | ✅ | 商户号 |
 | mchOrderNo | string | ✅ | 商户自定义订单号（幂等键） |
 | amount | long | ✅ | 支付金额，单位：**分**，必须 > 0 |
-| notifyUrl | string | ✅ | 异步回调地址 |
-| userName | string | ✅ | 付款方唯一标识（不变 ID，不对外展示） |
+| notifyUrl | string | ✅ | 异步回调地址，须以 http:// 或 https:// 开头 |
+| payMode | string | ✅ | `cashier`；不传或 `direct` 为普通代收，其他值报错 |
+| userId | string | ✅ | 付款方唯一标识（不变 ID，不对外展示），落库为 `cashier_session.user_name` |
 | productId | string | | 产品标识符（可选，用于无撮合时转三方） |
-| clientIp | string | | 付款方 IP |
+| clientIp | string | | 付款方 IP（不传取请求来源 IP） |
 | extParam | string | | 商户透传字段，回调原样返回 |
 | reqTime | long | ✅ | 13 位时间戳 |
 | sign | string | ✅ | MD5 签名 |
 
-**响应**
+**处理逻辑**
+
+- 写入 `cashier_session`（status=pending），同时**预生成代收平台订单号**写入 `cashier_session.pay_order_no` 并返回商户；
+  会员 start 时，无论撮合成功还是转发，均以该单号创建 `pay_order`。
+- 同 `mchOrderNo` 重复提交：返回已有 session 的单号与链接（幂等）。
+- 同 `userId` 存在活跃 session：返回该 session 的单号与链接（`mchOrderNo` 可能与本次不同）。
+- 该 `mchOrderNo` 已用于普通代收：返回「商户订单号已存在，请勿重复提交」；反之普通代收使用已被收银台占用的 `mchOrderNo` 也会报同样错误。
+- 查单 `POST /open/pay/query`：`pay_order` 不存在时回退查 `cashier_session`（按 `pay_order_no` 或 `merchant_order_no`），未过期 `state=1`，已过期 `state=3`。
+
+**响应**（与代收统一下单格式相同）
 
 ```json
 {
   "code": 0,
   "msg": "SUCCESS",
   "data": {
+    "payOrderId": "DS20261026000001",
     "mchOrderNo": "ORDER123",
-    "cashierUrl": "https://pay.example.com/cashier/abc123xyz",
-    "expireTime": "2026-10-26T22:00:00"
+    "payDataType": "payUrl",
+    "payData": "https://pay.example.com/cashier/abc123xyz",
+    "orderState": 1
   }
 }
 ```
 
-错误时 `code=9999`，`data=null`。
+错误时 `code=9999`，`data=null`。常见 `msg`：`payMode 取值非法，仅支持 direct 或 cashier`、`收银台模式缺少 userId 参数`、`商户下单功能已停用`、`收银台域名未配置，请联系管理员`、`商户订单号已存在，请勿重复提交`。
 
 ### 7.4 公开 API（付款 H5 页面调用，无需登录）
 
@@ -1877,7 +1889,7 @@ POST /open/pay/cashier
 |------|------|
 | `/cashier/:token` | 收银台主页面，无需登录、不挂 JWT 守卫 |
 
-`cashierUrl` 格式为 `{cashier.base_url}/cashier/{token}`。如果收银台与管理后台同项目，`cashier.base_url` 填管理后台的域名根路径即可（如 `https://admin.huixinpay.com`）。
+收银台链接（下单响应 `payData`）格式为 `{cashier.base_url}/cashier/{token}`。如果收银台与管理后台同项目，`cashier.base_url` 填管理后台的域名根路径即可（如 `https://admin.huixinpay.com`）。
 
 #### 整体 UI 状态机
 
