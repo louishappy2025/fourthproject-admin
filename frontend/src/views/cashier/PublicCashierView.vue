@@ -70,45 +70,44 @@
         </section>
 
         <section v-else-if="session.phase === 'matched'" class="page-body page-pay">
-          <div class="count-bar">
-            <template v-if="hasMatchDeadline && matchRemainMs > 0">
-              请在 <b>{{ matchCountdown }}</b> 之内完成付款并上传支付凭证
-            </template>
-            <template v-else-if="matchTimedOut">付款时限已到，正在确认结果…</template>
-            <template v-else>请尽快完成付款并上传凭证</template>
+          <p class="amount">{{ formatCnyYuan(payAmount) }}</p>
+          <p class="order-line">
+            订单号 {{ displayOrderNo || '-' }}
+            <button
+              v-if="displayOrderNo"
+              type="button"
+              class="copy-link"
+              @click="copyText(displayOrderNo)"
+            >复制</button>
+          </p>
+
+          <div class="rules">
+            <p>1.付款完成后，请及时截图付款明细并上传截图。</p>
+            <p>2.请在拉单成功后尽快完成付款。</p>
+            <p>3.重复支付，修改金额，超时支付将不予退款或补款。</p>
+            <p>4.已支付，取消订单不予退款或补款。</p>
+            <p>5.禁止充话费</p>
           </div>
 
-          <p class="amount">{{ formatCnyYuan(payAmount) }}</p>
-          <p class="warn-pill">不上传截图无法到账，超时、改金额自负</p>
-
           <div class="info-card">
+            <div class="step-title"><span class="step-no">1</span>付款信息</div>
             <div class="kv">
-              <span>收款银行</span>
-              <strong>{{ session.bankName || '-' }}</strong>
-            </div>
-            <div class="kv">
-              <span>收款户名</span>
+              <span>收款姓名</span>
               <button type="button" class="copy-val" @click="copyText(session.accountName || '')">
                 <strong>{{ session.accountName || '-' }}</strong><em>复制</em>
               </button>
             </div>
             <div class="kv">
-              <span>收款卡号</span>
+              <span>收款账户</span>
               <button type="button" class="copy-val" @click="copyText(session.accountNo || '')">
                 <strong class="card-no">{{ session.accountNo || '-' }}</strong><em>复制</em>
               </button>
             </div>
             <div class="kv">
-              <span>订单号</span>
-              <button
-                v-if="displayOrderNo"
-                type="button"
-                class="copy-val"
-                @click="copyText(displayOrderNo)"
-              >
-                <strong>{{ displayOrderNo }}</strong><em>复制</em>
+              <span>收款银行</span>
+              <button type="button" class="copy-val" @click="copyText(session.bankName || '')">
+                <strong>{{ session.bankName || '-' }}</strong><em>复制</em>
               </button>
-              <strong v-else>-</strong>
             </div>
             <div class="kv">
               <span>订单金额</span>
@@ -116,15 +115,26 @@
                 <strong>{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
               </button>
             </div>
+            <p class="pay-tip">请按金额精确转账，否则可能无法到账</p>
           </div>
 
-          <div class="tips">
-            <p class="tips-title">温馨提示</p>
-            <p>1.付款后请及时上传账单截图，否则无法到账。</p>
-            <p>2.重复支付、修改金额、超时支付不予退补。</p>
-            <p>3.已支付后取消订单不予退款或补款。</p>
+          <div class="info-card">
+            <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
+            <button class="upload-box" type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">
+              <el-icon :size="28"><Upload /></el-icon>
+              <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
+            </button>
           </div>
-          <button class="text-link" type="button" :disabled="uploading || matchTimedOut" @click="pickCamera">拍照上传</button>
+
+          <div class="fast-bar">
+            <div class="fast-badge">传</div>
+            <p>
+              已付款？上传付款截图可快速到账
+              <br>
+              付款完成后必须上传截图，未上传可能无法到账<template v-if="hasMatchDeadline && matchRemainMs > 0">，建议在 <b>{{ matchCountdown }}</b> 内完成上传</template><template v-else-if="matchTimedOut">，上传时限已到</template>
+            </p>
+            <button type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">立即上传图片</button>
+          </div>
         </section>
 
         <section v-else-if="session.phase === 'pending_review'" class="page-body state-block">
@@ -181,15 +191,7 @@
           ref="albumInputRef"
           class="file-input"
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/*"
-          @change="onFileChange"
-        >
-        <input
-          ref="cameraInputRef"
-          class="file-input"
-          type="file"
-          accept="image/*"
-          capture="environment"
+          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
           @change="onFileChange"
         >
 
@@ -224,7 +226,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheck, CircleClose, Clock, Loading, WarningFilled } from '@element-plus/icons-vue'
+import { CircleCheck, CircleClose, Clock, Loading, Upload, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { CashierPhase, PublicCashierSession } from '@/types'
@@ -248,7 +250,6 @@ const cancelling = ref(false)
 const showIntro = ref(false)
 const showRemind = ref(false)
 const albumInputRef = ref<HTMLInputElement | null>(null)
-const cameraInputRef = ref<HTMLInputElement | null>(null)
 const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
 const displayOrderNo = computed(() => {
   const s = session.value
@@ -503,10 +504,6 @@ function pickAlbum() {
   albumInputRef.value?.click()
 }
 
-function pickCamera() {
-  cameraInputRef.value?.click()
-}
-
 async function onFileChange(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
@@ -603,7 +600,9 @@ onBeforeUnmount(() => {
 .foot-ok,
 .intro-ok,
 .remind-no,
-.remind-yes {
+.remind-yes,
+.upload-box,
+.fast-bar button {
   border: 0;
   cursor: pointer;
   background: transparent;
@@ -615,43 +614,46 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 
-.count-bar {
-  background: #e6f4ff;
-  color: #1677ff;
-  border-radius: 10px;
+.rules {
+  background: #fff1f0;
+  border: 1px solid #ffccc7;
+  border-radius: 8px;
   padding: 10px 12px;
-  text-align: center;
-  font-size: 13px;
-  line-height: 1.4;
+  color: #cf1322;
+  font-size: 12px;
+  line-height: 1.7;
+  margin-bottom: 12px;
 }
 
-.count-bar b {
-  font-variant-numeric: tabular-nums;
-  font-size: 16px;
-}
-
-.warn-pill {
-  margin: 0 auto 12px;
-  max-width: 92%;
-  background: #ff4d4f;
-  color: #fff;
-  border-radius: 20px;
-  padding: 7px 14px;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 650;
-}
+.rules p { margin: 0; }
 
 .info-card,
 .name-panel {
   background: #fff;
   border-radius: 12px;
-  padding: 4px 14px;
+  padding: 14px;
   margin-bottom: 12px;
 }
 
-.name-panel {
-  padding: 14px;
+.step-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+
+.step-no {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #52c41a;
+  color: #fff;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .kv {
@@ -692,23 +694,6 @@ onBeforeUnmount(() => {
   color: #1677ff;
 }
 
-.tips {
-  background: #fff7e6;
-  border-radius: 12px;
-  padding: 10px 12px;
-  color: #ad4e00;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.tips-title {
-  margin: 0 0 4px;
-  font-weight: 700;
-  color: #d46b08;
-}
-
-.tips p { margin: 0; }
-
 .cta {
   width: 100%;
   height: 46px;
@@ -722,9 +707,81 @@ onBeforeUnmount(() => {
 
 .cta:disabled,
 .foot-ok:disabled,
-.foot-cancel:disabled {
+.foot-cancel:disabled,
+.upload-box:disabled,
+.fast-bar button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.pay-tip {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  text-align: center;
+  color: #cf1322;
+  font-size: 12px;
+  background: #fff1f0;
+  border-radius: 6px;
+}
+
+.upload-box {
+  width: 100%;
+  min-height: 108px;
+  border: 1px dashed #91caff;
+  border-radius: 10px;
+  background: #f7fbff;
+  color: #1677ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.fast-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff7e6;
+  border: 1px solid #ffd591;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.fast-badge {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #fa8c16;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.fast-bar p {
+  flex: 1;
+  margin: 0;
+  font-size: 12px;
+  color: #ad4e00;
+  line-height: 1.4;
+}
+
+.fast-bar b {
+  font-variant-numeric: tabular-nums;
+}
+
+.fast-bar button {
+  flex-shrink: 0;
+  background: #fa8c16;
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 650;
 }
 
 .field-label {
