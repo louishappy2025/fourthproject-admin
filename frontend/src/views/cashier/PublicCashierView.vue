@@ -193,19 +193,19 @@
           @change="onFileChange"
         >
 
-        <div v-if="showIntro" class="overlay">
+        <div v-if="showIntro" class="overlay overlay-intro">
           <div class="intro-sheet">
             <div class="intro-banner">
               <strong>重要提示</strong>
-              <p>付款后，请上传转账截图（账单），否则无法到账！</p>
-              <p>转账截图（账单）示例如下</p>
+              <p>付款后请上传转账截图（账单），否则无法到账</p>
             </div>
+            <p class="intro-caption">转账截图示例如下</p>
             <img class="intro-sample" src="/cashier/proof-example.jpg" alt="转账截图示例">
             <button type="button" class="intro-ok" @click="dismissIntro">我已知晓</button>
           </div>
         </div>
 
-        <div v-if="showRemind" class="overlay">
+        <div v-if="showRemind" class="overlay overlay-remind">
           <div class="remind-card">
             <h3>付款完成了吗？请上传付款截图核实到账</h3>
             <p>已付款请立即上传付款截图，未上传可能无法到账</p>
@@ -833,55 +833,78 @@ onBeforeUnmount(() => {
 }
 
 .overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 40;
   background: rgba(0, 0, 0, 0.45);
   display: flex;
-  align-items: flex-end;
   justify-content: center;
+}
+
+.overlay-intro {
+  align-items: stretch;
+}
+
+.overlay-remind {
+  align-items: center;
 }
 
 .intro-sheet {
   width: 100%;
   max-width: 430px;
-  max-height: 88vh;
-  overflow: auto;
+  height: 100%;
+  max-height: 100dvh;
+  overflow: hidden;
   background: #f2f3f5;
-  border-radius: 16px 16px 0 0;
-  padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
 }
 
 .intro-banner {
+  flex-shrink: 0;
   background: #fffbe6;
   border: 1px solid #ffe58f;
   border-radius: 10px;
-  padding: 12px;
+  padding: 8px 10px;
   text-align: center;
 }
 
 .intro-banner strong {
   color: #d48806;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .intro-banner p {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   color: #cf1322;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.intro-caption {
+  flex-shrink: 0;
+  margin: 8px 0 4px;
+  text-align: center;
+  font-size: 12px;
+  color: #8a8f99;
 }
 
 .intro-sample {
-  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
-  margin: 10px 0;
-  border-radius: 12px;
+  object-fit: contain;
+  object-position: top;
+  border-radius: 10px;
 }
 
 .intro-ok {
+  flex-shrink: 0;
   width: 100%;
-  height: 46px;
+  height: 44px;
+  margin-top: 8px;
   border-radius: 8px;
   background: #1677ff;
   color: #fff;
@@ -983,7 +1006,6 @@ onBeforeUnmount(() => {
     border-radius: 20px;
     overflow: hidden;
   }
-  .overlay { align-items: center; }
-  .intro-sheet { border-radius: 16px; }
+  .intro-sheet { border-radius: 16px; height: min(100dvh, 820px); }
 }
 </style>
