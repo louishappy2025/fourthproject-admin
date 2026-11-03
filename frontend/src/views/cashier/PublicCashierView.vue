@@ -118,22 +118,12 @@
             <p class="pay-tip">请按金额精确转账，否则可能无法到账</p>
           </div>
 
-          <div class="info-card">
+          <div class="info-card upload-card">
             <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
             <button class="upload-box" type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">
-              <el-icon :size="28"><Upload /></el-icon>
+              <el-icon :size="22"><Upload /></el-icon>
               <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
             </button>
-          </div>
-
-          <div class="fast-bar">
-            <div class="fast-badge">传</div>
-            <p>
-              已付款？上传付款截图可快速到账
-              <br>
-              付款完成后必须上传截图，未上传可能无法到账<template v-if="hasMatchDeadline && matchRemainMs > 0">，建议在 <b>{{ matchCountdown }}</b> 内完成上传</template><template v-else-if="matchTimedOut">，上传时限已到</template>
-            </p>
-            <button type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">立即上传图片</button>
           </div>
         </section>
 
@@ -178,14 +168,24 @@
           <p>正在处理…</p>
         </section>
 
-        <footer v-if="showFooter" class="foot-bar">
-          <button type="button" class="foot-cancel" :disabled="!canCancel" @click="cancelPay">
-            {{ cancelling ? '取消中…' : '取消订单' }}
-          </button>
-          <button type="button" class="foot-ok" :disabled="!canUpload" @click="onPaidUpload">
-            {{ uploading ? '上传中…' : '我已付款，上传截图快速到账' }}
-          </button>
-        </footer>
+        <div v-if="showFooter" class="pay-dock">
+          <div v-if="session.phase === 'matched'" class="fast-bar">
+            <div class="fast-badge">传</div>
+            <p>
+              已付款？上传付款截图可快速到账
+              付款完成后必须上传截图，未上传可能无法到账<template v-if="hasMatchDeadline && matchRemainMs > 0">，建议在 <b>{{ matchCountdown }}</b> 内完成上传</template><template v-else-if="matchTimedOut">，上传时限已到</template>
+            </p>
+            <button type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">立即上传图片</button>
+          </div>
+          <footer class="foot-bar">
+            <button type="button" class="foot-cancel" :disabled="!canCancel" @click="cancelPay">
+              {{ cancelling ? '取消中…' : '取消订单' }}
+            </button>
+            <button type="button" class="foot-ok" :disabled="!canUpload" @click="onPaidUpload">
+              {{ uploading ? '上传中…' : '我已付款，上传截图快速到账' }}
+            </button>
+          </footer>
+        </div>
 
         <input
           ref="albumInputRef"
@@ -555,37 +555,37 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   max-width: 430px;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
   margin: 0 auto;
   background: #f2f3f5;
   display: flex;
   flex-direction: column;
-}
-
-.cashier-shell.has-footer .page-body {
-  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  overflow: hidden;
 }
 
 .page-body {
   flex: 1;
-  padding: calc(12px + env(safe-area-inset-top)) 14px 16px;
+  min-height: 0;
+  overflow: auto;
+  padding: calc(6px + env(safe-area-inset-top)) 12px 8px;
 }
 
 .page-pay {
-  padding-top: calc(8px + env(safe-area-inset-top));
+  display: flex;
+  flex-direction: column;
 }
 
 .amount {
-  margin: 10px 0 8px;
+  margin: 2px 0 2px;
   text-align: center;
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 720;
   font-variant-numeric: tabular-nums;
 }
 
 .order-line {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   text-align: center;
   font-size: 12px;
   color: #8a8f99;
@@ -618,11 +618,12 @@ onBeforeUnmount(() => {
   background: #fff1f0;
   border: 1px solid #ffccc7;
   border-radius: 8px;
-  padding: 10px 12px;
+  padding: 6px 10px;
   color: #cf1322;
-  font-size: 12px;
-  line-height: 1.7;
-  margin-bottom: 12px;
+  font-size: 11px;
+  line-height: 1.45;
+  margin-bottom: 8px;
+  flex-shrink: 0;
 }
 
 .rules p { margin: 0; }
@@ -631,17 +632,33 @@ onBeforeUnmount(() => {
 .name-panel {
   background: #fff;
   border-radius: 12px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.page-pay .info-card {
+  flex-shrink: 0;
+}
+
+.page-pay .upload-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+
+.name-panel {
   padding: 14px;
-  margin-bottom: 12px;
 }
 
 .step-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 650;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .step-no {
@@ -661,7 +678,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 11px 0;
+  padding: 7px 0;
   border-bottom: 1px solid #f5f5f5;
   font-size: 13px;
   color: #8a8f99;
@@ -715,18 +732,20 @@ onBeforeUnmount(() => {
 }
 
 .pay-tip {
-  margin: 10px 0 0;
-  padding: 8px 10px;
+  margin: 6px 0 0;
+  padding: 5px 8px;
   text-align: center;
   color: #cf1322;
-  font-size: 12px;
+  font-size: 11px;
   background: #fff1f0;
   border-radius: 6px;
 }
 
 .upload-box {
   width: 100%;
-  min-height: 108px;
+  flex: 1 1 auto;
+  min-height: 52px;
+  max-height: 88px;
   border: 1px dashed #91caff;
   border-radius: 10px;
   background: #f7fbff;
@@ -735,8 +754,15 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.pay-dock {
+  flex-shrink: 0;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  background: #fff;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
 }
 
 .fast-bar {
@@ -746,7 +772,8 @@ onBeforeUnmount(() => {
   background: #fff7e6;
   border: 1px solid #ffd591;
   border-radius: 10px;
-  padding: 10px;
+  padding: 8px;
+  margin-bottom: 8px;
 }
 
 .fast-badge {
@@ -765,9 +792,9 @@ onBeforeUnmount(() => {
 .fast-bar p {
   flex: 1;
   margin: 0;
-  font-size: 12px;
+  font-size: 11px;
   color: #ad4e00;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .fast-bar b {
@@ -822,13 +849,11 @@ onBeforeUnmount(() => {
 }
 
 .foot-bar {
-  position: sticky;
-  bottom: 0;
   display: flex;
   gap: 10px;
-  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-  background: #fff;
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .foot-cancel {
@@ -1017,7 +1042,8 @@ onBeforeUnmount(() => {
     background: #1f2937;
   }
   .cashier-shell {
-    min-height: auto;
+    height: calc(100dvh - 48px);
+    max-height: calc(100dvh - 48px);
     border-radius: 20px;
     overflow: hidden;
   }
