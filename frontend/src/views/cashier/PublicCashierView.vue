@@ -289,12 +289,22 @@ function dismissIntro() {
 
 function parseDateMs(value?: string | null): number | null {
   if (!value) return null
-  const iso = value.includes('T') ? value : value.replace(' ', 'T')
-  const parsed = Date.parse(iso)
-  if (!Number.isNaN(parsed)) return parsed
-  const m = value.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/)
+  const iso = value.includes('T') ? value.trim() : value.trim().replace(' ', 'T')
+  if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(iso)) {
+    const parsed = Date.parse(iso)
+    return Number.isNaN(parsed) ? null : parsed
+  }
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})/)
   if (!m) return null
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])).getTime()
+  // 接口时间为东八区；拦截器会去掉时区，按本地时区解析会多/少几小时
+  return Date.UTC(
+    Number(m[1]),
+    Number(m[2]) - 1,
+    Number(m[3]),
+    Number(m[4]) - 8,
+    Number(m[5]),
+    Number(m[6]),
+  )
 }
 
 const matchExpireMs = computed(() => parseDateMs(session.value?.matchExpireAt))
