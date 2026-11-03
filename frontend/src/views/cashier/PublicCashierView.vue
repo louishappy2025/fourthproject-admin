@@ -21,9 +21,9 @@
 
     <template v-else-if="session">
       <iframe
-        v-if="session.phase === 'iframe' && session.payUrl"
+        v-if="showIframePay"
         class="pay-iframe"
-        :src="session.payUrl"
+        :src="session.payUrl || ''"
         allow="payment *; fullscreen"
         allowfullscreen
         title="支付页面"
@@ -121,6 +121,31 @@
           <div class="info-card upload-card">
             <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
             <button class="upload-box" type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">
+              <el-icon :size="22"><Upload /></el-icon>
+              <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
+            </button>
+          </div>
+        </section>
+
+        <section v-else-if="showPayLink" class="page-body page-pay">
+          <p class="amount">{{ formatCnyYuan(payAmount) }}</p>
+          <p class="order-line">
+            订单号 {{ displayOrderNo || '-' }}
+            <button
+              v-if="displayOrderNo"
+              type="button"
+              class="copy-link"
+              @click="copyText(displayOrderNo)"
+            >复制</button>
+          </p>
+          <div class="name-panel">
+            <p class="field-label">请点击下方按钮完成支付</p>
+            <button class="cta" type="button" :disabled="!session.payUrl" @click="openPayLink">立即支付</button>
+            <p class="pay-tip">支付完成后请返回本页上传付款截图，否则可能无法到账</p>
+          </div>
+          <div class="info-card upload-card">
+            <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
+            <button class="upload-box" type="button" :disabled="uploading" @click="pickAlbum">
               <el-icon :size="22"><Upload /></el-icon>
               <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
             </button>
@@ -238,7 +263,7 @@ import type { CashierPhase, PublicCashierSession } from '@/types'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
-const PAY_PHASES: CashierPhase[] = ['input_name', 'matched']
+const PAY_PHASES: CashierPhase[] = ['input_name', 'matched', 'pay_link']
 
 const route = useRoute()
 const token = computed(() => String(route.params.token || ''))
@@ -256,14 +281,33 @@ const showIntro = ref(false)
 const showRemind = ref(false)
 const albumInputRef = ref<HTMLInputElement | null>(null)
 const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
+const showPayLink = computed(() => {
+  const s = session.value
+  if (!s) return false
+  return s.phase === 'pay_link' || (s.phase === 'iframe' && s.channelType === 'native')
+})
+const showIframePay = computed(() => {
+  const s = session.value
+  return !!s && s.phase === 'iframe' && !!s.payUrl && s.channelType !== 'native'
+})
 const displayOrderNo = computed(() => {
   const s = session.value
   return (s?.mchOrderNo || s?.platformOrderNo || s?.orderNo || '').trim()
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
-const showFooter = computed(() => !!session.value && PAY_PHASES.includes(session.value.phase))
-const canCancel = computed(() => session.value?.phase === 'matched' && !cancelling.value && !uploading.value)
-const canUpload = computed(() => session.value?.phase === 'matched' && !matchTimedOut.value && !uploading.value)
+const showFooter = computed(() => {
+  if (showPayLink.value) return true
+  return !!session.value && PAY_PHASES.includes(session.value.phase)
+})
+const canCancel = computed(() => {
+  const phase = session.value?.phase
+  return (phase === 'matched' || showPayLink.value) && !cancelling.value && !uploading.value
+})
+const canUpload = computed(() => {
+  if (uploading.value) return false
+  if (showPayLink.value) return true
+  return session.value?.phase === 'matched' && !matchTimedOut.value
+})
 const nowMs = ref(Date.now())
 let pollTimer: ReturnType<typeof setInterval> | null = null
 let tickTimer: ReturnType<typeof setInterval> | null = null
@@ -275,7 +319,7 @@ function introStorageKey() {
 
 function maybeShowIntro() {
   const phase = session.value?.phase
-  if (!phase || !PAY_PHASES.includes(phase)) {
+  if (!phase || (!PAY_PHASES.includes(phase) && !showPayLink.value)) {
     showIntro.value = false
     return
   }
@@ -359,7 +403,7 @@ function startRemind() {
 
 function pollIntervalMs(phase: CashierPhase): number | null {
   if (phase === 'pending_review') return 5000
-  if (phase === 'processing') return 3000
+  if (phase === 'processing' || phase === 'iframe' || phase === 'pay_link') return 3000
   return null
 }
 
@@ -419,11 +463,21 @@ async function copyText(text: string) {
 }
 
 function onPaidUpload() {
-  if (session.value?.phase !== 'matched') {
+  if (session.value?.phase !== 'matched' && !showPayLink.value) {
     ElMessage.warning('请先填写真实姓名')
     return
   }
   pickAlbum()
+}
+
+function openPayLink() {
+  const url = session.value?.payUrl?.trim()
+  if (!url) {
+    ElMessage.warning('支付链接无效，请刷新页面')
+    return
+  }
+  const opened = window.open(url, '_blank')
+  if (!opened) window.location.assign(url)
 }
 
 function confirmPaidUpload() {

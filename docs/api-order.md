@@ -1719,7 +1719,8 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `accountNo` | string | 收款卡号（仅 phase=matched） |
 | `matchExpireAt` | string | 撮合倒计时截止时间 ISO 8601（**仅 phase=matched 时有值**，前端据此展示倒计时；到期后轮询 phase 可得 expired） |
 | `transferAmount` | number | 需转账金额（元，仅 phase=matched；拆单时为原金额的一半） |
-| `payUrl` | string | 三方支付链接（**仅 phase=iframe 时有值**） |
+| `payUrl` | string | 支付链接（**仅 phase=`iframe` 或 `pay_link` 时有值**） |
+| `channelType` | string | 通道类型（**仅 phase=`iframe` 或 `pay_link` 时有值**）：`third_party` 或 `native`，见下方说明 |
 
 **phase 取值说明**
 
@@ -1727,12 +1728,22 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 |-------|------|----------|
 | `input_name` | 初始，等待用户填写真实姓名 | 输入框 + 提交按钮 |
 | `matched` | 已撮合，展示收款卡信息 | 卡号 + 上传凭证按钮 |
-| `iframe` | 转三方，以 iframe 展示 payUrl | 嵌入 iframe |
+| `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付 |
+| `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl |
 | `pending_review` | 凭证已上传，等待审核 | 提示「审核中」 |
 | `processing` | 处理中 | Loading |
 | `success` | 支付成功 | 成功页 |
 | `failed` | 支付失败 | 失败页 |
 | `expired` | 链接已过期 | 过期提示 |
+
+**`iframe` vs `pay_link` 前端处理差异**
+
+| | `phase=iframe`（三方） | `phase=pay_link`（原生） |
+|---|---|---|
+| 展示方式 | `<iframe src="{payUrl}">` 嵌入页面内 | 「立即支付」按钮 → `window.open(payUrl)` 或页面跳转 |
+| 上传凭证 | 用户截图后通过「点击上传」按钮提交 | 用户截图后通过「点击上传」按钮提交（与 iframe 相同） |
+| 取消订单 | 支持（DELETE /{token}） | 支持 |
+| 轮询刷新 | 继续轮询 GET /{token} | 继续轮询 GET /{token} |
 
 #### POST /{token}/start - 启动收银台（接口 A）
 

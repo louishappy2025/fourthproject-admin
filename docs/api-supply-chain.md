@@ -536,6 +536,7 @@
   "weight": 100,
   "priorityStatus": 0,
   "singleFee": 0,
+  "channelType": "third_party",
   "status": 1
 }
 ```
@@ -543,6 +544,12 @@
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`supplierId`、`channelName`、`supplierProductId`、`rate`、`weight`、`priorityStatus`、`singleFee`、`status`
 - 可选字段：`minAmount`（单笔最低限额，元，null 不限）、`maxAmount`（单笔最高限额，元，null 不限）、`limitRules`、`openTimeRules`、`testAmount`
+- **通道类型**（可选，默认 `third_party`）：`channelType` — 控制收银台转三方后的展示方式：
+
+  | 值 | 说明 |
+  |---|---|
+  | `third_party` | 三方页面，收银台以 **iframe** 嵌入支付链接（默认） |
+  | `native` | 原生支付，收银台展示「立即支付」按钮，点击后**跳转**到支付链接 |
 
 > **`minAmount` / `maxAmount`**：下单时自动选路会跳过金额不在范围内的通道，若所有通道均不满足金额范围则返回 400。
 

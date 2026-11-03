@@ -49,12 +49,16 @@ export type CashierPhase =
   | 'input_name'
   | 'matched'
   | 'iframe'
+  | 'pay_link'
   | 'pending_review'
   | 'processing'
   | 'success'
   | 'failed'
   | 'expired'
   | 'cancelled'
+
+/** 代收通道 / 收银台转支付链接时的展示方式 */
+export type PayChannelType = 'third_party' | 'native'
 
 export interface PublicCashierSession {
   token: string
@@ -74,6 +78,8 @@ export interface PublicCashierSession {
   matchExpireAt?: string | null
   transferAmount?: number | null
   payUrl?: string | null
+  /** 仅 iframe / pay_link：third_party 嵌页，native 跳转 */
+  channelType?: PayChannelType | string | null
 }
 
 export interface GoogleBindReq {
@@ -985,6 +991,8 @@ export interface Channel {
   limitRules?: unknown | null
   openTimeRules?: unknown | null
   testAmount?: number | null
+  /** 收银台展示：third_party iframe / native 跳转按钮 */
+  channelType?: PayChannelType | string | null
   status: number
   statusName?: string
   createdAt?: string
@@ -1005,6 +1013,7 @@ export interface ChannelForm {
   limitRules?: unknown | null
   openTimeRules?: unknown | null
   testAmount?: number | null
+  channelType?: PayChannelType | string
   status: number
 }
 

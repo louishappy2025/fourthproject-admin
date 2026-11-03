@@ -49,6 +49,11 @@
           <template #default="{ row }">{{ (row.rate * 100).toFixed(3) }}%</template>
         </el-table-column>
         <el-table-column label="权重" prop="weight" min-width="70" align="center" />
+        <el-table-column label="通道类型" min-width="110" align="center">
+          <template #default="{ row }">
+            {{ row.channelType === 'native' ? '原生跳转' : '三方页面' }}
+          </template>
+        </el-table-column>
         <el-table-column label="单笔费" prop="singleFee" min-width="80" align="right">
           <template #default="{ row }">{{ row.singleFee > 0 ? formatBackendCnyYuan(row.singleFee) : '-' }}</template>
         </el-table-column>
@@ -117,6 +122,13 @@
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="form.singleFee" :min="0" :precision="2" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="通道类型">
+          <el-select v-model="form.channelType" style="width: 100%">
+            <el-option label="三方页面（收银台内嵌）" value="third_party" />
+            <el-option label="原生跳转（立即支付按钮）" value="native" />
+          </el-select>
+          <p class="form-hint">收银台转此通道后：三方页面用 iframe 打开支付链接；原生跳转展示「立即支付」按钮</p>
         </el-form-item>
         <el-form-item label="最低限额">
           <el-input v-model="form.minAmount" placeholder="如: 100.00（留空不限）" />
@@ -306,7 +318,7 @@ function productNameById(id: number): string {
 const form = reactive<ChannelForm>({
   supplierId: undefined, channelName: '', supplierProductId: '', rate: 0, weight: 100,
   priorityStatus: 0, singleFee: 0, minAmount: null, maxAmount: null,
-  limitRules: null, openTimeRules: null, testAmount: null, status: 1,
+  limitRules: null, openTimeRules: null, testAmount: null, channelType: 'third_party', status: 1,
 })
 const formLimitRules = ref('')
 const formOpenTimeRules = ref('')
@@ -344,6 +356,7 @@ function assignChannelForm(detail: Channel) {
     limitRules: detail.limitRules ?? null,
     openTimeRules: detail.openTimeRules ?? null,
     testAmount: detail.testAmount ?? null,
+    channelType: detail.channelType === 'native' ? 'native' : 'third_party',
     status: detail.status,
   })
   formLimitRules.value = jsonToText(detail.limitRules)
@@ -354,7 +367,7 @@ function resetChannelForm() {
   Object.assign(form, {
     id: null, supplierId: undefined, channelName: '', supplierProductId: '', rate: 0, weight: 100,
     priorityStatus: 0, singleFee: 0, minAmount: null, maxAmount: null,
-    limitRules: null, openTimeRules: null, testAmount: null, status: 1,
+    limitRules: null, openTimeRules: null, testAmount: null, channelType: 'third_party', status: 1,
   })
   formLimitRules.value = ''
   formOpenTimeRules.value = ''
