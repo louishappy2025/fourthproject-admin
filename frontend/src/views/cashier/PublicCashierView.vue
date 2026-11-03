@@ -200,7 +200,7 @@
               <p>付款后，请上传转账截图（账单），否则无法到账！</p>
               <p>转账截图（账单）示例如下</p>
             </div>
-            <img class="intro-sample" src="/cashier/proof-example.jpg" alt="转账截图示例">
+            <img class="intro-sample" src="/cashier/proof-example.png" alt="转账截图示例">
             <button type="button" class="intro-ok" @click="dismissIntro">我已知晓</button>
           </div>
         </div>
