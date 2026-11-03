@@ -31,7 +31,7 @@
 
       <div v-else class="cashier-shell" :class="{ 'has-footer': showFooter }">
         <section v-if="session.phase === 'input_name'" class="page-body">
-          <p class="amount">¥ {{ formatCnyYuan(session.amount) }}</p>
+          <p class="amount">{{ formatCnyYuan(session.amount) }}</p>
           <p v-if="session.mchOrderNo" class="order-line">
             订单号 {{ session.mchOrderNo }}
             <button type="button" class="copy-link" @click="copyText(session.mchOrderNo)">复制</button>
@@ -70,7 +70,7 @@
         </section>
 
         <section v-else-if="session.phase === 'matched'" class="page-body">
-          <p class="amount">¥ {{ formatCnyYuan(payAmount) }}</p>
+          <p class="amount">{{ formatCnyYuan(payAmount) }}</p>
           <p v-if="session.mchOrderNo" class="order-line">
             订单号 {{ session.mchOrderNo }}
             <button type="button" class="copy-link" @click="copyText(session.mchOrderNo)">复制</button>
