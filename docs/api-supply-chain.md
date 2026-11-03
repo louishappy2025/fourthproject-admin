@@ -788,6 +788,7 @@
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
+| `payMode` | string | 下单模式：`direct`=普通代收（默认），`cashier`=收银台撮合 |
 | `todaySuccessCount` | long | 今日成功单数 |
 | `todaySuccessAmount` | decimal | 今日成功金额（元） |
 | `successRate1h` | string | 近1小时成功率，如 `"75%"` |
@@ -811,6 +812,7 @@
   "productName": "快捷支付",
   "productIdentifier": "quick_pay",
   "paymentMethod": "alipay",
+  "payMode": "direct",
   "minAmount": "100.00",
   "maxAmount": "50000.00",
   "status": 1
@@ -820,6 +822,7 @@
 字段分组（按当前接口 DTO）：
 - 必填字段（常见新增场景）：`productName`、`productIdentifier`、`status`
 - 可选字段：`paymentMethod`（支付方式分类，见下表）、`minAmount`（最低限额，元）、`maxAmount`（最高限额，元）、`iconCodes`、`limitRules`、`openTimeRules`
+- **下单模式**（可选）：`payMode` — `direct`（默认，普通代收）或 `cashier`（收银台）。配置为 `cashier` 后，商户用此产品下单将进入收银台撮合流程
 - 默认费率字段（可选）：`defaultMerchantRate`（绑定新商户时的建议费率）、`defaultSingleFee`（建议单笔手续费，元）
 - 说明：`minAmount` / `maxAmount` 为 null 表示不限制；下单时若金额超出范围，接口返回 400
 - 说明：`defaultMerchantRate` / `defaultSingleFee` 仅作为前端批量绑定时的预填参考值，不影响已有绑定；null 表示无建议值
@@ -1016,8 +1019,10 @@
   {"code": "ouyipay_df",  "label": "欧易代付"},
   {"code": "tianze_df",   "label": "天泽代付"},
   {"code": "xinhe_df",    "label": "信合汇通代付"},
+  {"code": "xinyinlian_df_v2", "label": "新银联代付V2"},
   {"code": "yifu_df",     "label": "懿代付"},
-  {"code": "zhongying_df","label": "众赢代付"}
+  {"code": "zhongying_df","label": "众赢代付"},
+  {"code": "g88_df",      "label": "G88代付"}
 ]
 ```
 
@@ -1119,6 +1124,8 @@
 > | `zhongying_df` | 众赢代付 | `/api/thirdparty/withdraw/zhongying_df/callback` | POST form-urlencoded | refCode=3 为成功，4/5 为失败，应答小写 `success` |
 > | `dfapi_df` | 新支付宝代付 | `/api/thirdparty/withdraw/dfapi_df/callback` | POST form-urlencoded | refCode=3 为成功，4/5 为失败，应答小写 `success` |
 > | `xinhe_df` | 信合汇通代付 | `/api/thirdparty/withdraw/xinhe_df/callback` | **GET** query string | status=3/4 为成功，6/7 为失败 |
+> | `xinyinlian_df_v2` | 新银联代付V2 | `/api/thirdparty/withdraw/xinyinlian_df_v2/form-success-callback` | POST form-urlencoded | WithdrawOrderStatus=100 成功，-90 失败；应答大写 SUCCESS；签名含空字符串字段，末尾直接追加 Md5Key |
+> | `g88_df` | G88代付 | `/api/thirdparty/withdraw/g88_df/form-success-callback` | POST form-urlencoded | 同新银联代付V2（V9 协议），WithdrawOrderStatus=100 成功，-90 失败；应答大写 SUCCESS；签名含空字符串字段，末尾直接追加 Md5Key |
 > | `default` | 测试/未配置 | `/api/thirdparty/withdraw/callback` | POST JSON | 兜底实现，不调用真实三方 API |
 >
 > **动态获取可用值**：调用 `GET /api/withdraw/suppliers/callback-types` 获取后端当前已注册的全部 `callbackType`，无需前端硬编码。
@@ -1126,6 +1133,8 @@
 > **众赢（`zhongying_df`）配置**：`merchantIdentifier` 填商户号 `mchid`，`secretKey` 填 MD5 密钥。下单、查单、余额地址由运营填写（文档路径分别为 `/v1/dfapi/add`、`/v1/dfapi/query_order`、`/v1/dfapi/query_balance`）。金额单位为元，保留 2 位小数。`cardtype` 不参与签名，默认 `0`（人民币银行卡）；通道三方产品编号有值时作为 `cardtype`。回调地址留空时自动补全为 `/api/thirdparty/withdraw/zhongying_df/callback`。
 >
 > **新支付宝代付（`dfapi_df`）配置**：与众赢同为通用 DfApi 协议（POST form，MD5 大写，金额单位元，`cardtype`/`success_time` 不参与签名）。`merchantIdentifier` 填 `mchid`，`secretKey` 填 apikey；下单/查单/余额地址分别为 `/v1/dfapi/add`、`/v1/dfapi/query_order`、`/v1/dfapi/query_balance`。`cardtype` 取值优先用通道三方产品编号，其次用代付订单卡类型，**默认 `6`（RMB 支付宝）**（支付宝付款码为 `12`）；`bankname`/`subbranch` 缺省按卡类型推断（支付宝类型填「支付宝」）。回调地址留空时自动补全为 `/api/thirdparty/withdraw/dfapi_df/callback`，成功应答小写 `success`。余额查询返回单位为元。
+>
+> **新银联代付V2（`xinyinlian_df_v2`）/ G88代付（`g88_df`）配置**：两者使用相同的 V9 接口协议。`merchantIdentifier` 填 MerchantId，`secretKey` 填 Md5Key；下单/查单/余额地址分别为 `https://apid93er60ggx8m.tkpjx.xyz/InterfaceV9/CreateWithdrawOrder/`、`/InterfaceV9/QueryWithdrawOrder/`、`/InterfaceV9/GetBalanceAmount/`（网关 `https://apid93er60ggx8m.tkpjx.xyz`）。`supplierProductId`（通道三方产品编号）填 `WithdrawTypeId`，可选值：`0`（智能匹配，**默认**）、`account_bank`（银行卡）、`account_alipay`（支付宝账号）、`mobile_alipay`（支付宝手机）、`qr_alipay`（支付宝二维码）。金额单位元（2 位小数字符串），签名含空字符串字段，末尾直接追加 Md5Key（无 `&key=` 前缀），MD5-32 位小写。回调应答大写 `SUCCESS`。
 >
 > **`callbackIpWhitelist`**：回调 IP 白名单，多个 IP 以英文逗号分隔（如 `1.2.3.4,5.6.7.8`），留空则不校验。
 

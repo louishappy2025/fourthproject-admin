@@ -1627,7 +1627,7 @@ status == "split"
 
 收银台撮合是一套 **四方资金撮合** 流程：
 
-1. **商户**调用 `POST /open/pay/createOrder`（`payMode=cashier`）获取平台订单号与收银台链接（`payData`），提供给付款用户。
+1. **商户**调用 `POST /open/pay/createOrder`（传收银台产品编码 `productId`）获取平台订单号与收银台链接（`payData`），提供给付款用户。
 2. **付款用户** 在 H5 收银台页面填写真实姓名，系统自动尝试将代收订单与未转发的代付订单撮合。
 3. 撮合成功 → 展示代付收款方银行卡信息，用户线下转账后上传凭证图片。
 4. 运营审核凭证：**通过** → 代收+代付订单同时成功；**驳回** → 代收失败，代付单恢复可撮合。
@@ -1648,12 +1648,13 @@ status == "split"
 ### 7.3 商户开放 API：收银台下单
 
 ```
-POST /open/pay/createOrder   （payMode=cashier）
+POST /open/pay/createOrder   （传收银台产品编码 productId）
 ```
 
 与代收统一下单为同一接口，需要商户签名（MD5）。原 `POST /open/pay/cashier` 已移除。
+无需额外开通：商户「下单功能」开启 + 租户已配置 `domain` 即可直接使用。
 
-**请求体**（与代收统一下单字段一致，新增 `payMode`）
+**请求体**（字段与代收统一下单完全一致，`productId` **必填**且须为收银台产品，无 `payMode` 参数）
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
@@ -1661,9 +1662,8 @@ POST /open/pay/createOrder   （payMode=cashier）
 | mchOrderNo | string | ✅ | 商户自定义订单号（幂等键） |
 | amount | long | ✅ | 支付金额，单位：**分**，必须 > 0 |
 | notifyUrl | string | ✅ | 异步回调地址，须以 http:// 或 https:// 开头 |
-| payMode | string | ✅ | `cashier`；不传或 `direct` 为普通代收，其他值报错 |
+| productId | string | ✅ | **收银台产品编码**（运营在产品后台将 `pay_mode` 配置为 `cashier` 的产品） |
 | userId | string | ✅ | 付款方唯一标识（不变 ID，不对外展示），落库为 `cashier_session.user_name` |
-| productId | string | | 产品标识符（可选，用于无撮合时转三方） |
 | clientIp | string | | 付款方 IP（不传取请求来源 IP） |
 | extParam | string | | 商户透传字段，回调原样返回 |
 | reqTime | long | ✅ | 13 位时间戳 |
@@ -1694,7 +1694,7 @@ POST /open/pay/createOrder   （payMode=cashier）
 }
 ```
 
-错误时 `code=9999`，`data=null`。常见 `msg`：`payMode 取值非法，仅支持 direct 或 cashier`、`收银台模式缺少 userId 参数`、`商户下单功能已停用`、`收银台域名未配置，请联系管理员`、`商户订单号已存在，请勿重复提交`。
+错误时 `code=9999`，`data=null`。常见 `msg`：`缺少 productId 参数`、`产品不存在或已停用`、`收银台模式缺少 userId 参数`、`商户下单功能已停用`、`收银台域名未配置，请联系管理员`、`商户订单号已存在，请勿重复提交`。
 
 ### 7.4 公开 API（付款 H5 页面调用，无需登录）
 

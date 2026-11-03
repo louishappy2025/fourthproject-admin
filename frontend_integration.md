@@ -113,14 +113,14 @@
 
 ### 什么是 H5 收银台？
 
-当商户调用 `POST /open/pay/createOrder`（`payMode=cashier`）下单时，平台在响应 `data.payData` 中返回收银台链接：
+当商户调用 `POST /open/pay/createOrder`（传收银台产品编码 `productId`）下单时，平台在响应 `data.payData` 中返回收银台链接：
 
 ```
 https://{cashier.base_url}/cashier/{token}
 ```
 
 这个链接由商户引导付款用户打开（浏览器直接访问 / WebView 加载）。用户在该页面完成支付，包括：
-1. 填写真实姓名（若 GET 返回 `knownRealName`，可确认历史姓名后直接提交）
+1. 填写真实姓名
 2. 系统撮合：展示收款银行卡信息，用户线下转账后上传凭证
 3. 或转三方：以 iframe 展示第三方支付页面
 
@@ -146,9 +146,8 @@ https://{cashier.base_url}/cashier/{token}
 
 - **状态驱动**：通过 `GET /api/public/cashier/{token}` 返回的 `phase` 字段控制 UI，详见 [§7.7 H5 页面开发规范](docs/api-order.md#77-h5-收银台页面开发规范)
 - **无本地状态**：页面刷新后用 token 重新 GET 即可恢复，不需要 sessionStorage/localStorage
-- **轮询**：`matched` 倒计时归零后每 3 秒；`pending_review` / `processing` 分别为 5 秒 / 3 秒；其余阶段等用户操作
+- **轮询**：仅在 `pending_review` / `processing` 阶段轮询（5秒/3秒），其他阶段等用户操作
 - **文件上传**：`POST /{token}/proof`，`multipart/form-data`，字段名 `file`，支持 jpg/png/webp，≤5MB
-- **取消支付**：`matched` 阶段可 `DELETE /{token}`，成功后 `phase=cancelled`
 - **iframe 支付**：`phase=iframe` 时将 `payUrl` 嵌入全屏 iframe
 
 **完整规范见 [docs/api-order.md §7.7](docs/api-order.md#77-h5-收银台页面开发规范)**

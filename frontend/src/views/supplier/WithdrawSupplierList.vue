@@ -119,6 +119,21 @@
             <li>回调地址留空时自动补全为 <code>/api/thirdparty/withdraw/dfapi_df/callback</code>，成功应答小写 <code>success</code></li>
           </ul>
         </el-alert>
+        <el-alert
+          v-if="isV9Withdraw"
+          type="info"
+          :closable="false"
+          show-icon
+          class="adapter-alert"
+          :title="v9WithdrawTitle"
+        >
+          <ul class="adapter-hints">
+            <li><strong>商户标识</strong>填 MerchantId，<strong>密钥</strong>填 Md5Key</li>
+            <li>下单/查单/余额地址分别为 <code>/InterfaceV9/CreateWithdrawOrder/</code>、<code>/InterfaceV9/QueryWithdrawOrder/</code>、<code>/InterfaceV9/GetBalanceAmount/</code></li>
+            <li>通道三方产品编号填 WithdrawTypeId，可选：<code>0</code>（智能匹配，默认）、<code>account_bank</code>、<code>account_alipay</code>、<code>mobile_alipay</code>、<code>qr_alipay</code></li>
+            <li>金额单位元（2 位小数）。签名含空字符串字段，末尾直接追加 Md5Key，MD5-32 位小写。回调应答大写 <code>SUCCESS</code></li>
+          </ul>
+        </el-alert>
         <el-form-item label="回调超时(分)">
           <el-input-number v-model="form.callbackTimeoutMinutes" :min="1" style="width: 100%" />
         </el-form-item>
@@ -186,6 +201,8 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   zhongying_df: 'zhongying_df（众赢代付）',
   dfapi_df: 'dfapi_df（新支付宝代付）',
   xinhe_df: 'xinhe_df（信合汇通代付）',
+  xinyinlian_df_v2: 'xinyinlian_df_v2（新银联代付V2）',
+  g88_df: 'g88_df（G88代付）',
   default: 'default（测试/未配置）',
 }
 function callbackTypeLabel(code?: string | null): string {
@@ -211,6 +228,10 @@ const EMPTY_FORM: WithdrawSupplierForm = {
 const form = reactive<WithdrawSupplierForm>({ ...EMPTY_FORM })
 const isZhongyingDf = computed(() => form.callbackType === 'zhongying_df')
 const isDfapiDf = computed(() => form.callbackType === 'dfapi_df')
+const isV9Withdraw = computed(() => form.callbackType === 'xinyinlian_df_v2' || form.callbackType === 'g88_df')
+const v9WithdrawTitle = computed(() =>
+  form.callbackType === 'g88_df' ? 'G88代付（g88_df）配置' : '新银联代付V2（xinyinlian_df_v2）配置',
+)
 
 const rules: FormRules = {
   supplierName: [{ required: true, message: '请输入供应商名称' }],

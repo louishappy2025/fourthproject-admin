@@ -604,6 +604,8 @@ export interface ProductOption {
   productName: string
   productIdentifier: string
   status: number
+  /** direct=普通代收，cashier=收银台撮合 */
+  payMode?: string
 }
 
 export interface RoleOption {
@@ -1063,6 +1065,8 @@ export interface Product {
   paymentMethod?: PaymentMethod | null
   /** 支付方式中文名称，与 paymentMethod 对应 */
   paymentMethodName?: string | null
+  /** 下单模式：direct=普通代收（默认），cashier=收银台撮合 */
+  payMode?: string | null
   /** 最低限额（元），null 表示不限制 */
   minAmount?: string | null
   /** 最高限额（元），null 表示不限制 */
@@ -1088,6 +1092,7 @@ export interface ProductForm {
   productName: string
   productIdentifier: string
   paymentMethod?: PaymentMethod | null
+  payMode?: string | null
   /** 最低限额（元），null 表示不限制 */
   minAmount?: string | null
   /** 最高限额（元），null 表示不限制 */
@@ -1105,6 +1110,7 @@ export interface ProductQuery {
   pageSize?: number
   productName?: string
   productIdentifier?: string
+  payMode?: string
   status?: number
 }
 

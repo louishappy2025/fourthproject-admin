@@ -12,6 +12,12 @@
       <el-form-item label="产品编码">
         <el-input v-model="query.productIdentifier" placeholder="请输入" clearable style="width: 160px" />
       </el-form-item>
+      <el-form-item label="下单模式">
+        <el-select v-model="query.payMode" placeholder="全部" clearable style="width: 130px">
+          <el-option label="普通代收" value="direct" />
+          <el-option label="收银台" value="cashier" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="状态">
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 100px">
           <el-option label="启用" :value="1" />
@@ -29,6 +35,13 @@
         </el-table-column>
         <el-table-column label="支付方式" prop="paymentMethodName" min-width="100" align="center">
           <template #default="{ row }">{{ row.paymentMethodName || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="下单模式" min-width="100" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.payMode === 'cashier' ? 'warning' : 'info'" size="small">
+              {{ row.payMode === 'cashier' ? '收银台' : '普通代收' }}
+            </el-tag>
+          </template>
         </el-table-column>
         <el-table-column label="限额（元）" min-width="140" align="center">
           <template #default="{ row }">
@@ -78,6 +91,13 @@
           <el-select v-model="form.paymentMethod" placeholder="可选" clearable style="width: 100%">
             <el-option v-for="opt in PAYMENT_METHOD_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="下单模式">
+          <el-select v-model="form.payMode" style="width: 100%">
+            <el-option label="普通代收" value="direct" />
+            <el-option label="收银台" value="cashier" />
+          </el-select>
+          <p class="form-hint">收银台：商户用此产品编码下单将进入撮合流程，须同时传 userId</p>
         </el-form-item>
         <el-form-item label="最低限额">
           <el-input v-model="form.minAmount" placeholder="如: 100.00（留空不限）" />
@@ -164,7 +184,7 @@ const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<ProductQuery>({ pageNumber: 1, pageSize: 20 })
 const form = reactive<ProductForm>({
-  productName: '', productIdentifier: '', paymentMethod: null, minAmount: null, maxAmount: null,
+  productName: '', productIdentifier: '', paymentMethod: null, payMode: 'direct', minAmount: null, maxAmount: null,
   iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
   defaultMerchantRate: null, defaultSingleFee: null,
 })
@@ -195,6 +215,7 @@ function assignFormFromDetail(detail: Product) {
     productName: detail.productName,
     productIdentifier: detail.productIdentifier,
     paymentMethod: detail.paymentMethod ?? null,
+    payMode: detail.payMode === 'cashier' ? 'cashier' : 'direct',
     minAmount: detail.minAmount ?? null,
     maxAmount: detail.maxAmount ?? null,
     iconCodes: detail.iconCodes ?? '',
@@ -210,7 +231,7 @@ function assignFormFromDetail(detail: Product) {
 
 function resetForm() {
   Object.assign(form, {
-    id: null, productName: '', productIdentifier: '', paymentMethod: null, minAmount: null, maxAmount: null,
+    id: null, productName: '', productIdentifier: '', paymentMethod: null, payMode: 'direct', minAmount: null, maxAmount: null,
     iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
     defaultMerchantRate: null, defaultSingleFee: null,
   })
@@ -232,7 +253,7 @@ async function loadData() {
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, productName: '', productIdentifier: '', status: undefined }); loadData() }
+function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, productName: '', productIdentifier: '', payMode: undefined, status: undefined }); loadData() }
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
 function openForm(row: Product | null) {

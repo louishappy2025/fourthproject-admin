@@ -25,7 +25,7 @@
             <el-option
               v-for="p in products"
               :key="p.id"
-              :label="p.productName"
+              :label="p.payMode === 'cashier' ? `${p.productName}（收银台）` : p.productName"
               :value="p.id"
             />
           </el-select>
