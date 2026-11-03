@@ -242,6 +242,7 @@ const session = ref<PublicCashierSession | null>(null)
 const realName = ref('')
 const useManualName = ref(false)
 const submitting = ref(false)
+const autoStartedKnownName = ref(false)
 const uploading = ref(false)
 const cancelling = ref(false)
 const showIntro = ref(false)
@@ -422,6 +423,19 @@ async function refresh() {
   applySession(data)
 }
 
+async function autoStartKnownUser() {
+  if (autoStartedKnownName.value) return
+  if (session.value?.phase !== 'input_name' || !knownRealName.value) return
+  autoStartedKnownName.value = true
+  try {
+    const data = await publicApi.startCashier(token.value)
+    applySession(data)
+  } catch (err) {
+    autoStartedKnownName.value = false
+    ElMessage.error(axiosMessage(err, '提交失败，请重试'))
+  }
+}
+
 async function boot() {
   if (!token.value) {
     loadError.value = '收银台链接无效或已过期'
@@ -432,6 +446,7 @@ async function boot() {
   loadError.value = ''
   try {
     await refresh()
+    await autoStartKnownUser()
   } catch (err) {
     loadError.value = axiosMessage(err, '收银台链接无效或已过期')
   } finally {
