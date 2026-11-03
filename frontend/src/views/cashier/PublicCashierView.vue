@@ -451,6 +451,24 @@ function axiosMessage(err: unknown, fallback: string): string {
   return typeof msg === 'string' && msg.trim() ? msg.trim() : fallback
 }
 
+function httpStatus(err: unknown): number | undefined {
+  return (err as { response?: { status?: number } })?.response?.status
+}
+
+async function handleStartError(err: unknown) {
+  const status = httpStatus(err)
+  const msg = axiosMessage(err, '提交失败，请重试')
+  if (status === 409 && msg.includes('正在进行中')) {
+    await refresh().catch(() => {})
+    return
+  }
+  if (status === 400 && (msg.includes('已过期') || msg.includes('无效'))) {
+    loadError.value = msg
+    return
+  }
+  ElMessage.error(msg)
+}
+
 async function copyText(text: string) {
   const value = text.trim()
   if (!value) return
@@ -494,13 +512,8 @@ async function autoStartKnownUser() {
   if (autoStartedKnownName.value) return
   if (session.value?.phase !== 'input_name' || !knownRealName.value) return
   autoStartedKnownName.value = true
-  try {
-    const data = await publicApi.startCashier(token.value)
-    applySession(data)
-  } catch (err) {
-    autoStartedKnownName.value = false
-    ElMessage.error(axiosMessage(err, '提交失败，请重试'))
-  }
+  const ok = await startWithName()
+  if (!ok) autoStartedKnownName.value = false
 }
 
 async function boot() {
@@ -521,13 +534,15 @@ async function boot() {
   }
 }
 
-async function startWithName(name?: string) {
+async function startWithName(name?: string): Promise<boolean> {
   submitting.value = true
   try {
     const data = await publicApi.startCashier(token.value, name)
     applySession(data)
+    return true
   } catch (err) {
-    ElMessage.error(axiosMessage(err, '提交失败，请重试'))
+    await handleStartError(err)
+    return false
   } finally {
     submitting.value = false
   }

@@ -1760,6 +1760,31 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 
 **响应**（与 GET /{token} 相同结构，含当前 phase 及撮合信息）
 
+新用户（或系统内代收/代付均匹配不到）时，后端会**当场向支付平台下单并取回支付链接**，响应直接带链接，前端无需再轮询等待：
+
+```json
+{ "phase": "iframe",   "payUrl": "https://...", "channelType": "third_party" }
+{ "phase": "pay_link", "payUrl": "https://...", "channelType": "native" }
+```
+
+| `phase` | `channelType` | 前端展示 |
+|---|---|---|
+| `iframe` | `third_party` | 页面内用 iframe 嵌入 `payUrl` |
+| `pay_link` | `native` | 展示「立即支付」按钮，点击跳转 `payUrl` |
+
+> `payUrl` 在下单成功后即落库：请求中途失败后再次调用本接口，返回的仍是同一条链接，不会重复下单。  
+> 只有在**确实没有可用链接**时才会返回 `{"phase":"processing"}`，此时前端可继续轮询 GET /{token}。
+
+**常见错误**
+
+| HTTP | message |
+|------|---------|
+| 400 | 请输入您的真实姓名 |
+| 400 | 收银台链接已过期，请重新发起支付 |
+| 404 | 收银台链接无效或已过期 |
+| 409 | 当前支付正在进行中，请勿重复操作（同一链接并发提交） |
+| 409 | 当前暂无可用的支付方式，请稍后重试或联系客服（没有可下单的支付方式；未产生订单，可稍后直接重试） |
+
 #### POST /{token}/proof - 上传支付凭证
 
 仅限 `matched` 阶段调用。Content-Type: `multipart/form-data`。
