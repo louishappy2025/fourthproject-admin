@@ -29,192 +29,209 @@
         title="支付页面"
       />
 
-      <div v-else class="cashier-shell">
-        <header class="hero" :class="{ compact: isResultPhase }">
-          <div class="hero-top">
-            <span class="hero-brand">收银台</span>
-            <span v-if="session.mchOrderNo" class="hero-order">{{ session.mchOrderNo }}</span>
-          </div>
-          <template v-if="session.phase === 'input_name'">
-            <p class="hero-label">支付金额</p>
-            <p class="hero-amount"><small>¥</small>{{ formatCnyYuan(session.amount) }}</p>
-          </template>
-          <template v-else-if="session.phase === 'matched'">
-            <p class="hero-label">需转账金额</p>
-            <p class="hero-amount"><small>¥</small>{{ formatCnyYuan(session.transferAmount ?? session.amount) }}</p>
-            <div class="timer" :class="{ danger: matchTimedOut, warn: !matchTimedOut }">
-              <el-icon :size="14"><Clock /></el-icon>
-              <template v-if="!hasMatchDeadline">请尽快完成转账并上传凭证</template>
-              <template v-else-if="matchRemainMs > 0">请在 <b>{{ matchCountdown }}</b> 内完成转账</template>
-              <template v-else>时间已到，正在确认结果…</template>
-            </div>
-          </template>
-        </header>
-
-        <section v-if="session.phase === 'input_name'" class="panel">
-          <template v-if="knownRealName && !useManualName">
-            <div class="name-card">
-              <p class="name-kicker">将使用以下姓名支付</p>
+      <div v-else class="cashier-shell" :class="{ 'has-footer': showFooter }">
+        <section v-if="session.phase === 'input_name'" class="page-body">
+          <p class="amount">¥ {{ formatCnyYuan(session.amount) }}</p>
+          <p v-if="session.mchOrderNo" class="order-line">
+            订单号 {{ session.mchOrderNo }}
+            <button type="button" class="copy-link" @click="copyText(session.mchOrderNo)">复制</button>
+          </p>
+          <div class="name-panel">
+            <template v-if="knownRealName && !useManualName">
+              <p class="field-label">将使用以下姓名支付</p>
               <p class="name-value">{{ knownRealName }}</p>
-            </div>
-            <button class="cta" type="button" :disabled="submitting" @click="submitKnownName">
-              {{ submitting ? '提交中…' : '确认支付' }}
-            </button>
-            <button class="text-link" type="button" @click="useManualName = true">不是我？更换姓名</button>
-          </template>
-          <template v-else>
-            <label class="field-label" for="cashier-real-name">真实姓名</label>
-            <input
-              id="cashier-real-name"
-              v-model="realName"
-              class="name-input"
-              maxlength="32"
-              placeholder="请输入您的真实姓名"
-              autocomplete="name"
-              @keyup.enter="submitName"
-            >
-            <button class="cta" type="button" :disabled="submitting" @click="submitName">
-              {{ submitting ? '提交中…' : '确认' }}
-            </button>
-            <button
-              v-if="knownRealName"
-              class="text-link"
-              type="button"
-              @click="useManualName = false"
-            >返回使用「{{ knownRealName }}」</button>
-          </template>
+              <button class="cta" type="button" :disabled="submitting" @click="submitKnownName">
+                {{ submitting ? '提交中…' : '确认支付' }}
+              </button>
+              <button class="text-link" type="button" @click="useManualName = true">不是我？更换姓名</button>
+            </template>
+            <template v-else>
+              <label class="field-label" for="cashier-real-name">请输入真实姓名</label>
+              <input
+                id="cashier-real-name"
+                v-model="realName"
+                class="name-input"
+                maxlength="32"
+                placeholder="请输入您的真实姓名"
+                autocomplete="name"
+                @keyup.enter="submitName"
+              >
+              <button class="cta" type="button" :disabled="submitting" @click="submitName">
+                {{ submitting ? '提交中…' : '确认' }}
+              </button>
+              <button
+                v-if="knownRealName"
+                class="text-link"
+                type="button"
+                @click="useManualName = false"
+              >返回使用「{{ knownRealName }}」</button>
+            </template>
+          </div>
         </section>
 
-        <section v-else-if="session.phase === 'matched'" class="panel">
-          <div class="bank-card">
-            <div class="bank-head">收款账户</div>
-            <div class="bank-row">
-              <span>收款银行</span>
-              <strong>{{ session.bankName || '-' }}</strong>
-            </div>
-            <div class="bank-row">
+        <section v-else-if="session.phase === 'matched'" class="page-body">
+          <p class="amount">¥ {{ formatCnyYuan(payAmount) }}</p>
+          <p v-if="session.mchOrderNo" class="order-line">
+            订单号 {{ session.mchOrderNo }}
+            <button type="button" class="copy-link" @click="copyText(session.mchOrderNo)">复制</button>
+          </p>
+
+          <div class="rules">
+            <p>1.付款完成后，请及时截图付款明细并上传截图。</p>
+            <p v-if="hasMatchDeadline && matchRemainMs > 0">2.请在 <b>{{ matchCountdown }}</b> 内完成付款。</p>
+            <p v-else-if="matchTimedOut">2.付款时限已到，正在确认结果…</p>
+            <p v-else>2.请尽快完成付款并上传凭证。</p>
+            <p>3.重复支付、修改金额、超时支付将不予退款或补款。</p>
+            <p>4.已支付后取消订单不予退款或补款。</p>
+            <p>5.禁止充话费。</p>
+          </div>
+
+          <div class="info-card">
+            <div class="step-title"><span class="step-no">1</span>付款信息</div>
+            <div class="kv"><span>收款银行</span><strong>{{ session.bankName || '-' }}</strong></div>
+            <div class="kv">
               <span>收款户名</span>
-              <button class="copy-val" type="button" @click="copyText(session.accountName || '')">
-                <strong>{{ session.accountName || '-' }}</strong>
-                <span>复制</span>
+              <button type="button" class="copy-val" @click="copyText(session.accountName || '')">
+                <strong>{{ session.accountName || '-' }}</strong><em>复制</em>
               </button>
             </div>
-            <div class="bank-row">
+            <div class="kv">
               <span>收款卡号</span>
-              <button class="copy-val" type="button" @click="copyText(session.accountNo || '')">
-                <strong class="card-no">{{ session.accountNo || '-' }}</strong>
-                <span>复制</span>
+              <button type="button" class="copy-val" @click="copyText(session.accountNo || '')">
+                <strong class="card-no">{{ session.accountNo || '-' }}</strong><em>复制</em>
               </button>
             </div>
+            <div class="kv">
+              <span>订单金额</span>
+              <button type="button" class="copy-val" @click="copyText(String(payAmount))">
+                <strong>{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
+              </button>
+            </div>
+            <button class="cta" type="button" :disabled="matchTimedOut" @click="copyPayInfo">立即支付</button>
+            <p class="pay-tip">请按上方金额精确转账，否则可能无法到账</p>
           </div>
 
-          <input
-            ref="albumInputRef"
-            class="file-input"
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/*"
-            @change="onFileChange"
-          >
-          <input
-            ref="cameraInputRef"
-            class="file-input"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            @change="onFileChange"
-          >
-
-          <p class="upload-title">上传转账凭证</p>
-          <div class="upload-grid">
-            <button class="upload-tile" type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">
-              <el-icon :size="22"><Picture /></el-icon>
-              <span>{{ uploading ? '上传中…' : '选择照片' }}</span>
+          <div class="info-card">
+            <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
+            <button class="upload-box" type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">
+              <el-icon :size="28"><Upload /></el-icon>
+              <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
             </button>
-            <button class="upload-tile" type="button" :disabled="uploading || matchTimedOut" @click="pickCamera">
-              <el-icon :size="22"><Camera /></el-icon>
-              <span>{{ uploading ? '上传中…' : '拍照' }}</span>
-            </button>
+            <button class="text-link" type="button" :disabled="uploading || matchTimedOut" @click="pickCamera">拍照上传</button>
           </div>
-          <p class="hint">请按上方金额精确转账。支持 jpg / png / webp，不超过 5MB</p>
-          <button
-            class="text-link muted"
-            type="button"
-            :disabled="matchTimedOut || uploading || cancelling"
-            @click="cancelPay"
-          >{{ cancelling ? '取消中…' : '取消支付' }}</button>
+
+          <div class="fast-bar">
+            <div class="fast-badge">传</div>
+            <p>已付款？上传付款截图可快速到账。未上传可能无法到账。</p>
+            <button type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">立即上传图片</button>
+          </div>
         </section>
 
-        <section v-else-if="session.phase === 'pending_review'" class="panel state-block">
-          <div class="state-icon is-warn">
-            <el-icon :size="32"><Clock /></el-icon>
-          </div>
+        <section v-else-if="session.phase === 'pending_review'" class="page-body state-block">
+          <div class="state-icon is-warn"><el-icon :size="32"><Clock /></el-icon></div>
           <h2>凭证已提交</h2>
           <p>正在人工核实，请耐心等待<br>请勿关闭本页面</p>
         </section>
 
-        <section v-else-if="session.phase === 'processing'" class="panel state-block">
-          <div class="state-icon is-info">
-            <el-icon class="spin" :size="30"><Loading /></el-icon>
-          </div>
+        <section v-else-if="session.phase === 'processing'" class="page-body state-block">
+          <div class="state-icon is-info"><el-icon class="spin" :size="30"><Loading /></el-icon></div>
           <h2>正在处理</h2>
           <p>请稍候，不要关闭页面</p>
         </section>
 
-        <section v-else-if="session.phase === 'success'" class="panel state-block">
-          <div class="state-icon is-ok">
-            <el-icon :size="36"><CircleCheck /></el-icon>
-          </div>
+        <section v-else-if="session.phase === 'success'" class="page-body state-block">
+          <div class="state-icon is-ok"><el-icon :size="36"><CircleCheck /></el-icon></div>
           <h2>支付成功</h2>
           <p>感谢您的付款，可返回商户或关闭本页</p>
         </section>
 
-        <section v-else-if="session.phase === 'failed'" class="panel state-block">
-          <div class="state-icon is-bad">
-            <el-icon :size="36"><CircleClose /></el-icon>
-          </div>
+        <section v-else-if="session.phase === 'failed'" class="page-body state-block">
+          <div class="state-icon is-bad"><el-icon :size="36"><CircleClose /></el-icon></div>
           <h2>支付失败</h2>
           <p>请联系客服处理</p>
         </section>
 
-        <section v-else-if="session.phase === 'expired'" class="panel state-block">
-          <div class="state-icon is-muted">
-            <el-icon :size="32"><WarningFilled /></el-icon>
-          </div>
+        <section v-else-if="session.phase === 'expired'" class="page-body state-block">
+          <div class="state-icon is-muted"><el-icon :size="32"><WarningFilled /></el-icon></div>
           <h2>链接已过期</h2>
           <p>请返回商户重新发起支付</p>
         </section>
 
-        <section v-else-if="session.phase === 'cancelled'" class="panel state-block">
-          <div class="state-icon is-muted">
-            <el-icon :size="32"><WarningFilled /></el-icon>
-          </div>
+        <section v-else-if="session.phase === 'cancelled'" class="page-body state-block">
+          <div class="state-icon is-muted"><el-icon :size="32"><WarningFilled /></el-icon></div>
           <h2>已取消支付</h2>
           <p>请返回商户重新发起</p>
         </section>
 
-        <section v-else class="panel state-block">
-          <div class="state-icon is-muted">
-            <el-icon class="spin" :size="28"><Loading /></el-icon>
-          </div>
+        <section v-else class="page-body state-block">
+          <div class="state-icon is-muted"><el-icon class="spin" :size="28"><Loading /></el-icon></div>
           <p>正在处理…</p>
         </section>
+
+        <footer v-if="showFooter" class="foot-bar">
+          <button type="button" class="foot-cancel" :disabled="!canCancel" @click="cancelPay">
+            {{ cancelling ? '取消中…' : '取消订单' }}
+          </button>
+          <button type="button" class="foot-ok" :disabled="!canUpload" @click="onPaidUpload">
+            {{ uploading ? '上传中…' : '我已付款，上传截图快速到账' }}
+          </button>
+        </footer>
+
+        <input
+          ref="albumInputRef"
+          class="file-input"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/*"
+          @change="onFileChange"
+        >
+        <input
+          ref="cameraInputRef"
+          class="file-input"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          @change="onFileChange"
+        >
+
+        <div v-if="showIntro" class="overlay">
+          <div class="intro-sheet">
+            <div class="intro-banner">
+              <strong>重要提示</strong>
+              <p>付款后，请上传转账截图（账单），否则无法到账！</p>
+              <p>转账截图（账单）示例如下</p>
+            </div>
+            <img class="intro-sample" src="/cashier/proof-example.jpg" alt="转账截图示例">
+            <button type="button" class="intro-ok" @click="dismissIntro">我已知晓</button>
+          </div>
+        </div>
+
+        <div v-if="showRemind" class="overlay">
+          <div class="remind-card">
+            <h3>付款完成了吗？请上传付款截图核实到账</h3>
+            <p>已付款请立即上传付款截图，未上传可能无法到账</p>
+            <div class="remind-actions">
+              <button type="button" class="remind-no" @click="showRemind = false">还未付款</button>
+              <button type="button" class="remind-yes" @click="confirmPaidUpload">上传付款截图</button>
+            </div>
+          </div>
+        </div>
       </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Camera, CircleCheck, CircleClose, Clock, Loading, Picture, WarningFilled } from '@element-plus/icons-vue'
+import { CircleCheck, CircleClose, Clock, Loading, Upload, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { CashierPhase, PublicCashierSession } from '@/types'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
-const RESULT_PHASES: CashierPhase[] = ['pending_review', 'processing', 'success', 'failed', 'expired', 'cancelled']
+const PAY_PHASES: CashierPhase[] = ['input_name', 'matched']
 
 const route = useRoute()
 const token = computed(() => String(route.params.token || ''))
@@ -227,13 +244,37 @@ const useManualName = ref(false)
 const submitting = ref(false)
 const uploading = ref(false)
 const cancelling = ref(false)
+const showIntro = ref(false)
+const showRemind = ref(false)
 const albumInputRef = ref<HTMLInputElement | null>(null)
 const cameraInputRef = ref<HTMLInputElement | null>(null)
 const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
-const isResultPhase = computed(() => !!session.value && RESULT_PHASES.includes(session.value.phase))
+const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
+const showFooter = computed(() => !!session.value && PAY_PHASES.includes(session.value.phase))
+const canCancel = computed(() => session.value?.phase === 'matched' && !cancelling.value && !uploading.value)
+const canUpload = computed(() => session.value?.phase === 'matched' && !matchTimedOut.value && !uploading.value)
 const nowMs = ref(Date.now())
 let pollTimer: ReturnType<typeof setInterval> | null = null
 let tickTimer: ReturnType<typeof setInterval> | null = null
+let remindTimer: ReturnType<typeof setInterval> | null = null
+
+function introStorageKey() {
+  return `cashier-intro-${token.value}`
+}
+
+function maybeShowIntro() {
+  const phase = session.value?.phase
+  if (!phase || !PAY_PHASES.includes(phase)) {
+    showIntro.value = false
+    return
+  }
+  showIntro.value = sessionStorage.getItem(introStorageKey()) !== '1'
+}
+
+function dismissIntro() {
+  sessionStorage.setItem(introStorageKey(), '1')
+  showIntro.value = false
+}
 
 function parseDateMs(value?: string | null): number | null {
   if (!value) return null
@@ -273,11 +314,26 @@ function stopTick() {
   }
 }
 
+function stopRemind() {
+  if (remindTimer) {
+    clearInterval(remindTimer)
+    remindTimer = null
+  }
+}
+
 function startPoll(intervalMs: number) {
   if (pollTimer) return
   pollTimer = setInterval(() => {
     refresh().catch(() => {})
   }, intervalMs)
+}
+
+function startRemind() {
+  stopRemind()
+  remindTimer = setInterval(() => {
+    if (session.value?.phase !== 'matched' || showIntro.value || matchTimedOut.value || uploading.value) return
+    showRemind.value = true
+  }, 60_000)
 }
 
 function pollIntervalMs(phase: CashierPhase): number | null {
@@ -300,6 +356,8 @@ function applySession(next: PublicCashierSession) {
   session.value = next
   stopPoll()
   stopTick()
+  maybeShowIntro()
+  if (next.phase !== 'matched') showRemind.value = false
   if (next.phase === 'matched') {
     syncMatchedTimers()
     return
@@ -307,6 +365,14 @@ function applySession(next: PublicCashierSession) {
   const interval = pollIntervalMs(next.phase)
   if (interval) startPoll(interval)
 }
+
+watch(
+  () => [session.value?.phase, showIntro.value] as const,
+  ([phase, intro]) => {
+    if (phase === 'matched' && !intro) startRemind()
+    else stopRemind()
+  },
+)
 
 function axiosMessage(err: unknown, fallback: string): string {
   const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
@@ -322,6 +388,33 @@ async function copyText(text: string) {
   } catch {
     ElMessage.warning('复制失败，请长按手动复制')
   }
+}
+
+async function copyPayInfo() {
+  const no = session.value?.accountNo?.trim()
+  if (!no) {
+    ElMessage.warning('暂无收款卡号')
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(no)
+    ElMessage.success('已复制卡号，请打开银行完成转账')
+  } catch {
+    ElMessage.warning('复制失败，请长按卡号手动复制')
+  }
+}
+
+function onPaidUpload() {
+  if (session.value?.phase !== 'matched') {
+    ElMessage.warning('请先填写真实姓名')
+    return
+  }
+  pickAlbum()
+}
+
+function confirmPaidUpload() {
+  showRemind.value = false
+  pickAlbum()
 }
 
 async function refresh() {
@@ -373,7 +466,7 @@ function submitName() {
 
 async function cancelPay() {
   try {
-    await ElMessageBox.confirm('确认取消本次支付？取消后需返回商户重新发起。', '取消支付', {
+    await ElMessageBox.confirm('确认取消本次支付？取消后需返回商户重新发起。', '取消订单', {
       type: 'warning',
       confirmButtonText: '确认取消',
       cancelButtonText: '继续支付',
@@ -416,6 +509,7 @@ async function onFileChange(ev: Event) {
     return
   }
   uploading.value = true
+  showRemind.value = false
   try {
     const res = await publicApi.uploadCashierProof(token.value, file)
     if (res?.phase) {
@@ -433,6 +527,7 @@ onMounted(boot)
 onBeforeUnmount(() => {
   stopPoll()
   stopTick()
+  stopRemind()
 })
 </script>
 
@@ -440,186 +535,137 @@ onBeforeUnmount(() => {
 .cashier-page {
   min-height: 100vh;
   min-height: 100dvh;
-  background: #e8eef7;
+  background: #f2f3f5;
   display: flex;
   justify-content: center;
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', sans-serif;
+  color: #111;
 }
 
 .cashier-shell {
+  position: relative;
   width: 100%;
   max-width: 430px;
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  background: #f4f6fb;
+  background: #f2f3f5;
   display: flex;
   flex-direction: column;
 }
 
-.hero {
-  padding: calc(18px + env(safe-area-inset-top)) 20px 28px;
-  background: linear-gradient(160deg, #1d4ed8 0%, #2563eb 52%, #3b82f6 100%);
-  color: #fff;
+.cashier-shell.has-footer .page-body {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
 }
 
-.hero.compact {
-  padding-bottom: 36px;
+.page-body {
+  flex: 1;
+  padding: calc(16px + env(safe-area-inset-top)) 14px 24px;
 }
 
-.hero-top {
+.amount {
+  margin: 8px 0 6px;
+  text-align: center;
+  font-size: 36px;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-line {
+  margin: 0 0 12px;
+  text-align: center;
+  font-size: 12px;
+  color: #8a8f99;
+  word-break: break-all;
+}
+
+.copy-link,
+.copy-val,
+.cta,
+.text-link,
+.foot-cancel,
+.foot-ok,
+.intro-ok,
+.remind-no,
+.remind-yes,
+.upload-box,
+.fast-bar button {
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+}
+
+.copy-link {
+  margin-left: 6px;
+  color: #1677ff;
+  font-size: 12px;
+}
+
+.rules {
+  background: #fff1f0;
+  border: 1px solid #ffccc7;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #cf1322;
+  font-size: 12px;
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+
+.rules p { margin: 0; }
+.rules b { font-variant-numeric: tabular-nums; }
+
+.info-card,
+.name-panel {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.step-title {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.hero-brand {
+  gap: 8px;
   font-size: 15px;
   font-weight: 650;
-  letter-spacing: 0.08em;
+  margin-bottom: 10px;
 }
 
-.hero-order {
-  font-size: 11px;
-  opacity: 0.78;
-  max-width: 58%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hero-label {
-  margin: 0;
-  font-size: 13px;
-  opacity: 0.82;
-}
-
-.hero-amount {
-  margin: 6px 0 0;
-  font-size: 40px;
-  font-weight: 720;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.hero-amount small {
-  margin-right: 4px;
-  font-size: 22px;
-  font-weight: 600;
-}
-
-.timer {
+.step-no {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #52c41a;
+  color: #fff;
+  font-size: 12px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 14px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  line-height: 1.3;
+  justify-content: center;
 }
 
-.timer.warn {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.timer.danger {
-  background: #fef2f2;
-  color: #b91c1c;
-}
-
-.timer b {
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-}
-
-.panel {
-  flex: 1;
-  margin-top: -16px;
-  padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
-  background: #f4f6fb;
-  border-radius: 20px 20px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.name-card,
-.bank-card {
-  background: #fff;
-  border-radius: 16px;
-  padding: 16px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-}
-
-.name-kicker,
-.bank-head,
-.field-label,
-.upload-title {
-  margin: 0;
-  font-size: 13px;
-  color: #64748b;
-}
-
-.name-value {
-  margin: 8px 0 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.name-input {
-  width: 100%;
-  height: 52px;
-  border: 1px solid #dbe3ef;
-  border-radius: 14px;
-  padding: 0 14px;
-  font-size: 16px;
-  background: #fff;
-  box-sizing: border-box;
-}
-
-.name-input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-}
-
-.bank-head {
-  margin-bottom: 4px;
-  font-weight: 600;
-}
-
-.bank-row {
+.kv {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid #f1f5f9;
+  padding: 10px 0;
+  border-bottom: 1px solid #f5f5f5;
   font-size: 13px;
-  color: #64748b;
+  color: #8a8f99;
 }
 
-.bank-row:last-child {
-  border-bottom: 0;
-  padding-bottom: 2px;
-}
+.kv:last-of-type { border-bottom: 0; }
 
-.bank-row strong {
-  color: #0f172a;
+.kv strong {
+  color: #111;
   text-align: right;
   word-break: break-all;
-  font-size: 15px;
 }
 
 .card-no {
-  font-size: 18px;
-  letter-spacing: 0.06em;
+  font-size: 16px;
+  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -627,92 +673,273 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
+  gap: 2px;
 }
 
-.copy-val span {
+.copy-val em {
+  font-style: normal;
   font-size: 11px;
-  color: #2563eb;
-}
-
-.cta,
-.upload-tile {
-  border: 0;
-  cursor: pointer;
+  color: #1677ff;
 }
 
 .cta {
   width: 100%;
-  height: 50px;
-  border-radius: 14px;
-  background: #2563eb;
+  height: 46px;
+  margin-top: 8px;
+  border-radius: 8px;
+  background: #1677ff;
   color: #fff;
   font-size: 16px;
   font-weight: 650;
 }
 
 .cta:disabled,
-.upload-tile:disabled,
-.text-link:disabled {
-  opacity: 0.5;
+.foot-ok:disabled,
+.foot-cancel:disabled,
+.upload-box:disabled,
+.fast-bar button:disabled {
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
-.upload-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+.pay-tip {
+  margin: 8px 0 0;
+  text-align: center;
+  color: #cf1322;
+  font-size: 12px;
 }
 
-.upload-tile {
-  height: 84px;
-  border-radius: 16px;
-  background: #fff;
-  color: #1e3a8a;
+.upload-box {
+  width: 100%;
+  min-height: 120px;
+  border: 1px dashed #91caff;
+  border-radius: 10px;
+  background: #f7fbff;
+  color: #1677ff;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
   font-size: 14px;
-  font-weight: 600;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.fast-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff7e6;
+  border: 1px solid #ffd591;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.fast-badge {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #fa8c16;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.fast-bar p {
+  flex: 1;
+  margin: 0;
+  font-size: 12px;
+  color: #ad4e00;
+  line-height: 1.4;
+}
+
+.fast-bar button {
+  flex-shrink: 0;
+  background: #fa8c16;
+  color: #fff;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #8a8f99;
+}
+
+.name-value {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.name-input {
+  width: 100%;
+  height: 48px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.name-input:focus {
+  outline: none;
+  border-color: #1677ff;
 }
 
 .text-link {
-  border: 0;
-  background: transparent;
-  color: #2563eb;
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  color: #1677ff;
   font-size: 13px;
-  padding: 6px 0;
-  cursor: pointer;
-}
-
-.text-link.muted {
-  color: #94a3b8;
   text-align: center;
 }
 
-.hint {
-  margin: 0;
-  font-size: 12px;
-  color: #94a3b8;
+.foot-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: #fff;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.foot-cancel {
+  flex: 0 0 96px;
+  height: 44px;
+  border-radius: 8px;
+  border: 1px solid #ff4d4f !important;
+  color: #ff4d4f;
+  background: #fff;
+  font-size: 14px;
+}
+
+.foot-ok {
+  flex: 1;
+  height: 44px;
+  border-radius: 8px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.intro-sheet {
+  width: 100%;
+  max-width: 430px;
+  max-height: 88vh;
+  overflow: auto;
+  background: #f2f3f5;
+  border-radius: 16px 16px 0 0;
+  padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
+}
+
+.intro-banner {
+  background: #fffbe6;
+  border: 1px solid #ffe58f;
+  border-radius: 10px;
+  padding: 12px;
   text-align: center;
+}
+
+.intro-banner strong {
+  color: #d48806;
+  font-size: 16px;
+}
+
+.intro-banner p {
+  margin: 6px 0 0;
+  color: #cf1322;
+  font-size: 13px;
   line-height: 1.5;
 }
 
-.file-input {
-  display: none;
+.intro-sample {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  border-radius: 12px;
 }
 
-.state-block {
-  align-items: center;
+.intro-ok {
+  width: 100%;
+  height: 46px;
+  border-radius: 8px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 16px;
+}
+
+.remind-card {
+  width: calc(100% - 48px);
+  max-width: 360px;
+  margin: auto;
+  background: #fff;
+  border-radius: 14px;
+  padding: 22px 16px 16px;
   text-align: center;
-  padding-top: 28px;
+}
+
+.remind-card h3 {
+  margin: 0;
+  font-size: 17px;
+  color: #fa8c16;
+  line-height: 1.4;
+}
+
+.remind-card p {
+  margin: 10px 0 18px;
+  font-size: 13px;
+  color: #595959;
+}
+
+.remind-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.remind-no,
+.remind-yes {
+  flex: 1;
+  height: 42px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.remind-no {
+  background: #f5f5f5;
+  color: #595959;
+}
+
+.remind-yes {
+  background: #fa8c16;
+  color: #fff;
+  font-weight: 650;
+}
+
+.file-input { display: none; }
+
+.state-block {
+  text-align: center;
+  padding-top: 48px;
 }
 
 .state-icon {
@@ -731,18 +958,8 @@ onBeforeUnmount(() => {
 .state-icon.is-info { background: #dbeafe; color: #2563eb; }
 .state-icon.is-muted { background: #e2e8f0; color: #64748b; }
 
-.state-block h2 {
-  margin: 8px 0 0;
-  font-size: 22px;
-  color: #0f172a;
-}
-
-.state-block p {
-  margin: 8px 0 0;
-  color: #64748b;
-  font-size: 14px;
-  line-height: 1.6;
-}
+.state-block h2 { margin: 8px 0 0; font-size: 22px; }
+.state-block p { margin: 8px 0 0; color: #8a8f99; font-size: 14px; line-height: 1.6; }
 
 .pay-iframe {
   width: 100%;
@@ -752,33 +969,21 @@ onBeforeUnmount(() => {
   background: #fff;
 }
 
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 @media (min-width: 520px) {
   .cashier-page {
     align-items: center;
-    padding: 28px 12px;
-    background: linear-gradient(180deg, #0f172a, #1e3a8a);
+    padding: 24px 12px;
+    background: #1f2937;
   }
   .cashier-shell {
     min-height: auto;
-    border-radius: 24px;
+    border-radius: 20px;
     overflow: hidden;
-    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
   }
-  .hero {
-    padding-top: 22px;
-  }
-  .pay-iframe {
-    max-width: 430px;
-    height: min(100vh, 820px);
-    border-radius: 24px;
-  }
+  .overlay { align-items: center; }
+  .intro-sheet { border-radius: 16px; }
 }
 </style>
