@@ -193,17 +193,15 @@
           @change="onFileChange"
         >
 
-        <div v-if="showIntro" class="overlay overlay-intro" @click.self="dismissIntro">
+        <div v-if="showIntro" class="overlay overlay-intro">
           <div class="intro-dialog" role="dialog" aria-label="付款说明">
             <div class="intro-banner">
-              <button type="button" class="intro-close" aria-label="关闭" @click="dismissIntro">
-                <el-icon :size="16"><Close /></el-icon>
-              </button>
               <strong>重要提示</strong>
-              <p>付款后请上传转账截图（账单），否则无法到账</p>
+              <p>付款后，请上传转账截图（账单），否则无法到账！</p>
               <p>转账截图（账单）示例如下</p>
             </div>
             <img class="intro-sample" src="/cashier/proof-example.jpg" alt="转账截图示例">
+            <button type="button" class="intro-ok" @click="dismissIntro">我已知晓</button>
           </div>
         </div>
 
@@ -226,7 +224,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheck, CircleClose, Clock, Close, Loading, Upload, WarningFilled } from '@element-plus/icons-vue'
+import { CircleCheck, CircleClose, Clock, Loading, Upload, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { CashierPhase, PublicCashierSession } from '@/types'
@@ -587,6 +585,7 @@ onBeforeUnmount(() => {
 .text-link,
 .foot-cancel,
 .foot-ok,
+.intro-ok,
 .remind-no,
 .remind-yes,
 .upload-box,
@@ -865,49 +864,48 @@ onBeforeUnmount(() => {
 }
 
 .intro-banner {
-  position: relative;
   flex-shrink: 0;
-  background: #fffbe6;
-  padding: 12px 36px 10px 12px;
+  background: #fff1f0;
+  padding: 12px 12px 10px;
   text-align: center;
 }
 
-.intro-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.06);
-  color: #8c8c8c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
 .intro-banner strong {
-  color: #d48806;
-  font-size: 15px;
+  display: block;
+  color: #cf1322;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }
 
 .intro-banner p {
-  margin: 4px 0 0;
+  margin: 8px 0 0;
   color: #cf1322;
-  font-size: 12px;
-  line-height: 1.4;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
 }
 
 .intro-sample {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  max-height: min(52vh, 420px);
+  max-height: min(46vh, 380px);
   object-fit: contain;
   object-position: top;
   background: #f7f8fa;
+}
+
+.intro-ok {
+  flex-shrink: 0;
+  width: calc(100% - 24px);
+  height: 44px;
+  margin: 10px 12px 12px;
+  border-radius: 8px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
 }
 
 .remind-card {
