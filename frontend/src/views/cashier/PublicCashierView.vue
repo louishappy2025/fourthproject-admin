@@ -20,17 +20,18 @@
     </div>
 
     <template v-else-if="session">
-      <iframe
-        v-if="showIframePay"
-        class="pay-iframe"
-        :src="session.payUrl || ''"
-        allow="payment *; fullscreen"
-        allowfullscreen
-        title="支付页面"
-      />
+      <div class="cashier-shell" :class="{ 'has-footer': showFooter }">
+        <section v-if="showIframePay" class="page-body page-iframe">
+          <iframe
+            class="pay-iframe"
+            :src="session.payUrl || ''"
+            allow="payment *; fullscreen"
+            allowfullscreen
+            title="支付页面"
+          />
+        </section>
 
-      <div v-else class="cashier-shell" :class="{ 'has-footer': showFooter }">
-        <section v-if="session.phase === 'input_name'" class="page-body">
+        <section v-else-if="session.phase === 'input_name'" class="page-body">
           <p class="amount">{{ formatCnyYuan(session.amount) }}</p>
           <p v-if="displayOrderNo" class="order-line">
             订单号 {{ displayOrderNo }}
@@ -194,7 +195,7 @@
         </section>
 
         <div v-if="showFooter" class="pay-dock">
-          <div v-if="session.phase === 'matched'" class="fast-bar">
+          <div v-if="session.phase === 'matched' || showIframePay || showPayLink" class="fast-bar">
             <div class="fast-badge">传</div>
             <p>
               已付款？上传付款截图后，资金方可到账！
@@ -263,7 +264,7 @@ import type { CashierPhase, PublicCashierSession } from '@/types'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
-const PAY_PHASES: CashierPhase[] = ['input_name', 'matched', 'pay_link']
+const PAY_PHASES: CashierPhase[] = ['input_name', 'matched', 'pay_link', 'iframe']
 
 const route = useRoute()
 const token = computed(() => String(route.params.token || ''))
@@ -296,16 +297,17 @@ const displayOrderNo = computed(() => {
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
 const showFooter = computed(() => {
-  if (showPayLink.value) return true
+  if (showPayLink.value || showIframePay.value) return true
   return !!session.value && PAY_PHASES.includes(session.value.phase)
 })
 const canCancel = computed(() => {
   const phase = session.value?.phase
-  return (phase === 'matched' || showPayLink.value) && !cancelling.value && !uploading.value
+  return (phase === 'matched' || showPayLink.value || showIframePay.value)
+    && !cancelling.value && !uploading.value
 })
 const canUpload = computed(() => {
   if (uploading.value) return false
-  if (showPayLink.value) return true
+  if (showPayLink.value || showIframePay.value) return true
   return session.value?.phase === 'matched' && !matchTimedOut.value
 })
 const nowMs = ref(Date.now())
@@ -319,7 +321,7 @@ function introStorageKey() {
 
 function maybeShowIntro() {
   const phase = session.value?.phase
-  if (!phase || (!PAY_PHASES.includes(phase) && !showPayLink.value)) {
+  if (!phase || (!PAY_PHASES.includes(phase) && !showPayLink.value && !showIframePay.value)) {
     showIntro.value = false
     return
   }
@@ -481,7 +483,7 @@ async function copyText(text: string) {
 }
 
 function onPaidUpload() {
-  if (session.value?.phase !== 'matched' && !showPayLink.value) {
+  if (session.value?.phase !== 'matched' && !showPayLink.value && !showIframePay.value) {
     ElMessage.warning('请先填写真实姓名')
     return
   }
@@ -656,6 +658,14 @@ onBeforeUnmount(() => {
 }
 
 .page-pay {
+  display: flex;
+  flex-direction: column;
+}
+
+.page-iframe {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
 }
@@ -1125,9 +1135,9 @@ onBeforeUnmount(() => {
 .state-block p { margin: 8px 0 0; color: #8a8f99; font-size: 14px; line-height: 1.6; }
 
 .pay-iframe {
+  flex: 1;
   width: 100%;
-  height: 100vh;
-  height: 100dvh;
+  min-height: 0;
   border: 0;
   background: #fff;
 }
