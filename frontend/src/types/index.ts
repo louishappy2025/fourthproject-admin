@@ -58,7 +58,10 @@ export type CashierPhase =
 
 export interface PublicCashierSession {
   token: string
-  mchOrderNo: string
+  mchOrderNo?: string | null
+  /** 部分 start 响应用平台单号，前端作订单号兜底 */
+  platformOrderNo?: string | null
+  orderNo?: string | null
   amount: number
   expireAt?: string | null
   phase: CashierPhase
