@@ -172,10 +172,15 @@
           <div v-if="session.phase === 'matched'" class="fast-bar">
             <div class="fast-badge">传</div>
             <p>
-              已付款？上传付款截图可快速到账
-              付款完成后必须上传截图，未上传可能无法到账<template v-if="hasMatchDeadline && matchRemainMs > 0">，建议在 <b>{{ matchCountdown }}</b> 内完成上传</template><template v-else-if="matchTimedOut">，上传时限已到</template>
+              已付款？上传付款截图后，资金方可到账！
+              <br>
+              请在规定时间内前完成上传，避免到账延迟。
             </p>
-            <button type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">立即上传图片</button>
+            <div class="fast-actions">
+              <span v-if="hasMatchDeadline && matchRemainMs > 0" class="fast-count">{{ matchCountdown }}</span>
+              <span v-else-if="matchTimedOut" class="fast-count">00:00</span>
+              <button type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">立即上传图片</button>
+            </div>
           </div>
           <footer class="foot-bar">
             <button type="button" class="foot-cancel" :disabled="!canCancel" @click="cancelPay">
@@ -797,16 +802,30 @@ onBeforeUnmount(() => {
   line-height: 1.35;
 }
 
-.fast-bar b {
+.fast-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 88px;
+}
+
+.fast-count {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fa541c;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.04em;
 }
 
 .fast-bar button {
-  flex-shrink: 0;
   background: #fa8c16;
   color: #fff;
   border-radius: 8px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   font-size: 12px;
   font-weight: 650;
 }
