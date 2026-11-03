@@ -807,9 +807,11 @@ onBeforeUnmount(() => {
 .fast-bar p {
   flex: 1;
   margin: 0;
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: 'Heiti SC', 'STHeiti', 'SimHei', 'PingFang SC', 'Noto Sans SC', sans-serif;
   color: #ad4e00;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .fast-actions {
