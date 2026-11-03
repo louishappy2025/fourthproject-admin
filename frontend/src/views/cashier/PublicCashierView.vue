@@ -193,15 +193,17 @@
           @change="onFileChange"
         >
 
-        <div v-if="showIntro" class="overlay overlay-intro">
-          <div class="intro-sheet">
+        <div v-if="showIntro" class="overlay overlay-intro" @click.self="dismissIntro">
+          <div class="intro-dialog" role="dialog" aria-label="付款说明">
             <div class="intro-banner">
+              <button type="button" class="intro-close" aria-label="关闭" @click="dismissIntro">
+                <el-icon :size="16"><Close /></el-icon>
+              </button>
               <strong>重要提示</strong>
               <p>付款后请上传转账截图（账单），否则无法到账</p>
+              <p>转账截图（账单）示例如下</p>
             </div>
-            <p class="intro-caption">转账截图示例如下</p>
             <img class="intro-sample" src="/cashier/proof-example.jpg" alt="转账截图示例">
-            <button type="button" class="intro-ok" @click="dismissIntro">我已知晓</button>
           </div>
         </div>
 
@@ -224,7 +226,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheck, CircleClose, Clock, Loading, Upload, WarningFilled } from '@element-plus/icons-vue'
+import { CircleCheck, CircleClose, Clock, Close, Loading, Upload, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { CashierPhase, PublicCashierSession } from '@/types'
@@ -585,7 +587,6 @@ onBeforeUnmount(() => {
 .text-link,
 .foot-cancel,
 .foot-ok,
-.intro-ok,
 .remind-no,
 .remind-yes,
 .upload-box,
@@ -842,33 +843,49 @@ onBeforeUnmount(() => {
 }
 
 .overlay-intro {
-  align-items: stretch;
+  align-items: center;
+  padding: 12px 12px 8px;
+  bottom: calc(64px + env(safe-area-inset-bottom));
 }
 
 .overlay-remind {
   align-items: center;
 }
 
-.intro-sheet {
+.intro-dialog {
   width: 100%;
-  max-width: 430px;
-  height: 100%;
-  max-height: 100dvh;
+  max-width: 400px;
+  max-height: 100%;
   overflow: hidden;
-  background: #f2f3f5;
+  background: #fff;
+  border-radius: 14px;
   display: flex;
   flex-direction: column;
-  padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
-  box-sizing: border-box;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
 }
 
 .intro-banner {
+  position: relative;
   flex-shrink: 0;
   background: #fffbe6;
-  border: 1px solid #ffe58f;
-  border-radius: 10px;
-  padding: 8px 10px;
+  padding: 12px 36px 10px 12px;
   text-align: center;
+}
+
+.intro-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.06);
+  color: #8c8c8c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
 .intro-banner strong {
@@ -883,32 +900,14 @@ onBeforeUnmount(() => {
   line-height: 1.4;
 }
 
-.intro-caption {
-  flex-shrink: 0;
-  margin: 8px 0 4px;
-  text-align: center;
-  font-size: 12px;
-  color: #8a8f99;
-}
-
 .intro-sample {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
+  max-height: min(52vh, 420px);
   object-fit: contain;
   object-position: top;
-  border-radius: 10px;
-}
-
-.intro-ok {
-  flex-shrink: 0;
-  width: 100%;
-  height: 44px;
-  margin-top: 8px;
-  border-radius: 8px;
-  background: #1677ff;
-  color: #fff;
-  font-size: 16px;
+  background: #f7f8fa;
 }
 
 .remind-card {
@@ -1006,6 +1005,6 @@ onBeforeUnmount(() => {
     border-radius: 20px;
     overflow: hidden;
   }
-  .intro-sheet { border-radius: 16px; height: min(100dvh, 820px); }
+  .overlay-intro { bottom: 64px; }
 }
 </style>
