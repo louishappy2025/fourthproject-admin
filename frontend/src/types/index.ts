@@ -993,6 +993,8 @@ export interface Channel {
   testAmount?: number | null
   /** 收银台展示：third_party iframe / native 跳转按钮 */
   channelType?: PayChannelType | string | null
+  /** 列表/详情中文：三方 / 原生 */
+  channelTypeName?: string | null
   status: number
   statusName?: string
   createdAt?: string

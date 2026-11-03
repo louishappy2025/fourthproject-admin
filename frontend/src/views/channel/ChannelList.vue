@@ -49,10 +49,8 @@
           <template #default="{ row }">{{ (row.rate * 100).toFixed(3) }}%</template>
         </el-table-column>
         <el-table-column label="权重" prop="weight" min-width="70" align="center" />
-        <el-table-column label="通道类型" min-width="110" align="center">
-          <template #default="{ row }">
-            {{ row.channelType === 'native' ? '原生跳转' : '三方页面' }}
-          </template>
+        <el-table-column label="通道类型" min-width="90" align="center">
+          <template #default="{ row }">{{ channelTypeLabel(row) }}</template>
         </el-table-column>
         <el-table-column label="单笔费" prop="singleFee" min-width="80" align="right">
           <template #default="{ row }">{{ row.singleFee > 0 ? formatBackendCnyYuan(row.singleFee) : '-' }}</template>
@@ -124,11 +122,11 @@
           <el-input-number v-model="form.singleFee" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
         <el-form-item label="通道类型">
-          <el-select v-model="form.channelType" style="width: 100%">
-            <el-option label="三方页面（收银台内嵌）" value="third_party" />
-            <el-option label="原生跳转（立即支付按钮）" value="native" />
+          <el-select v-model="form.channelType" placeholder="默认三方" style="width: 100%" :clearable="isEdit">
+            <el-option label="三方" value="third_party" />
+            <el-option label="原生" value="native" />
           </el-select>
-          <p class="form-hint">收银台转此通道后：三方页面用 iframe 打开支付链接；原生跳转展示「立即支付」按钮</p>
+          <p class="form-hint">三方：收银台内嵌支付页；原生：展示「立即支付」后跳转。只对之后新发起的收银台订单生效。编辑时不选则保持原值。</p>
         </el-form-item>
         <el-form-item label="最低限额">
           <el-input v-model="form.minAmount" placeholder="如: 100.00（留空不限）" />
@@ -290,7 +288,7 @@ import { payChannelApi } from '@/api/channel'
 import { paySupplierApi } from '@/api/supplier'
 import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, SupplierOption, ProductOption, ChannelTestOrderResult } from '@/types'
+import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, PayChannelType, SupplierOption, ProductOption, ChannelTestOrderResult } from '@/types'
 import { formatBackendCnyYuan } from '@/utils/amountFormat'
 import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
@@ -313,6 +311,16 @@ const productOptions = ref<ProductOption[]>([])
 
 function productNameById(id: number): string {
   return productOptions.value.find((p) => p.id === id)?.productName ?? `产品 #${id}`
+}
+
+function channelTypeLabel(row: Channel) {
+  if (row.channelTypeName) return row.channelTypeName
+  return row.channelType === 'native' ? '原生' : '三方'
+}
+
+function normalizeChannelType(value?: string | null): PayChannelType | undefined {
+  if (value === 'native' || value === 'third_party') return value
+  return undefined
 }
 
 const form = reactive<ChannelForm>({
@@ -356,7 +364,7 @@ function assignChannelForm(detail: Channel) {
     limitRules: detail.limitRules ?? null,
     openTimeRules: detail.openTimeRules ?? null,
     testAmount: detail.testAmount ?? null,
-    channelType: detail.channelType === 'native' ? 'native' : 'third_party',
+    channelType: normalizeChannelType(detail.channelType) ?? 'third_party',
     status: detail.status,
   })
   formLimitRules.value = jsonToText(detail.limitRules)
@@ -512,12 +520,16 @@ async function handleSave() {
   form.openTimeRules = textToJson(formOpenTimeRules.value)
   if (!form.minAmount) form.minAmount = null
   if (!form.maxAmount) form.maxAmount = null
+  const channelType = normalizeChannelType(form.channelType)
   saving.value = true
   try {
     if (isEdit.value && form.id) {
-      await payChannelApi.update(form.id, form)
+      const payload: ChannelForm = { ...form }
+      if (channelType) payload.channelType = channelType
+      else delete payload.channelType
+      await payChannelApi.update(form.id, payload)
     } else {
-      await payChannelApi.create(form)
+      await payChannelApi.create({ ...form, channelType: channelType ?? 'third_party' })
     }
     ElMessage.success('保存成功')
     dialogVisible.value = false
