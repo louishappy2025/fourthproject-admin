@@ -843,8 +843,7 @@ onBeforeUnmount(() => {
 
 .overlay-intro {
   align-items: center;
-  padding: 12px 12px 8px;
-  bottom: calc(64px + env(safe-area-inset-bottom));
+  padding: 10px 10px max(12px, env(safe-area-inset-bottom));
 }
 
 .overlay-remind {
@@ -854,7 +853,8 @@ onBeforeUnmount(() => {
 .intro-dialog {
   width: 100%;
   max-width: 400px;
-  max-height: 100%;
+  height: min(88vh, 760px);
+  max-height: calc(100% - 8px);
   overflow: hidden;
   background: #fff;
   border-radius: 14px;
@@ -890,7 +890,6 @@ onBeforeUnmount(() => {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  max-height: min(46vh, 380px);
   object-fit: contain;
   object-position: top;
   background: #f7f8fa;
