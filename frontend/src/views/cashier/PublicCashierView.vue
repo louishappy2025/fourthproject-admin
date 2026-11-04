@@ -143,8 +143,8 @@
             <p class="field-label">请点击下方按钮完成支付</p>
             <a
               class="cta"
-              :class="{ 'is-disabled': !session.payUrl }"
-              :href="session.payUrl || undefined"
+              :class="{ 'is-disabled': !payWakeHref }"
+              :href="payWakeHref || undefined"
               target="_blank"
               rel="noopener noreferrer"
               @click="onPayLinkClick"
@@ -303,6 +303,19 @@ const displayOrderNo = computed(() => {
   return (s?.mchOrderNo || s?.platformOrderNo || s?.orderNo || '').trim()
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
+
+function buildPayWakeHref(payUrl: string): string {
+  const url = payUrl.trim()
+  if (!url) return ''
+  if (/^alipays?:\/\//i.test(url)) return url
+  if (!/^https?:\/\//i.test(url)) return url
+  return `alipays://platformapi/startapp?saId=10000007&qrcode=${encodeURIComponent(url)}`
+}
+
+const payWakeHref = computed(() => {
+  const url = session.value?.payUrl?.trim() || ''
+  return url ? buildPayWakeHref(url) : ''
+})
 const showFooter = computed(() => {
   if (showPayLink.value || showIframePay.value) return true
   return !!session.value && PAY_PHASES.includes(session.value.phase)
@@ -498,8 +511,8 @@ function onPaidUpload() {
 }
 
 function onPayLinkClick(ev: MouseEvent) {
-  const url = session.value?.payUrl?.trim()
-  if (!url) {
+  const href = payWakeHref.value
+  if (!href) {
     ev.preventDefault()
     ElMessage.warning('支付链接无效，请刷新页面')
   }
