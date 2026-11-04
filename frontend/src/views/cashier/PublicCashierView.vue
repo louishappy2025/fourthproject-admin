@@ -141,7 +141,14 @@
           </p>
           <div class="name-panel">
             <p class="field-label">请点击下方按钮完成支付</p>
-            <button class="cta" type="button" :disabled="!session.payUrl" @click="openPayLink">立即支付</button>
+            <a
+              class="cta"
+              :class="{ 'is-disabled': !session.payUrl }"
+              :href="session.payUrl || undefined"
+              target="_blank"
+              rel="noopener noreferrer"
+              @click="onPayLinkClick"
+            >立即支付</a>
             <p class="pay-tip">支付完成后请返回本页上传付款截图，否则可能无法到账</p>
           </div>
           <div class="info-card upload-card">
@@ -490,14 +497,12 @@ function onPaidUpload() {
   pickAlbum()
 }
 
-function openPayLink() {
+function onPayLinkClick(ev: MouseEvent) {
   const url = session.value?.payUrl?.trim()
   if (!url) {
+    ev.preventDefault()
     ElMessage.warning('支付链接无效，请刷新页面')
-    return
   }
-  const opened = window.open(url, '_blank')
-  if (!opened) window.location.assign(url)
 }
 
 function confirmPaidUpload() {
@@ -806,6 +811,9 @@ onBeforeUnmount(() => {
 }
 
 .cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 46px;
   margin-top: 8px;
@@ -814,15 +822,19 @@ onBeforeUnmount(() => {
   color: #fff;
   font-size: 16px;
   font-weight: 650;
+  text-decoration: none;
+  box-sizing: border-box;
 }
 
 .cta:disabled,
+.cta.is-disabled,
 .foot-ok:disabled,
 .foot-cancel:disabled,
 .upload-box:disabled,
 .fast-bar button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+  pointer-events: none;
 }
 
 .pay-tip {
