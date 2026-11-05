@@ -188,11 +188,20 @@
           </div>
         </section>
 
-        <section v-else-if="session.phase === 'waiting_match'" class="page-body state-block">
-          <div class="state-icon is-info"><el-icon class="spin" :size="30"><Loading /></el-icon></div>
-          <h2>正在为您匹配收款账户</h2>
-          <p>请稍候，不要关闭页面</p>
-          <p v-if="matchWaitRemainSec > 0" class="wait-count">倒计时 {{ matchWaitRemainSec }} 秒</p>
+        <section v-else-if="session.phase === 'waiting_match'" class="page-body page-wait">
+          <p class="amount">{{ formatCnyYuan(session.amount) }}</p>
+          <p v-if="displayOrderNo" class="order-line">
+            订单号 {{ displayOrderNo }}
+            <button type="button" class="copy-link" @click="copyText(displayOrderNo)">复制</button>
+          </p>
+          <div class="wait-card">
+            <div class="wait-spinner">
+              <el-icon class="spin" :size="34"><Loading /></el-icon>
+            </div>
+            <h2>正在拉取订单中</h2>
+            <p v-if="matchWaitRemainSec > 0" class="wait-count">倒计时 <em>{{ matchWaitRemainSec }}</em> 秒</p>
+            <p class="wait-hint">温馨提示：请耐心等待，系统正在为您拉取订单</p>
+          </div>
         </section>
 
         <section v-else-if="session.phase === 'processing'" class="page-body state-block">
@@ -253,7 +262,6 @@
               {{ cancelling ? '取消中…' : '取消订单' }}
             </button>
             <button
-              v-if="session.phase !== 'waiting_match'"
               type="button"
               class="foot-ok"
               :disabled="!canUpload"
@@ -356,15 +364,15 @@ const payMethodLabel = computed(() => {
 })
 const showFooter = computed(() => {
   if (proofSubmitted.value) return false
+  if (session.value?.phase === 'waiting_match') return false
   if (showPayLink.value || showIframePay.value) return true
-  if (session.value?.phase === 'waiting_match') return true
   if (session.value?.phase === 'input_name' && knownRealName.value) return false
   return !!session.value && PAY_PHASES.includes(session.value.phase)
 })
 const canCancel = computed(() => {
   if (cancelling.value || uploading.value) return false
   if (showPayLink.value || showIframePay.value) return true
-  return session.value?.phase === 'matched' || session.value?.phase === 'waiting_match'
+  return session.value?.phase === 'matched'
 })
 const canUpload = computed(() => {
   if (uploading.value || !pendingProofFile.value || proofSubmitted.value) return false
@@ -1340,13 +1348,56 @@ onBeforeUnmount(() => {
 .state-block h2 { margin: 8px 0 0; font-size: 22px; }
 .state-block p { margin: 8px 0 0; color: #8a8f99; font-size: 14px; line-height: 1.6; }
 
+.page-wait {
+  padding-top: calc(12px + env(safe-area-inset-top));
+}
+
+.wait-card {
+  margin-top: 8px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px 16px 22px;
+  text-align: center;
+}
+
+.wait-spinner {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #f0f5ff;
+  color: #1677ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wait-card h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
 .wait-count {
-  margin-top: 16px;
-  font-size: 22px;
-  font-weight: 800;
-  color: #fa541c;
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: #8a8f99;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
+}
+
+.wait-count em {
+  margin: 0 2px;
+  font-style: normal;
+  font-size: 18px;
+  font-weight: 800;
+  color: #1677ff;
+}
+
+.wait-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #c0c4cc;
+  line-height: 1.5;
 }
 
 .pay-iframe {
