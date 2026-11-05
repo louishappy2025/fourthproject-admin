@@ -60,6 +60,15 @@ export type CashierPhase =
 /** 代收通道 / 收银台转支付链接时的展示方式 */
 export type PayChannelType = 'third_party' | 'native'
 
+/** GET /api/public/cashier/{token} 的 userStats；商户下单传了 userId 才有值 */
+export interface CashierUserStats {
+  totalBuyCount: number
+  monthBuyCount: number
+  todayBuyCount: number
+  maxBuyAmount: number | null
+  avgBuyAmount: number | null
+}
+
 export interface PublicCashierSession {
   token: string
   mchOrderNo?: string | null
@@ -80,6 +89,7 @@ export interface PublicCashierSession {
   payUrl?: string | null
   /** 仅 iframe / pay_link：third_party 嵌页，native 跳转 */
   channelType?: PayChannelType | string | null
+  userStats?: CashierUserStats | null
 }
 
 export interface GoogleBindReq {

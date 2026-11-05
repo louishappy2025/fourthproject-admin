@@ -37,6 +37,13 @@
             订单号 {{ displayOrderNo }}
             <button type="button" class="copy-link" @click="copyText(displayOrderNo)">复制</button>
           </p>
+          <div v-if="userStats" class="user-stats">
+            <span>累计 {{ userStats.totalBuyCount }} 次</span>
+            <span>近一个月 {{ userStats.monthBuyCount }} 次</span>
+            <span>今日 {{ userStats.todayBuyCount }} 次</span>
+            <span v-if="userStats.maxBuyAmount != null">最高 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
+            <span v-if="userStats.avgBuyAmount != null">平均 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
+          </div>
           <div class="name-panel">
             <template v-if="knownRealName && !useManualName">
               <p class="field-label">将使用以下姓名支付</p>
@@ -81,6 +88,13 @@
               @click="copyText(displayOrderNo)"
             >复制</button>
           </p>
+          <div v-if="userStats" class="user-stats">
+            <span>累计 {{ userStats.totalBuyCount }} 次</span>
+            <span>近一个月 {{ userStats.monthBuyCount }} 次</span>
+            <span>今日 {{ userStats.todayBuyCount }} 次</span>
+            <span v-if="userStats.maxBuyAmount != null">最高 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
+            <span v-if="userStats.avgBuyAmount != null">平均 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
+          </div>
 
           <div class="rules">
             <p>1.付款完成后，请及时截图付款明细并上传截图。</p>
@@ -139,6 +153,13 @@
               @click="copyText(displayOrderNo)"
             >复制</button>
           </p>
+          <div v-if="userStats" class="user-stats">
+            <span>累计 {{ userStats.totalBuyCount }} 次</span>
+            <span>近一个月 {{ userStats.monthBuyCount }} 次</span>
+            <span>今日 {{ userStats.todayBuyCount }} 次</span>
+            <span v-if="userStats.maxBuyAmount != null">最高 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
+            <span v-if="userStats.avgBuyAmount != null">平均 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
+          </div>
           <div class="name-panel">
             <p class="field-label">请点击下方按钮完成支付</p>
             <a
@@ -303,6 +324,7 @@ const displayOrderNo = computed(() => {
   return (s?.mchOrderNo || s?.platformOrderNo || s?.orderNo || '').trim()
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
+const userStats = computed(() => session.value?.userStats ?? null)
 const showFooter = computed(() => {
   if (showPayLink.value || showIframePay.value) return true
   return !!session.value && PAY_PHASES.includes(session.value.phase)
@@ -434,6 +456,7 @@ function applySession(next: PublicCashierSession) {
     mchOrderNo: next.mchOrderNo || prev?.mchOrderNo || '',
     platformOrderNo: next.platformOrderNo || prev?.platformOrderNo,
     orderNo: next.orderNo || prev?.orderNo,
+    userStats: next.userStats === undefined ? prev?.userStats : next.userStats,
   }
   stopPoll()
   stopTick()
@@ -689,6 +712,16 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: #8a8f99;
   word-break: break-all;
+}
+
+.user-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 10px;
+  margin: -4px 0 8px;
+  font-size: 11px;
+  color: #8a8f99;
 }
 
 .copy-link,

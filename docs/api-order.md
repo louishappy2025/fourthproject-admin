@@ -1721,6 +1721,17 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `transferAmount` | number | 需转账金额（元，仅 phase=matched；拆单时为原金额的一半） |
 | `payUrl` | string | 支付链接（**仅 phase=`iframe` 或 `pay_link` 时有值**） |
 | `channelType` | string | 通道类型（**仅 phase=`iframe` 或 `pay_link` 时有值**）：`third_party` 或 `native`，见下方说明 |
+| `userStats` | object | 用户买币统计（**当商户下单时传了 `userId` 则有值，否则为 null**，详见下表） |
+
+**`userStats` 子字段**（通过三方透传的 `userId` 聚合该用户在当前商户下的成功订单）
+
+| 字段 | 类型 | 含义 |
+|------|------|------|
+| `totalBuyCount` | number | 历史成功买币总次数 |
+| `monthBuyCount` | number | 近一个月成功买币次数 |
+| `todayBuyCount` | number | 今日成功买币次数 |
+| `maxBuyAmount` | number \| null | 历史最高单笔金额（元），无记录时为 `null` |
+| `avgBuyAmount` | number \| null | 历史平均金额（元），无记录时为 `null` |
 
 **phase 取值说明**
 
