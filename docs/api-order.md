@@ -406,7 +406,7 @@
 | endAt | datetime | 创建时间止（ISO 8601） |
 | payerUserName | string | 会员 ID（商户下单时透传的 `userId`，精确匹配） |
 
-**响应示例**（`records` 内每条记录，在 3.1 的基础上额外携带撮合字段）：
+**响应示例**（`records` 内每条记录，在 3.1 的基础上额外携带撮合字段及会员统计）：
 
 ```json
 {
@@ -423,7 +423,14 @@
   "matchProofPath": "DS2026..._uuid.jpg",
   "matchExpireAt": "2026-01-01T00:15:00",
   "withdrawOrderNo": "WD20260101000001",
-  "createdAt": "2026-01-01T00:00:00"
+  "createdAt": "2026-01-01T00:00:00",
+  "payerStats": {
+    "totalBuyCount": 12,
+    "monthBuyCount": 3,
+    "todayBuyCount": 1,
+    "maxBuyAmount": 500.00,
+    "avgBuyAmount": 210.50
+  }
 }
 ```
 
@@ -435,6 +442,17 @@
 | `matchProofPath` | 凭证图片文件名；通过 `GET /api/pay/orders/{platformOrderNo}/proof-image` 获取图片内容 |
 | `matchExpireAt` | 撮合超时时间（`locked` 状态下，超时后自动释放并重新开放给其他付款方） |
 | `withdrawOrderNo` | 关联的代付平台单号（可在代付订单列表中搜索对应出款单） |
+| `payerStats` | 付款方历史买币统计，`payerUserName` 为空时为 `null`（详见下表） |
+
+**`payerStats` 子字段**（仅统计 `status=success` 的历史成功订单）：
+
+| 字段 | 类型 | 含义 |
+|------|------|------|
+| `totalBuyCount` | number | 充值（买币）总次数 |
+| `monthBuyCount` | number | 近一个月买币次数 |
+| `todayBuyCount` | number | 今日买币次数 |
+| `maxBuyAmount` | number \| null | 历史最高单笔金额（元），无记录时为 `null` |
+| `avgBuyAmount` | number \| null | 历史平均金额（元），无记录时为 `null` |
 
 审核操作（通过 / 驳回）见 §7.5 / §7.6。
 

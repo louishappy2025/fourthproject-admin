@@ -60,7 +60,7 @@ export type CashierPhase =
 /** 代收通道 / 收银台转支付链接时的展示方式 */
 export type PayChannelType = 'third_party' | 'native'
 
-/** GET /api/public/cashier/{token} 的 userStats；商户下单传了 userId 才有值 */
+/** 付款方成功订单统计：H5 为 userStats，后台收银台订单为 payerStats */
 export interface CashierUserStats {
   totalBuyCount: number
   monthBuyCount: number
@@ -252,6 +252,8 @@ export interface PayOrder {
   callbackPayload?: string | null
   /** 收银台：商户下单透传的付款方标识（会员 ID） */
   payerUserName?: string | null
+  /** 收银台订单列表：付款方买币统计，无会员 ID 时为 null */
+  payerStats?: CashierUserStats | null
   /** 收银台撮合：付款人真实姓名 */
   payerRealName?: string | null
   /** locked / proof_submitted / success / failed / released */

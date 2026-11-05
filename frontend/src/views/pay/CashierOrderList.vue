@@ -90,6 +90,17 @@
         <el-table-column label="付款人" prop="payerRealName" min-width="100" show-overflow-tooltip>
           <template #default="{ row }">{{ row.payerRealName || '-' }}</template>
         </el-table-column>
+        <el-table-column label="会员统计" min-width="200" show-overflow-tooltip>
+          <template #default="{ row }">
+            <div v-if="row.payerStats" class="payer-stats">
+              <div>充值次数 {{ row.payerStats.totalBuyCount }}</div>
+              <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
+              <div v-if="row.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(row.payerStats.maxBuyAmount) }}</div>
+              <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
+            </div>
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" prop="status" min-width="96" align="center" class-name="order-status-col">
           <template #default="{ row }">
             <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" />
@@ -348,5 +359,11 @@ onMounted(() => { loadData(); loadOptions() })
 
 .text-muted {
   color: #6b7280;
+}
+
+.payer-stats {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #cbd5e1;
 }
 </style>

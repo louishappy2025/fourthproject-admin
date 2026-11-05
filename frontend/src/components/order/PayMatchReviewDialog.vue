@@ -12,6 +12,13 @@
       <template v-if="order">
         <div class="review-row"><span>会员 ID</span><strong class="mono">{{ order.payerUserName || '-' }}</strong></div>
         <div class="review-row"><span>付款人</span><strong>{{ order.payerRealName || '-' }}</strong></div>
+        <template v-if="order.payerStats">
+          <div class="review-row"><span>充值次数</span><strong>{{ order.payerStats.totalBuyCount }}</strong></div>
+          <div class="review-row"><span>近一个月买币次数</span><strong>{{ order.payerStats.monthBuyCount }}</strong></div>
+          <div class="review-row"><span>今日买币次数</span><strong>{{ order.payerStats.todayBuyCount }}</strong></div>
+          <div v-if="order.payerStats.maxBuyAmount != null" class="review-row"><span>历史最高金额</span><strong>{{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</strong></div>
+          <div v-if="order.payerStats.avgBuyAmount != null" class="review-row"><span>平均金额</span><strong>{{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</strong></div>
+        </template>
         <div class="review-row"><span>支付金额</span><strong>¥ {{ formatCnyYuan(order.amount) }}</strong></div>
         <div class="review-row">
           <span>代付单号</span>

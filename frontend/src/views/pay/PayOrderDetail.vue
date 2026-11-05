@@ -148,11 +148,18 @@
           </div>
         </div>
 
-        <div v-if="order.payerUserName || order.payerRealName || order.matchStatus || order.withdrawOrderNo" class="detail-card">
+        <div v-if="order.payerUserName || order.payerRealName || order.payerStats || order.matchStatus || order.withdrawOrderNo" class="detail-card">
           <div class="detail-card-title">收银台撮合</div>
           <div class="detail-rows">
             <div class="detail-row"><span class="label">会员 ID</span><span class="value mono">{{ order.payerUserName || '-' }}</span></div>
             <div class="detail-row"><span class="label">付款人</span><span class="value">{{ order.payerRealName || '-' }}</span></div>
+            <template v-if="order.payerStats">
+              <div class="detail-row"><span class="label">充值次数</span><span class="value">{{ order.payerStats.totalBuyCount }}</span></div>
+              <div class="detail-row"><span class="label">近一个月买币次数</span><span class="value">{{ order.payerStats.monthBuyCount }}</span></div>
+              <div class="detail-row"><span class="label">今日买币次数</span><span class="value">{{ order.payerStats.todayBuyCount }}</span></div>
+              <div v-if="order.payerStats.maxBuyAmount != null" class="detail-row"><span class="label">历史最高金额</span><span class="value">{{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</span></div>
+              <div v-if="order.payerStats.avgBuyAmount != null" class="detail-row"><span class="label">平均金额</span><span class="value">{{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</span></div>
+            </template>
             <div class="detail-row"><span class="label">代付单号</span><span class="value mono">{{ order.withdrawOrderNo || '-' }}</span></div>
             <div v-if="withdrawMatchOrder" class="detail-row"><span class="label">收款银行</span><span class="value">{{ withdrawMatchOrder.bankName || '-' }}</span></div>
             <div v-if="withdrawMatchOrder" class="detail-row"><span class="label">收款户名</span><span class="value">{{ withdrawMatchOrder.accountName || '-' }}</span></div>
