@@ -192,6 +192,7 @@
           <div class="state-icon is-info"><el-icon class="spin" :size="30"><Loading /></el-icon></div>
           <h2>正在为您匹配收款账户</h2>
           <p>请稍候，不要关闭页面</p>
+          <p v-if="matchWaitRemainSec > 0" class="wait-count">倒计时 {{ matchWaitRemainSec }} 秒</p>
         </section>
 
         <section v-else-if="session.phase === 'processing'" class="page-body state-block">
@@ -431,6 +432,12 @@ const matchCountdown = computed(() => {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 })
 
+const matchWaitMs = computed(() => parseDateMs(session.value?.matchWaitUntil))
+const matchWaitRemainSec = computed(() => {
+  if (matchWaitMs.value == null) return 0
+  return Math.max(0, Math.ceil((matchWaitMs.value - nowMs.value) / 1000))
+})
+
 function stopPoll() {
   if (pollTimer) {
     clearInterval(pollTimer)
@@ -474,13 +481,19 @@ function pollIntervalMs(phase: CashierPhase): number | null {
   return null
 }
 
-function syncMatchedTimers() {
+function startNowTick(onTick?: () => void) {
   stopTick()
   nowMs.value = Date.now()
   tickTimer = setInterval(() => {
     nowMs.value = Date.now()
-    if (matchTimedOut.value) startPoll(3000)
+    onTick?.()
   }, 1000)
+}
+
+function syncMatchedTimers() {
+  startNowTick(() => {
+    if (matchTimedOut.value) startPoll(3000)
+  })
   if (matchTimedOut.value) startPoll(3000)
 }
 
@@ -500,6 +513,11 @@ function applySession(next: PublicCashierSession) {
   if (next.phase !== 'matched') showRemind.value = false
   if (next.phase === 'matched') {
     syncMatchedTimers()
+    return
+  }
+  if (next.phase === 'waiting_match') {
+    startNowTick()
+    startPoll(1000)
     return
   }
   const interval = pollIntervalMs(next.phase)
@@ -1321,6 +1339,15 @@ onBeforeUnmount(() => {
 
 .state-block h2 { margin: 8px 0 0; font-size: 22px; }
 .state-block p { margin: 8px 0 0; color: #8a8f99; font-size: 14px; line-height: 1.6; }
+
+.wait-count {
+  margin-top: 16px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #fa541c;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
 
 .pay-iframe {
   flex: 1;

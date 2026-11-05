@@ -2052,9 +2052,10 @@ GET /{token} → phase
 - ❌ **不显示任何买币次数统计**（`userStats` 已从 H5 响应移除，充值次数等数据仅在运营后台展示）
 
 **`waiting_match` — 等待内部撮合（减少三方下单）**
-- 展示 Loading / 「正在为您匹配收款账户，请稍候」
+- 展示 Loading + 「正在为您匹配收款账户，请稍候」
+- **用 `matchWaitUntil` 展示倒计时**：剩余秒数 = `Math.ceil((new Date(matchWaitUntil) - Date.now()) / 1000)`，每秒刷新展示「倒计时 XX 秒」；归零后倒计时隐藏，继续轮询等待 phase 变化
 - **每 1 秒**轮询 `GET /{token}`（不要用 processing 的 3 秒间隔）
-- 用 `matchWaitUntil` 判断窗口是否结束；到期后继续每秒轮询，直到 phase 变为 `matched` / `iframe` / `pay_link` / `processing`
+- 窗口内若出现可匹配代付单，phase 变为 `matched`；`matchWaitUntil` 到期后继续每秒轮询，直到 phase 变为 `matched` / `iframe` / `pay_link` / `processing`
 - 支持取消（`DELETE /{token}`），取消后无需再轮询
 
 **`matched` — 撮合成功，展示收款卡**
