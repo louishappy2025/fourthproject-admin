@@ -340,7 +340,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, isPayTestOrder, isOrderConcurrentConflict } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, isPayTestOrder, isOrderConcurrentConflict, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
@@ -587,18 +587,11 @@ async function handleReverse(platformOrderNo: string) {
     ElMessage.warning('测试订单无需冲正')
     return
   }
-  try {
-    await ElMessageBox.confirm(
-      '确认对此订单执行冲正？\n操作不可逆：订单将进入终态「已冲正」，将扣回商户入账金额（amount - fee）及代理佣金。',
-      '代收冲正',
-      { type: 'error', confirmButtonText: '确认冲正', cancelButtonText: '取消' },
-    )
-  } catch {
-    return
-  }
+  const deductMerchantBalance = await confirmPayReverseDeductMerchant()
+  if (deductMerchantBalance == null) return
   reversingId.value = platformOrderNo
   try {
-    await payApi.reverse(platformOrderNo, expectedStatusOf(platformOrderNo))
+    await payApi.reverse(platformOrderNo, expectedStatusOf(platformOrderNo), deductMerchantBalance)
     ElMessage.success('冲正成功')
     loadData()
   } catch (err) {

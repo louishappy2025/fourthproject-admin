@@ -47,8 +47,12 @@ export const payApi = {
   adjustAmount: (platformOrderNo: string, amount: number, expectedStatus?: string | null) =>
     http.post(`/api/pay/orders/${platformOrderNo}/adjust-amount`, { amount }, orderWriteConfig(expectedStatus)),
 
-  reverse: (platformOrderNo: string, expectedStatus?: string | null) =>
-    http.post(`/api/pay/orders/${platformOrderNo}/reverse`, {}, orderWriteConfig(expectedStatus)),
+  reverse: (platformOrderNo: string, expectedStatus?: string | null, deductMerchantBalance?: boolean) =>
+    http.post(
+      `/api/pay/orders/${platformOrderNo}/reverse`,
+      {},
+      orderWriteConfig(expectedStatus, { deductMerchantBalance }),
+    ),
 
   matchApprove: (platformOrderNo: string, expectedStatus?: string | null) =>
     http.post(`/api/pay/orders/${platformOrderNo}/match-approve`, {}, orderWriteConfig(expectedStatus)),

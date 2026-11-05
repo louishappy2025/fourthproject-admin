@@ -46,10 +46,10 @@
           </div>
           <div class="name-panel">
             <template v-if="knownRealName && !useManualName">
-              <p class="field-label">将使用以下姓名支付</p>
+              <p class="field-label">确认以「{{ knownRealName }}」身份支付</p>
               <p class="name-value">{{ knownRealName }}</p>
               <button class="cta" type="button" :disabled="submitting" @click="submitKnownName">
-                {{ submitting ? '提交中…' : '确认支付' }}
+                {{ submitting ? '提交中…' : '确认' }}
               </button>
               <button class="text-link" type="button" @click="useManualName = true">不是我？更换姓名</button>
             </template>
@@ -316,7 +316,6 @@ const session = ref<PublicCashierSession | null>(null)
 const realName = ref('')
 const useManualName = ref(false)
 const submitting = ref(false)
-const autoStartedKnownName = ref(false)
 const uploading = ref(false)
 const cancelling = ref(false)
 const showIntro = ref(false)
@@ -560,14 +559,6 @@ async function refresh() {
   applySession(data)
 }
 
-async function autoStartKnownUser() {
-  if (autoStartedKnownName.value) return
-  if (session.value?.phase !== 'input_name' || !knownRealName.value) return
-  autoStartedKnownName.value = true
-  const ok = await startWithName()
-  if (!ok) autoStartedKnownName.value = false
-}
-
 async function boot() {
   if (!token.value) {
     loadError.value = '收银台链接无效或已过期'
@@ -578,7 +569,6 @@ async function boot() {
   loadError.value = ''
   try {
     await refresh()
-    await autoStartKnownUser()
   } catch (err) {
     loadError.value = axiosMessage(err, '收银台链接无效或已过期')
   } finally {

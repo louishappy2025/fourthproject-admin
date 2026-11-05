@@ -773,17 +773,30 @@
 
 `POST /api/pay/orders/{platformOrderNo}/reverse`  
 **权限**：`pay.order.reverse`
-**查询参数**：`expectedStatus`（可选，强烈建议传当前页面显示的 `status`，见 3.0）  
 
 三方回调已成功，但实际未收到款时，运营执行冲正操作。后端执行：
 
 1. 订单状态：`success` → `reversed`（终态）
-2. 扣回商户余额：`amount - fee`（即回调成功时的入账金额，流水类型：`pay_reverse` 代收冲正扣回）
+2. **是否扣回商户余额**（由 `deductMerchantBalance` 参数决定）：
+   - `true`（默认）：扣回 `amount - fee`（即回调成功时的入账金额，流水类型：`pay_reverse` 代收冲正扣回）
+   - `false`：不变动商户余额（适用于商户已主动退款或无需追回的场景）
 3. 扣回代理佣金（如有，流水类型：`agent_commission_reverse` 代理佣金冲回）
+4. 扣回供应商余额（`amount - cost`，流水类型：`pay_reverse`）
 
 > ⚠️ 操作不可逆，订单进入终态 `reversed`。请在确认未收到款后再执行。
 
 **冲正按钮显示条件**：`status == "success"` 且有 `pay.order.reverse` 权限
+
+**前端弹窗交互**：点击冲正按钮后，弹出确认框，标题/说明文字为「是否扣除商户余额」，提供两个按钮：
+- **是**：调用接口时传 `deductMerchantBalance=true`（扣除商户余额）
+- **否**：调用接口时传 `deductMerchantBalance=false`（不扣除商户余额，仅冲正状态）
+
+**查询参数**：
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `expectedStatus` | string | 否 | 强烈建议传当前页面显示的 `status`（乐观锁保护，见 3.0） |
+| `deductMerchantBalance` | boolean | 否 | 是否扣回商户余额，默认 `true` |
 
 **路径参数**：
 
@@ -1716,7 +1729,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `amount` | number | 支付金额（**元**，BigDecimal） |
 | `expireAt` | string | 会话过期时间（ISO-8601，东八区） |
 | `phase` | string | 当前阶段（见下表） |
-| `knownRealName` | string | 历史已知姓名（**仅 phase=input_name 且该用户曾成功支付过时有值**，见下方说明） |
+| `knownRealName` | string | 历史已知姓名（**仅 phase=input_name 且该用户曾输入过真实姓名时有值，无论历史订单是否成功**，见下方说明） |
 | `bankName` | string | 收款行（**仅 phase=matched 时有值**） |
 | `accountName` | string | 收款户名（仅 phase=matched） |
 | `accountNo` | string | 收款卡号（仅 phase=matched） |
@@ -1987,8 +2000,8 @@ GET /{token} → phase
 
 **`input_name` — 填写姓名**
 - 展示支付金额（`amount` 字段，单位元）
-- **若响应包含 `knownRealName`**（该用户曾在此商户下成功支付过）：  
-  - 展示「确认以「{knownRealName}」身份支付」 + 「确认」按钮  
+- **若响应包含 `knownRealName`**（该用户曾在此商户下输入过真实姓名，无论历史订单是否成功）：  
+  - **直接跳过姓名输入框**，展示「确认以「{knownRealName}」身份支付」 + 「确认」按钮  
   - 点击「确认」时调 `POST /{token}/start`，body 可不传 `realName`（后端自动从历史补全）或传 `{"realName":"<knownRealName>"}`  
   - 可提供「不是我？更换姓名」入口，让用户手动覆盖
 - **若无 `knownRealName`**（首次用户）：  

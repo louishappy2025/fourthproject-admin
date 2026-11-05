@@ -1,8 +1,35 @@
 import { ElMessageBox } from 'element-plus'
 
 /** 订单写操作查询参数：expectedStatus = 页面当前展示的 status（docs/api-order.md 3.0） */
-export function orderWriteConfig(expectedStatus?: string | null) {
-  return expectedStatus ? { params: { expectedStatus } } : {}
+export function orderWriteConfig(
+  expectedStatus?: string | null,
+  extra?: Record<string, string | number | boolean | null | undefined>,
+) {
+  const params: Record<string, string | number | boolean> = {}
+  if (expectedStatus) params.expectedStatus = expectedStatus
+  if (extra) {
+    for (const [key, value] of Object.entries(extra)) {
+      if (value !== undefined && value !== null) params[key] = value
+    }
+  }
+  return Object.keys(params).length ? { params } : {}
+}
+
+/** 代收冲正：是=扣商户余额，否=不扣只改状态；点关闭则中止（docs/api-order.md 3.9A） */
+export async function confirmPayReverseDeductMerchant(): Promise<boolean | null> {
+  try {
+    await ElMessageBox.confirm('是否扣除商户余额', '是否扣除商户余额', {
+      type: 'warning',
+      confirmButtonText: '是',
+      cancelButtonText: '否',
+      distinguishCancelAndClose: true,
+      closeOnClickModal: false,
+    })
+    return true
+  } catch (action) {
+    if (action === 'cancel') return false
+    return null
+  }
 }
 
 /** 409 状态过期/他人操作中，或 503 锁服务不可用 */
