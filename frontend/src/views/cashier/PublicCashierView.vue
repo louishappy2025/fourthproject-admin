@@ -21,7 +21,34 @@
 
     <template v-else-if="session">
       <div class="cashier-shell" :class="{ 'has-footer': showFooter }">
-        <section v-if="showIframePay" class="page-body page-iframe">
+        <section v-if="proofSubmitted" class="page-body page-pay">
+          <p class="amount">{{ formatCnyYuan(payAmount) }}</p>
+          <p class="order-line">
+            订单号 {{ displayOrderNo || '-' }}
+            <button
+              v-if="displayOrderNo"
+              type="button"
+              class="copy-link"
+              @click="copyText(displayOrderNo)"
+            >复制</button>
+          </p>
+          <div class="review-banner">凭证已提交，请耐心等待审核结果。</div>
+          <div class="info-card">
+            <div class="step-title"><span class="step-no">1</span>付款信息</div>
+            <div class="kv">
+              <span>收款方式</span>
+              <strong>{{ payMethodLabel }}</strong>
+            </div>
+            <div class="kv">
+              <span>订单金额</span>
+              <button type="button" class="copy-val" @click="copyText(String(payAmount))">
+                <strong>{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section v-else-if="showIframePay" class="page-body page-iframe">
           <iframe
             class="pay-iframe"
             :src="session.payUrl || ''"
@@ -114,14 +141,14 @@
 
           <div class="info-card upload-card">
             <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
-            <button class="upload-box" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">
+            <button class="upload-box" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" :disabled="matchTimedOut" @click="pickAlbum">
               <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="upload-preview" alt="付款截图">
               <template v-else>
                 <el-icon :size="22"><Upload /></el-icon>
-                <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
+                <span>点击选择付款截图</span>
               </template>
             </button>
-            <p v-if="proofPreviewUrl" class="reupload-hint">点击图片可重新上传覆盖</p>
+            <p v-if="proofPreviewUrl" class="reupload-hint">点击图片可更换，确认后点右下角提交</p>
           </div>
         </section>
 
@@ -150,22 +177,15 @@
           </div>
           <div class="info-card upload-card">
             <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
-            <button class="upload-box" :class="{ 'has-preview': showProofEcho }" type="button" :disabled="uploading" @click="pickAlbum">
+            <button class="upload-box" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" @click="pickAlbum">
               <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="upload-preview" alt="付款截图">
               <template v-else>
                 <el-icon :size="22"><Upload /></el-icon>
-                <span>{{ payLinkUploadLabel }}</span>
+                <span>点击选择付款截图</span>
               </template>
             </button>
-            <p v-if="showProofEcho" class="reupload-hint">点击可重新上传覆盖</p>
+            <p v-if="proofPreviewUrl" class="reupload-hint">点击图片可更换，确认后点右下角提交</p>
           </div>
-        </section>
-
-        <section v-else-if="session.phase === 'pending_review'" class="page-body state-block">
-          <div class="state-icon is-warn"><el-icon :size="32"><Clock /></el-icon></div>
-          <h2>凭证已提交</h2>
-          <p>正在人工核实，请耐心等待<br>请勿关闭本页面</p>
-          <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="proof-echo" alt="已上传凭证">
         </section>
 
         <section v-else-if="session.phase === 'waiting_match'" class="page-body state-block">
@@ -210,9 +230,9 @@
         </section>
 
         <div v-if="showFooter" class="pay-dock">
-          <div v-if="showIframePay && showProofEcho" class="proof-strip" @click="pickAlbum">
-            <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="proof-echo-sm" alt="已上传凭证">
-            <p>{{ proofPreviewUrl ? '已上传付款截图，点击可重新上传覆盖' : '已上传付款截图，可重新上传覆盖' }}</p>
+          <div v-if="showIframePay && proofPreviewUrl" class="proof-strip" @click="pickAlbum">
+            <img :src="proofPreviewUrl" class="proof-echo-sm" alt="已选付款截图">
+            <p>已选择付款截图，点击可更换；确认后点右下角提交</p>
           </div>
           <div v-if="session.phase === 'matched' || showIframePay || showPayLink" class="fast-bar">
             <div class="fast-badge">传</div>
@@ -224,7 +244,7 @@
             <div class="fast-actions">
               <span v-if="hasMatchDeadline && matchRemainMs > 0" class="fast-count">{{ matchCountdown }}</span>
               <span v-else-if="matchTimedOut" class="fast-count">00:00</span>
-              <button type="button" :disabled="uploading || (session.phase === 'matched' && matchTimedOut)" @click="pickAlbum">{{ showProofEcho && (showIframePay || showPayLink) ? '重新上传' : '立即上传图片' }}</button>
+              <button type="button" :disabled="session.phase === 'matched' && matchTimedOut" @click="pickAlbum">{{ proofPreviewUrl ? '更换图片' : '立即上传图片' }}</button>
             </div>
           </div>
           <footer class="foot-bar">
@@ -282,7 +302,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheck, CircleClose, Clock, Loading, Upload, WarningFilled } from '@element-plus/icons-vue'
+import { CircleCheck, CircleClose, Loading, Upload, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { CashierPhase, PublicCashierSession } from '@/types'
@@ -307,6 +327,7 @@ const showIntro = ref(false)
 const showRemind = ref(false)
 const albumInputRef = ref<HTMLInputElement | null>(null)
 const proofPreviewUrl = ref('')
+const pendingProofFile = ref<File | null>(null)
 const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
 const showPayLink = computed(() => {
   const s = session.value
@@ -323,13 +344,17 @@ const displayOrderNo = computed(() => {
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
 const proofUploaded = computed(() => session.value?.proofUploaded === true)
-const showProofEcho = computed(() => !!proofPreviewUrl.value || proofUploaded.value)
-const payLinkUploadLabel = computed(() => {
-  if (uploading.value) return '上传中…'
-  if (proofUploaded.value && !proofPreviewUrl.value) return '已上传，点击可重新上传'
-  return '点击上传付款截图'
+const proofSubmitted = computed(() => session.value?.phase === 'pending_review' || proofUploaded.value)
+const payMethodLabel = computed(() => {
+  const s = session.value
+  if (!s) return '-'
+  if (s.phase === 'matched' || s.phase === 'pending_review') return s.bankName || '银行卡'
+  const url = (s.payUrl || '').toLowerCase()
+  if (url.includes('alipay') || url.includes('alipays')) return '支付宝'
+  return '在线支付'
 })
 const showFooter = computed(() => {
+  if (proofSubmitted.value) return false
   if (showPayLink.value || showIframePay.value) return true
   if (session.value?.phase === 'waiting_match') return true
   if (session.value?.phase === 'input_name' && knownRealName.value) return false
@@ -341,7 +366,7 @@ const canCancel = computed(() => {
   return session.value?.phase === 'matched' || session.value?.phase === 'waiting_match'
 })
 const canUpload = computed(() => {
-  if (uploading.value) return false
+  if (uploading.value || !pendingProofFile.value || proofSubmitted.value) return false
   if (showPayLink.value || showIframePay.value) return true
   return session.value?.phase === 'matched' && !matchTimedOut.value
 })
@@ -356,6 +381,10 @@ function introStorageKey() {
 
 function maybeShowIntro() {
   const phase = session.value?.phase
+  if (proofSubmitted.value) {
+    showIntro.value = false
+    return
+  }
   if (!phase || (!INTRO_PHASES.includes(phase) && !showPayLink.value && !showIframePay.value)) {
     showIntro.value = false
     return
@@ -527,11 +556,16 @@ async function copyText(text: string) {
 }
 
 function onPaidUpload() {
+  if (proofSubmitted.value) return
   if (session.value?.phase !== 'matched' && !showPayLink.value && !showIframePay.value) {
-    ElMessage.warning('请先填写真实姓名')
+    ElMessage.warning('当前无法提交付款截图')
     return
   }
-  pickAlbum()
+  if (!pendingProofFile.value) {
+    ElMessage.warning('请先选择付款截图')
+    return
+  }
+  void submitProof(pendingProofFile.value)
 }
 
 function onPayLinkClick(ev: MouseEvent) {
@@ -549,8 +583,8 @@ function confirmPaidUpload() {
 
 let refreshInflight = false
 
-async function refresh() {
-  if (refreshInflight) return
+async function refresh(opts?: { force?: boolean }) {
+  if (refreshInflight && !opts?.force) return
   refreshInflight = true
   try {
     const data = await publicApi.getCashier(token.value)
@@ -641,14 +675,16 @@ function pickAlbum() {
 function setProofPreview(file: File) {
   if (proofPreviewUrl.value) URL.revokeObjectURL(proofPreviewUrl.value)
   proofPreviewUrl.value = URL.createObjectURL(file)
+  pendingProofFile.value = file
 }
 
 function clearProofPreview() {
   if (proofPreviewUrl.value) URL.revokeObjectURL(proofPreviewUrl.value)
   proofPreviewUrl.value = ''
+  pendingProofFile.value = null
 }
 
-async function onFileChange(ev: Event) {
+function onFileChange(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
@@ -661,17 +697,24 @@ async function onFileChange(ev: Event) {
     ElMessage.warning('凭证图片大小不能超过 5MB')
     return
   }
-  uploading.value = true
   showRemind.value = false
   setProofPreview(file)
+}
+
+async function submitProof(file: File) {
+  uploading.value = true
+  showRemind.value = false
   try {
     const res = await publicApi.uploadCashierProof(token.value, file)
     if (res?.phase) {
-      applySession({ ...(session.value as PublicCashierSession), phase: res.phase as CashierPhase })
+      applySession({
+        ...(session.value as PublicCashierSession),
+        phase: res.phase as CashierPhase,
+        proofUploaded: res.phase === 'pay_link' || res.phase === 'iframe' ? true : session.value?.proofUploaded,
+      })
     }
-    await refresh()
+    await refresh({ force: true })
   } catch (err) {
-    if (!proofUploaded.value) clearProofPreview()
     ElMessage.error(axiosMessage(err, '上传失败，请重试'))
   } finally {
     uploading.value = false
@@ -745,6 +788,19 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: #8a8f99;
   word-break: break-all;
+}
+
+.review-banner {
+  margin: 4px 0 12px;
+  padding: 12px 14px;
+  background: #fff7e6;
+  border: 1px solid #ffd591;
+  border-radius: 10px;
+  color: #d48806;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: center;
+  line-height: 1.5;
 }
 
 .copy-link,
