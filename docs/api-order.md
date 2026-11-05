@@ -875,6 +875,11 @@
 **响应示例**：
 ```json
 {
+  "created": {
+    "count": 8,
+    "totalAmount": 4000.00,
+    "totalFee": 0.00
+  },
   "pending": {
     "count": 12,
     "totalAmount": 6000.00,
@@ -903,7 +908,8 @@
 
 | 字段 | 含义 | 对应订单状态 |
 |---|---|---|
-| `pending` | 待处理 | `pending` + `forward_failed` |
+| `created` | **待转发**：已下单但从未转发通道，等运营手动选路 | `created` |
+| `pending` | 待处理：曾转发但失败，需运营重新处置 | `pending` + `forward_failed` |
 | `waitingCallback` | 待出款 | `waiting_callback` |
 | `success` | 出款成功 | `success` |
 | `failed` | 出款失败 | `failed` |

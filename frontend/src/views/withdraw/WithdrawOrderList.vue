@@ -101,7 +101,7 @@
       </el-form-item>
     </SearchBar>
 
-    <div v-loading="statsLoading" class="order-stats order-stats--cols-4">
+    <div v-loading="statsLoading" class="order-stats order-stats--cols-5">
       <div
         v-for="card in statCards"
         :key="card.key"
@@ -495,6 +495,7 @@ import type {
   WithdrawOrder,
   WithdrawOrderQuery,
   WithdrawOrderStats,
+  WithdrawOrderStatsGroup,
   WithdrawOrderStatsQuery,
   WithdrawOrderSplitItem,
   MerchantOption,
@@ -654,11 +655,14 @@ async function syncSplitBalance(idx: number) {
   }
 }
 
+const EMPTY_GROUP: WithdrawOrderStatsGroup = { count: 0, totalAmount: 0, totalFee: 0 }
+
 const EMPTY_STATS: WithdrawOrderStats = {
-  pending: { count: 0, totalAmount: 0, totalFee: 0 },
-  waitingCallback: { count: 0, totalAmount: 0, totalFee: 0 },
-  success: { count: 0, totalAmount: 0, totalFee: 0 },
-  failed: { count: 0, totalAmount: 0, totalFee: 0 },
+  created: { ...EMPTY_GROUP },
+  pending: { ...EMPTY_GROUP },
+  waitingCallback: { ...EMPTY_GROUP },
+  success: { ...EMPTY_GROUP },
+  failed: { ...EMPTY_GROUP },
 }
 
 const list = ref<WithdrawOrder[]>([])
@@ -671,6 +675,7 @@ const dateRange = ref<[string, string] | null>(initialCreatedRange)
 const finishedDateRange = ref<[string, string] | null>(null)
 
 const statCards = computed(() => [
+  { key: 'created', title: '待转发', group: stats.value.created ?? EMPTY_GROUP },
   { key: 'pending', title: '待处理', group: stats.value.pending },
   { key: 'waitingCallback', title: '待出款', group: stats.value.waitingCallback },
   { key: 'success', title: '出款成功', group: stats.value.success },

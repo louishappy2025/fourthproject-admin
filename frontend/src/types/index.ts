@@ -306,6 +306,8 @@ export interface WithdrawOrderStatsGroup {
 }
 
 export interface WithdrawOrderStats {
+  /** 待转发：已下单但从未转发通道 */
+  created: WithdrawOrderStatsGroup
   pending: WithdrawOrderStatsGroup
   waitingCallback: WithdrawOrderStatsGroup
   success: WithdrawOrderStatsGroup

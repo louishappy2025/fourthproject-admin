@@ -344,15 +344,30 @@ html, body {
   grid-template-columns: repeat(4, 1fr);
 }
 
+.order-stats--cols-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+@media (max-width: 1440px) {
+  .order-stats--cols-5 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 @media (max-width: 1280px) {
   .order-stats--cols-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .order-stats--cols-5 {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 960px) {
   .order-stats--cols-3,
-  .order-stats--cols-4 {
+  .order-stats--cols-4,
+  .order-stats--cols-5 {
     grid-template-columns: 1fr;
   }
 }
@@ -364,6 +379,10 @@ html, body {
   border-radius: 8px;
   border-left-width: 4px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.order-stat-card--created {
+  border-left-color: #f59e0b;
 }
 
 .order-stat-card--pending,
@@ -992,7 +1011,8 @@ html, body {
   }
 
   .order-stats--cols-3,
-  .order-stats--cols-4 {
+  .order-stats--cols-4,
+  .order-stats--cols-5 {
     grid-template-columns: 1fr;
   }
 
