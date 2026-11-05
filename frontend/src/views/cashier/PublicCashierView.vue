@@ -852,11 +852,12 @@ onBeforeUnmount(() => {
 }
 
 .page-pay .upload-card {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   margin-bottom: 0;
+  overflow: hidden;
 }
 
 .name-panel {
@@ -961,8 +962,8 @@ onBeforeUnmount(() => {
 
 .upload-box {
   width: 100%;
-  flex: 1 1 auto;
-  min-height: 52px;
+  flex: 0 0 auto;
+  min-height: 72px;
   max-height: 88px;
   border: 1px dashed #91caff;
   border-radius: 10px;
@@ -974,17 +975,23 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 4px;
   font-size: 13px;
+  overflow: hidden;
 }
 
 .upload-box.has-preview {
-  max-height: 180px;
-  padding: 6px;
+  max-height: 220px;
+  min-height: 0;
+  padding: 8px;
 }
 
 .upload-preview {
-  width: 100%;
-  max-height: 168px;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 200px;
   object-fit: contain;
+  object-position: center;
 }
 
 .proof-echo {
