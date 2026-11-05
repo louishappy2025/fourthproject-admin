@@ -128,17 +128,24 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="170" />
-        <el-table-column label="操作" min-width="180" fixed="right" align="center">
+        <el-table-column label="操作" min-width="260" fixed="right" align="center">
           <template #default="{ row }">
             <div class="table-actions">
               <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
               <el-button
                 v-if="canMatchReview && canShowPayMatchReview(row)"
                 text
-                type="warning"
+                type="success"
                 size="small"
                 @click="openMatchReview(row.platformOrderNo)"
-              >审核</el-button>
+              >审核通过</el-button>
+              <el-button
+                v-if="canMatchReview && canShowPayMatchReview(row)"
+                text
+                type="danger"
+                size="small"
+                @click="openMatchReview(row.platformOrderNo)"
+              >审核驳回</el-button>
               <el-button
                 v-if="canReverse && canShowPayReverse(row)"
                 text
@@ -277,7 +284,7 @@ function onPageChange(page: number, size: number) {
 }
 
 function viewDetail(platformOrderNo: string) {
-  detailDialogRef.value?.open(platformOrderNo)
+  detailDialogRef.value?.open(platformOrderNo, { cashier: true })
 }
 
 function openOpLogs(platformOrderNo: string) {

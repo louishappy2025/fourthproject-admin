@@ -456,6 +456,16 @@
 
 审核操作（通过 / 驳回）见 §7.5 / §7.6。
 
+**收银台订单可用操作（按钮显示条件）**：
+
+| 操作 | 显示条件 | 接口 | 说明 |
+|---|---|---|---|
+| 审核通过 | `status == "pending_review"` | `POST /api/pay/orders/{no}/match-approve` | 见 §7.5 |
+| 审核驳回 | `status == "pending_review"` | `POST /api/pay/orders/{no}/match-reject` | 见 §7.6 |
+| **冲正** | `status == "success"` 且有 `pay.order.reverse` 权限 | `POST /api/pay/orders/{no}/reverse` | 见 §3.9A；点击后弹窗「是否扣除商户余额」，选择是/否 |
+
+> 收银台订单与普通代收订单使用同一套冲正接口（§3.9A），行为完全一致。
+
 ### 3.2 支付订单详情
 `GET /api/pay/orders/{platformOrderNo}`  
 **权限**：`pay.order.view`

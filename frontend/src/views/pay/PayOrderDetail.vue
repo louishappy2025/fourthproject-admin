@@ -212,7 +212,7 @@
       <div class="dialog-footer">
         <div class="action-btns">
           <el-button
-            v-if="canForward && order && canShowOrderForward(order)"
+            v-if="!cashierOrder && canForward && order && canShowOrderForward(order)"
             type="primary"
             popper-class="ch-dropdown"
           :loading="forwardChannelsLoading"
@@ -231,19 +231,19 @@
             @click="handleMatchReject"
           >审核驳回</el-button>
           <el-button
-            v-if="canMarkSuccess && order && canShowPayMarkSuccess(order)"
+            v-if="!cashierOrder && canMarkSuccess && order && canShowPayMarkSuccess(order)"
             type="success"
             :loading="marking === 'success'"
             @click="handleMarkSuccess"
           >成功</el-button>
           <el-button
-            v-if="canMarkFailed && order && canShowPayMarkFailed(order)"
+            v-if="!cashierOrder && canMarkFailed && order && canShowPayMarkFailed(order)"
             type="danger"
             :loading="marking === 'failed'"
             @click="handleMarkFailed"
           >失败</el-button>
           <el-button
-            v-if="canAdjustAmount && order && canShowPayAdjustAmount(order)"
+            v-if="!cashierOrder && canAdjustAmount && order && canShowPayAdjustAmount(order)"
             type="warning"
             :loading="adjusting"
             @click="openAdjustDialog"
@@ -378,6 +378,7 @@ const emit = defineEmits<{ refreshList: [] }>()
 const authStore = useAuthStore()
 const visible = ref(false)
 const loading = ref(false)
+const cashierOrder = ref(false)
 const order = ref<PayOrder | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
@@ -465,7 +466,8 @@ function openOpLogs() {
   if (platformOrderNo.value) opLogsDialogRef.value?.open(platformOrderNo.value)
 }
 
-async function open(orderNo: string) {
+async function open(orderNo: string, opts?: { cashier?: boolean }) {
+  cashierOrder.value = !!opts?.cashier
   platformOrderNo.value = orderNo
   order.value = null
   visible.value = true
