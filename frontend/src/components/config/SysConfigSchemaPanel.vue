@@ -222,6 +222,9 @@ function templateHintOf(item: SysConfig): string {
   if (item.configKey === 'cashier.match_timeout_minutes') {
     return '撮合成功后用户须在该时间内完成转账并上传凭证，超时代收单过期、代付单解锁'
   }
+  if (item.configKey === 'cashier.forward_wait_seconds') {
+    return '老用户未撮合到内部单时，延迟向通道下单的秒数；窗口内每秒重试撮合。0 表示立即转发，最大 300'
+  }
   if (item.configKey === 'cashier.base_url') {
     return '收银台 H5 域名根路径，用于拼接付款链接（商户下单响应 payData）。与本后台同项目时填后台域名，如 https://admin.example.com'
   }

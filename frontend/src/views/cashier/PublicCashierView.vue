@@ -37,21 +37,13 @@
             订单号 {{ displayOrderNo }}
             <button type="button" class="copy-link" @click="copyText(displayOrderNo)">复制</button>
           </p>
-          <div v-if="userStats" class="stats-card">
-            <div class="stats-row"><span>充值次数</span><strong>{{ userStats.totalBuyCount }}</strong></div>
-            <div class="stats-row"><span>近一个月买币次数</span><strong>{{ userStats.monthBuyCount }}</strong></div>
-            <div class="stats-row"><span>今日买币次数</span><strong>{{ userStats.todayBuyCount }}</strong></div>
-            <div v-if="userStats.maxBuyAmount != null" class="stats-row"><span>历史最高金额</span><strong>{{ formatCnyYuan(userStats.maxBuyAmount) }}</strong></div>
-            <div v-if="userStats.avgBuyAmount != null" class="stats-row"><span>平均金额</span><strong>{{ formatCnyYuan(userStats.avgBuyAmount) }}</strong></div>
-          </div>
           <div class="name-panel">
-            <template v-if="knownRealName && !useManualName">
+            <template v-if="knownRealName">
               <p class="field-label">确认以「{{ knownRealName }}」身份支付</p>
               <p class="name-value">{{ knownRealName }}</p>
               <button class="cta" type="button" :disabled="submitting" @click="submitKnownName">
                 {{ submitting ? '提交中…' : '确认' }}
               </button>
-              <button class="text-link" type="button" @click="useManualName = true">不是我？更换姓名</button>
             </template>
             <template v-else>
               <label class="field-label" for="cashier-real-name">请输入真实姓名</label>
@@ -67,12 +59,6 @@
               <button class="cta" type="button" :disabled="submitting" @click="submitName">
                 {{ submitting ? '提交中…' : '确认' }}
               </button>
-              <button
-                v-if="knownRealName"
-                class="text-link"
-                type="button"
-                @click="useManualName = false"
-              >返回使用「{{ knownRealName }}」</button>
             </template>
           </div>
         </section>
@@ -88,13 +74,6 @@
               @click="copyText(displayOrderNo)"
             >复制</button>
           </p>
-          <div v-if="userStats" class="stats-card">
-            <div class="stats-row"><span>充值次数</span><strong>{{ userStats.totalBuyCount }}</strong></div>
-            <div class="stats-row"><span>近一个月买币次数</span><strong>{{ userStats.monthBuyCount }}</strong></div>
-            <div class="stats-row"><span>今日买币次数</span><strong>{{ userStats.todayBuyCount }}</strong></div>
-            <div v-if="userStats.maxBuyAmount != null" class="stats-row"><span>历史最高金额</span><strong>{{ formatCnyYuan(userStats.maxBuyAmount) }}</strong></div>
-            <div v-if="userStats.avgBuyAmount != null" class="stats-row"><span>平均金额</span><strong>{{ formatCnyYuan(userStats.avgBuyAmount) }}</strong></div>
-          </div>
 
           <div class="rules">
             <p>1.付款完成后，请及时截图付款明细并上传截图。</p>
@@ -157,13 +136,6 @@
               @click="copyText(displayOrderNo)"
             >复制</button>
           </p>
-          <div v-if="userStats" class="stats-card">
-            <div class="stats-row"><span>充值次数</span><strong>{{ userStats.totalBuyCount }}</strong></div>
-            <div class="stats-row"><span>近一个月买币次数</span><strong>{{ userStats.monthBuyCount }}</strong></div>
-            <div class="stats-row"><span>今日买币次数</span><strong>{{ userStats.todayBuyCount }}</strong></div>
-            <div v-if="userStats.maxBuyAmount != null" class="stats-row"><span>历史最高金额</span><strong>{{ formatCnyYuan(userStats.maxBuyAmount) }}</strong></div>
-            <div v-if="userStats.avgBuyAmount != null" class="stats-row"><span>平均金额</span><strong>{{ formatCnyYuan(userStats.avgBuyAmount) }}</strong></div>
-          </div>
           <div class="name-panel">
             <p class="field-label">请点击下方按钮完成支付</p>
             <a
@@ -194,6 +166,12 @@
           <h2>凭证已提交</h2>
           <p>正在人工核实，请耐心等待<br>请勿关闭本页面</p>
           <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="proof-echo" alt="已上传凭证">
+        </section>
+
+        <section v-else-if="session.phase === 'waiting_match'" class="page-body state-block">
+          <div class="state-icon is-info"><el-icon class="spin" :size="30"><Loading /></el-icon></div>
+          <h2>正在为您匹配收款账户</h2>
+          <p>请稍候，不要关闭页面</p>
         </section>
 
         <section v-else-if="session.phase === 'processing'" class="page-body state-block">
@@ -253,7 +231,13 @@
             <button type="button" class="foot-cancel" :disabled="!canCancel" @click="cancelPay">
               {{ cancelling ? '取消中…' : '取消订单' }}
             </button>
-            <button type="button" class="foot-ok" :disabled="!canUpload" @click="onPaidUpload">
+            <button
+              v-if="session.phase !== 'waiting_match'"
+              type="button"
+              class="foot-ok"
+              :disabled="!canUpload"
+              @click="onPaidUpload"
+            >
               {{ uploading ? '上传中…' : '我已付款，上传截图快速到账' }}
             </button>
           </footer>
@@ -301,7 +285,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { CircleCheck, CircleClose, Clock, Loading, Upload, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import type { CashierPhase, CashierUserStats, PublicCashierSession } from '@/types'
+import type { CashierPhase, PublicCashierSession } from '@/types'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -314,7 +298,6 @@ const bootLoading = ref(true)
 const loadError = ref('')
 const session = ref<PublicCashierSession | null>(null)
 const realName = ref('')
-const useManualName = ref(false)
 const submitting = ref(false)
 const uploading = ref(false)
 const cancelling = ref(false)
@@ -337,29 +320,6 @@ const displayOrderNo = computed(() => {
   return (s?.mchOrderNo || s?.platformOrderNo || s?.orderNo || '').trim()
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
-function readStatNumber(raw: Record<string, unknown>, camel: string, snake: string): number | null {
-  const value = raw[camel] ?? raw[snake]
-  if (value == null || value === '') return null
-  const n = Number(value)
-  return Number.isFinite(n) ? n : null
-}
-
-function normalizeUserStats(raw: unknown): CashierUserStats | null {
-  if (raw == null || typeof raw !== 'object') return null
-  const o = raw as Record<string, unknown>
-  return {
-    totalBuyCount: readStatNumber(o, 'totalBuyCount', 'total_buy_count') ?? 0,
-    monthBuyCount: readStatNumber(o, 'monthBuyCount', 'month_buy_count') ?? 0,
-    todayBuyCount: readStatNumber(o, 'todayBuyCount', 'today_buy_count') ?? 0,
-    maxBuyAmount: readStatNumber(o, 'maxBuyAmount', 'max_buy_amount'),
-    avgBuyAmount: readStatNumber(o, 'avgBuyAmount', 'avg_buy_amount'),
-  }
-}
-
-const userStats = computed(() => {
-  const s = session.value as (PublicCashierSession & { user_stats?: unknown }) | null
-  return normalizeUserStats(s?.userStats ?? s?.user_stats ?? null)
-})
 const proofUploaded = computed(() => session.value?.proofUploaded === true)
 const showProofEcho = computed(() => !!proofPreviewUrl.value || proofUploaded.value)
 const payLinkUploadLabel = computed(() => {
@@ -369,12 +329,13 @@ const payLinkUploadLabel = computed(() => {
 })
 const showFooter = computed(() => {
   if (showPayLink.value || showIframePay.value) return true
+  if (session.value?.phase === 'waiting_match') return true
   return !!session.value && PAY_PHASES.includes(session.value.phase)
 })
 const canCancel = computed(() => {
   if (cancelling.value || uploading.value) return false
   if (showPayLink.value || showIframePay.value) return true
-  return session.value?.phase === 'matched'
+  return session.value?.phase === 'matched' || session.value?.phase === 'waiting_match'
 })
 const canUpload = computed(() => {
   if (uploading.value) return false
@@ -475,6 +436,7 @@ function startRemind() {
 }
 
 function pollIntervalMs(phase: CashierPhase): number | null {
+  if (phase === 'waiting_match') return 1000
   if (phase === 'pending_review') return 5000
   if (phase === 'processing' || phase === 'iframe' || phase === 'pay_link') return 3000
   return null
@@ -498,7 +460,6 @@ function applySession(next: PublicCashierSession) {
     mchOrderNo: next.mchOrderNo || prev?.mchOrderNo || '',
     platformOrderNo: next.platformOrderNo || prev?.platformOrderNo,
     orderNo: next.orderNo || prev?.orderNo,
-    userStats: next.userStats === undefined ? prev?.userStats : next.userStats,
     proofUploaded: next.proofUploaded === true,
   }
   stopPoll()
@@ -576,9 +537,17 @@ function confirmPaidUpload() {
   pickAlbum()
 }
 
+let refreshInflight = false
+
 async function refresh() {
-  const data = await publicApi.getCashier(token.value)
-  applySession(data)
+  if (refreshInflight) return
+  refreshInflight = true
+  try {
+    const data = await publicApi.getCashier(token.value)
+    applySession(data)
+  } finally {
+    refreshInflight = false
+  }
 }
 
 async function boot() {
@@ -759,31 +728,6 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: #8a8f99;
   word-break: break-all;
-}
-
-.stats-card {
-  background: #fff;
-  border-radius: 12px;
-  padding: 4px 14px;
-  margin: 0 0 12px;
-}
-
-.stats-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid #f5f5f5;
-  font-size: 14px;
-  color: #8a8f99;
-}
-
-.stats-row:last-child { border-bottom: 0; }
-
-.stats-row strong {
-  color: #111;
-  font-weight: 650;
 }
 
 .copy-link,

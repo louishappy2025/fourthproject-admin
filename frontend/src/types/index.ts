@@ -47,6 +47,7 @@ export interface PublicTenantInfo {
 /** GET /api/public/cashier/{token} */
 export type CashierPhase =
   | 'input_name'
+  | 'waiting_match'
   | 'matched'
   | 'iframe'
   | 'pay_link'
@@ -60,7 +61,7 @@ export type CashierPhase =
 /** 代收通道 / 收银台转支付链接时的展示方式 */
 export type PayChannelType = 'third_party' | 'native'
 
-/** 付款方成功订单统计：H5 为 userStats，后台收银台订单为 payerStats */
+/** 付款方成功订单统计：仅运营后台收银台订单 payerStats */
 export interface CashierUserStats {
   totalBuyCount: number
   monthBuyCount: number
@@ -80,6 +81,8 @@ export interface PublicCashierSession {
   phase: CashierPhase
   /** 仅 phase=input_name 且该用户曾输入过真实姓名时有值（不论历史是否成功） */
   knownRealName?: string | null
+  /** 仅 phase=waiting_match：延迟转支付截止时间 */
+  matchWaitUntil?: string | null
   bankName?: string | null
   accountName?: string | null
   accountNo?: string | null
@@ -91,7 +94,6 @@ export interface PublicCashierSession {
   channelType?: PayChannelType | string | null
   /** 仅 iframe / pay_link 且已上传凭证时为 true，其余情况不返回 */
   proofUploaded?: boolean | null
-  userStats?: CashierUserStats | null
 }
 
 export interface GoogleBindReq {

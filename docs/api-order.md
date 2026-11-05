@@ -1691,9 +1691,11 @@ status == "split"
 | 2 | 共享租户（开启 `withdraw.order.share_enabled`）| 同上 |
 | 3 | 本租户拆单 | 代付金额为 [2x, 3x]，商户+租户均开启拆单开关 |
 | 4 | 共享租户拆单 | 同上（跨租户） |
-| 未命中 | 转三方 | 调现有下单流程 |
+| 未命中 | 进入等待窗口 | 不立刻转三方；窗口内每秒重试上述 4 步，到期仍未命中再转三方 |
 
-**新用户判定**：当前租户下无 `userName + realName` 的历史成功代收单 → 视为新用户 → 直接转三方，不参与撮合。
+**新用户判定**：当前租户下无 `userName + realName` 的历史成功代收单 → 视为新用户 → 直接转三方，不参与撮合（也不进入等待窗口）。
+
+**老用户未命中**：不立刻转三方，进入 `waiting_match` 等待窗口（`cashier.forward_wait_seconds`，默认 15 秒），窗口内每次 `GET /{token}` 重试 4 步撮合；到期仍未命中才转三方。
 
 ### 7.3 商户开放 API：收银台下单
 
@@ -1764,6 +1766,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `expireAt` | string | 会话过期时间（ISO-8601，东八区） |
 | `phase` | string | 当前阶段（见下表） |
 | `knownRealName` | string | 历史已知姓名（**仅 phase=input_name 且该用户曾输入过真实姓名时有值，无论历史订单是否成功**，见下方说明） |
+| `matchWaitUntil` | string | 延迟转三方截止时间 ISO 8601（**仅 phase=waiting_match 时有值**） |
 | `bankName` | string | 收款行（**仅 phase=matched 时有值**） |
 | `accountName` | string | 收款户名（仅 phase=matched） |
 | `accountNo` | string | 收款卡号（仅 phase=matched） |
@@ -1772,23 +1775,14 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `payUrl` | string | 支付链接（**仅 phase=`iframe` 或 `pay_link` 时有值**） |
 | `channelType` | string | 通道类型（**仅 phase=`iframe` 或 `pay_link` 时有值**）：`third_party` 或 `native`，见下方说明 |
 | `proofUploaded` | boolean | **仅转三方路径（iframe / pay_link）且用户已上传凭证时为 `true`**，其余情况不返回此字段。前端据此在支付页面内回显凭证图片，无需跳转到独立审核页；取消按钮保持可见。 |
-| `userStats` | object | 用户买币统计（**当商户下单时传了 `userId` 则有值，否则为 null**，详见下表） |
-
-**`userStats` 子字段**（通过三方透传的 `userId` 聚合该用户在当前商户下的成功订单）
-
-| 字段 | 类型 | 含义 |
-|------|------|------|
-| `totalBuyCount` | number | 历史成功买币总次数 |
-| `monthBuyCount` | number | 近一个月成功买币次数 |
-| `todayBuyCount` | number | 今日成功买币次数 |
-| `maxBuyAmount` | number \| null | 历史最高单笔金额（元），无记录时为 `null` |
-| `avgBuyAmount` | number \| null | 历史平均金额（元），无记录时为 `null` |
+> ⚠️ **买币统计（`userStats`）已从 H5 响应移除**。充值次数/近一月/今日/最高/平均金额等数据仅在**运营后台收银台订单列表**（`GET /api/pay/cashier-orders` 的 `payerStats` 字段）中展示，H5 付款页面不展示。
 
 **phase 取值说明**
 
 | phase | 含义 | 前端展示 |
 |-------|------|----------|
 | `input_name` | 初始，等待用户填写真实姓名 | 输入框 + 提交按钮 |
+| `waiting_match` | 未撮合到内部单，等待窗口内重试 | Loading「正在为您匹配收款账户」；**每 1 秒**轮询 GET |
 | `matched` | 已撮合，展示收款卡信息 | 卡号 + 上传凭证按钮 |
 | `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
 | `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
@@ -1809,7 +1803,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 
 #### POST /{token}/start - 启动收银台（接口 A）
 
-用户填写真实姓名后调用，触发撮合或转三方。**幂等**：已 started 直接返回当前阶段。
+用户填写真实姓名后调用，触发撮合。**幂等**：已 started 时若仍在等待窗口则继续撮合，否则返回当前阶段。
 
 **请求体**
 
@@ -1822,7 +1816,19 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 
 **响应**（与 GET /{token} 相同结构，含当前 phase 及撮合信息）
 
-新用户（或系统内代收/代付均匹配不到）时，后端会**当场向支付平台下单并取回支付链接**，响应直接带链接，前端无需再轮询等待：
+新用户（无历史成功代收单）仍会**当场向支付平台下单并取回支付链接**。
+
+老用户未撮合到内部代付单时，**不会立刻转三方**，而是返回等待窗口（租户配置 `cashier.forward_wait_seconds`，默认 15 秒）：
+
+```json
+{ "phase": "waiting_match", "matchWaitUntil": "2026-11-05T23:20:15" }
+```
+
+前端在 `matchWaitUntil` 之前**每 1 秒** `GET /{token}` 重试撮合。窗口内若出现可匹配的代付单，phase 变为 `matched`；到期仍未命中，下一次 GET 才向三方下单并返回 `iframe` / `pay_link`。
+
+配置为 `0` 时保持原行为（未命中立刻转三方）。
+
+新用户或等待到期后转三方成功时，响应直接带链接：
 
 ```json
 { "phase": "iframe",   "payUrl": "https://...", "channelType": "third_party" }
@@ -2020,6 +2026,7 @@ GET /{token} → phase
 │ phase        │ UI 展示                   │ 用户操作           │
 ├──────────────────────────────────────────────────────────────┤
 │ input_name   │ 真实姓名输入框 + 提交按钮 │ 填写姓名 → POST /start │
+│ waiting_match│ Loading「正在匹配收款账户」│ 每秒轮询 GET；可取消   │
 │ matched      │ 收款方银行卡信息 + 上传   │ 上传凭证 → POST /proof  │
 │ iframe       │ 内嵌三方支付页面（iframe）│ 用户在 iframe 内完成   │
 │ pending_review│ 「凭证已提交，审核中」提示│ 仅展示，无操作         │
@@ -2035,24 +2042,20 @@ GET /{token} → phase
 **`input_name` — 填写姓名**
 - 展示支付金额（`amount` 字段，单位元）
 - **若响应包含 `knownRealName`**（该用户曾在此商户下输入过真实姓名，无论历史订单是否成功）：  
-  - **直接跳过姓名输入框**，展示「确认以「{knownRealName}」身份支付」 + 「确认」按钮  
-  - 点击「确认」时调 `POST /{token}/start`，body 可不传 `realName`（后端自动从历史补全）或传 `{"realName":"<knownRealName>"}`  
-  - 可提供「不是我？更换姓名」入口，让用户手动覆盖
+  - **直接展示已知姓名，不显示输入框，不提供更换姓名入口**  
+  - 展示「确认以「{knownRealName}」身份支付」 + 「确认」按钮  
+  - 点击「确认」时调 `POST /{token}/start`，body 可不传 `realName`（后端自动补全）或传 `{"realName":"<knownRealName>"}`
 - **若无 `knownRealName`**（首次用户）：  
   - 输入框 placeholder：「请输入您的真实姓名」  
   - 点击「确认」调 `POST /{token}/start`，body：`{"realName":"张三"}`  
 - 接口返回后刷新 phase，不要 loading 太久（通常 < 1s）
-- **若响应包含 `userStats`**（商户下单时传了 `userId`）：在页面顶部或姓名输入区上方展示该会员的历史数据，供运营参考：
+- ❌ **不显示任何买币次数统计**（`userStats` 已从 H5 响应移除，充值次数等数据仅在运营后台展示）
 
-  | 显示文案 | 字段 | 备注 |
-  |---|---|---|
-  | 充值次数 | `userStats.totalBuyCount` | 历史成功订单总数 |
-  | 近一个月买币次数 | `userStats.monthBuyCount` | |
-  | 今日买币次数 | `userStats.todayBuyCount` | |
-  | 历史最高金额 | `userStats.maxBuyAmount` | 单位元，`null` 时不展示 |
-  | 平均金额 | `userStats.avgBuyAmount` | 单位元，`null` 时不展示 |
-
-  > `userStats` 为 `null` 时（未传 `userId`）整块不展示，不影响正常支付流程。
+**`waiting_match` — 等待内部撮合（减少三方下单）**
+- 展示 Loading / 「正在为您匹配收款账户，请稍候」
+- **每 1 秒**轮询 `GET /{token}`（不要用 processing 的 3 秒间隔）
+- 用 `matchWaitUntil` 判断窗口是否结束；到期后继续每秒轮询，直到 phase 变为 `matched` / `iframe` / `pay_link` / `processing`
+- 支持取消（`DELETE /{token}`），取消后无需再轮询
 
 **`matched` — 撮合成功，展示收款卡**
 - 展示收款行、户名、卡号、需转账金额（`transferAmount`，单位元）
@@ -2082,6 +2085,7 @@ GET /{token} → phase
 | 阶段 | 轮询间隔 | 轮询时机 |
 |------|----------|----------|
 | `input_name` | 不轮询 | 等用户提交 |
+| `waiting_match` | 每 **1 秒** 轮询一次 | 窗口内重试内部撮合；到期后继续轮询直到转三方或撮合成功 |
 | `matched` | 倒计时归零后每 **3 秒**轮询一次 | 等用户上传；倒计时归零前不轮询 |
 | `pending_review` | 每 **5 秒** 轮询一次 | 等运营审核 |
 | `processing` | 每 **3 秒** 轮询一次 | 处理中 |
@@ -2103,6 +2107,7 @@ GET /{token} → phase
 |--------|--------|------|
 | `cashier.session_expire_minutes` | 30 | 收银台链接有效期（分钟） |
 | `cashier.match_timeout_minutes` | 15 | 撮合后用户上传凭证的超时时间（分钟） |
+| `cashier.forward_wait_seconds` | 15 | 未撮合到内部单时延迟转三方的秒数（0=立即转三方，最大 300） |
 | `cashier.base_url` | （系统默认） | 收银台 H5 地址前缀 |
 | `cashier.split_enabled` | false | 租户级拆单开关 |
 | `withdraw.order.share_enabled` | false | 是否开放代付单给其他租户撮合 |
