@@ -38,11 +38,11 @@
             <button type="button" class="copy-link" @click="copyText(displayOrderNo)">复制</button>
           </p>
           <div v-if="userStats" class="user-stats">
-            <span>累计 {{ userStats.totalBuyCount }} 次</span>
-            <span>近一个月 {{ userStats.monthBuyCount }} 次</span>
-            <span>今日 {{ userStats.todayBuyCount }} 次</span>
-            <span v-if="userStats.maxBuyAmount != null">最高 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
-            <span v-if="userStats.avgBuyAmount != null">平均 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
+            <span>充值次数 {{ userStats.totalBuyCount }}</span>
+            <span>近一个月买币次数 {{ userStats.monthBuyCount }}</span>
+            <span>今日买币次数 {{ userStats.todayBuyCount }}</span>
+            <span v-if="userStats.maxBuyAmount != null">历史最高金额 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
+            <span v-if="userStats.avgBuyAmount != null">平均金额 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
           </div>
           <div class="name-panel">
             <template v-if="knownRealName && !useManualName">
@@ -89,11 +89,11 @@
             >复制</button>
           </p>
           <div v-if="userStats" class="user-stats">
-            <span>累计 {{ userStats.totalBuyCount }} 次</span>
-            <span>近一个月 {{ userStats.monthBuyCount }} 次</span>
-            <span>今日 {{ userStats.todayBuyCount }} 次</span>
-            <span v-if="userStats.maxBuyAmount != null">最高 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
-            <span v-if="userStats.avgBuyAmount != null">平均 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
+            <span>充值次数 {{ userStats.totalBuyCount }}</span>
+            <span>近一个月买币次数 {{ userStats.monthBuyCount }}</span>
+            <span>今日买币次数 {{ userStats.todayBuyCount }}</span>
+            <span v-if="userStats.maxBuyAmount != null">历史最高金额 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
+            <span v-if="userStats.avgBuyAmount != null">平均金额 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
           </div>
 
           <div class="rules">
@@ -158,11 +158,11 @@
             >复制</button>
           </p>
           <div v-if="userStats" class="user-stats">
-            <span>累计 {{ userStats.totalBuyCount }} 次</span>
-            <span>近一个月 {{ userStats.monthBuyCount }} 次</span>
-            <span>今日 {{ userStats.todayBuyCount }} 次</span>
-            <span v-if="userStats.maxBuyAmount != null">最高 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
-            <span v-if="userStats.avgBuyAmount != null">平均 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
+            <span>充值次数 {{ userStats.totalBuyCount }}</span>
+            <span>近一个月买币次数 {{ userStats.monthBuyCount }}</span>
+            <span>今日买币次数 {{ userStats.todayBuyCount }}</span>
+            <span v-if="userStats.maxBuyAmount != null">历史最高金额 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
+            <span v-if="userStats.avgBuyAmount != null">平均金额 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
           </div>
           <div class="name-panel">
             <p class="field-label">请点击下方按钮完成支付</p>

@@ -2008,6 +2008,17 @@ GET /{token} → phase
   - 输入框 placeholder：「请输入您的真实姓名」  
   - 点击「确认」调 `POST /{token}/start`，body：`{"realName":"张三"}`  
 - 接口返回后刷新 phase，不要 loading 太久（通常 < 1s）
+- **若响应包含 `userStats`**（商户下单时传了 `userId`）：在页面顶部或姓名输入区上方展示该会员的历史数据，供运营参考：
+
+  | 显示文案 | 字段 | 备注 |
+  |---|---|---|
+  | 充值次数 | `userStats.totalBuyCount` | 历史成功订单总数 |
+  | 近一个月买币次数 | `userStats.monthBuyCount` | |
+  | 今日买币次数 | `userStats.todayBuyCount` | |
+  | 历史最高金额 | `userStats.maxBuyAmount` | 单位元，`null` 时不展示 |
+  | 平均金额 | `userStats.avgBuyAmount` | 单位元，`null` 时不展示 |
+
+  > `userStats` 为 `null` 时（未传 `userId`）整块不展示，不影响正常支付流程。
 
 **`matched` — 撮合成功，展示收款卡**
 - 展示收款行、户名、卡号、需转账金额（`transferAmount`，单位元）
