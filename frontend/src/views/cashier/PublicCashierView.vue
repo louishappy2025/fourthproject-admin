@@ -142,6 +142,7 @@
                 <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
               </template>
             </button>
+            <p v-if="proofPreviewUrl" class="reupload-hint">点击图片可重新上传覆盖</p>
           </div>
         </section>
 
@@ -177,13 +178,14 @@
           </div>
           <div class="info-card upload-card">
             <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
-            <button class="upload-box" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" :disabled="uploading" @click="pickAlbum">
+            <button class="upload-box" :class="{ 'has-preview': showProofEcho }" type="button" :disabled="uploading" @click="pickAlbum">
               <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="upload-preview" alt="付款截图">
               <template v-else>
                 <el-icon :size="22"><Upload /></el-icon>
-                <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
+                <span>{{ payLinkUploadLabel }}</span>
               </template>
             </button>
+            <p v-if="showProofEcho" class="reupload-hint">点击可重新上传覆盖</p>
           </div>
         </section>
 
@@ -230,6 +232,10 @@
         </section>
 
         <div v-if="showFooter" class="pay-dock">
+          <div v-if="showIframePay && showProofEcho" class="proof-strip" @click="pickAlbum">
+            <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="proof-echo-sm" alt="已上传凭证">
+            <p>{{ proofPreviewUrl ? '已上传付款截图，点击可重新上传覆盖' : '已上传付款截图，可重新上传覆盖' }}</p>
+          </div>
           <div v-if="session.phase === 'matched' || showIframePay || showPayLink" class="fast-bar">
             <div class="fast-badge">传</div>
             <p>
@@ -240,7 +246,7 @@
             <div class="fast-actions">
               <span v-if="hasMatchDeadline && matchRemainMs > 0" class="fast-count">{{ matchCountdown }}</span>
               <span v-else-if="matchTimedOut" class="fast-count">00:00</span>
-              <button type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">立即上传图片</button>
+              <button type="button" :disabled="uploading || (session.phase === 'matched' && matchTimedOut)" @click="pickAlbum">{{ showProofEcho && (showIframePay || showPayLink) ? '重新上传' : '立即上传图片' }}</button>
             </div>
           </div>
           <footer class="foot-bar">
@@ -333,14 +339,21 @@ const displayOrderNo = computed(() => {
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
 const userStats = computed(() => session.value?.userStats ?? null)
+const proofUploaded = computed(() => session.value?.proofUploaded === true)
+const showProofEcho = computed(() => !!proofPreviewUrl.value || proofUploaded.value)
+const payLinkUploadLabel = computed(() => {
+  if (uploading.value) return '上传中…'
+  if (proofUploaded.value && !proofPreviewUrl.value) return '已上传，点击可重新上传'
+  return '点击上传付款截图'
+})
 const showFooter = computed(() => {
   if (showPayLink.value || showIframePay.value) return true
   return !!session.value && PAY_PHASES.includes(session.value.phase)
 })
 const canCancel = computed(() => {
-  const phase = session.value?.phase
-  return (phase === 'matched' || showPayLink.value || showIframePay.value)
-    && !cancelling.value && !uploading.value
+  if (cancelling.value || uploading.value) return false
+  if (showPayLink.value || showIframePay.value) return true
+  return session.value?.phase === 'matched'
 })
 const canUpload = computed(() => {
   if (uploading.value) return false
@@ -465,6 +478,7 @@ function applySession(next: PublicCashierSession) {
     platformOrderNo: next.platformOrderNo || prev?.platformOrderNo,
     orderNo: next.orderNo || prev?.orderNo,
     userStats: next.userStats === undefined ? prev?.userStats : next.userStats,
+    proofUploaded: next.proofUploaded === true,
   }
   stopPoll()
   stopTick()
@@ -659,7 +673,7 @@ async function onFileChange(ev: Event) {
     }
     await refresh()
   } catch (err) {
-    clearProofPreview()
+    if (!proofUploaded.value) clearProofPreview()
     ElMessage.error(axiosMessage(err, '上传失败，请重试'))
   } finally {
     uploading.value = false
@@ -937,6 +951,42 @@ onBeforeUnmount(() => {
   object-fit: contain;
   border-radius: 8px;
   background: #fff;
+}
+
+.reupload-hint {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 11px;
+  color: #8a8f99;
+}
+
+.proof-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px;
+  background: #f6ffed;
+  border: 1px solid #b7eb8f;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.proof-echo-sm {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.proof-strip p {
+  flex: 1;
+  margin: 0;
+  font-size: 12px;
+  color: #389e0d;
+  line-height: 1.4;
 }
 
 .pay-dock {

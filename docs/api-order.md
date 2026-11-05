@@ -1721,6 +1721,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `transferAmount` | number | 需转账金额（元，仅 phase=matched；拆单时为原金额的一半） |
 | `payUrl` | string | 支付链接（**仅 phase=`iframe` 或 `pay_link` 时有值**） |
 | `channelType` | string | 通道类型（**仅 phase=`iframe` 或 `pay_link` 时有值**）：`third_party` 或 `native`，见下方说明 |
+| `proofUploaded` | boolean | **仅转三方路径（iframe / pay_link）且用户已上传凭证时为 `true`**，其余情况不返回此字段。前端据此在支付页面内回显凭证图片，无需跳转到独立审核页；取消按钮保持可见。 |
 | `userStats` | object | 用户买币统计（**当商户下单时传了 `userId` 则有值，否则为 null**，详见下表） |
 
 **`userStats` 子字段**（通过三方透传的 `userId` 聚合该用户在当前商户下的成功订单）
@@ -1739,9 +1740,9 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 |-------|------|----------|
 | `input_name` | 初始，等待用户填写真实姓名 | 输入框 + 提交按钮 |
 | `matched` | 已撮合，展示收款卡信息 | 卡号 + 上传凭证按钮 |
-| `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付 |
-| `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl |
-| `pending_review` | 凭证已上传，等待审核 | 提示「审核中」 |
+| `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
+| `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
+| `pending_review` | **仅内部撮合路径**：凭证已上传，等待审核 | 提示「审核中」（不可取消） |
 | `processing` | 处理中 | Loading |
 | `success` | 支付成功 | 成功页 |
 | `failed` | 支付失败 | 失败页 |
@@ -1798,17 +1799,21 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 
 #### POST /{token}/proof - 上传支付凭证
 
-仅限 `matched` 阶段调用。Content-Type: `multipart/form-data`。
+`matched` 阶段（内部撮合）和 `iframe`/`pay_link` 阶段（转三方）均可调用。
+Content-Type: `multipart/form-data`。
 
 | 字段 | 说明 |
 |------|------|
-| file | 图片文件（jpg/png/webp，≤ 5MB） |
+| `file` | 图片文件（jpg/png/webp，≤ 5MB） |
 
-**响应**
+**响应（两条路径不同）**
 
-```json
-{ "phase": "pending_review" }
-```
+| 路径 | 响应示例 | 前端行为 |
+|------|----------|----------|
+| 内部撮合（`matched`） | `{"phase":"pending_review"}` | 切换到「审核中」页面，不可取消 |
+| 转三方（`iframe`/`pay_link`） | `{"phase":"pay_link","payUrl":"...","channelType":"native","proofUploaded":true}` | **留在当前支付页**，回显凭证图片；取消按钮保持可见 |
+
+> 转三方路径支持重复上传（覆盖上一张截图）。
 
 **常见错误**
 
@@ -1824,9 +1829,12 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 
 #### DELETE /{token} - 用户取消收银台订单
 
-**前置状态**：代收单处于 `matched` 阶段（即已撮合、尚未上传凭证）。
+**两条路径均支持取消，前置状态不同：**
 
-> 用户在收银台页面点击「取消支付」按钮时调用。凭证已上传（`pending_review` 阶段）后不可自行取消，需联系运营审核驳回。
+| 路径 | 可取消的状态 | 不可取消 |
+|------|------------|---------|
+| 内部撮合（`matched` 阶段） | `matched`（order_match.status=`locked`，即凭证上传前） | 凭证已上传（`pending_review`）后不可取消，需运营审核驳回 |
+| 转三方（`iframe`/`pay_link` 阶段） | `waiting_callback`、`forward_failed`、`created`、`pending_review`（含已上传凭证） | 已终态（success/failed/expired/cancelled） |
 
 **无请求体**
 
@@ -1838,6 +1846,8 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 
 **取消后发生的事情**（对前端透明，仅供了解）：
 
+*内部撮合路径：*
+
 | 对象 | 变化 |
 |------|------|
 | 代收单（pay_order） | `matched` → `cancelled` |
@@ -1846,14 +1856,22 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | 代付父单（拆单场景） | `split` → `created`（重新可被后续收银台会员撮合） |
 | 代付单（直接撮合场景） | 还原为撮合前状态（`created` / `forward_failed`） |
 
+*转三方路径：*
+
+| 对象 | 变化 |
+|------|------|
+| 代收单（pay_order） | `waiting_callback`/`forward_failed`/`created`/`pending_review` → `cancelled` |
+
 **常见错误**
 
 | HTTP | message |
 |------|---------|
-| 400 | 当前订单状态无法取消，请刷新页面（不在 matched 阶段，或已取消） |
+| 400 | 当前订单状态无法取消，请刷新页面（已终态，或内部撮合路径凭证已上传） |
 | 404 | 收银台链接无效或已过期 |
 
-**前端建议**：在 `matched` 阶段页面提供「取消支付」按钮（文案可用「重新发起」），点击后调本接口，成功后重载页面或跳回初始状态。
+**前端建议**：  
+- 内部撮合路径：在 `matched` 阶段提供「取消支付」按钮，上传凭证后隐藏。  
+- 转三方路径：在 `iframe`/`pay_link` 阶段始终提供「取消订单」按钮（含 `proofUploaded=true` 时也保留）。
 
 ### 7.5 运营审核接口
 
