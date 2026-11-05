@@ -148,9 +148,10 @@
           </div>
         </div>
 
-        <div v-if="order.payerRealName || order.matchStatus || order.withdrawOrderNo" class="detail-card">
+        <div v-if="order.payerUserName || order.payerRealName || order.matchStatus || order.withdrawOrderNo" class="detail-card">
           <div class="detail-card-title">收银台撮合</div>
           <div class="detail-rows">
+            <div class="detail-row"><span class="label">会员 ID</span><span class="value mono">{{ order.payerUserName || '-' }}</span></div>
             <div class="detail-row"><span class="label">付款人</span><span class="value">{{ order.payerRealName || '-' }}</span></div>
             <div class="detail-row"><span class="label">代付单号</span><span class="value mono">{{ order.withdrawOrderNo || '-' }}</span></div>
             <div v-if="withdrawMatchOrder" class="detail-row"><span class="label">收款银行</span><span class="value">{{ withdrawMatchOrder.bankName || '-' }}</span></div>

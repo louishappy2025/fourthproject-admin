@@ -10,6 +10,7 @@
   >
     <div v-loading="loading" class="review-body">
       <template v-if="order">
+        <div class="review-row"><span>会员 ID</span><strong class="mono">{{ order.payerUserName || '-' }}</strong></div>
         <div class="review-row"><span>付款人</span><strong>{{ order.payerRealName || '-' }}</strong></div>
         <div class="review-row"><span>支付金额</span><strong>¥ {{ formatCnyYuan(order.amount) }}</strong></div>
         <div class="review-row">

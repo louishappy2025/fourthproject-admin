@@ -404,6 +404,7 @@
 | agentId | long | 代理 ID |
 | startAt | datetime | 创建时间起（ISO 8601） |
 | endAt | datetime | 创建时间止（ISO 8601） |
+| payerUserName | string | 会员 ID（商户下单时透传的 `userId`，精确匹配） |
 
 **响应示例**（`records` 内每条记录，在 3.1 的基础上额外携带撮合字段）：
 
@@ -416,6 +417,7 @@
   "amount": 100.00,
   "status": "pending_review",
   "statusName": "待审核",
+  "payerUserName": "user_abc123",
   "payerRealName": "张三",
   "matchStatus": "proof_submitted",
   "matchProofPath": "DS2026..._uuid.jpg",
@@ -427,6 +429,7 @@
 
 | 字段 | 说明 |
 |---|---|
+| `payerUserName` | 商户透传的付款方唯一标识（会员 ID），即下单时传入的 `userId` |
 | `payerRealName` | 付款方自填真实姓名 |
 | `matchStatus` | 撮合记录状态：`locked`（已锁定，等待付款方上传凭证）/ `proof_submitted`（已上传凭证，待审核）/ `success`（审核通过）/ `failed`（审核驳回）/ `released`（超时或异常释放） |
 | `matchProofPath` | 凭证图片文件名；通过 `GET /api/pay/orders/{platformOrderNo}/proof-image` 获取图片内容 |
@@ -1887,6 +1890,7 @@ Content-Type: `multipart/form-data`。
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
+| `payerUserName` | string | 商户透传的付款方唯一标识（会员 ID），即下单时传入的 `userId` |
 | `payerRealName` | string | 付款方真实姓名（用户在收银台输入） |
 | `matchStatus` | string | 撮合记录状态：`locked` / `proof_submitted` / `success` / `failed` / `released` |
 | `matchProofPath` | string | 凭证文件名（非 null 时表示已上传，可通过下方接口获取图片） |

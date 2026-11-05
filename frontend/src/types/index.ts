@@ -250,6 +250,8 @@ export interface PayOrder {
   clientIp?: string
   requestPayload?: string | null
   callbackPayload?: string | null
+  /** 收银台：商户下单透传的付款方标识（会员 ID） */
+  payerUserName?: string | null
   /** 收银台撮合：付款人真实姓名 */
   payerRealName?: string | null
   /** locked / proof_submitted / success / failed / released */
@@ -277,6 +279,8 @@ export interface PayOrderQuery {
   agentId?: number
   startAt?: string
   endAt?: string
+  /** 收银台订单：会员 ID 精确匹配 */
+  payerUserName?: string
 }
 
 /** 代付订单列表查询（含代付专有筛选字段） */

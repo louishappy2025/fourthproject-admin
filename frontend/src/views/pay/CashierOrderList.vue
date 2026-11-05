@@ -62,6 +62,9 @@
           <el-option v-for="a in agentOptions" :key="a.id" :label="a.account" :value="a.id" />
         </el-select>
       </el-form-item>
+      <el-form-item label="会员 ID">
+        <el-input v-model="query.payerUserName" placeholder="精确匹配" clearable style="width: 180px" />
+      </el-form-item>
     </SearchBar>
 
     <div class="table-card">
@@ -80,6 +83,9 @@
           <template #default="{ row }">
             <span class="amount-text">{{ formatCnyYuan(row.amount) }}</span>
           </template>
+        </el-table-column>
+        <el-table-column label="会员 ID" prop="payerUserName" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.payerUserName || '-' }}</template>
         </el-table-column>
         <el-table-column label="付款人" prop="payerRealName" min-width="100" show-overflow-tooltip>
           <template #default="{ row }">{{ row.payerRealName || '-' }}</template>
@@ -202,6 +208,7 @@ const query = reactive<PayOrderQuery>({
   isTest: undefined,
   amountMin: undefined,
   amountMax: undefined,
+  payerUserName: '',
 })
 
 watch(dateRange, (v) => {
@@ -243,6 +250,7 @@ function onReset() {
     amountMax: undefined,
     merchantId: undefined,
     agentId: undefined,
+    payerUserName: '',
     startAt: undefined,
     endAt: undefined,
   })
