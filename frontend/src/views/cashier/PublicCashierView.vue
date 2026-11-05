@@ -135,9 +135,12 @@
 
           <div class="info-card upload-card">
             <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
-            <button class="upload-box" type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">
-              <el-icon :size="22"><Upload /></el-icon>
-              <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
+            <button class="upload-box" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" :disabled="uploading || matchTimedOut" @click="pickAlbum">
+              <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="upload-preview" alt="付款截图">
+              <template v-else>
+                <el-icon :size="22"><Upload /></el-icon>
+                <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
+              </template>
             </button>
           </div>
         </section>
@@ -174,9 +177,12 @@
           </div>
           <div class="info-card upload-card">
             <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
-            <button class="upload-box" type="button" :disabled="uploading" @click="pickAlbum">
-              <el-icon :size="22"><Upload /></el-icon>
-              <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
+            <button class="upload-box" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" :disabled="uploading" @click="pickAlbum">
+              <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="upload-preview" alt="付款截图">
+              <template v-else>
+                <el-icon :size="22"><Upload /></el-icon>
+                <span>{{ uploading ? '上传中…' : '点击上传付款截图' }}</span>
+              </template>
             </button>
           </div>
         </section>
@@ -185,6 +191,7 @@
           <div class="state-icon is-warn"><el-icon :size="32"><Clock /></el-icon></div>
           <h2>凭证已提交</h2>
           <p>正在人工核实，请耐心等待<br>请勿关闭本页面</p>
+          <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="proof-echo" alt="已上传凭证">
         </section>
 
         <section v-else-if="session.phase === 'processing'" class="page-body state-block">
@@ -309,6 +316,7 @@ const cancelling = ref(false)
 const showIntro = ref(false)
 const showRemind = ref(false)
 const albumInputRef = ref<HTMLInputElement | null>(null)
+const proofPreviewUrl = ref('')
 const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
 const showPayLink = computed(() => {
   const s = session.value
@@ -618,6 +626,16 @@ function pickAlbum() {
   albumInputRef.value?.click()
 }
 
+function setProofPreview(file: File) {
+  if (proofPreviewUrl.value) URL.revokeObjectURL(proofPreviewUrl.value)
+  proofPreviewUrl.value = URL.createObjectURL(file)
+}
+
+function clearProofPreview() {
+  if (proofPreviewUrl.value) URL.revokeObjectURL(proofPreviewUrl.value)
+  proofPreviewUrl.value = ''
+}
+
 async function onFileChange(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
@@ -633,6 +651,7 @@ async function onFileChange(ev: Event) {
   }
   uploading.value = true
   showRemind.value = false
+  setProofPreview(file)
   try {
     const res = await publicApi.uploadCashierProof(token.value, file)
     if (res?.phase) {
@@ -640,6 +659,7 @@ async function onFileChange(ev: Event) {
     }
     await refresh()
   } catch (err) {
+    clearProofPreview()
     ElMessage.error(axiosMessage(err, '上传失败，请重试'))
   } finally {
     uploading.value = false
@@ -651,6 +671,7 @@ onBeforeUnmount(() => {
   stopPoll()
   stopTick()
   stopRemind()
+  clearProofPreview()
 })
 </script>
 
@@ -895,6 +916,27 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 4px;
   font-size: 13px;
+}
+
+.upload-box.has-preview {
+  max-height: 180px;
+  padding: 6px;
+}
+
+.upload-preview {
+  width: 100%;
+  max-height: 168px;
+  object-fit: contain;
+}
+
+.proof-echo {
+  display: block;
+  width: min(100%, 280px);
+  max-height: 280px;
+  margin: 16px auto 0;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
 }
 
 .pay-dock {
