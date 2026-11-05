@@ -31,6 +31,15 @@
           />
         </section>
 
+        <section v-else-if="session.phase === 'input_name' && knownRealName" class="page-body state-block">
+          <div class="state-icon is-info"><el-icon class="spin" :size="30"><Loading /></el-icon></div>
+          <h2>正在进入支付</h2>
+          <p>请稍候，不要关闭页面</p>
+          <button v-if="autoStartFailed" class="cta" type="button" :disabled="submitting" @click="retryKnownNameStart">
+            {{ submitting ? '提交中…' : '重试' }}
+          </button>
+        </section>
+
         <section v-else-if="session.phase === 'input_name'" class="page-body">
           <p class="amount">{{ formatCnyYuan(session.amount) }}</p>
           <p v-if="displayOrderNo" class="order-line">
@@ -38,28 +47,19 @@
             <button type="button" class="copy-link" @click="copyText(displayOrderNo)">复制</button>
           </p>
           <div class="name-panel">
-            <template v-if="knownRealName">
-              <p class="field-label">确认以「{{ knownRealName }}」身份支付</p>
-              <p class="name-value">{{ knownRealName }}</p>
-              <button class="cta" type="button" :disabled="submitting" @click="submitKnownName">
-                {{ submitting ? '提交中…' : '确认' }}
-              </button>
-            </template>
-            <template v-else>
-              <label class="field-label" for="cashier-real-name">请输入真实姓名</label>
-              <input
-                id="cashier-real-name"
-                v-model="realName"
-                class="name-input"
-                maxlength="32"
-                placeholder="请输入您的真实姓名"
-                autocomplete="name"
-                @keyup.enter="submitName"
-              >
-              <button class="cta" type="button" :disabled="submitting" @click="submitName">
-                {{ submitting ? '提交中…' : '确认' }}
-              </button>
-            </template>
+            <label class="field-label" for="cashier-real-name">请输入真实姓名</label>
+            <input
+              id="cashier-real-name"
+              v-model="realName"
+              class="name-input"
+              maxlength="32"
+              placeholder="请输入您的真实姓名"
+              autocomplete="name"
+              @keyup.enter="submitName"
+            >
+            <button class="cta" type="button" :disabled="submitting" @click="submitName">
+              {{ submitting ? '提交中…' : '确认' }}
+            </button>
           </div>
         </section>
 
@@ -290,6 +290,7 @@ import type { CashierPhase, PublicCashierSession } from '@/types'
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const PAY_PHASES: CashierPhase[] = ['input_name', 'matched', 'pay_link', 'iframe']
+const INTRO_PHASES: CashierPhase[] = ['input_name', 'waiting_match', 'matched', 'pay_link', 'iframe']
 
 const route = useRoute()
 const token = computed(() => String(route.params.token || ''))
@@ -299,6 +300,7 @@ const loadError = ref('')
 const session = ref<PublicCashierSession | null>(null)
 const realName = ref('')
 const submitting = ref(false)
+const autoStartFailed = ref(false)
 const uploading = ref(false)
 const cancelling = ref(false)
 const showIntro = ref(false)
@@ -330,6 +332,7 @@ const payLinkUploadLabel = computed(() => {
 const showFooter = computed(() => {
   if (showPayLink.value || showIframePay.value) return true
   if (session.value?.phase === 'waiting_match') return true
+  if (session.value?.phase === 'input_name' && knownRealName.value) return false
   return !!session.value && PAY_PHASES.includes(session.value.phase)
 })
 const canCancel = computed(() => {
@@ -353,7 +356,7 @@ function introStorageKey() {
 
 function maybeShowIntro() {
   const phase = session.value?.phase
-  if (!phase || (!PAY_PHASES.includes(phase) && !showPayLink.value && !showIframePay.value)) {
+  if (!phase || (!INTRO_PHASES.includes(phase) && !showPayLink.value && !showIframePay.value)) {
     showIntro.value = false
     return
   }
@@ -482,6 +485,13 @@ watch(
   },
 )
 
+watch(
+  () => [session.value?.phase, knownRealName.value] as const,
+  ([phase, name]) => {
+    if (phase === 'input_name' && name) void autoStartKnownName()
+  },
+)
+
 function axiosMessage(err: unknown, fallback: string): string {
   const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
   return typeof msg === 'string' && msg.trim() ? msg.trim() : fallback
@@ -581,8 +591,15 @@ async function startWithName(name?: string): Promise<boolean> {
   }
 }
 
-function submitKnownName() {
-  void startWithName()
+async function autoStartKnownName() {
+  if (submitting.value || session.value?.phase !== 'input_name' || !knownRealName.value) return
+  autoStartFailed.value = false
+  const ok = await startWithName()
+  if (!ok && session.value?.phase === 'input_name') autoStartFailed.value = true
+}
+
+function retryKnownNameStart() {
+  void autoStartKnownName()
 }
 
 function submitName() {
