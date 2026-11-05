@@ -37,12 +37,12 @@
             订单号 {{ displayOrderNo }}
             <button type="button" class="copy-link" @click="copyText(displayOrderNo)">复制</button>
           </p>
-          <div v-if="userStats" class="user-stats">
-            <span>充值次数 {{ userStats.totalBuyCount }}</span>
-            <span>近一个月买币次数 {{ userStats.monthBuyCount }}</span>
-            <span>今日买币次数 {{ userStats.todayBuyCount }}</span>
-            <span v-if="userStats.maxBuyAmount != null">历史最高金额 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
-            <span v-if="userStats.avgBuyAmount != null">平均金额 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
+          <div v-if="userStats" class="stats-card">
+            <div class="stats-row"><span>充值次数</span><strong>{{ userStats.totalBuyCount }}</strong></div>
+            <div class="stats-row"><span>近一个月买币次数</span><strong>{{ userStats.monthBuyCount }}</strong></div>
+            <div class="stats-row"><span>今日买币次数</span><strong>{{ userStats.todayBuyCount }}</strong></div>
+            <div v-if="userStats.maxBuyAmount != null" class="stats-row"><span>历史最高金额</span><strong>{{ formatCnyYuan(userStats.maxBuyAmount) }}</strong></div>
+            <div v-if="userStats.avgBuyAmount != null" class="stats-row"><span>平均金额</span><strong>{{ formatCnyYuan(userStats.avgBuyAmount) }}</strong></div>
           </div>
           <div class="name-panel">
             <template v-if="knownRealName && !useManualName">
@@ -88,12 +88,12 @@
               @click="copyText(displayOrderNo)"
             >复制</button>
           </p>
-          <div v-if="userStats" class="user-stats">
-            <span>充值次数 {{ userStats.totalBuyCount }}</span>
-            <span>近一个月买币次数 {{ userStats.monthBuyCount }}</span>
-            <span>今日买币次数 {{ userStats.todayBuyCount }}</span>
-            <span v-if="userStats.maxBuyAmount != null">历史最高金额 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
-            <span v-if="userStats.avgBuyAmount != null">平均金额 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
+          <div v-if="userStats" class="stats-card">
+            <div class="stats-row"><span>充值次数</span><strong>{{ userStats.totalBuyCount }}</strong></div>
+            <div class="stats-row"><span>近一个月买币次数</span><strong>{{ userStats.monthBuyCount }}</strong></div>
+            <div class="stats-row"><span>今日买币次数</span><strong>{{ userStats.todayBuyCount }}</strong></div>
+            <div v-if="userStats.maxBuyAmount != null" class="stats-row"><span>历史最高金额</span><strong>{{ formatCnyYuan(userStats.maxBuyAmount) }}</strong></div>
+            <div v-if="userStats.avgBuyAmount != null" class="stats-row"><span>平均金额</span><strong>{{ formatCnyYuan(userStats.avgBuyAmount) }}</strong></div>
           </div>
 
           <div class="rules">
@@ -157,12 +157,12 @@
               @click="copyText(displayOrderNo)"
             >复制</button>
           </p>
-          <div v-if="userStats" class="user-stats">
-            <span>充值次数 {{ userStats.totalBuyCount }}</span>
-            <span>近一个月买币次数 {{ userStats.monthBuyCount }}</span>
-            <span>今日买币次数 {{ userStats.todayBuyCount }}</span>
-            <span v-if="userStats.maxBuyAmount != null">历史最高金额 {{ formatCnyYuan(userStats.maxBuyAmount) }}</span>
-            <span v-if="userStats.avgBuyAmount != null">平均金额 {{ formatCnyYuan(userStats.avgBuyAmount) }}</span>
+          <div v-if="userStats" class="stats-card">
+            <div class="stats-row"><span>充值次数</span><strong>{{ userStats.totalBuyCount }}</strong></div>
+            <div class="stats-row"><span>近一个月买币次数</span><strong>{{ userStats.monthBuyCount }}</strong></div>
+            <div class="stats-row"><span>今日买币次数</span><strong>{{ userStats.todayBuyCount }}</strong></div>
+            <div v-if="userStats.maxBuyAmount != null" class="stats-row"><span>历史最高金额</span><strong>{{ formatCnyYuan(userStats.maxBuyAmount) }}</strong></div>
+            <div v-if="userStats.avgBuyAmount != null" class="stats-row"><span>平均金额</span><strong>{{ formatCnyYuan(userStats.avgBuyAmount) }}</strong></div>
           </div>
           <div class="name-panel">
             <p class="field-label">请点击下方按钮完成支付</p>
@@ -301,7 +301,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { CircleCheck, CircleClose, Clock, Loading, Upload, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import type { CashierPhase, PublicCashierSession } from '@/types'
+import type { CashierPhase, CashierUserStats, PublicCashierSession } from '@/types'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -337,7 +337,29 @@ const displayOrderNo = computed(() => {
   return (s?.mchOrderNo || s?.platformOrderNo || s?.orderNo || '').trim()
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
-const userStats = computed(() => session.value?.userStats ?? null)
+function readStatNumber(raw: Record<string, unknown>, camel: string, snake: string): number | null {
+  const value = raw[camel] ?? raw[snake]
+  if (value == null || value === '') return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
+
+function normalizeUserStats(raw: unknown): CashierUserStats | null {
+  if (raw == null || typeof raw !== 'object') return null
+  const o = raw as Record<string, unknown>
+  return {
+    totalBuyCount: readStatNumber(o, 'totalBuyCount', 'total_buy_count') ?? 0,
+    monthBuyCount: readStatNumber(o, 'monthBuyCount', 'month_buy_count') ?? 0,
+    todayBuyCount: readStatNumber(o, 'todayBuyCount', 'today_buy_count') ?? 0,
+    maxBuyAmount: readStatNumber(o, 'maxBuyAmount', 'max_buy_amount'),
+    avgBuyAmount: readStatNumber(o, 'avgBuyAmount', 'avg_buy_amount'),
+  }
+}
+
+const userStats = computed(() => {
+  const s = session.value as (PublicCashierSession & { user_stats?: unknown }) | null
+  return normalizeUserStats(s?.userStats ?? s?.user_stats ?? null)
+})
 const proofUploaded = computed(() => session.value?.proofUploaded === true)
 const showProofEcho = computed(() => !!proofPreviewUrl.value || proofUploaded.value)
 const payLinkUploadLabel = computed(() => {
@@ -739,14 +761,29 @@ onBeforeUnmount(() => {
   word-break: break-all;
 }
 
-.user-stats {
+.stats-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 4px 14px;
+  margin: 0 0 12px;
+}
+
+.stats-row {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 10px;
-  margin: -4px 0 8px;
-  font-size: 11px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f5f5f5;
+  font-size: 14px;
   color: #8a8f99;
+}
+
+.stats-row:last-child { border-bottom: 0; }
+
+.stats-row strong {
+  color: #111;
+  font-weight: 650;
 }
 
 .copy-link,
