@@ -2025,7 +2025,7 @@ GET /{token} → phase
 ┌──────────────────────────────────────────────────────────────┐
 │ phase        │ UI 展示                   │ 用户操作           │
 ├──────────────────────────────────────────────────────────────┤
-│ input_name   │ 真实姓名输入框 + 提交按钮 │ 填写姓名 → POST /start │
+│ input_name   │ 有knownRealName→Loading自动提交；无→输入框+提交 │ 有姓名→自动POST /start；无→填写后POST /start │
 │ waiting_match│ Loading「正在匹配收款账户」│ 每秒轮询 GET；可取消   │
 │ matched      │ 收款方银行卡信息 + 上传   │ 上传凭证 → POST /proof  │
 │ iframe       │ 内嵌三方支付页面（iframe）│ 用户在 iframe 内完成   │
@@ -2041,13 +2041,13 @@ GET /{token} → phase
 
 **`input_name` — 填写姓名**
 - 展示支付金额（`amount` 字段，单位元）
-- **若响应包含 `knownRealName`**（该用户曾在此商户下输入过真实姓名，无论历史订单是否成功）：  
-  - **直接展示已知姓名，不显示输入框，不提供更换姓名入口**  
-  - 展示「确认以「{knownRealName}」身份支付」 + 「确认」按钮  
-  - 点击「确认」时调 `POST /{token}/start`，body 可不传 `realName`（后端自动补全）或传 `{"realName":"<knownRealName>"}`
-- **若无 `knownRealName`**（首次用户）：  
-  - 输入框 placeholder：「请输入您的真实姓名」  
-  - 点击「确认」调 `POST /{token}/start`，body：`{"realName":"张三"}`  
+- **若响应包含 `knownRealName`**（该用户曾在此商户下输入过真实姓名，无论历史订单是否成功）：
+  - ❌ **不显示任何姓名输入框、确认按钮、"不是我？更换姓名"入口**
+  - **前端应立即（无需用户操作）自动调用** `POST /{token}/start`，body 省略 `realName`（后端用历史姓名自动补全）
+  - 自动提交期间可展示简短 Loading，提交后按返回的 `phase` 切换界面
+- **若无 `knownRealName`**（首次填写）：
+  - 展示输入框，placeholder：「请输入您的真实姓名」
+  - 用户填写后点击「确认」调 `POST /{token}/start`，body：`{"realName":"张三"}`
 - 接口返回后刷新 phase，不要 loading 太久（通常 < 1s）
 - ❌ **不显示任何买币次数统计**（`userStats` 已从 H5 响应移除，充值次数等数据仅在运营后台展示）
 
