@@ -1004,11 +1004,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 84px;
-  padding: 14px 18px;
+  min-height: 76px;
+  padding: 12px 16px;
   border-radius: 16px;
   color: #fff;
-  background: linear-gradient(100deg, #2b86ff 0%, #4aa3ff 55%, #5eb0ff 100%);
+  background: linear-gradient(105deg, #0e6aff 0%, #1877ff 42%, #2f8fff 100%);
 }
 
 .native-hero-label {
@@ -1031,8 +1031,8 @@ onBeforeUnmount(() => {
 }
 
 .native-hero-badge svg {
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
 }
 
 .native-order {
@@ -1043,7 +1043,8 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 6px 2px;
   font-size: 12px;
-  color: #8c8c8c;
+  color: #434343;
+  font-weight: 500;
   word-break: break-all;
 }
 
@@ -1051,7 +1052,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   height: 24px;
   padding: 0 12px;
-  border: 1px solid #91caff;
+  border: 1px solid #69b1ff;
   border-radius: 12px;
   background: #fff;
   color: #1677ff;
@@ -1113,8 +1114,8 @@ onBeforeUnmount(() => {
 
 .page-native .match-card {
   flex-shrink: 0;
-  padding: 12px 14px 14px;
-  margin-bottom: 8px;
+  padding: 8px 12px 10px;
+  margin-bottom: 6px;
 }
 
 .page-native .upload-card {
@@ -1125,38 +1126,38 @@ onBeforeUnmount(() => {
 }
 
 .page-native .match-card-head {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .page-native .step-title {
   margin-bottom: 0;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .page-native .pay-row {
-  padding: 11px 0;
+  padding: 7px 0;
 }
 
 .page-native .open-ali {
-  height: 44px;
-  margin-top: 12px;
-  font-size: 16px;
+  height: 40px;
+  margin-top: 8px;
+  font-size: 15px;
 }
 
 .page-native .native-name-warn {
-  margin-top: 10px;
-  padding: 8px 10px;
-  font-size: 13px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
 }
 
 .page-native .upload-shot,
 .page-native .upload-shot.has-preview {
   flex: none;
-  height: 128px;
-  min-height: 128px;
-  max-height: 128px;
-  margin-top: 8px;
-  padding: 8px;
+  height: 118px;
+  min-height: 118px;
+  max-height: 118px;
+  margin-top: 6px;
+  padding: 6px;
 }
 
 .page-native .upload-preview {
