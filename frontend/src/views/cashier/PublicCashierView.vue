@@ -164,12 +164,12 @@
                 <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
               </button>
             </div>
-            <button type="button" class="open-ali" @click="openAlipayApp">
+            <button type="button" class="open-ali" :disabled="matchTimedOut" @click="openAlipayApp">
               <img src="/cashier/icon-ali-on-blue.svg" class="ali-logo on-blue" alt="">
               打开支付宝
               <span class="open-ali-arrow">›</span>
             </button>
-            <button type="button" class="rematch-btn" :disabled="rematching" @click="rematchAccount">
+            <button type="button" class="rematch-btn" :disabled="rematching || matchTimedOut" @click="rematchAccount">
               <img src="/cashier/icon-refresh.svg" class="refresh-ico" alt="">
               {{ rematching ? '正在获取…' : '无法转账，重新获取账号' }}
             </button>
@@ -536,9 +536,15 @@ function parseDateMs(value?: string | null): number | null {
   }
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})/)
   if (!m) return null
-  // 拦截器会去掉时区，接口钟面按东八区。不能当 UTC，否则会多出约 8 小时。
-  const parsed = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}+08:00`)
-  return Number.isNaN(parsed) ? null : parsed
+  // 接口时间为东八区；拦截器会去掉时区，按本地时区解析会多/少几小时
+  return Date.UTC(
+    Number(m[1]),
+    Number(m[2]) - 1,
+    Number(m[3]),
+    Number(m[4]) - 8,
+    Number(m[5]),
+    Number(m[6]),
+  )
 }
 
 const matchExpireMs = computed(() => parseDateMs(session.value?.matchExpireAt))
@@ -556,9 +562,8 @@ const matchCountdown = computed(() => {
 })
 
 function remainWindowText(remainMs: number): string {
-  const ms = Math.max(0, remainMs)
-  const totalSec = Math.ceil(ms / 1000)
-  const min = Math.ceil(ms / 60_000)
+  const totalSec = Math.max(0, Math.ceil(remainMs / 1000))
+  const min = Math.floor(totalSec / 60)
   if (min >= 1) return `${min} 分钟内`
   if (totalSec >= 1) return `${totalSec} 秒内`
   return '1 分钟内'
