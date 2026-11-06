@@ -1313,7 +1313,7 @@ onBeforeUnmount(() => {
   font-size: 18px;
   font-family: Arial, Helvetica, sans-serif;
   font-weight: 700;
-  color: #a8071a;
+  color: #f5222d;
   font-variant-numeric: tabular-nums;
 }
 
