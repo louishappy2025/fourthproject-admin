@@ -20,7 +20,7 @@
     </div>
 
     <template v-else-if="session">
-      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink }">
+      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched' }">
         <section v-if="proofSubmitted" class="page-body page-pay">
           <p class="amount">{{ formatCnyYuan(payAmount) }}</p>
           <p class="order-line">
@@ -91,12 +91,30 @@
         </section>
 
         <section v-else-if="session.phase === 'matched'" class="page-body page-matched">
+          <header class="native-nav">
+            <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
+            <h1>订单支付</h1>
+            <span class="native-nav-side native-nav-cs" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+                <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+                <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+                <path d="M8 19h8" />
+              </svg>
+            </span>
+          </header>
+
           <div class="pay-hero">
             <p class="pay-hero-label">应付金额</p>
             <p class="pay-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
             <p class="pay-hero-order">
               订单号：{{ displayOrderNo || '-' }}
-              <button v-if="displayOrderNo" type="button" class="pay-hero-copy" @click="copyText(displayOrderNo)">⧉</button>
+              <button v-if="displayOrderNo" type="button" class="pay-hero-copy" @click="copyText(displayOrderNo)">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="8" y="8" width="11" height="13" rx="2" />
+                  <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" />
+                </svg>
+              </button>
             </p>
           </div>
 
@@ -105,7 +123,6 @@
             <p>2.请在订单成功后 <em>5 分钟内</em> 完成付款。</p>
             <p>3.重复支付、修改金额、超时支付将不予退款或补款。</p>
             <p>4.已支付，取消订单不予退款或补款。</p>
-            <p>5.禁止无退单。</p>
           </div>
 
           <div class="match-card">
@@ -317,7 +334,7 @@
             <p>已选择付款截图，点击可更换；确认后点右下角提交</p>
           </div>
           <div v-if="session.phase === 'matched' || showIframePay || showPayLink" class="fast-bar">
-            <img src="/cashier/icon-upload.svg" class="fast-badge-img" alt="">
+            <img :src="session.phase === 'matched' ? '/cashier/icon-upload-arrow.svg' : '/cashier/icon-upload.svg'" class="fast-badge-img" alt="">
             <div class="fast-copy">
               <strong>已付款？上传付款截图后，资金方可到账！</strong>
               <span>请在规定时间内前完成上传，避免到账延迟。</span>
@@ -950,8 +967,12 @@ onBeforeUnmount(() => {
 }
 
 .page-matched {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
   background: #f3f4f6;
-  padding-bottom: 8px;
+  padding: 0 12px 4px;
 }
 
 .page-native {
@@ -1219,13 +1240,64 @@ onBeforeUnmount(() => {
   font-size: 14px;
 }
 
+.page-matched .match-card {
+  flex-shrink: 0;
+  padding: 8px 12px 10px;
+  margin-bottom: 6px;
+}
+
+.page-matched .upload-card {
+  flex: 0 0 auto;
+}
+
+.page-matched .pay-row {
+  padding: 7px 0;
+}
+
+.page-matched .open-ali {
+  height: 40px;
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.page-matched .rematch-btn {
+  height: 36px;
+  margin-top: 8px;
+}
+
+.page-matched .upload-shot,
+.page-matched .upload-shot.has-preview {
+  min-height: 108px;
+  height: 108px;
+  max-height: 108px;
+  margin-top: 6px;
+}
+
+.page-matched .upload-illus-img {
+  width: 52px;
+  height: 46px;
+}
+
+.is-matched .pay-dock {
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+
+.is-matched .fast-copy {
+  color: #ad4e00;
+}
+
+.is-matched .fast-bar button {
+  background: #fa8c16;
+}
+
 .pay-hero {
-  background: linear-gradient(180deg, #2b7bff 0%, #3b89ff 48%, #4e97ff 100%);
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #0e6aff 0%, #1877ff 48%, #2f8fff 100%);
   border-radius: 14px;
   color: #fff;
   text-align: center;
-  padding: 14px 12px 16px;
-  margin-bottom: 8px;
+  padding: 12px 12px 12px;
+  margin-bottom: 6px;
 }
 
 .pay-hero-label {
@@ -1255,17 +1327,20 @@ onBeforeUnmount(() => {
   background: transparent;
   color: #fff;
   cursor: pointer;
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -2px;
 }
 
 .match-rules {
+  flex-shrink: 0;
   background: #fff1f0;
   border-radius: 10px;
-  padding: 8px 10px;
-  margin-bottom: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
   color: #e11d2e;
   font-size: 11px;
-  line-height: 1.55;
+  line-height: 1.5;
   font-weight: 600;
 }
 
