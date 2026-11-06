@@ -1010,9 +1010,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
   background: #f3f4f6;
-  padding: 0 12px 4px;
+  padding: 0 12px 2px;
 }
 
 .page-native {
@@ -1282,51 +1282,97 @@ onBeforeUnmount(() => {
 
 .page-matched .match-card {
   flex-shrink: 0;
-  padding: 6px 12px 8px;
-  margin-bottom: 6px;
+  padding: 4px 12px 6px;
+  margin-bottom: 4px;
 }
 
 .page-matched .upload-card {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .page-matched .match-card-head {
-  margin-bottom: 2px;
+  margin-bottom: 0;
 }
 
 .page-matched .pay-row {
-  padding: 5px 0;
+  padding: 4px 0;
 }
 
 .page-matched .open-ali {
-  height: 36px;
-  margin-top: 6px;
+  height: 34px;
+  margin-top: 4px;
   font-size: 15px;
 }
 
 .page-matched .rematch-btn {
   width: auto;
-  height: 32px;
-  margin: 6px auto 0;
-  padding: 0 18px;
-  font-size: 13px;
+  height: 28px;
+  margin: 4px auto 2px;
+  padding: 0 16px;
+  font-size: 12px;
 }
 
 .page-matched .upload-shot,
 .page-matched .upload-shot.has-preview {
-  min-height: 108px;
-  height: 108px;
-  max-height: 108px;
-  margin-top: 6px;
+  flex: 1 1 auto;
+  min-height: 64px;
+  height: auto;
+  max-height: 88px;
+  margin-top: 4px;
 }
 
 .page-matched .upload-illus-img {
-  width: 52px;
-  height: 46px;
+  width: 40px;
+  height: 36px;
+  margin-bottom: 0;
+}
+
+.page-matched .upload-shot strong {
+  font-size: 14px;
+}
+
+.page-matched .upload-shot em {
+  font-size: 11px;
+}
+
+.page-matched .native-nav {
+  margin-bottom: 2px;
+  padding-top: 2px;
+}
+
+.page-matched .pay-hero {
+  padding: 8px 12px;
+  margin-bottom: 4px;
+}
+
+.page-matched .pay-hero-amount {
+  margin: 0 0 2px;
+  font-size: 28px;
+}
+
+.page-matched .match-rules {
+  padding: 4px 8px;
+  margin-bottom: 4px;
+  font-size: 10px;
+  line-height: 1.35;
 }
 
 .is-matched .pay-dock {
-  padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+  padding: 4px 12px 6px;
+}
+
+.is-matched .fast-bar {
+  padding: 6px 8px;
+  margin-bottom: 4px;
+}
+
+.is-matched .foot-cancel,
+.is-matched .foot-ok {
+  height: 40px;
 }
 
 .is-matched .fast-copy {
