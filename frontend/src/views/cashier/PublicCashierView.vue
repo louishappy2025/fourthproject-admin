@@ -120,7 +120,7 @@
 
           <div class="match-rules">
             <p>1.付款完成后，请及时截图付款明细并上传截图。</p>
-            <p>2.请在订单成功后 <em>5 分钟内</em> 完成付款。</p>
+            <p>2.请在订单成功后 <em>{{ matchPayWindowText }}</em> 完成付款。</p>
             <p>3.重复支付、修改金额、超时支付将不予退款或补款。</p>
             <p>4.已支付，取消订单不予退款或补款。</p>
           </div>
@@ -228,7 +228,7 @@
             <span class="native-rules-ico">!</span>
             <div>
               <p>1.付款完成后，请及时截图付款明细并上传。</p>
-              <p>2.请在订单成功后 <em>5 分钟内</em> 完成付款。</p>
+              <p>2.请在订单成功后 <em>{{ nativePayWindowText }}</em> 完成付款。</p>
               <p>3.重复支付，修改金额，超时支付将不予退款或补款。</p>
             </div>
           </div>
@@ -378,11 +378,19 @@
 
         <div v-if="showRemind" class="overlay overlay-remind">
           <div class="remind-card">
-            <h3>付款完成了吗？请上传付款截图核实到账</h3>
-            <p>已付款请立即上传付款截图，未上传可能无法到账</p>
+            <button type="button" class="remind-close" aria-label="关闭" @click="showRemind = false">×</button>
+            <div class="remind-hero">
+              <img src="/cashier/remind-illus.svg" alt="">
+            </div>
+            <h3>付款完成了吗？</h3>
+            <p class="remind-lead">请上传付款截图核实到账</p>
+            <p class="remind-desc">已付款请立即上传付款截图，<br>未上传可能无法到账。</p>
             <div class="remind-actions">
               <button type="button" class="remind-no" @click="showRemind = false">还未付款</button>
-              <button type="button" class="remind-yes" @click="confirmPaidUpload">上传付款截图</button>
+              <button type="button" class="remind-yes" @click="confirmPaidUpload">
+                <img src="/cashier/icon-upload-white.svg" class="remind-yes-ico" alt="">
+                上传付款截图
+              </button>
             </div>
           </div>
         </div>
@@ -553,7 +561,20 @@ const matchCountdown = computed(() => {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 })
 
+function remainWindowText(remainMs: number, hasDeadline: boolean): string {
+  if (!hasDeadline) return '时限内'
+  if (remainMs <= 0) return '时限内'
+  const min = Math.ceil(remainMs / 60_000)
+  if (min >= 1) return `${min} 分钟内`
+  return `${Math.max(1, Math.ceil(remainMs / 1000))} 秒内`
+}
+
+const matchPayWindowText = computed(() => remainWindowText(matchRemainMs.value, hasMatchDeadline.value))
 const nativeExpireMs = computed(() => parseDateMs(session.value?.expireAt))
+const nativePayWindowText = computed(() => {
+  if (nativeExpireMs.value == null) return '时限内'
+  return remainWindowText(nativeExpireMs.value - nowMs.value, true)
+})
 const nativeCountdown = computed(() => {
   if (nativeExpireMs.value == null) return '00:00'
   const totalSec = Math.max(0, Math.ceil((nativeExpireMs.value - nowMs.value) / 1000))
@@ -1261,8 +1282,9 @@ onBeforeUnmount(() => {
 }
 
 .page-matched .rematch-btn {
-  height: 36px;
+  height: 32px;
   margin-top: 8px;
+  font-size: 13px;
 }
 
 .page-matched .upload-shot,
@@ -1287,7 +1309,7 @@ onBeforeUnmount(() => {
 }
 
 .is-matched .fast-bar button {
-  background: #fa8c16;
+  background: #1677ff;
 }
 
 .pay-hero {
@@ -1984,6 +2006,7 @@ onBeforeUnmount(() => {
 
 .overlay-remind {
   padding: 24px 16px;
+  align-items: center;
 }
 
 .intro-dialog {
@@ -2044,26 +2067,67 @@ onBeforeUnmount(() => {
 }
 
 .remind-card {
-  width: calc(100% - 48px);
-  max-width: 360px;
+  position: relative;
+  width: calc(100% - 40px);
+  max-width: 340px;
   margin: 0;
+  overflow: hidden;
   background: #fff;
-  border-radius: 14px;
-  padding: 22px 16px 16px;
+  border-radius: 22px;
+  padding: 0 16px 18px;
   text-align: center;
+  box-shadow: 0 16px 40px rgba(22, 80, 180, 0.22);
+}
+
+.remind-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: #8c8c8c;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.remind-hero {
+  margin: 0 -16px 8px;
+  padding: 22px 16px 8px;
+  background: linear-gradient(180deg, #7ec8ff 0%, #d6eeff 72%, #fff 100%);
+}
+
+.remind-hero img {
+  display: block;
+  width: 180px;
+  height: auto;
+  margin: 0 auto;
 }
 
 .remind-card h3 {
-  margin: 0;
-  font-size: 17px;
-  color: #fa8c16;
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #111;
   line-height: 1.4;
 }
 
-.remind-card p {
-  margin: 10px 0 18px;
+.remind-lead {
+  margin: 8px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #1677ff;
+  line-height: 1.4;
+}
+
+.remind-desc {
+  margin: 8px 0 16px;
   font-size: 13px;
-  color: #595959;
+  color: #8c8c8c;
+  line-height: 1.55;
 }
 
 .remind-actions {
@@ -2074,20 +2138,31 @@ onBeforeUnmount(() => {
 .remind-no,
 .remind-yes {
   flex: 1;
-  height: 42px;
-  border-radius: 8px;
-  font-size: 14px;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 650;
 }
 
 .remind-no {
-  background: #f5f5f5;
-  color: #595959;
+  background: #fff;
+  color: #1677ff;
+  border: 1.5px solid #1677ff !important;
 }
 
 .remind-yes {
-  background: #fa8c16;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: #1677ff;
   color: #fff;
-  font-weight: 650;
+}
+
+.remind-yes-ico {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 .file-input { display: none; }
