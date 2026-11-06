@@ -119,7 +119,7 @@
             <div class="pay-row">
               <span class="pay-row-l"><img src="/cashier/icon-wallet.svg" class="row-ico" alt="">收款方式</span>
               <span class="pay-row-r pay-method">
-                <span class="ali-mark">支</span>
+                <img src="/cashier/icon-ali.svg" class="ali-logo" alt="">
                 {{ matchPayMethodLabel }}
               </span>
             </div>
@@ -148,7 +148,7 @@
               </button>
             </div>
             <button type="button" class="open-ali" :disabled="matchTimedOut" @click="openAlipayApp">
-              <span class="ali-mark on-blue">支</span>
+              <img src="/cashier/icon-ali-on-blue.svg" class="ali-logo on-blue" alt="">
               打开支付宝
               <span class="open-ali-arrow">›</span>
             </button>
@@ -227,7 +227,7 @@
             <div class="pay-row">
               <span class="pay-row-l">收款方式</span>
               <span class="pay-row-r pay-method">
-                <span class="ali-mark">支</span>
+                <img src="/cashier/icon-ali.svg" class="ali-logo" alt="">
                 支付宝
               </span>
             </div>
@@ -239,7 +239,7 @@
               </button>
             </div>
             <button type="button" class="open-ali" :disabled="!session.payUrl" @click="openNativePay">
-              <span class="ali-mark on-blue">支</span>
+              <img src="/cashier/icon-ali-on-blue.svg" class="ali-logo on-blue" alt="">
               立即支付
             </button>
             <p class="native-name-warn">
@@ -1363,37 +1363,15 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
-.ali-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  background: #1677ff;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  font-family: 'PingFang SC', 'Noto Sans SC', sans-serif;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.ali-mark.on-blue {
-  background: #fff;
-  color: #1677ff;
-  margin-right: 6px;
-}
-
-.ali-mark-img {
-  width: 18px;
-  height: 18px;
+.ali-logo {
+  width: 20px;
+  height: 20px;
   display: block;
   flex-shrink: 0;
   border-radius: 4px;
 }
 
-.ali-mark-img.on-blue {
+.ali-logo.on-blue {
   margin-right: 6px;
 }
 
