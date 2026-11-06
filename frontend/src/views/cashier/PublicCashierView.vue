@@ -1042,9 +1042,9 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 10px;
   padding: 6px 2px;
-  font-size: 12px;
+  font-size: 14px;
   color: #434343;
-  font-weight: 500;
+  font-weight: 700;
   word-break: break-all;
 }
 
@@ -1136,6 +1136,11 @@ onBeforeUnmount(() => {
 
 .page-native .pay-row {
   padding: 7px 0;
+}
+
+.page-native .amt-red {
+  font-size: 16px;
+  font-weight: 800;
 }
 
 .page-native .open-ali {
@@ -1289,25 +1294,26 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 24px;
+  height: 26px;
   padding: 0 8px 0 6px;
-  border-radius: 12px;
+  border-radius: 13px;
   background: #fff1f0;
   color: #ff4d4f;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .remain-chip em {
   font-style: normal;
+  font-size: 15px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .remain-clock-ico {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   display: block;
 }
 
