@@ -4,7 +4,7 @@
       <h2>IP 安全管理</h2>
     </div>
 
-    <el-row :gutter="20">
+    <el-row v-if="canManageLock" :gutter="20">
       <el-col :span="12">
         <div class="action-card">
           <div class="action-card-title">封锁 / 手动拉黑 IP</div>
@@ -67,7 +67,7 @@
       </el-col>
     </el-row>
 
-    <div class="table-card" style="margin-top: 20px">
+    <div v-if="canViewList" class="table-card" style="margin-top: 20px">
       <div class="page-title-bar" style="margin-bottom: 16px">
         <h3>当前封锁列表</h3>
         <div class="list-actions">
@@ -99,7 +99,8 @@
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="80" fixed="right">
           <template #default="{ row }">
-            <el-button text type="warning" size="small" @click="unlockIp(row.ip)">解封</el-button>
+            <el-button v-if="canManageLock" text type="warning" size="small" @click="unlockIp(row.ip)">解封</el-button>
+            <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -108,14 +109,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { securityApi } from '@/api/security'
 import { monitorApi } from '@/api/monitor'
+import { useAuthStore } from '@/stores/auth'
 import { dateTimeValueFormat } from '@/utils/date'
 import type { IpLockReq, IpLockStatus, IpLockRecord } from '@/types'
+
+const authStore = useAuthStore()
+const canManageLock = computed(() => authStore.hasPermission('system.ip_lock.manage'))
+const canViewList = computed(() => authStore.hasPermission('system.monitor.view') || canManageLock.value)
 
 const lockMode = ref<'minutes' | 'until' | 'permanent'>('minutes')
 const locking = ref(false)
@@ -209,7 +215,9 @@ async function loadLockList() {
 
 function onLockPageChange(p: number, s: number) { lockQuery.pageNumber = p; lockQuery.pageSize = s; loadLockList() }
 
-onMounted(loadLockList)
+onMounted(() => {
+  if (canViewList.value) loadLockList()
+})
 </script>
 
 <style scoped>

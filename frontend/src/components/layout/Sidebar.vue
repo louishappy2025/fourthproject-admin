@@ -234,7 +234,7 @@
             <el-icon><Monitor /></el-icon>
             <span>系统监控</span>
           </template>
-          <el-menu-item v-if="showIpLock"     index="/security">IP 安全管理</el-menu-item>
+          <el-menu-item v-if="showIpLockPage" index="/security">IP 安全管理</el-menu-item>
           <el-menu-item v-if="showMonitorLog" index="/monitor/login-logs">登录日志</el-menu-item>
           <el-menu-item v-if="showMonitorLog" index="/monitor/op-logs">操作日志</el-menu-item>
         </el-sub-menu>
@@ -358,6 +358,7 @@ const showSystemMenu   = computed(() =>
 // 系统监控
 const showIpLock     = computed(() => authStore.hasPermission('system.ip_lock.manage'))
 const showMonitorLog = computed(() => authStore.hasPermission('system.monitor.view'))
-const showMonitorMenu = computed(() => showIpLock.value || showMonitorLog.value)
+const showIpLockPage = computed(() => showIpLock.value || showMonitorLog.value)
+const showMonitorMenu = computed(() => showIpLockPage.value)
 </script>
 
