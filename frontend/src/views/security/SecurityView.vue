@@ -1,7 +1,10 @@
 <template>
   <div class="page-container">
     <div class="page-title-bar">
-      <h2>IP 安全管理</h2>
+      <div class="page-title-text">
+        <h2>IP 安全管理</h2>
+        <span class="page-title-hint">{{ scopeHint }}</span>
+      </div>
     </div>
 
     <el-row v-if="canManageLock" :gutter="20">
@@ -79,6 +82,9 @@
         <el-table-column label="IP" prop="ip" min-width="140">
           <template #default="{ row }"><span class="mono-text">{{ row.ip }}</span></template>
         </el-table-column>
+        <el-table-column v-if="showBelongCol" label="归属" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.tenantName || (row.tenantId != null ? String(row.tenantId) : '-') }}</template>
+        </el-table-column>
         <el-table-column label="来源" min-width="110" align="center">
           <template #default="{ row }">{{ sourceLabel(row.source) }}</template>
         </el-table-column>
@@ -110,7 +116,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { securityApi } from '@/api/security'
@@ -122,6 +128,14 @@ import type { IpLockReq, IpLockStatus, IpLockRecord } from '@/types'
 const authStore = useAuthStore()
 const canManageLock = computed(() => authStore.hasPermission('system.ip_lock.manage'))
 const canViewList = computed(() => authStore.hasPermission('system.monitor.view') || canManageLock.value)
+const showBelongCol = computed(() =>
+  authStore.isSuperAdmin && lockList.value.some(row => row.tenantId != null || !!row.tenantName),
+)
+const scopeHint = computed(() =>
+  authStore.isSuperAdmin
+    ? '全局生效；解封会清除该 IP 下的全部封锁记录'
+    : '仅作用于本系统；解封只解除本系统名下的封锁',
+)
 
 const lockMode = ref<'minutes' | 'until' | 'permanent'>('minutes')
 const locking = ref(false)
@@ -195,6 +209,17 @@ async function handleUnlock() {
 }
 
 async function unlockIp(ip: string) {
+  try {
+    await ElMessageBox.confirm(
+      authStore.isSuperAdmin
+        ? `确认解封 ${ip}？将清除该 IP 下的全部封锁记录。`
+        : `确认解封 ${ip}？仅解除本系统对该 IP 的封锁。`,
+      '解封 IP',
+      { type: 'warning', confirmButtonText: '确认解封', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
   unlocking.value = true
   try {
     await securityApi.unlockIp(ip)
@@ -221,6 +246,19 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.page-title-text {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+.page-title-hint {
+  font-size: 13px;
+  font-weight: 400;
+  color: #94a3b8;
+}
+
 .action-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;

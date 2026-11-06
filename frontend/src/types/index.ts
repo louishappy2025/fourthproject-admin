@@ -2259,6 +2259,8 @@ export interface IpLockRecord {
   lockedUntil?: string | null
   remainingSeconds?: number
   operatorUserId?: number | null
+  tenantId?: number | null
+  tenantName?: string | null
   createdAt?: string
 }
 
