@@ -1263,7 +1263,7 @@ onBeforeUnmount(() => {
 
 .page-matched .match-card {
   flex-shrink: 0;
-  padding: 8px 12px 10px;
+  padding: 6px 12px 8px;
   margin-bottom: 6px;
 }
 
@@ -1271,19 +1271,23 @@ onBeforeUnmount(() => {
   flex: 0 0 auto;
 }
 
+.page-matched .match-card-head {
+  margin-bottom: 2px;
+}
+
 .page-matched .pay-row {
-  padding: 7px 0;
+  padding: 5px 0;
 }
 
 .page-matched .open-ali {
-  height: 40px;
-  margin-top: 8px;
+  height: 36px;
+  margin-top: 6px;
   font-size: 15px;
 }
 
 .page-matched .rematch-btn {
-  height: 32px;
-  margin-top: 8px;
+  height: 30px;
+  margin-top: 6px;
   font-size: 13px;
 }
 
