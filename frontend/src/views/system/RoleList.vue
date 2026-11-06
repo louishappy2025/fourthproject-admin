@@ -532,6 +532,14 @@ function toggleCode(code: string, checked: boolean) {
         ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（预付记录依赖此权限）`)
       }
     }
+    if (code === 'system.ip_lock.manage') {
+      const viewCode = 'system.monitor.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（封锁列表依赖此权限）`)
+      }
+    }
     if (code === 'blacklist.manage') {
       const viewCode = 'blacklist.view'
       if (!next.has(viewCode)) {
