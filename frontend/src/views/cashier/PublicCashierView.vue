@@ -20,7 +20,7 @@
     </div>
 
     <template v-else-if="session">
-      <div class="cashier-shell" :class="{ 'has-footer': showFooter }">
+      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink }">
         <section v-if="proofSubmitted" class="page-body page-pay">
           <p class="amount">{{ formatCnyYuan(payAmount) }}</p>
           <p class="order-line">
@@ -240,8 +240,8 @@
               <span class="ali-mark on-blue">支</span>
               立即支付
             </button>
-            <p v-if="displayPayerName" class="native-name-warn">
-              请使用 <em>{{ displayPayerName }}</em> 付款，否则可能被冻结
+            <p class="native-name-warn">
+              请使用 <em>{{ displayPayerName || '实名' }}</em> 付款，否则可能被冻结
             </p>
           </div>
 
@@ -914,7 +914,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .cashier-page {
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
   background: #f2f3f5;
   display: flex;
   justify-content: center;
@@ -927,7 +927,8 @@ onBeforeUnmount(() => {
   width: 100%;
   max-width: 430px;
   height: 100vh;
-  height: 100dvh;
+  height: 100svh;
+  max-height: 100svh;
   margin: 0 auto;
   background: #f2f3f5;
   display: flex;
@@ -953,36 +954,38 @@ onBeforeUnmount(() => {
 }
 
 .page-native {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
   background: #f3f4f6;
-  padding: 0 12px 8px;
+  padding: 0 12px 4px;
 }
 
 .native-nav {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  flex-shrink: 0;
   display: grid;
-  grid-template-columns: 40px 1fr 40px;
+  grid-template-columns: 36px 1fr 36px;
   align-items: center;
-  margin: 0 -12px 8px;
-  padding: calc(6px + env(safe-area-inset-top)) 8px 10px;
+  margin: 0 -12px 4px;
+  padding: max(2px, env(safe-area-inset-top, 0px)) 8px 4px;
   background: #f3f4f6;
 }
 
 .native-nav h1 {
   margin: 0;
   text-align: center;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   color: #111;
 }
 
 .native-nav-side {
-  height: 36px;
+  height: 32px;
   border: 0;
   background: transparent;
   color: #111;
-  font-size: 28px;
+  font-size: 26px;
   line-height: 1;
   display: flex;
   align-items: center;
@@ -996,25 +999,26 @@ onBeforeUnmount(() => {
 }
 
 .native-hero {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 92px;
-  padding: 16px 18px;
-  border-radius: 16px;
+  min-height: 72px;
+  padding: 10px 16px;
+  border-radius: 14px;
   color: #fff;
   background: linear-gradient(100deg, #2b86ff 0%, #4aa3ff 55%, #5eb0ff 100%);
 }
 
 .native-hero-label {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   opacity: 0.95;
 }
 
 .native-hero-amount {
-  margin: 2px 0 0;
-  font-size: 34px;
+  margin: 0;
+  font-size: 30px;
   font-weight: 800;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
@@ -1022,15 +1026,21 @@ onBeforeUnmount(() => {
 
 .native-hero-badge {
   flex-shrink: 0;
-  filter: drop-shadow(0 6px 10px rgba(15, 70, 160, 0.25));
+  line-height: 0;
+}
+
+.native-hero-badge svg {
+  width: 44px;
+  height: 44px;
 }
 
 .native-order {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 2px 8px;
+  padding: 6px 2px;
   font-size: 12px;
   color: #8c8c8c;
   word-break: break-all;
@@ -1038,10 +1048,10 @@ onBeforeUnmount(() => {
 
 .native-copy-pill {
   flex-shrink: 0;
-  height: 26px;
+  height: 24px;
   padding: 0 12px;
   border: 1px solid #91caff;
-  border-radius: 13px;
+  border-radius: 12px;
   background: #fff;
   color: #1677ff;
   font-size: 12px;
@@ -1049,16 +1059,17 @@ onBeforeUnmount(() => {
 }
 
 .native-rules {
+  flex-shrink: 0;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
   background: #fff1f0;
   border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
   color: #e11d2e;
-  font-size: 12px;
-  line-height: 1.55;
+  font-size: 11px;
+  line-height: 1.45;
   font-weight: 600;
 }
 
@@ -1070,13 +1081,13 @@ onBeforeUnmount(() => {
 
 .native-rules-ico {
   flex-shrink: 0;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
   border-radius: 50%;
   background: #ff4d4f;
   color: #fff;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -1084,19 +1095,98 @@ onBeforeUnmount(() => {
 }
 
 .native-name-warn {
-  margin: 10px 0 0;
-  padding: 9px 10px;
+  margin: 8px 0 0;
+  padding: 6px 8px;
   text-align: center;
   background: #fff1f5;
   color: #eb2f96;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 650;
 }
 
 .native-name-warn em {
   font-style: normal;
   font-weight: 800;
+}
+
+.page-native .match-card {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+}
+
+.page-native .upload-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+
+.page-native .match-card-head {
+  margin-bottom: 2px;
+}
+
+.page-native .step-title {
+  margin-bottom: 0;
+  font-size: 13px;
+}
+
+.page-native .pay-row {
+  padding: 7px 0;
+}
+
+.page-native .open-ali {
+  height: 40px;
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.page-native .upload-shot,
+.page-native .upload-shot.has-preview {
+  flex: 1 1 auto;
+  min-height: 86px;
+  max-height: none;
+  margin-top: 6px;
+  padding: 6px;
+}
+
+.page-native .upload-preview {
+  max-height: 100%;
+}
+
+.page-native .upload-shot strong {
+  font-size: 15px;
+}
+
+.page-native .upload-illus {
+  font-size: 24px;
+  margin-bottom: 2px;
+}
+
+.is-native .pay-dock {
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+
+.is-native .fast-bar {
+  padding: 6px 8px;
+  margin-bottom: 6px;
+}
+
+.is-native .fast-bar p {
+  font-size: 12px;
+}
+
+.is-native .fast-badge {
+  width: 28px;
+  height: 28px;
+}
+
+.is-native .foot-cancel,
+.is-native .foot-ok {
+  height: 42px;
+  font-size: 14px;
 }
 
 .pay-hero {
