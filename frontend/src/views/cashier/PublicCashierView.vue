@@ -379,9 +379,6 @@
         <div v-if="showRemind" class="overlay overlay-remind">
           <div class="remind-card">
             <button type="button" class="remind-close" aria-label="关闭" @click="showRemind = false">×</button>
-            <div class="remind-hero">
-              <img src="/cashier/remind-illus.svg" alt="">
-            </div>
             <h3>付款完成了吗？</h3>
             <p class="remind-lead">请上传付款截图核实到账</p>
             <p class="remind-desc">已付款请立即上传付款截图，<br>未上传可能无法到账。</p>
@@ -2144,9 +2141,10 @@ onBeforeUnmount(() => {
   max-width: 340px;
   margin: 0;
   overflow: hidden;
-  background: #fff;
+  background: #fff url('/cashier/remind-bg.jpg') no-repeat top center;
+  background-size: 100% auto;
   border-radius: 22px;
-  padding: 0 16px 14px;
+  padding: 118px 16px 14px;
   text-align: center;
   box-shadow: 0 16px 40px rgba(22, 80, 180, 0.22);
 }
@@ -2160,23 +2158,10 @@ onBeforeUnmount(() => {
   height: 28px;
   border: 0;
   background: transparent;
-  color: #8c8c8c;
+  color: #fff;
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
-}
-
-.remind-hero {
-  margin: 0 -16px 4px;
-  padding: 14px 16px 4px;
-  background: linear-gradient(180deg, #2f86ff 0%, #6eb6ff 55%, #fff 100%);
-}
-
-.remind-hero img {
-  display: block;
-  width: 132px;
-  height: auto;
-  margin: 0 auto;
 }
 
 .remind-card h3 {
