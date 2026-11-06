@@ -1775,7 +1775,7 @@ onBeforeUnmount(() => {
 .fast-copy {
   flex: 1;
   min-width: 0;
-  color: #ad4e00;
+  color: #111;
   line-height: 1.45;
 }
 
@@ -1818,7 +1818,7 @@ onBeforeUnmount(() => {
 
 .fast-bar button {
   flex-shrink: 0;
-  background: #fa8c16;
+  background: #1677ff;
   color: #fff;
   border-radius: 8px;
   padding: 7px 8px;
