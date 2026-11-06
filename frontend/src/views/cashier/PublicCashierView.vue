@@ -1307,8 +1307,8 @@ onBeforeUnmount(() => {
 .remain-chip em {
   font-style: normal;
   font-size: 18px;
-  font-weight: 900;
-  font-family: 'Heiti SC', 'STHeiti', 'SimHei', 'PingFang SC', sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
   color: #f5222d;
   font-variant-numeric: tabular-nums;
 }
