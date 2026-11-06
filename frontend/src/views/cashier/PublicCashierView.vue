@@ -561,17 +561,39 @@ const matchCountdown = computed(() => {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 })
 
-function remainWindowText(remainMs: number): string {
+function minutesFromRemain(remainMs: number): number {
   const totalSec = Math.max(0, Math.ceil(remainMs / 1000))
-  const min = Math.floor(totalSec / 60)
-  if (min >= 1) return `${min} 分钟内`
-  if (totalSec >= 1) return `${totalSec} 秒内`
-  return '1 分钟内'
+  return Math.max(1, Math.ceil(totalSec / 60))
 }
 
-const matchPayWindowText = computed(() => remainWindowText(matchRemainMs.value))
+const matchWindowMinutes = ref<number | null>(null)
+const nativeWindowMinutes = ref<number | null>(null)
+
+watch(
+  () => session.value?.matchExpireAt,
+  (at, prev) => {
+    if (at !== prev) matchWindowMinutes.value = null
+    if (!at || matchWindowMinutes.value != null) return
+    const expire = parseDateMs(at)
+    if (expire == null) return
+    matchWindowMinutes.value = minutesFromRemain(expire - Date.now())
+  },
+)
+
+watch(
+  () => session.value?.expireAt,
+  (at, prev) => {
+    if (at !== prev) nativeWindowMinutes.value = null
+    if (!at || nativeWindowMinutes.value != null) return
+    const expire = parseDateMs(at)
+    if (expire == null) return
+    nativeWindowMinutes.value = minutesFromRemain(expire - Date.now())
+  },
+)
+
+const matchPayWindowText = computed(() => `${matchWindowMinutes.value ?? minutesFromRemain(matchRemainMs.value)} 分钟内`)
 const nativeExpireMs = computed(() => parseDateMs(session.value?.expireAt))
-const nativePayWindowText = computed(() => remainWindowText((nativeExpireMs.value ?? 0) - nowMs.value))
+const nativePayWindowText = computed(() => `${nativeWindowMinutes.value ?? minutesFromRemain((nativeExpireMs.value ?? 0) - nowMs.value)} 分钟内`)
 const nativeCountdown = computed(() => {
   if (nativeExpireMs.value == null) return '00:00'
   const totalSec = Math.max(0, Math.ceil((nativeExpireMs.value - nowMs.value) / 1000))
