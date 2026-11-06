@@ -105,7 +105,7 @@
             <p>2.请在订单成功后 <em>5 分钟内</em> 完成付款。</p>
             <p>3.重复支付、修改金额、超时支付将不予退款或补款。</p>
             <p>4.已支付，取消订单不予退款或补款。</p>
-            <p>5.禁止无返费。</p>
+            <p>5.禁止无退单。</p>
           </div>
 
           <div class="match-card">
@@ -170,39 +170,91 @@
           </div>
         </section>
 
-        <section v-else-if="showPayLink" class="page-body page-pay">
-          <p class="amount">{{ formatCnyYuan(payAmount) }}</p>
-          <p class="order-line">
-            订单号 {{ displayOrderNo || '-' }}
-            <button
-              v-if="displayOrderNo"
-              type="button"
-              class="copy-link"
-              @click="copyText(displayOrderNo)"
-            >复制</button>
-          </p>
-          <div class="name-panel">
-            <p class="field-label">请点击下方按钮完成支付</p>
-            <a
-              class="cta"
-              :class="{ 'is-disabled': !session.payUrl }"
-              :href="session.payUrl || undefined"
-              target="_blank"
-              rel="noopener noreferrer"
-              @click="onPayLinkClick"
-            >立即支付</a>
-            <p class="pay-tip">支付完成后请返回本页上传付款截图，否则可能无法到账</p>
+        <section v-else-if="showPayLink" class="page-body page-native">
+          <header class="native-nav">
+            <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
+            <h1>订单支付</h1>
+            <span class="native-nav-side native-nav-cs" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+                <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+                <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+                <path d="M8 19h8" />
+              </svg>
+            </span>
+          </header>
+
+          <div class="native-hero">
+            <div>
+              <p class="native-hero-label">应付金额</p>
+              <p class="native-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
+            </div>
+            <div class="native-hero-badge" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="52" height="52">
+                <rect x="14" y="10" width="32" height="42" rx="6" fill="#fff" opacity="0.95" />
+                <rect x="22" y="18" width="16" height="3" rx="1.5" fill="#8ec8ff" />
+                <rect x="22" y="25" width="16" height="3" rx="1.5" fill="#8ec8ff" />
+                <rect x="22" y="32" width="11" height="3" rx="1.5" fill="#8ec8ff" />
+                <circle cx="44" cy="46" r="10" fill="#2f6bff" />
+                <path d="M39.5 46.2l3 3.1 6.2-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
           </div>
-          <div class="info-card upload-card">
-            <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
-            <button class="upload-box" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" @click="pickAlbum">
+
+          <div class="native-order">
+            <span>订单号 {{ displayOrderNo || '-' }}</span>
+            <button v-if="displayOrderNo" type="button" class="native-copy-pill" @click="copyText(displayOrderNo)">复制</button>
+          </div>
+
+          <div class="native-rules">
+            <span class="native-rules-ico">!</span>
+            <div>
+              <p>1.付款完成后，请及时截图付款明细并上传。</p>
+              <p>2.请在订单成功后 <em>5 分钟内</em> 完成付款。</p>
+              <p>3.重复支付，修改金额，超时支付将不予退款或补款。</p>
+            </div>
+          </div>
+
+          <div class="match-card">
+            <div class="match-card-head">
+              <div class="step-title"><span class="step-no">1</span>付款信息</div>
+              <div class="remain-chip">
+                <span class="remain-clock">◷</span>
+                剩余付款时间：<em>{{ nativeCountdown }}</em>
+              </div>
+            </div>
+            <div class="pay-row">
+              <span class="pay-row-l">收款方式</span>
+              <span class="pay-row-r pay-method">
+                <span class="ali-mark">支</span>
+                支付宝
+              </span>
+            </div>
+            <div class="pay-row">
+              <span class="pay-row-l">订单金额</span>
+              <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount))">
+                <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
+              </button>
+            </div>
+            <button type="button" class="open-ali" :disabled="!session.payUrl" @click="openNativePay">
+              <span class="ali-mark on-blue">支</span>
+              立即支付
+            </button>
+            <p v-if="displayPayerName" class="native-name-warn">
+              请使用 <em>{{ displayPayerName }}</em> 付款，否则可能被冻结
+            </p>
+          </div>
+
+          <div class="match-card upload-card">
+            <div class="step-title"><span class="step-no">2</span>上传付款截图</div>
+            <button class="upload-shot" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" @click="pickAlbum">
               <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="upload-preview" alt="付款截图">
               <template v-else>
-                <el-icon :size="22"><Upload /></el-icon>
-                <span>点击选择付款截图</span>
+                <span class="upload-illus">🖼+</span>
+                <strong>点击上传付款截图</strong>
+                <em>不上传截图无法到账</em>
               </template>
             </button>
-            <p v-if="proofPreviewUrl" class="reupload-hint">点击图片可更换，确认后点右下角提交</p>
           </div>
         </section>
 
@@ -263,13 +315,13 @@
             <p>已选择付款截图，点击可更换；确认后点右下角提交</p>
           </div>
           <div v-if="session.phase === 'matched' || showIframePay || showPayLink" class="fast-bar" :class="{ 'fast-bar-match': session.phase === 'matched' }">
-            <div class="fast-badge">↑</div>
+            <div class="fast-badge">🖼</div>
             <p>
               已付款？上传付款截图后，资金方可到账！
               <br>
               请在规定时间内前完成上传，避免到账延迟。
             </p>
-            <button type="button" :disabled="session.phase === 'matched' && matchTimedOut" @click="pickAlbum">{{ proofPreviewUrl ? '更换图片' : '立即上传图片' }}</button>
+            <button type="button" :disabled="session.phase === 'matched' && matchTimedOut" @click="pickAlbum">{{ proofPreviewUrl ? '更换图片' : '立即上传图片' }} ›</button>
           </div>
           <footer class="foot-bar">
             <button type="button" class="foot-cancel" :disabled="!canCancel" @click="cancelPay">
@@ -325,7 +377,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheck, CircleClose, Loading, Upload, WarningFilled } from '@element-plus/icons-vue'
+import { CircleCheck, CircleClose, Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { CashierPhase, PublicCashierSession } from '@/types'
@@ -368,7 +420,19 @@ const displayOrderNo = computed(() => {
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
 const proofUploaded = computed(() => session.value?.proofUploaded === true)
-const proofSubmitted = computed(() => session.value?.phase === 'pending_review' || proofUploaded.value)
+const proofSubmitted = computed(() => session.value?.phase === 'pending_review')
+const displayPayerName = computed(() => {
+  const typed = realName.value.trim()
+  if (typed) return typed
+  const known = knownRealName.value
+  if (known) return known
+  if (!token.value) return ''
+  try {
+    return sessionStorage.getItem(`cashier-payer-${token.value}`)?.trim() || ''
+  } catch {
+    return ''
+  }
+})
 const isAlipayMatch = computed(() => detectAlipayPayee(session.value))
 const matchPayMethodLabel = computed(() => (isAlipayMatch.value ? '支付宝' : '支付宝转卡'))
 const payMethodLabel = computed(() => {
@@ -471,6 +535,15 @@ const matchCountdown = computed(() => {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 })
 
+const nativeExpireMs = computed(() => parseDateMs(session.value?.expireAt))
+const nativeCountdown = computed(() => {
+  if (nativeExpireMs.value == null) return '00:00'
+  const totalSec = Math.max(0, Math.ceil((nativeExpireMs.value - nowMs.value) / 1000))
+  const m = Math.floor(totalSec / 60)
+  const s = totalSec % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+})
+
 const matchWaitMs = computed(() => parseDateMs(session.value?.matchWaitUntil))
 const matchWaitRemainSec = computed(() => {
   if (matchWaitMs.value == null) return 0
@@ -554,6 +627,11 @@ function applySession(next: PublicCashierSession) {
     syncMatchedTimers()
     return
   }
+  if (next.phase === 'pay_link' || (next.phase === 'iframe' && next.channelType === 'native')) {
+    startNowTick()
+    startPoll(3000)
+    return
+  }
   if (next.phase === 'waiting_match') {
     startNowTick()
     startPoll(1000)
@@ -574,6 +652,7 @@ watch(
 watch(
   () => [session.value?.phase, knownRealName.value] as const,
   ([phase, name]) => {
+    if (name) rememberPayerName(name)
     if (phase === 'input_name' && name) void autoStartKnownName()
   },
 )
@@ -599,6 +678,30 @@ async function handleStartError(err: unknown) {
     return
   }
   ElMessage.error(msg)
+}
+
+function rememberPayerName(name?: string) {
+  const value = (name || '').trim()
+  if (!value || !token.value) return
+  realName.value = value
+  try {
+    sessionStorage.setItem(`cashier-payer-${token.value}`, value)
+  } catch {
+    /* ignore quota */
+  }
+}
+
+function goBack() {
+  if (window.history.length > 1) window.history.back()
+}
+
+function openNativePay() {
+  const url = session.value?.payUrl?.trim()
+  if (!url) {
+    ElMessage.warning('支付链接无效，请刷新页面')
+    return
+  }
+  window.open(url, '_blank', 'noopener,noreferrer')
 }
 
 function openAlipayApp() {
@@ -653,14 +756,6 @@ function onPaidUpload() {
   void submitProof(pendingProofFile.value)
 }
 
-function onPayLinkClick(ev: MouseEvent) {
-  const url = session.value?.payUrl?.trim()
-  if (!url) {
-    ev.preventDefault()
-    ElMessage.warning('支付链接无效，请刷新页面')
-  }
-}
-
 function confirmPaidUpload() {
   showRemind.value = false
   pickAlbum()
@@ -699,6 +794,7 @@ async function boot() {
 async function startWithName(name?: string): Promise<boolean> {
   submitting.value = true
   try {
+    rememberPayerName(name || knownRealName.value)
     const data = await publicApi.startCashier(token.value, name)
     applySession(data)
     return true
@@ -854,6 +950,153 @@ onBeforeUnmount(() => {
 .page-matched {
   background: #f3f4f6;
   padding-bottom: 8px;
+}
+
+.page-native {
+  background: #f3f4f6;
+  padding: 0 12px 8px;
+}
+
+.native-nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  margin: 0 -12px 8px;
+  padding: calc(6px + env(safe-area-inset-top)) 8px 10px;
+  background: #f3f4f6;
+}
+
+.native-nav h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: #111;
+}
+
+.native-nav-side {
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: #111;
+  font-size: 28px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.native-nav-cs {
+  color: #333;
+  cursor: default;
+}
+
+.native-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 92px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(100deg, #2b86ff 0%, #4aa3ff 55%, #5eb0ff 100%);
+}
+
+.native-hero-label {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.95;
+}
+
+.native-hero-amount {
+  margin: 2px 0 0;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.native-hero-badge {
+  flex-shrink: 0;
+  filter: drop-shadow(0 6px 10px rgba(15, 70, 160, 0.25));
+}
+
+.native-order {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 2px 8px;
+  font-size: 12px;
+  color: #8c8c8c;
+  word-break: break-all;
+}
+
+.native-copy-pill {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid #91caff;
+  border-radius: 13px;
+  background: #fff;
+  color: #1677ff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.native-rules {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #fff1f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  color: #e11d2e;
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 600;
+}
+
+.native-rules p { margin: 0; }
+.native-rules em {
+  font-style: normal;
+  font-weight: 800;
+}
+
+.native-rules-ico {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.native-name-warn {
+  margin: 10px 0 0;
+  padding: 9px 10px;
+  text-align: center;
+  background: #fff1f5;
+  color: #eb2f96;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.native-name-warn em {
+  font-style: normal;
+  font-weight: 800;
 }
 
 .pay-hero {
@@ -1407,6 +1650,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   font-weight: 700;
+  font-size: 16px;
 }
 
 .fast-bar p {
