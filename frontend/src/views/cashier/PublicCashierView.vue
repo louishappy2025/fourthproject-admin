@@ -1316,24 +1316,24 @@ onBeforeUnmount(() => {
 .page-matched .upload-shot,
 .page-matched .upload-shot.has-preview {
   flex: 1 1 auto;
-  min-height: 64px;
+  min-height: 88px;
   height: auto;
-  max-height: 88px;
+  max-height: none;
   margin-top: 4px;
 }
 
 .page-matched .upload-illus-img {
-  width: 40px;
-  height: 36px;
+  width: 48px;
+  height: 44px;
   margin-bottom: 0;
 }
 
 .page-matched .upload-shot strong {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .page-matched .upload-shot em {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .page-matched .native-nav {
@@ -1352,10 +1352,10 @@ onBeforeUnmount(() => {
 }
 
 .page-matched .match-rules {
-  padding: 4px 8px;
+  padding: 6px 10px;
   margin-bottom: 4px;
-  font-size: 10px;
-  line-height: 1.35;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .is-matched .pay-dock {
