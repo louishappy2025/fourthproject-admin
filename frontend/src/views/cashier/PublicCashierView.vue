@@ -113,7 +113,7 @@
               <div class="step-title"><span class="step-no">1</span>付款信息</div>
               <div class="remain-chip">
                 <img src="/cashier/icon-clock.svg" class="remain-clock-ico" alt="">
-                剩余付款时间：<em>{{ matchCountdown }}</em>
+                <span class="remain-chip-label">剩余付款时间：</span><em>{{ matchCountdown }}</em>
               </div>
             </div>
             <div class="pay-row">
@@ -221,7 +221,7 @@
               <div class="step-title"><span class="step-no">1</span>付款信息</div>
               <div class="remain-chip">
                 <img src="/cashier/icon-clock.svg" class="remain-clock-ico" alt="">
-                剩余付款时间：<em>{{ nativeCountdown }}</em>
+                <span class="remain-chip-label">剩余付款时间：</span><em>{{ nativeCountdown }}</em>
               </div>
             </div>
             <div class="pay-row">
@@ -1298,10 +1298,14 @@ onBeforeUnmount(() => {
   padding: 0 8px 0 6px;
   border-radius: 14px;
   background: #fff1f0;
-  color: #f5222d;
-  font-size: 13px;
-  font-weight: 500;
   white-space: nowrap;
+}
+
+.remain-chip-label {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 400;
+  font-size: 13px;
+  color: #f5222d;
 }
 
 .remain-chip em {
@@ -1309,7 +1313,7 @@ onBeforeUnmount(() => {
   font-size: 18px;
   font-family: Arial, Helvetica, sans-serif;
   font-weight: 700;
-  color: #f5222d;
+  color: #a8071a;
   font-variant-numeric: tabular-nums;
 }
 
