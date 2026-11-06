@@ -1305,9 +1305,9 @@ onBeforeUnmount(() => {
 }
 
 .page-matched .rematch-btn {
-  height: 30px;
+  height: 26px;
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .page-matched .upload-shot,
@@ -2030,6 +2030,7 @@ onBeforeUnmount(() => {
 .overlay-remind {
   padding: 24px 16px;
   align-items: center;
+  background: rgba(0, 0, 0, 0.62);
 }
 
 .intro-dialog {
@@ -2097,7 +2098,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background: #fff;
   border-radius: 22px;
-  padding: 0 16px 18px;
+  padding: 0 16px 14px;
   text-align: center;
   box-shadow: 0 16px 40px rgba(22, 80, 180, 0.22);
 }
@@ -2118,39 +2119,39 @@ onBeforeUnmount(() => {
 }
 
 .remind-hero {
-  margin: 0 -16px 8px;
-  padding: 22px 16px 8px;
-  background: linear-gradient(180deg, #7ec8ff 0%, #d6eeff 72%, #fff 100%);
+  margin: 0 -16px 4px;
+  padding: 14px 16px 4px;
+  background: linear-gradient(180deg, #2f86ff 0%, #6eb6ff 55%, #fff 100%);
 }
 
 .remind-hero img {
   display: block;
-  width: 180px;
+  width: 132px;
   height: auto;
   margin: 0 auto;
 }
 
 .remind-card h3 {
-  margin: 4px 0 0;
-  font-size: 20px;
+  margin: 2px 0 0;
+  font-size: 22px;
   font-weight: 800;
   color: #111;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .remind-lead {
-  margin: 8px 0 0;
-  font-size: 18px;
+  margin: 6px 0 0;
+  font-size: 20px;
   font-weight: 800;
   color: #1677ff;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .remind-desc {
-  margin: 8px 0 16px;
-  font-size: 13px;
+  margin: 6px 0 12px;
+  font-size: 15px;
   color: #8c8c8c;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .remind-actions {
@@ -2161,9 +2162,9 @@ onBeforeUnmount(() => {
 .remind-no,
 .remind-yes {
   flex: 1;
-  height: 44px;
+  height: 42px;
   border-radius: 10px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 650;
 }
 
