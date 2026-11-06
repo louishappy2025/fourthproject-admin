@@ -1305,9 +1305,11 @@ onBeforeUnmount(() => {
 }
 
 .page-matched .rematch-btn {
-  height: 26px;
-  margin-top: 6px;
-  font-size: 12px;
+  width: auto;
+  height: 32px;
+  margin: 6px auto 0;
+  padding: 0 18px;
+  font-size: 13px;
 }
 
 .page-matched .upload-shot,
@@ -2143,14 +2145,14 @@ onBeforeUnmount(() => {
   margin: 6px 0 0;
   font-size: 20px;
   font-weight: 800;
-  color: #1677ff;
+  color: #0958d9;
   line-height: 1.35;
 }
 
 .remind-desc {
   margin: 6px 0 12px;
   font-size: 15px;
-  color: #8c8c8c;
+  color: #434343;
   line-height: 1.5;
 }
 
