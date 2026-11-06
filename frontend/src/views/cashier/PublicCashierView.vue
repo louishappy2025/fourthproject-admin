@@ -1100,8 +1100,8 @@ onBeforeUnmount(() => {
   margin: 8px 0 0;
   padding: 6px 8px;
   text-align: center;
-  background: #fff1f5;
-  color: #eb2f96;
+  background: #fff1f0;
+  color: #e11d2e;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 650;
@@ -1298,7 +1298,7 @@ onBeforeUnmount(() => {
   padding: 0 8px 0 6px;
   border-radius: 14px;
   background: #fff1f0;
-  color: #cf1322;
+  color: #f5222d;
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
@@ -1309,7 +1309,7 @@ onBeforeUnmount(() => {
   font-size: 18px;
   font-weight: 900;
   font-family: 'Heiti SC', 'STHeiti', 'SimHei', 'PingFang SC', sans-serif;
-  color: #a8071a;
+  color: #f5222d;
   font-variant-numeric: tabular-nums;
 }
 
