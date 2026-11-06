@@ -536,20 +536,9 @@ function parseDateMs(value?: string | null): number | null {
   }
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})/)
   if (!m) return null
-  const y = Number(m[1])
-  const mo = Number(m[2]) - 1
-  const d = Number(m[3])
-  const h = Number(m[4])
-  const mi = Number(m[5])
-  const s = Number(m[6])
-  // 拦截器会把 ISO 截成钟面；+08:00 截完应按东八区，Z 截完应按 UTC。
-  // 哪个仍在未来用哪个，避免倒计时刚进页就变成 00:00。
-  const asCst = Date.UTC(y, mo, d, h - 8, mi, s)
-  const asUtc = Date.UTC(y, mo, d, h, mi, s)
-  const now = Date.now()
-  if (asCst > now) return asCst
-  if (asUtc > now) return asUtc
-  return asCst
+  // 拦截器会去掉时区，接口钟面按东八区。不能当 UTC，否则会多出约 8 小时。
+  const parsed = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}+08:00`)
+  return Number.isNaN(parsed) ? null : parsed
 }
 
 const matchExpireMs = computed(() => parseDateMs(session.value?.matchExpireAt))
