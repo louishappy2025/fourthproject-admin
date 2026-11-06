@@ -90,65 +90,83 @@
           </div>
         </section>
 
-        <section v-else-if="session.phase === 'matched'" class="page-body page-pay">
-          <p class="amount">{{ formatCnyYuan(payAmount) }}</p>
-          <p class="order-line">
-            订单号 {{ displayOrderNo || '-' }}
-            <button
-              v-if="displayOrderNo"
-              type="button"
-              class="copy-link"
-              @click="copyText(displayOrderNo)"
-            >复制</button>
-          </p>
-
-          <div class="rules">
-            <p>1.付款完成后，请及时截图付款明细并上传截图。</p>
-            <p>2.请在拉单成功后尽快完成付款。</p>
-            <p>3.重复支付，修改金额，超时支付将不予退款或补款。</p>
-            <p>4.已支付，取消订单不予退款或补款。</p>
-            <p>5.禁止充话费</p>
+        <section v-else-if="session.phase === 'matched'" class="page-body page-matched">
+          <div class="pay-hero">
+            <p class="pay-hero-label">应付金额</p>
+            <p class="pay-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
+            <p class="pay-hero-order">
+              订单号：{{ displayOrderNo || '-' }}
+              <button v-if="displayOrderNo" type="button" class="pay-hero-copy" @click="copyText(displayOrderNo)">⧉</button>
+            </p>
           </div>
 
-          <div class="info-card">
-            <div class="step-title"><span class="step-no">1</span>付款信息</div>
-            <div class="kv">
-              <span>收款姓名</span>
-              <button type="button" class="copy-val" @click="copyText(session.accountName || '')">
+          <div class="match-rules">
+            <p>1.付款完成后，请及时截图付款明细并上传截图。</p>
+            <p>2.请在订单成功后 <em>5 分钟内</em> 完成付款。</p>
+            <p>3.重复支付、修改金额、超时支付将不予退款或补款。</p>
+            <p>4.已支付，取消订单不予退款或补款。</p>
+            <p>5.禁止无返费。</p>
+          </div>
+
+          <div class="match-card">
+            <div class="match-card-head">
+              <div class="step-title"><span class="step-no">1</span>付款信息</div>
+              <div class="remain-chip">
+                <span class="remain-clock">◷</span>
+                剩余付款时间：<em>{{ matchCountdown }}</em>
+              </div>
+            </div>
+            <div class="pay-row">
+              <span class="pay-row-l"><i class="ico ico-wallet" />收款方式</span>
+              <span class="pay-row-r pay-method">
+                <span class="ali-mark">支</span>
+                {{ matchPayMethodLabel }}
+              </span>
+            </div>
+            <div class="pay-row">
+              <span class="pay-row-l"><i class="ico ico-user" />收款姓名</span>
+              <button type="button" class="pay-row-r copy-val" @click="copyText(session.accountName || '')">
                 <strong>{{ session.accountName || '-' }}</strong><em>复制</em>
               </button>
             </div>
-            <div class="kv">
-              <span>收款账户</span>
-              <button type="button" class="copy-val" @click="copyText(session.accountNo || '')">
+            <div class="pay-row">
+              <span class="pay-row-l"><i class="ico ico-card" />{{ isAlipayMatch ? '支付宝账号' : '收款账户' }}</span>
+              <button type="button" class="pay-row-r copy-val" @click="copyText(session.accountNo || '')">
                 <strong class="card-no">{{ session.accountNo || '-' }}</strong><em>复制</em>
               </button>
             </div>
-            <div class="kv">
-              <span>收款银行</span>
-              <button type="button" class="copy-val" @click="copyText(session.bankName || '')">
+            <div v-if="!isAlipayMatch" class="pay-row">
+              <span class="pay-row-l"><i class="ico ico-bank" />收款银行</span>
+              <button type="button" class="pay-row-r copy-val" @click="copyText(session.bankName || '')">
                 <strong>{{ session.bankName || '-' }}</strong><em>复制</em>
               </button>
             </div>
-            <div class="kv">
-              <span>订单金额</span>
-              <button type="button" class="copy-val" @click="copyText(String(payAmount))">
-                <strong>{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
+            <div class="pay-row">
+              <span class="pay-row-l"><i class="ico ico-amt" />订单金额</span>
+              <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount))">
+                <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
               </button>
             </div>
-            <p class="pay-tip">请按金额精确转账，否则可能无法到账</p>
+            <button type="button" class="open-ali" :disabled="matchTimedOut" @click="openAlipayApp">
+              <span class="ali-mark on-blue">支</span>
+              打开支付宝
+              <span class="open-ali-arrow">›</span>
+            </button>
+            <button type="button" class="rematch-btn" :disabled="rematching || matchTimedOut" @click="rematchAccount">
+              {{ rematching ? '正在获取…' : '无法转账，重新获取账号' }}
+            </button>
           </div>
 
-          <div class="info-card upload-card">
+          <div class="match-card upload-card">
             <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
-            <button class="upload-box" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" :disabled="matchTimedOut" @click="pickAlbum">
+            <button class="upload-shot" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" :disabled="matchTimedOut" @click="pickAlbum">
               <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="upload-preview" alt="付款截图">
               <template v-else>
-                <el-icon :size="22"><Upload /></el-icon>
-                <span>点击选择付款截图</span>
+                <span class="upload-illus">🖼+</span>
+                <strong>点击上传付款截图</strong>
+                <em>不上传截图无法到账</em>
               </template>
             </button>
-            <p v-if="proofPreviewUrl" class="reupload-hint">点击图片可更换，确认后点右下角提交</p>
           </div>
         </section>
 
@@ -244,18 +262,14 @@
             <img :src="proofPreviewUrl" class="proof-echo-sm" alt="已选付款截图">
             <p>已选择付款截图，点击可更换；确认后点右下角提交</p>
           </div>
-          <div v-if="session.phase === 'matched' || showIframePay || showPayLink" class="fast-bar">
-            <div class="fast-badge">传</div>
+          <div v-if="session.phase === 'matched' || showIframePay || showPayLink" class="fast-bar" :class="{ 'fast-bar-match': session.phase === 'matched' }">
+            <div class="fast-badge">↑</div>
             <p>
               已付款？上传付款截图后，资金方可到账！
               <br>
               请在规定时间内前完成上传，避免到账延迟。
             </p>
-            <div class="fast-actions">
-              <span v-if="hasMatchDeadline && matchRemainMs > 0" class="fast-count">{{ matchCountdown }}</span>
-              <span v-else-if="matchTimedOut" class="fast-count">00:00</span>
-              <button type="button" :disabled="session.phase === 'matched' && matchTimedOut" @click="pickAlbum">{{ proofPreviewUrl ? '更换图片' : '立即上传图片' }}</button>
-            </div>
+            <button type="button" :disabled="session.phase === 'matched' && matchTimedOut" @click="pickAlbum">{{ proofPreviewUrl ? '更换图片' : '立即上传图片' }}</button>
           </div>
           <footer class="foot-bar">
             <button type="button" class="foot-cancel" :disabled="!canCancel" @click="cancelPay">
@@ -331,6 +345,7 @@ const realName = ref('')
 const submitting = ref(false)
 const autoStartFailed = ref(false)
 const uploading = ref(false)
+const rematching = ref(false)
 const cancelling = ref(false)
 const showIntro = ref(false)
 const showRemind = ref(false)
@@ -354,14 +369,30 @@ const displayOrderNo = computed(() => {
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
 const proofUploaded = computed(() => session.value?.proofUploaded === true)
 const proofSubmitted = computed(() => session.value?.phase === 'pending_review' || proofUploaded.value)
+const isAlipayMatch = computed(() => detectAlipayPayee(session.value))
+const matchPayMethodLabel = computed(() => (isAlipayMatch.value ? '支付宝' : '支付宝转卡'))
 const payMethodLabel = computed(() => {
   const s = session.value
   if (!s) return '-'
-  if (s.phase === 'matched' || s.phase === 'pending_review') return s.bankName || '银行卡'
+  if (s.phase === 'matched' || s.phase === 'pending_review') return matchPayMethodLabel.value
   const url = (s.payUrl || '').toLowerCase()
   if (url.includes('alipay') || url.includes('alipays')) return '支付宝'
   return '在线支付'
 })
+
+function detectAlipayPayee(s: PublicCashierSession | null): boolean {
+  if (!s) return false
+  const method = String(s.paymentMethod || s.cardType || '').toLowerCase()
+  if (method === 'alipay' || method.includes('alipay')) return true
+  if (method === 'bank_card' || method === '0') return false
+  const bank = s.bankName || ''
+  if (/支付宝|alipay/i.test(bank)) return true
+  const no = (s.accountNo || '').replace(/\s/g, '')
+  if (no.includes('@')) return true
+  if (/^1[3-9]\d{9}$/.test(no)) return true
+  if (/^\d{15,19}$/.test(no)) return false
+  return !bank.trim()
+}
 const showFooter = computed(() => {
   if (proofSubmitted.value) return false
   if (session.value?.phase === 'waiting_match') return false
@@ -568,6 +599,34 @@ async function handleStartError(err: unknown) {
     return
   }
   ElMessage.error(msg)
+}
+
+function openAlipayApp() {
+  const acc = session.value?.accountNo?.trim()
+  if (acc) void copyText(acc)
+  window.location.href = 'alipays://platformapi/startapp'
+}
+
+async function rematchAccount() {
+  try {
+    await ElMessageBox.confirm('将重新匹配收款账号，当前账号将释放。确认继续？', '重新获取账号', {
+      type: 'warning',
+      confirmButtonText: '确认',
+      cancelButtonText: '取消',
+    })
+  } catch {
+    return
+  }
+  rematching.value = true
+  try {
+    const data = await publicApi.rematchCashier(token.value)
+    applySession(data)
+    ElMessage.success('已重新获取账号')
+  } catch (err) {
+    ElMessage.error(axiosMessage(err, '暂时无法更换账号，请稍后再试'))
+  } finally {
+    rematching.value = false
+  }
 }
 
 async function copyText(text: string) {
@@ -790,6 +849,259 @@ onBeforeUnmount(() => {
 .page-pay {
   display: flex;
   flex-direction: column;
+}
+
+.page-matched {
+  background: #f3f4f6;
+  padding-bottom: 8px;
+}
+
+.pay-hero {
+  background: linear-gradient(180deg, #2b7bff 0%, #3b89ff 48%, #4e97ff 100%);
+  border-radius: 14px;
+  color: #fff;
+  text-align: center;
+  padding: 14px 12px 16px;
+  margin-bottom: 8px;
+}
+
+.pay-hero-label {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.92;
+}
+
+.pay-hero-amount {
+  margin: 4px 0 6px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-hero-order {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.92;
+  word-break: break-all;
+}
+
+.pay-hero-copy {
+  margin-left: 4px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.match-rules {
+  background: #fff1f0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  color: #e11d2e;
+  font-size: 11px;
+  line-height: 1.55;
+  font-weight: 600;
+}
+
+.match-rules p { margin: 0; }
+.match-rules em {
+  font-style: normal;
+  font-weight: 800;
+}
+
+.match-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+
+.match-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.remain-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #f5222d;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.remain-chip em {
+  font-style: normal;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.remain-clock { font-size: 13px; }
+
+.pay-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 13px;
+}
+
+.pay-row:last-of-type { border-bottom: 0; }
+
+.pay-row-l {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8c8c8c;
+  flex-shrink: 0;
+}
+
+.pay-row-r {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  color: #111;
+  font-weight: 650;
+}
+
+.pay-method {
+  font-weight: 700;
+}
+
+.amt-red { color: #f5222d !important; }
+
+.ico {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: #dbe7ff;
+  color: #2f6bff;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.ico-wallet::before { content: '支'; }
+.ico-user::before { content: '人'; }
+.ico-card::before { content: '卡'; }
+.ico-bank::before { content: '行'; }
+.ico-amt::before { content: '¥'; }
+
+.ali-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ali-mark.on-blue {
+  background: #fff;
+  color: #1677ff;
+  margin-right: 6px;
+}
+
+.open-ali {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 22px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.open-ali-arrow {
+  margin-left: 4px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.rematch-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 40px;
+  margin-top: 10px;
+  border-radius: 22px;
+  border: 1px solid #91caff;
+  background: #fff;
+  color: #1677ff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.open-ali:disabled,
+.rematch-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.upload-shot {
+  width: 100%;
+  min-height: 132px;
+  margin-top: 8px;
+  border: 1px dashed #91caff;
+  border-radius: 12px;
+  background: #f4f9ff;
+  color: #1677ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.upload-shot.has-preview {
+  min-height: 0;
+  max-height: 220px;
+  padding: 8px;
+}
+
+.upload-shot strong {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.upload-shot em {
+  font-style: normal;
+  font-size: 12px;
+  color: #333;
+  font-weight: 700;
+}
+
+.upload-illus {
+  font-size: 28px;
+  line-height: 1;
+  margin-bottom: 4px;
 }
 
 .page-iframe {
@@ -1181,23 +1493,24 @@ onBeforeUnmount(() => {
 }
 
 .foot-cancel {
-  flex: 0 0 96px;
-  height: 44px;
-  border-radius: 8px;
-  border: 1px solid #ff4d4f !important;
+  flex: 0 0 108px;
+  height: 46px;
+  border-radius: 10px;
+  border: 1.5px solid #ff4d4f !important;
   color: #ff4d4f;
   background: #fff;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 650;
 }
 
 .foot-ok {
   flex: 1;
-  height: 44px;
-  border-radius: 8px;
+  height: 46px;
+  border-radius: 10px;
   background: #1677ff;
   color: #fff;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .overlay {

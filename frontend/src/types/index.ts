@@ -86,6 +86,9 @@ export interface PublicCashierSession {
   bankName?: string | null
   accountName?: string | null
   accountNo?: string | null
+  /** 撮合收款方式：alipay / bank_card */
+  paymentMethod?: string | null
+  cardType?: string | null
   /** 仅 phase=matched：撮合倒计时截止时间 */
   matchExpireAt?: string | null
   transferAmount?: number | null

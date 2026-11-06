@@ -24,6 +24,13 @@ export const publicApi = {
   cancelCashier: (token: string) =>
     http.delete<{ phase: string }, { phase: string }>(`/api/public/cashier/${token}`, publicOpts),
 
+  rematchCashier: (token: string) =>
+    http.post<PublicCashierSession, PublicCashierSession>(
+      `/api/public/cashier/${token}/rematch`,
+      {},
+      publicOpts,
+    ),
+
   uploadCashierProof: (token: string, file: File) => {
     const data = new FormData()
     data.append('file', file)
