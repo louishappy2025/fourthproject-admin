@@ -112,47 +112,48 @@
             <div class="match-card-head">
               <div class="step-title"><span class="step-no">1</span>付款信息</div>
               <div class="remain-chip">
-                <span class="remain-clock">◷</span>
+                <img src="/cashier/icon-clock.svg" class="remain-clock-ico" alt="">
                 剩余付款时间：<em>{{ matchCountdown }}</em>
               </div>
             </div>
             <div class="pay-row">
-              <span class="pay-row-l"><i class="ico ico-wallet" />收款方式</span>
+              <span class="pay-row-l"><img src="/cashier/icon-wallet.svg" class="row-ico" alt="">收款方式</span>
               <span class="pay-row-r pay-method">
-                <span class="ali-mark">支</span>
+                <img src="/cashier/icon-ali.svg" class="ali-mark-img" alt="">
                 {{ matchPayMethodLabel }}
               </span>
             </div>
             <div class="pay-row">
-              <span class="pay-row-l"><i class="ico ico-user" />收款姓名</span>
+              <span class="pay-row-l"><img src="/cashier/icon-user.svg" class="row-ico" alt="">收款姓名</span>
               <button type="button" class="pay-row-r copy-val" @click="copyText(session.accountName || '')">
                 <strong>{{ session.accountName || '-' }}</strong><em>复制</em>
               </button>
             </div>
             <div class="pay-row">
-              <span class="pay-row-l"><i class="ico ico-card" />{{ isAlipayMatch ? '支付宝账号' : '收款账户' }}</span>
+              <span class="pay-row-l"><img src="/cashier/icon-card.svg" class="row-ico" alt="">{{ isAlipayMatch ? '支付宝账号' : '收款账户' }}</span>
               <button type="button" class="pay-row-r copy-val" @click="copyText(session.accountNo || '')">
                 <strong class="card-no">{{ session.accountNo || '-' }}</strong><em>复制</em>
               </button>
             </div>
             <div v-if="!isAlipayMatch" class="pay-row">
-              <span class="pay-row-l"><i class="ico ico-bank" />收款银行</span>
+              <span class="pay-row-l"><img src="/cashier/icon-bank.svg" class="row-ico" alt="">收款银行</span>
               <button type="button" class="pay-row-r copy-val" @click="copyText(session.bankName || '')">
                 <strong>{{ session.bankName || '-' }}</strong><em>复制</em>
               </button>
             </div>
             <div class="pay-row">
-              <span class="pay-row-l"><i class="ico ico-amt" />订单金额</span>
+              <span class="pay-row-l"><img src="/cashier/icon-bill.svg" class="row-ico" alt="">订单金额</span>
               <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount))">
                 <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
               </button>
             </div>
             <button type="button" class="open-ali" :disabled="matchTimedOut" @click="openAlipayApp">
-              <span class="ali-mark on-blue">支</span>
+              <img src="/cashier/icon-ali-on-blue.svg" class="ali-mark-img on-blue" alt="">
               打开支付宝
               <span class="open-ali-arrow">›</span>
             </button>
             <button type="button" class="rematch-btn" :disabled="rematching || matchTimedOut" @click="rematchAccount">
+              <img src="/cashier/icon-refresh.svg" class="refresh-ico" alt="">
               {{ rematching ? '正在获取…' : '无法转账，重新获取账号' }}
             </button>
           </div>
@@ -162,7 +163,7 @@
             <button class="upload-shot" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" :disabled="matchTimedOut" @click="pickAlbum">
               <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="upload-preview" alt="付款截图">
               <template v-else>
-                <span class="upload-illus">🖼+</span>
+                <img src="/cashier/icon-photo-plus.svg" class="upload-illus-img" alt="">
                 <strong>点击上传付款截图</strong>
                 <em>不上传截图无法到账</em>
               </template>
@@ -219,25 +220,25 @@
             <div class="match-card-head">
               <div class="step-title"><span class="step-no">1</span>付款信息</div>
               <div class="remain-chip">
-                <span class="remain-clock">◷</span>
+                <img src="/cashier/icon-clock.svg" class="remain-clock-ico" alt="">
                 剩余付款时间：<em>{{ nativeCountdown }}</em>
               </div>
             </div>
             <div class="pay-row">
-              <span class="pay-row-l">收款方式</span>
+              <span class="pay-row-l"><img src="/cashier/icon-wallet.svg" class="row-ico" alt="">收款方式</span>
               <span class="pay-row-r pay-method">
-                <span class="ali-mark">支</span>
+                <img src="/cashier/icon-ali.svg" class="ali-mark-img" alt="">
                 支付宝
               </span>
             </div>
             <div class="pay-row">
-              <span class="pay-row-l">订单金额</span>
+              <span class="pay-row-l"><img src="/cashier/icon-bill.svg" class="row-ico" alt="">订单金额</span>
               <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount))">
                 <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
               </button>
             </div>
             <button type="button" class="open-ali" :disabled="!session.payUrl" @click="openNativePay">
-              <span class="ali-mark on-blue">支</span>
+              <img src="/cashier/icon-ali-on-blue.svg" class="ali-mark-img on-blue" alt="">
               立即支付
             </button>
             <p class="native-name-warn">
@@ -250,7 +251,7 @@
             <button class="upload-shot" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" @click="pickAlbum">
               <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="upload-preview" alt="付款截图">
               <template v-else>
-                <span class="upload-illus">🖼+</span>
+                <img src="/cashier/icon-photo-plus.svg" class="upload-illus-img" alt="">
                 <strong>点击上传付款截图</strong>
                 <em>不上传截图无法到账</em>
               </template>
@@ -314,14 +315,13 @@
             <img :src="proofPreviewUrl" class="proof-echo-sm" alt="已选付款截图">
             <p>已选择付款截图，点击可更换；确认后点右下角提交</p>
           </div>
-          <div v-if="session.phase === 'matched' || showIframePay || showPayLink" class="fast-bar" :class="{ 'fast-bar-match': session.phase === 'matched' }">
-            <div class="fast-badge">🖼</div>
-            <p>
-              已付款？上传付款截图后，资金方可到账！
-              <br>
-              请在规定时间内前完成上传，避免到账延迟。
-            </p>
-            <button type="button" :disabled="session.phase === 'matched' && matchTimedOut" @click="pickAlbum">{{ proofPreviewUrl ? '更换图片' : '立即上传图片' }} ›</button>
+          <div v-if="session.phase === 'matched' || showIframePay || showPayLink" class="fast-bar">
+            <img src="/cashier/icon-upload.svg" class="fast-badge-img" alt="">
+            <div class="fast-copy">
+              <strong>已付款？上传付款截图后，资金方可到账！</strong>
+              <span>请在规定时间内前完成上传，避免到账延迟。</span>
+            </div>
+            <button type="button" :disabled="session.phase === 'matched' && matchTimedOut" @click="pickAlbum">立即上传图片 ›</button>
           </div>
           <footer class="foot-bar">
             <button type="button" class="foot-cancel" :disabled="!canCancel" @click="cancelPay">
@@ -1160,9 +1160,10 @@ onBeforeUnmount(() => {
   font-size: 15px;
 }
 
-.page-native .upload-illus {
-  font-size: 24px;
-  margin-bottom: 2px;
+.page-native .upload-illus-img {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 0;
 }
 
 .is-native .pay-dock {
@@ -1174,11 +1175,15 @@ onBeforeUnmount(() => {
   margin-bottom: 6px;
 }
 
-.is-native .fast-bar p {
-  font-size: 12px;
+.is-native .fast-copy strong {
+  font-size: 11px;
 }
 
-.is-native .fast-badge {
+.is-native .fast-copy span {
+  font-size: 10px;
+}
+
+.is-native .fast-badge-img {
   width: 28px;
   height: 28px;
 }
@@ -1264,9 +1269,13 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #f5222d;
-  font-size: 12px;
-  font-weight: 650;
+  height: 24px;
+  padding: 0 8px 0 6px;
+  border-radius: 12px;
+  background: #fff1f0;
+  color: #ff4d4f;
+  font-size: 11px;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -1276,7 +1285,11 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
 }
 
-.remain-clock { font-size: 13px; }
+.remain-clock-ico {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
 
 .pay-row {
   display: flex;
@@ -1309,47 +1322,36 @@ onBeforeUnmount(() => {
 }
 
 .pay-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-weight: 700;
 }
 
 .amt-red { color: #f5222d !important; }
 
-.ico {
-  display: inline-block;
+.row-ico {
   width: 16px;
   height: 16px;
-  border-radius: 4px;
-  background: #dbe7ff;
-  color: #2f6bff;
-  font-size: 10px;
-  line-height: 16px;
-  text-align: center;
-  font-style: normal;
-  font-weight: 800;
+  display: block;
+  flex-shrink: 0;
 }
 
-.ico-wallet::before { content: '支'; }
-.ico-user::before { content: '人'; }
-.ico-card::before { content: '卡'; }
-.ico-bank::before { content: '行'; }
-.ico-amt::before { content: '¥'; }
-
-.ali-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.ali-mark-img {
   width: 18px;
   height: 18px;
+  display: block;
+  flex-shrink: 0;
   border-radius: 4px;
-  background: #1677ff;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
 }
 
-.ali-mark.on-blue {
-  background: #fff;
-  color: #1677ff;
+.ali-mark-img.on-blue {
+  margin-right: 6px;
+}
+
+.refresh-ico {
+  width: 16px;
+  height: 16px;
   margin-right: 6px;
 }
 
@@ -1431,10 +1433,11 @@ onBeforeUnmount(() => {
   font-weight: 700;
 }
 
-.upload-illus {
-  font-size: 28px;
-  line-height: 1;
-  margin-bottom: 4px;
+.upload-illus-img {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 2px;
+  display: block;
 }
 
 .page-iframe {
@@ -1729,28 +1732,37 @@ onBeforeUnmount(() => {
   margin-bottom: 8px;
 }
 
-.fast-badge {
+.fast-badge-img {
   flex-shrink: 0;
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #fa8c16;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 16px;
+  display: block;
 }
 
-.fast-bar p {
+.fast-copy {
   flex: 1;
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  font-family: 'Heiti SC', 'STHeiti', 'SimHei', 'PingFang SC', 'Noto Sans SC', sans-serif;
+  min-width: 0;
   color: #ad4e00;
-  line-height: 1.4;
+  line-height: 1.45;
+}
+
+.fast-copy strong,
+.fast-copy span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.fast-copy strong {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fast-copy span {
+  font-size: 11px;
+  font-weight: 400;
 }
 
 .fast-actions {
@@ -1773,12 +1785,14 @@ onBeforeUnmount(() => {
 }
 
 .fast-bar button {
+  flex-shrink: 0;
   background: #fa8c16;
   color: #fff;
   border-radius: 8px;
-  padding: 7px 10px;
-  font-size: 12px;
+  padding: 7px 8px;
+  font-size: 11px;
   font-weight: 650;
+  white-space: nowrap;
 }
 
 .field-label {
