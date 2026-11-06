@@ -119,7 +119,7 @@
             <div class="pay-row">
               <span class="pay-row-l"><img src="/cashier/icon-wallet.svg" class="row-ico" alt="">收款方式</span>
               <span class="pay-row-r pay-method">
-                <img src="/cashier/icon-ali.svg" class="ali-mark-img" alt="">
+                <span class="ali-mark">支</span>
                 {{ matchPayMethodLabel }}
               </span>
             </div>
@@ -148,7 +148,7 @@
               </button>
             </div>
             <button type="button" class="open-ali" :disabled="matchTimedOut" @click="openAlipayApp">
-              <img src="/cashier/icon-ali-on-blue.svg" class="ali-mark-img on-blue" alt="">
+              <span class="ali-mark on-blue">支</span>
               打开支付宝
               <span class="open-ali-arrow">›</span>
             </button>
@@ -191,13 +191,13 @@
               <p class="native-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
             </div>
             <div class="native-hero-badge" aria-hidden="true">
-              <svg viewBox="0 0 64 64" width="52" height="52">
-                <rect x="14" y="10" width="32" height="42" rx="6" fill="#fff" opacity="0.95" />
-                <rect x="22" y="18" width="16" height="3" rx="1.5" fill="#8ec8ff" />
-                <rect x="22" y="25" width="16" height="3" rx="1.5" fill="#8ec8ff" />
-                <rect x="22" y="32" width="11" height="3" rx="1.5" fill="#8ec8ff" />
-                <circle cx="44" cy="46" r="10" fill="#2f6bff" />
-                <path d="M39.5 46.2l3 3.1 6.2-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <svg viewBox="0 0 72 72" width="56" height="56">
+                <rect x="16" y="8" width="34" height="46" rx="7" fill="#fff"/>
+                <rect x="24" y="18" width="18" height="3.2" rx="1.6" fill="#9fd0ff"/>
+                <rect x="24" y="26" width="18" height="3.2" rx="1.6" fill="#9fd0ff"/>
+                <rect x="24" y="34" width="12" height="3.2" rx="1.6" fill="#9fd0ff"/>
+                <circle cx="50" cy="52" r="12" fill="#2f7dff"/>
+                <path d="M44.8 52.2l3.6 3.6 7.4-7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </div>
           </div>
@@ -225,20 +225,21 @@
               </div>
             </div>
             <div class="pay-row">
-              <span class="pay-row-l"><img src="/cashier/icon-wallet.svg" class="row-ico" alt="">收款方式</span>
+              <span class="pay-row-l">收款方式</span>
               <span class="pay-row-r pay-method">
-                <img src="/cashier/icon-ali.svg" class="ali-mark-img" alt="">
+                <span class="ali-mark">支</span>
                 支付宝
               </span>
             </div>
             <div class="pay-row">
-              <span class="pay-row-l"><img src="/cashier/icon-bill.svg" class="row-ico" alt="">订单金额</span>
+              <span class="pay-row-l">订单金额</span>
               <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount))">
-                <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
+                <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong>
+                <em class="copy-pill">复制</em>
               </button>
             </div>
             <button type="button" class="open-ali" :disabled="!session.payUrl" @click="openNativePay">
-              <img src="/cashier/icon-ali-on-blue.svg" class="ali-mark-img on-blue" alt="">
+              <span class="ali-mark on-blue">支</span>
               立即支付
             </button>
             <p class="native-name-warn">
@@ -957,7 +958,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
   background: #f3f4f6;
   padding: 0 12px 4px;
 }
@@ -1003,9 +1004,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 72px;
-  padding: 10px 16px;
-  border-radius: 14px;
+  min-height: 84px;
+  padding: 14px 18px;
+  border-radius: 16px;
   color: #fff;
   background: linear-gradient(100deg, #2b86ff 0%, #4aa3ff 55%, #5eb0ff 100%);
 }
@@ -1017,8 +1018,8 @@ onBeforeUnmount(() => {
 }
 
 .native-hero-amount {
-  margin: 0;
-  font-size: 30px;
+  margin: 2px 0 0;
+  font-size: 32px;
   font-weight: 800;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
@@ -1112,58 +1113,76 @@ onBeforeUnmount(() => {
 
 .page-native .match-card {
   flex-shrink: 0;
-  padding: 8px 12px;
-  margin-bottom: 6px;
+  padding: 12px 14px 14px;
+  margin-bottom: 8px;
 }
 
 .page-native .upload-card {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   margin-bottom: 0;
 }
 
 .page-native .match-card-head {
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
 .page-native .step-title {
   margin-bottom: 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .page-native .pay-row {
-  padding: 7px 0;
+  padding: 11px 0;
 }
 
 .page-native .open-ali {
-  height: 40px;
-  margin-top: 8px;
-  font-size: 15px;
+  height: 44px;
+  margin-top: 12px;
+  font-size: 16px;
+}
+
+.page-native .native-name-warn {
+  margin-top: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
 }
 
 .page-native .upload-shot,
 .page-native .upload-shot.has-preview {
-  flex: 1 1 auto;
-  min-height: 86px;
-  max-height: none;
-  margin-top: 6px;
-  padding: 6px;
+  flex: none;
+  height: 128px;
+  min-height: 128px;
+  max-height: 128px;
+  margin-top: 8px;
+  padding: 8px;
 }
 
 .page-native .upload-preview {
-  max-height: 100%;
+  max-height: 112px;
 }
 
 .page-native .upload-shot strong {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .page-native .upload-illus-img {
-  width: 52px;
+  width: 58px;
   height: 52px;
-  margin-bottom: 0;
+  margin-bottom: 2px;
+}
+
+.page-native .copy-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border: 1px solid #91caff;
+  border-radius: 11px;
+  color: #1677ff;
+  font-style: normal;
+  font-size: 12px;
 }
 
 .is-native .pay-dock {
@@ -1335,6 +1354,28 @@ onBeforeUnmount(() => {
   height: 16px;
   display: block;
   flex-shrink: 0;
+}
+
+.ali-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  font-family: 'PingFang SC', 'Noto Sans SC', sans-serif;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.ali-mark.on-blue {
+  background: #fff;
+  color: #1677ff;
+  margin-right: 6px;
 }
 
 .ali-mark-img {
