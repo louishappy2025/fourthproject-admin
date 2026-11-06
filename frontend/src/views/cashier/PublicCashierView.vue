@@ -203,7 +203,7 @@
           </div>
 
           <div class="native-order">
-            <span>订单号 {{ displayOrderNo || '-' }}</span>
+            <span>订单号：{{ displayOrderNo || '-' }}</span>
             <button v-if="displayOrderNo" type="button" class="native-copy-pill" @click="copyText(displayOrderNo)">复制</button>
           </div>
 
@@ -1294,11 +1294,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 26px;
+  height: 28px;
   padding: 0 8px 0 6px;
-  border-radius: 13px;
+  border-radius: 14px;
   background: #fff1f0;
-  color: #ff4d4f;
+  color: #cf1322;
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
@@ -1306,8 +1306,10 @@ onBeforeUnmount(() => {
 
 .remain-chip em {
   font-style: normal;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight: 900;
+  font-family: 'Heiti SC', 'STHeiti', 'SimHei', 'PingFang SC', sans-serif;
+  color: #a8071a;
   font-variant-numeric: tabular-nums;
 }
 
