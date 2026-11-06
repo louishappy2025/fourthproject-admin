@@ -5,44 +5,43 @@
     </div>
 
     <el-row :gutter="20">
-      <!-- IP 锁定操作 -->
       <el-col :span="12">
         <div class="action-card">
-          <div class="action-card-title">锁定 IP</div>
+          <div class="action-card-title">封锁 / 手动拉黑 IP</div>
           <el-form :model="lockForm" label-width="110px">
             <el-form-item label="IP 地址">
               <el-input v-model="lockForm.ip" placeholder="如: 1.2.3.4" />
             </el-form-item>
-            <el-form-item label="锁定方式">
+            <el-form-item label="封锁方式">
               <el-radio-group v-model="lockMode">
-                <el-radio value="minutes">锁定分钟数</el-radio>
-                <el-radio value="until">锁定至</el-radio>
+                <el-radio value="minutes">临时（分钟）</el-radio>
+                <el-radio value="until">临时（截止时间）</el-radio>
+                <el-radio value="permanent">永久拉黑</el-radio>
               </el-radio-group>
             </el-form-item>
-            <el-form-item v-if="lockMode === 'minutes'" label="锁定时长(分)">
+            <el-form-item v-if="lockMode === 'minutes'" label="封锁时长(分)">
               <el-input-number v-model="lockForm.lockedMinutes" :min="1" style="width: 100%" />
             </el-form-item>
-            <el-form-item v-else label="锁定至">
+            <el-form-item v-else-if="lockMode === 'until'" label="封锁至">
               <el-date-picker v-model="lockForm.lockedUntil" type="datetime" placeholder="选择时间" :value-format="dateTimeValueFormat" style="width: 100%" />
             </el-form-item>
             <el-form-item>
-              <el-button type="danger" :loading="locking" @click="handleLock">锁定 IP</el-button>
+              <el-button type="danger" :loading="locking" @click="handleLock">{{ lockMode === 'permanent' ? '永久拉黑' : '封锁 IP' }}</el-button>
             </el-form-item>
           </el-form>
         </div>
       </el-col>
 
-      <!-- IP 查询 & 解锁 -->
       <el-col :span="12">
         <div class="action-card">
-          <div class="action-card-title">查询 / 解锁 IP</div>
+          <div class="action-card-title">查询 / 解封 IP</div>
           <el-form label-width="80px">
             <el-form-item label="IP 地址">
               <el-input v-model="queryIp" placeholder="如: 1.2.3.4" />
             </el-form-item>
             <el-form-item>
               <el-button type="primary" :loading="querying" @click="handleQuery">查询状态</el-button>
-              <el-button type="warning" :loading="unlocking" @click="handleUnlock">解锁</el-button>
+              <el-button type="warning" :loading="unlocking" @click="handleUnlock">解封</el-button>
             </el-form-item>
           </el-form>
 
@@ -52,36 +51,55 @@
               <span class="status-value mono">{{ lockStatus.ip }}</span>
             </div>
             <div class="status-row">
-              <span class="status-label">锁定至</span>
-              <span class="status-value">{{ lockStatus.lockedUntil }}</span>
+              <span class="status-label">来源</span>
+              <span class="status-value">{{ sourceLabel(lockStatus.source) }}</span>
+            </div>
+            <div class="status-row">
+              <span class="status-label">封锁至</span>
+              <span class="status-value">{{ lockStatus.permanent ? '永久' : (lockStatus.lockedUntil || '-') }}</span>
             </div>
             <div class="status-row">
               <span class="status-label">剩余时间</span>
-              <span class="status-value red">{{ Math.ceil(lockStatus.remainingSeconds / 60) }} 分钟</span>
+              <span class="status-value red">{{ formatRemaining(lockStatus.remainingSeconds, lockStatus.permanent) }}</span>
             </div>
           </div>
         </div>
       </el-col>
     </el-row>
 
-    <!-- IP 锁定列表 -->
     <div class="table-card" style="margin-top: 20px">
       <div class="page-title-bar" style="margin-bottom: 16px">
-        <h3>当前锁定列表</h3>
-        <el-button size="small" :icon="Refresh" @click="loadLockList">刷新</el-button>
+        <h3>当前封锁列表</h3>
+        <div class="list-actions">
+          <el-input v-model="lockQuery.ip" placeholder="按 IP 模糊搜索" clearable style="width: 200px" @keyup.enter="loadLockList" />
+          <el-button size="small" :icon="Refresh" @click="loadLockList">刷新</el-button>
+        </div>
       </div>
       <PageTable :data="lockList" :total="lockTotal" :loading="lockListLoading" :page="lockQuery.pageNumber" :size="lockQuery.pageSize" @page-change="onLockPageChange">
         <el-table-column label="IP" prop="ip" min-width="140">
           <template #default="{ row }"><span class="mono-text">{{ row.ip }}</span></template>
         </el-table-column>
-        <el-table-column label="锁定至" prop="lockedUntil" min-width="180" />
+        <el-table-column label="来源" min-width="110" align="center">
+          <template #default="{ row }">{{ sourceLabel(row.source) }}</template>
+        </el-table-column>
+        <el-table-column label="类型" min-width="80" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.permanent ? 'danger' : 'warning'" size="small">{{ row.permanent ? '永久' : '临时' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="封锁至" min-width="180">
+          <template #default="{ row }">{{ row.permanent ? '永久' : (row.lockedUntil || '-') }}</template>
+        </el-table-column>
+        <el-table-column label="剩余时间" min-width="140">
+          <template #default="{ row }">{{ formatRemaining(row.remainingSeconds, row.permanent) }}</template>
+        </el-table-column>
         <el-table-column label="操作人ID" prop="operatorUserId" width="100" align="center">
           <template #default="{ row }">{{ row.operatorUserId ?? '-' }}</template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
         <el-table-column label="操作" min-width="80" fixed="right">
           <template #default="{ row }">
-            <el-button text type="warning" size="small" @click="unlockIp(row.ip)">解锁</el-button>
+            <el-button text type="warning" size="small" @click="unlockIp(row.ip)">解封</el-button>
           </template>
         </el-table-column>
       </PageTable>
@@ -99,7 +117,7 @@ import { monitorApi } from '@/api/monitor'
 import { dateTimeValueFormat } from '@/utils/date'
 import type { IpLockReq, IpLockStatus, IpLockRecord } from '@/types'
 
-const lockMode = ref<'minutes' | 'until'>('minutes')
+const lockMode = ref<'minutes' | 'until' | 'permanent'>('minutes')
 const locking = ref(false)
 const querying = ref(false)
 const unlocking = ref(false)
@@ -108,6 +126,26 @@ const lockStatus = ref<IpLockStatus | null>(null)
 
 const lockForm = reactive<IpLockReq>({ ip: '', lockedMinutes: 60 })
 
+function sourceLabel(source?: string) {
+  if (source === 'auto') return '自动封锁'
+  if (source === 'manual') return '手动拉黑'
+  return source || '-'
+}
+
+function formatRemaining(sec?: number | null, permanent?: boolean) {
+  if (permanent || sec === -1) return '永久'
+  if (sec == null) return '-'
+  if (sec <= 0) return '已到期'
+  const m = Math.floor(sec / 60)
+  const s = sec % 60
+  if (m >= 60) {
+    const h = Math.floor(m / 60)
+    return `${h} 小时 ${m % 60} 分`
+  }
+  if (m > 0) return `${m} 分 ${s} 秒`
+  return `${s} 秒`
+}
+
 const lockList = ref<IpLockRecord[]>([])
 const lockTotal = ref(0)
 const lockListLoading = ref(false)
@@ -115,13 +153,15 @@ const lockQuery = reactive({ pageNumber: 1, pageSize: 20, ip: '' })
 
 async function handleLock() {
   if (!lockForm.ip) { ElMessage.warning('请输入 IP 地址'); return }
+  if (lockMode.value === 'until' && !lockForm.lockedUntil) { ElMessage.warning('请选择截止时间'); return }
   locking.value = true
   try {
     const data: IpLockReq = { ip: lockForm.ip }
-    if (lockMode.value === 'minutes') data.lockedMinutes = lockForm.lockedMinutes
+    if (lockMode.value === 'permanent') data.permanent = true
+    else if (lockMode.value === 'minutes') data.lockedMinutes = lockForm.lockedMinutes
     else data.lockedUntil = lockForm.lockedUntil
     await securityApi.lockIp(data)
-    ElMessage.success('IP 锁定成功')
+    ElMessage.success(lockMode.value === 'permanent' ? 'IP 已永久拉黑' : 'IP 已封锁')
     loadLockList()
   } finally { locking.value = false }
 }
@@ -130,10 +170,16 @@ async function handleQuery() {
   if (!queryIp.value) { ElMessage.warning('请输入 IP 地址'); return }
   querying.value = true
   try {
-    lockStatus.value = await securityApi.queryIpLock(queryIp.value)
+    const data = await securityApi.queryIpLock(queryIp.value)
+    if (!data?.ip) {
+      lockStatus.value = null
+      ElMessage.info('该 IP 未被封锁')
+    } else {
+      lockStatus.value = data
+    }
   } catch {
     lockStatus.value = null
-    ElMessage.info('该 IP 未被锁定')
+    ElMessage.info('该 IP 未被封锁')
   } finally { querying.value = false }
 }
 
@@ -146,7 +192,7 @@ async function unlockIp(ip: string) {
   unlocking.value = true
   try {
     await securityApi.unlockIp(ip)
-    ElMessage.success('IP 已解锁')
+    ElMessage.success('IP 已解封')
     lockStatus.value = null
     loadLockList()
   } finally { unlocking.value = false }
@@ -201,4 +247,5 @@ onMounted(loadLockList)
 .status-value.mono { font-family: 'Courier New', monospace; }
 .status-value.red { color: #ef4444; font-weight: 600; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #64748b; }
+.list-actions { display: flex; align-items: center; gap: 8px; }
 </style>

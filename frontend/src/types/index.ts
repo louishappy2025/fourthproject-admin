@@ -2234,22 +2234,31 @@ export interface RobotConfigForm {
 // ===== 系统安全 =====
 export interface IpLockReq {
   ip: string
+  permanent?: boolean
   lockedMinutes?: number
   lockedUntil?: string
 }
 
+export type IpLockSource = 'auto' | 'manual'
+
 export interface IpLockStatus {
   ip: string
-  lockedUntil: string
+  source?: IpLockSource | string
+  permanent?: boolean
+  lockedUntil?: string | null
   remainingSeconds: number
+  operatorUserId?: number | null
+  createdAt?: string
 }
 
 export interface IpLockRecord {
   id: number
   ip: string
-  lockedUntil: string
-  operatorUserId?: number
+  source?: IpLockSource | string
+  permanent?: boolean
+  lockedUntil?: string | null
   remainingSeconds?: number
+  operatorUserId?: number | null
   createdAt?: string
 }
 

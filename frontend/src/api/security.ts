@@ -9,5 +9,5 @@ export const securityApi = {
     http.get<IpLockStatus, IpLockStatus>('/api/security/ip-lock', { params: { ip } }),
 
   unlockIp: (ip: string) =>
-    http.delete(`/api/security/ip-lock/${ip}`),
+    http.delete(`/api/security/ip-lock/${encodeURIComponent(ip)}`),
 }

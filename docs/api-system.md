@@ -831,29 +831,71 @@ USDT地址: {地址} (请勿在此复制地址,请勿在此复制地址)
 
 ## 13. 系统安全
 
-### 13.1 锁定 IP
+> 权限：`system.ip_lock.manage`（⚠️ 仅总台超管可用）
+
+### 13.1 封锁 / 手动拉黑 IP
 `POST /api/security/ip-lock`
 
+**请求体**：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `ip` | string | ✅ 必填，目标 IP |
+| `permanent` | boolean | `true` = 永久拉黑；缺省视为临时 |
+| `lockedMinutes` | int | 临时封锁分钟数；缺省使用平台配置默认值（通常 30 分钟） |
+| `lockedUntil` | datetime | 临时封锁截止时间（与 `lockedMinutes` 二选一；`permanent=true` 时忽略） |
+
+**示例 — 临时封锁 60 分钟**：
 ```json
 { "ip": "1.2.3.4", "lockedMinutes": 60 }
 ```
-或指定截止时间:
+
+**示例 — 永久拉黑**：
 ```json
-{ "ip": "1.2.3.4", "lockedUntil": "2026-03-20T10:00:00" }
+{ "ip": "1.2.3.4", "permanent": true }
 ```
 
-### 13.2 查询 IP 锁定状态
-`GET /api/security/ip-lock`
+**响应**：
 
-**查询参数**: ip（如 `1.2.3.4`）
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `ip` | string | 被封锁的 IP |
+| `source` | string | `auto`=登录失败自动封锁，`manual`=后台手动拉黑 |
+| `permanent` | boolean | `true`=永久封锁 |
+| `lockedUntil` | datetime \| null | 临时封锁截止时间；永久时为 `null` |
+| `remainingSeconds` | long | 剩余秒数；永久时为 `-1` |
+| `operatorUserId` | number | 操作人 ID |
+| `createdAt` | datetime | 创建时间 |
 
-**响应**:
+**常见错误**：
+
+| HTTP | message |
+|---|---|
+| 400 | IP 地址不能为空 |
+| 403 | 无操作权限 |
+
+---
+
+### 13.2 查询 IP 封锁状态
+`GET /api/security/ip-lock?ip=1.2.3.4`
+
+**响应**（未封锁时返回空对象 `{}`）：
 ```json
-{ "ip": "1.2.3.4", "lockedUntil": "2026-03-20T10:00:00", "remainingSeconds": 3600 }
+{
+  "ip": "1.2.3.4",
+  "source": "manual",
+  "permanent": false,
+  "lockedUntil": "2026-11-06T13:00:00",
+  "remainingSeconds": 756
+}
 ```
+
+---
 
 ### 13.3 解锁 IP
 `DELETE /api/security/ip-lock/{ip}`
+
+解封后该 IP 立即恢复可登录状态。
 
 ---
 
@@ -911,21 +953,35 @@ USDT地址: {地址} (请勿在此复制地址,请勿在此复制地址)
 | `bizDescription` | 操作描述（中文），与 `bizTypeName` 内容相同；历史记录可能为英文 |
 | `businessId` | 关联业务主键（如平台订单号），可用于查某笔订单的完整操作流水 |
 
-### 14.3 IP 锁定列表
+### 14.3 IP 封锁列表
 `GET /api/monitor/ip-locks`
 
-**查询参数**: pageNumber、pageSize、ip（模糊）
+> 权限：`system.monitor.view`
+
+**查询参数**: pageNumber、pageSize、ip（模糊匹配）
 
 **响应示例**（`records` 内每条记录）:
 ```json
 {
   "id": 1,
   "ip": "1.2.3.4",
-  "lockedUntil": "2026-03-20T18:00:00",
-  "operatorUserId": 1,
-  "createdAt": "2026-03-20T15:00:00"
+  "source": "auto",
+  "permanent": false,
+  "lockedUntil": "2026-11-06T18:00:00",
+  "remainingSeconds": 1234,
+  "operatorUserId": null,
+  "createdAt": "2026-11-06T17:00:00"
 }
 ```
+
+| 字段 | 说明 |
+|---|---|
+| `source` | `auto`=登录失败次数超限自动触发；`manual`=后台手动拉黑 |
+| `permanent` | `true`=永久封锁，`lockedUntil` 为 `null` |
+| `remainingSeconds` | 剩余封锁秒数；永久封锁时为 `-1` |
+| `operatorUserId` | 执行操作的管理员 ID；自动封锁时为 `null` |
+
+> 💡 **解封操作**：在此列表中找到目标 IP，调用 `DELETE /api/security/ip-lock/{ip}` 即可解封。
 
 ---
 
