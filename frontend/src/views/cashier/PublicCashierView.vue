@@ -22,17 +22,16 @@
     <template v-else-if="session">
       <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched', 'is-expire': session.phase === 'order_expired', 'is-abnormal': session.phase === 'abnormal' }">
         <section v-if="session.phase === 'abnormal'" class="page-body page-abnormal">
-          <img class="abnormal-waves" src="/cashier/abnormal-waves.jpg" alt="">
           <header class="native-nav">
             <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
             <h1>订单支付</h1>
             <button type="button" class="native-nav-side native-nav-cs" aria-label="客服" @click="contactCashierCs">
-              <img src="/cashier/abnormal-headphone.jpg" alt="">
+              <img src="/cashier/abnormal-headphone.png" alt="">
             </button>
           </header>
 
           <div class="abnormal-hero">
-            <img src="/cashier/abnormal-hero.jpg" alt="">
+            <img src="/cashier/abnormal-hero.png" alt="">
             <h2>订单异常处理中</h2>
             <p>系统检测到订单存在异常，正在加急处理</p>
           </div>
@@ -56,7 +55,7 @@
 
           <div class="expire-card">
             <div class="expire-card-title">
-              <img src="/cashier/abnormal-bill.jpg" alt="">
+              <img src="/cashier/abnormal-bill.png" alt="">
               订单详情
             </div>
             <div class="expire-row">
@@ -85,8 +84,8 @@
           </div>
 
           <div class="abnormal-tips">
-            <h3><img src="/cashier/abnormal-info.jpg" alt="">温馨提示</h3>
-            <img class="abnormal-tips-cs" src="/cashier/abnormal-headphone.jpg" alt="">
+            <h3><img src="/cashier/abnormal-info.png" alt="">温馨提示</h3>
+            <img class="abnormal-tips-cs" src="/cashier/abnormal-headphone.png" alt="">
             <ul>
               <li>您的订单正在人工核实中，请耐心等待。</li>
               <li>一般会在 <strong>10-30 分钟</strong> 内处理完成。</li>
@@ -96,11 +95,11 @@
 
           <div class="expire-actions">
             <button type="button" class="expire-recreate" :disabled="refreshingAbnormal" @click="refreshAbnormal">
-              <img class="abnormal-refresh-ico" src="/cashier/abnormal-refresh.jpg" alt="">
+              <span class="abnormal-refresh-ico" aria-hidden="true">↻</span>
               {{ refreshingAbnormal ? '刷新中…' : '刷新订单状态' }}
             </button>
             <button type="button" class="expire-cs" @click="contactCashierCs">
-              <img class="abnormal-cs-ico" src="/cashier/abnormal-headphone.jpg" alt="">
+              <img class="abnormal-cs-ico" src="/cashier/abnormal-headphone.png" alt="">
               联系客服
             </button>
           </div>
@@ -3433,7 +3432,7 @@ onBeforeUnmount(() => {
 }
 
 .cashier-shell.is-abnormal {
-  background: #f4fbff;
+  background: #eaf6ff;
 }
 
 .page-abnormal {
@@ -3442,13 +3441,14 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  padding: 0 18px 20px;
-  background: linear-gradient(180deg, #f7fcff 0%, #eef8ff 38%, #e6f4ff 100%);
+  padding: 0 16px 18px;
+  background:
+    url('/cashier/abnormal-bg.jpg') no-repeat center / cover;
 }
 
 .page-abnormal .native-nav {
-  margin: 0 -18px 0;
-  padding: max(6px, env(safe-area-inset-top, 0px)) 10px 2px;
+  margin: 0 -16px 0;
+  padding: max(4px, env(safe-area-inset-top, 0px)) 10px 0;
   background: transparent;
 }
 
@@ -3457,24 +3457,9 @@ onBeforeUnmount(() => {
 }
 
 .page-abnormal .native-nav-cs img {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   object-fit: contain;
-  mix-blend-mode: multiply;
-}
-
-.abnormal-waves {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 168px;
-  object-fit: cover;
-  object-position: bottom;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.9;
 }
 
 .abnormal-hero,
@@ -3488,28 +3473,28 @@ onBeforeUnmount(() => {
 
 .abnormal-hero {
   flex-shrink: 0;
-  padding: 2px 4px 0;
+  padding: 4px 0 0;
   text-align: center;
 }
 
 .abnormal-hero img {
-  width: 148px;
-  height: 148px;
-  margin: 0 auto;
+  width: 108px;
+  height: 108px;
+  margin: 0 auto 4px;
   display: block;
   object-fit: contain;
 }
 
 .abnormal-hero h2 {
-  margin: 0 0 8px;
-  font-size: 24px;
+  margin: 0 0 6px;
+  font-size: 22px;
   font-weight: 800;
   color: #1677ff;
 }
 
 .abnormal-hero > p {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: #8c8c8c;
 }
 
@@ -3518,11 +3503,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  margin: 16px 6px 4px;
+  margin: 18px 8px 12px;
 }
 
 .abnormal-step {
-  width: 64px;
+  width: 58px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3530,36 +3515,36 @@ onBeforeUnmount(() => {
 }
 
 .abnormal-step-dot {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   border: 2px solid #d9d9d9;
   background: #fff;
   color: #fff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-  letter-spacing: 1px;
+  line-height: 1;
 }
 
-.abnormal-step.is-done .abnormal-step-dot {
+.abnormal-step.is-done .abnormal-step-dot,
+.abnormal-step.is-on .abnormal-step-dot {
   border-color: #1677ff;
   background: #1677ff;
 }
 
 .abnormal-step.is-on .abnormal-step-dot {
-  border-color: #1677ff;
-  background: #1677ff;
-  font-size: 15px;
-  letter-spacing: 0;
+  font-size: 13px;
+  letter-spacing: -1px;
 }
 
 .abnormal-step em {
   font-style: normal;
-  font-size: 12px;
-  color: #8c8c8c;
+  font-size: 11px;
+  color: #bfbfbf;
+  white-space: nowrap;
 }
 
 .abnormal-step.is-done em,
@@ -3571,12 +3556,27 @@ onBeforeUnmount(() => {
 .abnormal-step-line {
   flex: 1;
   height: 2px;
-  margin-top: 12px;
-  background: #e5e5e5;
+  margin: 10px 4px 0;
+  background: #e8e8e8;
 }
 
 .abnormal-step-line.is-on {
   background: #1677ff;
+}
+
+.page-abnormal .expire-card {
+  margin-top: 0;
+  padding: 12px 14px 6px;
+}
+
+.page-abnormal .expire-card-title {
+  font-size: 14px;
+}
+
+.page-abnormal .expire-card-title img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
 }
 
 .abnormal-status {
@@ -3588,10 +3588,10 @@ onBeforeUnmount(() => {
 .abnormal-tips {
   position: relative;
   flex-shrink: 0;
-  margin-top: 12px;
+  margin-top: 10px;
   padding: 12px 14px 10px;
   background: #fff;
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
 }
 
@@ -3599,24 +3599,23 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 8px;
-  font-size: 15px;
+  margin: 0 0 6px;
+  font-size: 14px;
   font-weight: 800;
   color: #1677ff;
 }
 
 .abnormal-tips h3 img {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   object-fit: contain;
-  border-radius: 50%;
 }
 
 .abnormal-tips ul {
   margin: 0;
   padding: 0 0 0 16px;
   color: #595959;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.7;
 }
 
@@ -3626,28 +3625,29 @@ onBeforeUnmount(() => {
 
 .abnormal-tips-cs {
   position: absolute;
-  right: 10px;
-  top: 28px;
-  width: 56px;
-  height: 56px;
+  right: 8px;
+  top: 22px;
+  width: 48px;
+  height: 48px;
   object-fit: contain;
-  opacity: 0.35;
-  mix-blend-mode: multiply;
+  opacity: 0.45;
   pointer-events: none;
 }
 
 .abnormal-refresh-ico {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .abnormal-cs-ico {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   object-fit: contain;
-  mix-blend-mode: multiply;
+}
+
+.page-abnormal .expire-actions {
+  margin-top: 14px;
 }
 
 .page-abnormal .expire-recreate:disabled {
