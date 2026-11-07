@@ -97,6 +97,10 @@ export interface PublicCashierSession {
   channelType?: PayChannelType | string | null
   /** iframe 上传凭证后为 true；H5 与 pending_review 一样进入审核页 */
   proofUploaded?: boolean | null
+  /** 仅 phase=failed：对用户展示的失败原因 */
+  failReason?: string | null
+  /** 仅 phase=failed：凭证上传时间 */
+  proofAt?: string | null
 }
 
 export interface GoogleBindReq {

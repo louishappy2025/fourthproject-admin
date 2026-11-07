@@ -476,10 +476,65 @@
           </div>
         </section>
 
-        <section v-else-if="session.phase === 'failed'" class="page-body state-block">
-          <div class="state-icon is-bad"><el-icon :size="36"><CircleClose /></el-icon></div>
-          <h2>支付失败</h2>
-          <p>请联系客服处理</p>
+        <section v-else-if="session.phase === 'failed'" class="page-body page-fail">
+          <header class="native-nav">
+            <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
+            <h1>订单支付</h1>
+            <span class="native-nav-side native-nav-cs" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+                <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+                <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+                <path d="M8 19h8" />
+              </svg>
+            </span>
+          </header>
+
+          <div class="fail-hero">
+            <img src="/cashier/fail-hero.svg" alt="">
+            <h2>凭证审核失败</h2>
+            <p>您上传的付款截图审核未通过</p>
+            <div class="fail-reason">失败原因：{{ failReasonText }}</div>
+          </div>
+
+          <div class="fail-card">
+            <div class="fail-card-title">
+              <img src="/cashier/icon-bill.svg" alt="">
+              订单详情
+            </div>
+            <div class="success-row">
+              <span>订单号</span>
+              <strong>
+                {{ displayOrderNo || '-' }}
+                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo)">复制</button>
+              </strong>
+            </div>
+            <div class="success-row">
+              <span>充值金额</span>
+              <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong>
+            </div>
+            <div class="success-row">
+              <span>支付方式</span>
+              <strong>{{ payMethodLabel }}</strong>
+            </div>
+            <div class="success-row">
+              <span>提交时间</span>
+              <strong>{{ failProofAtText }}</strong>
+            </div>
+            <div class="success-row">
+              <span>审核结果</span>
+              <em class="fail-result">凭证审核失败</em>
+            </div>
+          </div>
+
+          <button type="button" class="fail-reupload" @click="pickAlbum">
+            <img src="/cashier/icon-upload-white.svg" alt="">
+            重新上传截图
+          </button>
+          <button type="button" class="review-cs fail-cs" @click="contactCashierCs">
+            <img src="/cashier/review-cs.svg" alt="">
+            联系客服
+          </button>
         </section>
 
         <section v-else-if="session.phase === 'expired'" class="page-body state-block">
@@ -571,7 +626,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CircleClose, Loading, WarningFilled } from '@element-plus/icons-vue'
+import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { CashierPhase, PublicCashierSession } from '@/types'
@@ -613,6 +668,22 @@ const displayOrderNo = computed(() => {
   return (s?.mchOrderNo || s?.platformOrderNo || s?.orderNo || '').trim()
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
+const DEFAULT_FAIL_REASON = '截图不清晰或关键信息不完整，请上传显示付款成功的完整截图。'
+const failReasonText = computed(() => {
+  const raw = session.value?.failReason?.trim()
+  return raw || DEFAULT_FAIL_REASON
+})
+const failProofAtText = computed(() => {
+  const at = parseDateMs(session.value?.proofAt)
+  if (at != null) return formatLocalDateTime(at)
+  try {
+    const saved = sessionStorage.getItem(`cashier-proof-at-${token.value}`)
+    if (saved) return saved
+  } catch {
+    /* ignore */
+  }
+  return '-'
+})
 const proofUploaded = computed(() => session.value?.proofUploaded === true)
 const proofSubmitted = computed(() => {
   const s = session.value
@@ -636,7 +707,9 @@ const matchPayMethodLabel = computed(() => (isAlipayMatch.value ? '支付宝' : 
 const payMethodLabel = computed(() => {
   const s = session.value
   if (!s) return '-'
-  if (s.phase === 'matched' || s.phase === 'pending_review' || s.phase === 'success') return matchPayMethodLabel.value
+  if (s.phase === 'matched' || s.phase === 'pending_review' || s.phase === 'success' || s.phase === 'failed') {
+    return matchPayMethodLabel.value
+  }
   const url = (s.payUrl || '').toLowerCase()
   if (url.includes('alipay') || url.includes('alipays')) return '支付宝'
   return '在线支付'
@@ -1182,6 +1255,12 @@ function onFileChange(ev: Event) {
   }
   showRemind.value = false
   setProofPreview(file)
+  try {
+    sessionStorage.setItem(`cashier-proof-at-${token.value}`, formatLocalDateTime(Date.now()))
+  } catch {
+    /* ignore */
+  }
+  if (session.value?.phase === 'failed') void submitProof(file)
 }
 
 async function submitProof(file: File) {
@@ -2819,6 +2898,109 @@ onBeforeUnmount(() => {
   height: 48px;
 }
 
+.page-fail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 12px 12px;
+  background: linear-gradient(180deg, #f4f6fb 0%, #eaf4ff 52%, #d4ebff 100%);
+}
+
+.fail-hero {
+  flex-shrink: 0;
+  padding: 8px 8px 4px;
+  text-align: center;
+}
+
+.fail-hero img {
+  width: 150px;
+  height: 112px;
+  margin: 0 auto;
+  display: block;
+}
+
+.fail-hero h2 {
+  margin: 4px 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #e11d2e;
+}
+
+.fail-hero > p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.fail-reason {
+  margin: 0 auto;
+  padding: 10px 12px;
+  background: #fff1f0;
+  border-radius: 10px;
+  color: #e11d2e;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.fail-card {
+  flex-shrink: 0;
+  margin-top: 12px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 12px 14px 6px;
+}
+
+.fail-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #1677ff;
+}
+
+.fail-card-title img {
+  width: 18px;
+  height: 18px;
+}
+
+.fail-result {
+  font-style: normal;
+  color: #e11d2e;
+  font-weight: 800;
+}
+
+.fail-reupload {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 46px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 24px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fail-reupload img {
+  width: 18px;
+  height: 18px;
+}
+
+.fail-cs {
+  margin-top: 10px;
+}
+
 .file-input { display: none; }
 
 .state-block {
@@ -2857,7 +3039,8 @@ onBeforeUnmount(() => {
 }
 
 .page-wait .native-nav,
-.page-success .native-nav {
+.page-success .native-nav,
+.page-fail .native-nav {
   background: transparent;
 }
 

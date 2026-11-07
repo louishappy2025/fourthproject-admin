@@ -1777,6 +1777,8 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `payUrl` | string | 支付链接（**仅 phase=`iframe` 或 `pay_link` 时有值**） |
 | `channelType` | string | 通道类型（**仅 phase=`iframe` 或 `pay_link` 时有值**）：`third_party` 或 `native`，见下方说明 |
 | `proofUploaded` | boolean | **仅 `phase=iframe` 且用户已上传凭证时为 `true`**（`pay_link` 上传后直接返回 `pending_review`，不走此字段）。H5 收到 `pending_review` 或 `proofUploaded=true` 均切换到审核页，不可取消。 |
+| `failReason` | string | **仅 phase=failed**：对用户展示的失败/驳回原因（已去掉内部前缀） |
+| `proofAt` | string | **仅 phase=failed 且曾上传凭证**：凭证提交时间 |
 > ⚠️ **买币统计（`userStats`）已从 H5 响应移除**。充值次数/近一月/今日/最高/平均金额等数据仅在**运营后台收银台订单列表**（`GET /api/pay/cashier-orders` 的 `payerStats` 字段）中展示，H5 付款页面不展示。
 
 **phase 取值说明**
@@ -2082,7 +2084,7 @@ GET /{token} → phase
 **`success` / `failed` / `expired`**
 - 终态，停止轮询
 - `success`：感谢页 + 引导回商户 APP 或关闭窗口
-- `failed`：展示失败提示（接口暂不返回驳回原因，前端统一显示「支付失败，请联系客服」）
+- `failed`：审核驳回展示「凭证审核失败」页（原因用 `failReason`，无则用默认提示）；可尝试重新上传截图或联系客服
 - `expired`：提示链接已超时，引导重新发起
 
 #### 轮询策略
