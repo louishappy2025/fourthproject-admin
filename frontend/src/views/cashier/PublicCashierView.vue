@@ -2496,13 +2496,8 @@ onBeforeUnmount(() => {
 }
 
 .wait-trust {
-  flex: 1 1 auto;
-  min-height: 0;
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: flex-end;
-  margin-top: 8px;
+  flex-shrink: 0;
+  margin-top: 10px;
 }
 
 .wait-trust img {
