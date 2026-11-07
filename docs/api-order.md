@@ -1770,6 +1770,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `serverNow` | string | **服务端当前时间**（ISO-8601，东八区）。前端倒计时用 `expireAt`/`matchWaitUntil` 与该字段的差值，避免 Safari 等浏览器本地时钟不准导致剩余时间偏短或直接不显示 |
 | `phase` | string | 当前阶段（见下表） |
 | `knownRealName` | string | 历史已知姓名（**仅 phase=input_name 且该用户曾输入过真实姓名时有值，无论历史订单是否成功**，见下方说明） |
+| `pendingOrder` | object | **仅 phase=input_name 且该用户在同一商户下已有未完成订单时有值**；字段见下表。前端收到时弹出"您有一笔未完成订单"提示弹窗 |
 | `matchWaitUntil` | string | 延迟转三方截止时间 ISO 8601（**仅 phase=waiting_match 时有值**） |
 | `bankName` | string | 收款行（**仅 phase=matched 时有值**） |
 | `accountName` | string | 收款户名（仅 phase=matched） |
@@ -1781,6 +1782,20 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `payUrl` | string | 支付链接（**仅 phase=`iframe` 或 `pay_link` 时有值**） |
 | `channelType` | string | 通道类型（**仅 phase=`iframe` 或 `pay_link` 时有值**）：`third_party` 或 `native`，见下方说明 |
 | `proofUploaded` | boolean | 已废弃，接口不再返回此字段。上传凭证后无论哪种路径均返回 `phase=pending_review`。 |
+**`pendingOrder` 对象字段（仅 phase=input_name 时出现）**
+
+| 字段 | 类型 | 含义 |
+|------|------|------|
+| `token` | string | 未完成订单的收银台 token |
+| `amount` | number | 未完成订单金额（元） |
+
+**前端弹窗规范**：
+- 弹窗标题：「操作提示」
+- 正文：「您有一笔金额为 **{amount}** 的订单尚未完成支付，请先完成或取消后再继续下单。」
+- 按钮1（次要）**前往完成**：跳转到 `/cashier/{pendingOrder.token}` 页面
+- 按钮2（主要蓝色）**取消订单**：调用 `DELETE /api/public/cashier/{pendingOrder.token}` 取消旧订单，成功后关闭弹窗，用户可继续当前下单流程
+- 弹窗不可由用户随意关闭（无×关闭按钮），必须选择其一
+
 > ⚠️ **买币统计（`userStats`）已从 H5 响应移除**。充值次数/近一月/今日/最高/平均金额等数据仅在**运营后台收银台订单列表**（`GET /api/pay/cashier-orders` 的 `payerStats` 字段）中展示，H5 付款页面不展示。
 
 **phase 取值说明**
@@ -1793,7 +1808,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付 |
 | `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl |
 | `pending_review` | 凭证已上传，等待审核（撮合 / 转三方两条路径都会进入） | 「凭证已提交，审核中」页 |
-| `abnormal` | **待审核，且审核人员标记了异常**；同时返回 `abnormalRemark`（异常说明）、`abnormalAt`（标记时间） | **审核异常页**：醒目展示 `abnormalRemark`；继续轮询（审核人员后续仍会通过或驳回） |
+| `abnormal` | **待审核，且审核人员标记了异常**；同时返回 `abnormalRemark`（异常说明）、`abnormalAt`（标记时间） | **审核异常页**：醒目展示 `abnormalRemark`；提供"重新上传凭证"按钮（调用上传接口 `POST /{token}/proof`）；上传成功后 phase 变为 `pending_review` |
 | `processing` | 处理中（已向支付平台下单，等待结果） | Loading「订单处理中」，**不展示倒计时**，与 `waiting_match` 区分展示 |
 | `success` | 支付成功 | 成功页 |
 | `failed` | 支付失败（凭证审核驳回、等待窗口到期后下单失败等） | 失败页，停止轮询 |
@@ -1893,6 +1908,52 @@ Content-Type: `multipart/form-data`。
 
 ---
 
+#### POST /{token}/extend - 延长支付有效期 5 分钟
+
+付款人还没上传转账截图、剩余支付时间 **≤ 5 分钟** 时，可点击「延长时间」，有效期在当前到期时间基础上 **+5 分钟**。不限制次数，但每次都必须剩余 ≤ 5 分钟才能申请。
+
+**无请求体**
+
+**前置状态**
+
+| phase | 条件 | 延长对象 |
+|-------|------|----------|
+| `matched` | 撮合锁定中（未上传凭证），`matchExpireAt` 剩余 ≤ 5 分钟且未到期 | `matchExpireAt` |
+| `iframe` / `pay_link` | 代收单为 `waiting_callback`（未上传凭证），`expireAt` 剩余 ≤ 5 分钟且未到期 | `expireAt` |
+
+**成功后状态**：phase 不变，到期时间 +5 分钟。
+
+**响应**
+
+```json
+{ "expireAt": "2026-11-08T10:25:00.000" }
+```
+
+| 字段 | 说明 |
+|------|------|
+| `expireAt` | 新的到期时间（东八区，无时区后缀）。`matched` 阶段对应 GET 的 `matchExpireAt`，`iframe`/`pay_link` 阶段对应 GET 的 `expireAt` |
+
+**前端状态控制**
+
+| phase | 按钮显示条件 | 成功后 |
+|-------|-------------|--------|
+| `matched` | `matchExpireAt - serverNow ≤ 5 分钟` 且 > 0 | 用返回的 `expireAt` 重置倒计时 |
+| `iframe` / `pay_link` | `expireAt - serverNow ≤ 5 分钟` 且 > 0 | 用返回的 `expireAt` 重置倒计时 |
+| 其他 phase | 不显示 | — |
+
+> 剩余时间建议用 GET 返回的 `serverNow` 校准，避免手机本地时间不准导致按钮显示时机错误。
+
+**常见错误**
+
+| HTTP | message |
+|------|---------|
+| 400 | 有效期还超过5分钟，无需延长 |
+| 400 | 延长失败：订单已过期、已上传凭证，或剩余时间仍充足，请刷新页面 |
+| 400 | 当前支付状态不支持此操作，请刷新页面 |
+| 404 | 收银台链接无效或已过期 |
+
+---
+
 #### DELETE /{token} - 用户取消收银台订单
 
 **两条路径均支持取消，前置状态不同：**
@@ -1969,6 +2030,7 @@ Content-Type: `multipart/form-data`。
 | `matchExpireAt` | datetime | 撮合超时时间（用户须在此时间前上传凭证） |
 | `matchAbnormalRemark` | string | 审核异常说明（标记异常后有值，未标记为 `null`） |
 | `matchAbnormalAt` | datetime | 标记异常时间（未标记为 `null`） |
+| `matchProofResubmittedAt` | datetime | 付款方重新提交凭证时间（null = 未重提）；**有值时在审核页展示"已重新提交凭证"提示** |
 | `withdrawOrderNo` | string | 对应代付平台单号（点击可跳到代付列表查看） |
 
 #### GET /api/pay/orders/{platformOrderNo}/proof-image — 查看支付凭证
@@ -1982,7 +2044,8 @@ Content-Type: `multipart/form-data`。
 1. 调用详情接口取得 `payerRealName`、`matchProofPath`、`withdrawOrderNo`
 2. 展示付款人姓名、对应代付卡号（可通过 `withdrawOrderNo` 查代付单详情获取）
 3. 用 `<img src="/api/pay/orders/{platformOrderNo}/proof-image">` 展示转账截图
-4. 提供「审核通过」「审核驳回」「异常」三个按钮；已标记异常时在审核页展示 `matchAbnormalRemark`
+4. `matchProofResubmittedAt` 不为 null 时，在审核页顶部展示黄色提示条"已重新提交凭证（{matchProofResubmittedAt}）"
+5. 提供「审核通过」「审核驳回」「异常」三个按钮；已标记异常（`matchAbnormalRemark` 有值）时在审核页展示异常说明
 
 #### POST /api/pay/orders/{platformOrderNo}/match-approve - 审核通过
 
@@ -2057,8 +2120,10 @@ Content-Type: `multipart/form-data`。
 |---|---|---|---|
 | `pending_review` | 审核通过 | `match-approve` | `success` |
 | `pending_review` | 审核驳回 | `match-reject` | `failed` |
-| `pending_review` | 异常 | `match-abnormal` | `pending_review`（不变，`matchAbnormalRemark` 有值） |
+| `pending_review` | 异常 | `match-abnormal` | `pending_review`（不变，`matchAbnormalRemark` 有值，付款方见 `abnormal` 页） |
 | 其他 | 不展示以上三个按钮 | — | — |
+
+> **付款方重新提交凭证后**：`matchAbnormalRemark` 自动清空，`matchProofResubmittedAt` 写入重提时间；审核页刷新后展示"已重新提交凭证"提示，三个按钮继续可用（可再次审核通过、驳回或再次标记异常）。
 
 ### 7.7 H5 收银台页面开发规范
 
@@ -2128,6 +2193,7 @@ GET /{token} → phase
 - 用 `matchExpireAt` 展示**倒计时**：「请在 MM:SS 内完成转账并上传凭证」
   - 倒计时归零后，后端自动将代收单置 `expired`、代付单还原为撮合前状态（无需前端操作）
   - 归零后前端继续轮询（建议切换为 3 秒一次），等到 `phase=order_expired` 时展示订单超时页
+  - 剩余 ≤ 5 分钟时显示「延长时间」按钮，调 `POST /{token}/extend`，成功后用返回的 `expireAt` 重置倒计时
 - 提供「上传凭证」按钮，打开图片选择器
 - 上传调 `POST /{token}/proof`，Content-Type `multipart/form-data`，字段名 `file`
 - 支持 jpg/png/webp，限制 5MB（前端预检，超限给提示）
@@ -2135,6 +2201,7 @@ GET /{token} → phase
 **`iframe` — 转三方支付**
 - 将 `payUrl` 以 `<iframe>` 嵌入全屏展示
 - 移动端注意 `allowfullscreen`、高度撑满视口
+- `iframe` / `pay_link` 阶段同样按 `expireAt` 展示倒计时；未上传凭证且剩余 ≤ 5 分钟时显示「延长时间」按钮（`POST /{token}/extend`）
 
 **`pending_review` — 等待运营审核**
 - 展示「凭证已提交，正在人工核实，请耐心等待」
@@ -2143,7 +2210,7 @@ GET /{token} → phase
 **`abnormal` — 审核异常**
 - 审核人员核实凭证发现问题时标记，**醒目展示 `abnormalRemark`**（如「转账金额与订单不符，请联系客服」），可附 `abnormalAt` 时间
 - 不是终态：继续按 5 秒轮询，审核人员之后仍会通过（→ `success`）或驳回（→ `failed`）
-- 不提供上传、取消按钮
+- **提供"重新上传凭证"按钮**：调用 `POST /{token}/proof` 上传新凭证；成功后 phase 自动变为 `pending_review`，`abnormalRemark` 清空；审核人员在后台会看到"已重新提交凭证"提示
 
 **`success` / `failed` / `order_expired` / `cancelled` / `expired`** — 五种不同的结束页，均停止轮询
 - `success`：感谢页 + 引导回商户 APP 或关闭窗口
