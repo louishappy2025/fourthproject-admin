@@ -336,24 +336,7 @@
           </div>
 
           <div class="wait-trust">
-            <h3>安全·快捷·稳定</h3>
-            <div class="wait-trust-body">
-              <div class="wait-trust-list">
-                <div class="wait-trust-item">
-                  <img src="/cashier/wait-trust-fast.svg" alt="">
-                  <span>快速到账</span>
-                </div>
-                <div class="wait-trust-item">
-                  <img src="/cashier/wait-trust-safe.svg" alt="">
-                  <span>资金安全</span>
-                </div>
-                <div class="wait-trust-item">
-                  <img src="/cashier/wait-trust-cs.svg" alt="">
-                  <span>专属客服</span>
-                </div>
-              </div>
-              <img class="wait-shield" src="/cashier/wait-shield.jpg" alt="">
-            </div>
+            <img src="/cashier/wait-banner.jpg" alt="安全快捷稳定">
           </div>
         </section>
 
@@ -2323,19 +2306,6 @@ onBeforeUnmount(() => {
     linear-gradient(180deg, #f4f6fb 0%, #eaf4ff 48%, #d4ebff 100%);
 }
 
-.page-wait::after {
-  content: '';
-  position: absolute;
-  left: -8%;
-  right: -8%;
-  bottom: -28px;
-  height: 110px;
-  background:
-    radial-gradient(70% 80% at 20% 80%, rgba(255, 255, 255, 0.7) 0%, transparent 70%),
-    radial-gradient(80% 90% at 80% 90%, rgba(120, 190, 255, 0.55) 0%, transparent 72%);
-  pointer-events: none;
-}
-
 .page-wait .native-nav {
   background: transparent;
 }
@@ -2530,55 +2500,16 @@ onBeforeUnmount(() => {
   min-height: 0;
   position: relative;
   z-index: 1;
-  margin-top: 8px;
-  padding: 4px 4px 0;
-}
-
-.wait-trust h3 {
-  margin: 0 0 8px;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  background: linear-gradient(90deg, #0e6aff, #3aa0ff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-
-.wait-trust-body {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
+  margin-top: 8px;
 }
 
-.wait-trust-list {
-  display: flex;
-  gap: 14px;
-  padding-bottom: 10px;
-}
-
-.wait-trust-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: #1677ff;
-  font-weight: 700;
-}
-
-.wait-trust-item img {
-  width: 40px;
-  height: 40px;
-}
-
-.wait-shield {
-  width: 118px;
-  height: 118px;
-  object-fit: contain;
-  mix-blend-mode: multiply;
+.wait-trust img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 16px;
 }
 
 .pay-iframe {
