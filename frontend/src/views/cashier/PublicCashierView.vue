@@ -279,7 +279,7 @@
             <span class="native-rules-ico">!</span>
             <div>
               <p>1.付款完成后，请及时截图付款明细并上传。</p>
-              <p>2.请在订单成功后 <em>{{ nativePayWindowText }}</em> 完成付款。</p>
+              <p>2.请及时完成付款并上传截图。</p>
               <p>3.重复支付，修改金额，超时支付将不予退款或补款。</p>
             </div>
           </div>
@@ -287,10 +287,6 @@
           <div class="match-card">
             <div class="match-card-head">
               <div class="step-title"><span class="step-no">1</span>付款信息</div>
-              <div class="remain-chip">
-                <img src="/cashier/icon-clock.svg" class="remain-clock-ico" alt="">
-                <span class="remain-chip-label">剩余付款时间：</span><em>{{ nativeCountdown }}</em>
-              </div>
             </div>
             <div class="pay-row">
               <span class="pay-row-l">收款方式</span>
@@ -680,12 +676,7 @@ const failProofAtText = computed(() => {
   }
   return '-'
 })
-const proofUploaded = computed(() => session.value?.proofUploaded === true)
-const proofSubmitted = computed(() => {
-  const s = session.value
-  if (!s) return false
-  return s.phase === 'pending_review' || s.proofUploaded === true
-})
+const proofSubmitted = computed(() => session.value?.phase === 'pending_review')
 const displayPayerName = computed(() => {
   const typed = realName.value.trim()
   if (typed) return typed
@@ -809,7 +800,6 @@ function minutesFromRemain(remainMs: number): number {
 }
 
 const matchWindowMinutes = ref<number | null>(null)
-const nativeWindowMinutes = ref<number | null>(null)
 
 watch(
   () => session.value?.matchExpireAt,
@@ -822,27 +812,7 @@ watch(
   },
 )
 
-watch(
-  () => session.value?.expireAt,
-  (at, prev) => {
-    if (at !== prev) nativeWindowMinutes.value = null
-    if (!at || nativeWindowMinutes.value != null) return
-    const expire = parseDateMs(at)
-    if (expire == null) return
-    nativeWindowMinutes.value = minutesFromRemain(expire - Date.now())
-  },
-)
-
 const matchPayWindowText = computed(() => `${matchWindowMinutes.value ?? minutesFromRemain(matchRemainMs.value)} 分钟内`)
-const nativeExpireMs = computed(() => parseDateMs(session.value?.expireAt))
-const nativePayWindowText = computed(() => `${nativeWindowMinutes.value ?? minutesFromRemain((nativeExpireMs.value ?? 0) - nowMs.value)} 分钟内`)
-const nativeCountdown = computed(() => {
-  if (nativeExpireMs.value == null) return '00:00'
-  const totalSec = Math.max(0, Math.ceil((nativeExpireMs.value - nowMs.value) / 1000))
-  const m = Math.floor(totalSec / 60)
-  const s = totalSec % 60
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-})
 
 const matchWaitMs = computed(() => parseDateMs(session.value?.matchWaitUntil))
 const matchWaitRemainSec = computed(() => {
@@ -932,11 +902,10 @@ function applySession(next: PublicCashierSession) {
     mchOrderNo: next.mchOrderNo || prev?.mchOrderNo || '',
     platformOrderNo: next.platformOrderNo || prev?.platformOrderNo,
     orderNo: next.orderNo || prev?.orderNo,
-    proofUploaded: next.proofUploaded === true,
   }
   maybeShowIntro()
   if (next.phase !== 'matched') showRemind.value = false
-  if (next.phase === 'pending_review' || next.proofUploaded === true) {
+  if (next.phase === 'pending_review') {
     stopPoll()
     stopTick()
     startPoll(5000)
@@ -955,7 +924,6 @@ function applySession(next: PublicCashierSession) {
     return
   }
   if (next.phase === 'pay_link' || (next.phase === 'iframe' && next.channelType === 'native')) {
-    startNowTick()
     startPoll(3000)
     return
   }
@@ -1259,7 +1227,6 @@ async function submitProof(file: File) {
         ...(session.value as PublicCashierSession),
         ...res,
         phase: res.phase as CashierPhase,
-        proofUploaded: res.proofUploaded === true,
       })
     }
     await refresh({ force: true })

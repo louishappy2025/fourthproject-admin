@@ -1765,20 +1765,18 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `token` | string | 会话 token |
 | `mchOrderNo` | string | 商户订单号 |
 | `amount` | number | 支付金额（**元**，BigDecimal） |
-| `expireAt` | string | 会话过期时间（ISO-8601，东八区） |
+| `expireAt` | string | **收银台链接**过期时间（ISO-8601，东八区），来自 `cashier.session_expire_minutes`，从商户下单时开始计时。**只约束尚未生成代收单的阶段**（`input_name` / `waiting_match`）；进入 `matched` / `iframe` / `pay_link` / `pending_review` 后不再以此字段判断过期。⚠️ 撮合页倒计时**不要用此字段**，请用 `matchExpireAt` |
 | `phase` | string | 当前阶段（见下表） |
 | `knownRealName` | string | 历史已知姓名（**仅 phase=input_name 且该用户曾输入过真实姓名时有值，无论历史订单是否成功**，见下方说明） |
 | `matchWaitUntil` | string | 延迟转三方截止时间 ISO 8601（**仅 phase=waiting_match 时有值**） |
 | `bankName` | string | 收款行（**仅 phase=matched 时有值**） |
 | `accountName` | string | 收款户名（仅 phase=matched） |
 | `accountNo` | string | 收款卡号（仅 phase=matched） |
-| `matchExpireAt` | string | 撮合倒计时截止时间 ISO 8601（**仅 phase=matched 时有值**，前端据此展示倒计时；到期后轮询 phase 可得 expired） |
+| `matchExpireAt` | string | 撮合倒计时截止时间 ISO 8601（**仅 phase=matched 时有值**），来自 `cashier.match_timeout_minutes`，从撮合成功时开始计时。前端撮合页倒计时**必须用此字段**；到期后后端释放代付单，轮询 phase 得到 `failed` |
 | `transferAmount` | number | 需转账金额（元，仅 phase=matched；拆单时为原金额的一半） |
 | `payUrl` | string | 支付链接（**仅 phase=`iframe` 或 `pay_link` 时有值**） |
 | `channelType` | string | 通道类型（**仅 phase=`iframe` 或 `pay_link` 时有值**）：`third_party` 或 `native`，见下方说明 |
-| `proofUploaded` | boolean | **仅 `phase=iframe` 且用户已上传凭证时为 `true`**（`pay_link` 上传后直接返回 `pending_review`，不走此字段）。H5 收到 `pending_review` 或 `proofUploaded=true` 均切换到审核页，不可取消。 |
-| `failReason` | string | **仅 phase=failed**：对用户展示的失败/驳回原因（已去掉内部前缀） |
-| `proofAt` | string | **仅 phase=failed 且曾上传凭证**：凭证提交时间 |
+| `proofUploaded` | boolean | 已废弃，接口不再返回此字段。上传凭证后无论哪种路径均返回 `phase=pending_review`。 |
 > ⚠️ **买币统计（`userStats`）已从 H5 响应移除**。充值次数/近一月/今日/最高/平均金额等数据仅在**运营后台收银台订单列表**（`GET /api/pay/cashier-orders` 的 `payerStats` 字段）中展示，H5 付款页面不展示。
 
 **phase 取值说明**
@@ -1788,21 +1786,21 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `input_name` | 初始，等待用户填写真实姓名 | 输入框 + 提交按钮 |
 | `waiting_match` | 未撮合到内部单，等待窗口内重试 | Loading「正在为您匹配收款账户」；**每 1 秒**轮询 GET |
 | `matched` | 已撮合，展示收款卡信息 | 卡号 + 上传凭证按钮 |
-| `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付；上传凭证后若返回 `proofUploaded=true` 或后续为 `pending_review`，H5 切换到审核页 |
-| `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl；上传凭证后返回 `pending_review`，H5 切换到审核页 |
-| `pending_review` | 凭证已上传，等待审核（内部撮合、原生 `pay_link`；iframe 也可能以 `proofUploaded` 表达） | 审核页（不可取消） |
+| `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
+| `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
+| `pending_review` | **仅内部撮合路径**：凭证已上传，等待审核 | 提示「审核中」（不可取消） |
 | `processing` | 处理中（已向支付平台下单，等待结果） | Loading「订单处理中」，**不展示倒计时**，与 `waiting_match` 区分展示 |
 | `success` | 支付成功 | 成功页 |
 | `failed` | 支付失败（含：凭证审核驳回、**等待窗口到期后下单失败**） | 失败页，停止轮询 |
-| `expired` | 链接已过期 | 过期提示 |
+| `expired` | 链接已过期（超过 `expireAt` 且尚未生成代收单，或等待匹配期间已取消） | 过期提示 |
 
 **`iframe` vs `pay_link` 前端处理差异**
 
 | | `phase=iframe`（三方） | `phase=pay_link`（原生） |
 |---|---|---|
 | 展示方式 | `<iframe src="{payUrl}">` 嵌入页面内 | 「立即支付」按钮 → `window.open(payUrl)` 或页面跳转 |
-| 上传凭证 | 用户截图后通过「点击上传」按钮提交 | 用户截图后通过「点击上传」按钮提交（与 iframe 相同） |
-| 取消订单 | 支持（DELETE /{token}） | 支持 |
+| 上传凭证后 | `POST /{token}/proof` → 返回 `{"phase":"pending_review"}`，切换审核等待页 | 同左，`POST /{token}/proof` → 返回 `{"phase":"pending_review"}` |
+| 取消订单 | 支持（DELETE /{token}，仅上传前） | 支持（DELETE /{token}，仅上传前） |
 | 轮询刷新 | 继续轮询 GET /{token} | 继续轮询 GET /{token} |
 
 #### POST /{token}/start - 启动收银台（接口 A）
@@ -1870,9 +1868,7 @@ Content-Type: `multipart/form-data`。
 
 | 路径 | 响应示例 | 前端行为 |
 |------|----------|----------|
-| 内部撮合（`matched`） | `{"phase":"pending_review"}` | 切换到「审核中」页面，不可取消 |
-| 转三方 `iframe` | `{"phase":"iframe","payUrl":"...","channelType":"third_party","proofUploaded":true}` | H5 **切换到审核页**（与撮合/原生一致），不可取消 |
-| 转三方 `pay_link`（原生跳转） | `{"phase":"pending_review"}` | 切换到「审核中」页面，不可取消 |
+| 任意路径（撮合 / iframe / pay_link） | `{"phase":"pending_review"}` | 统一切换到「审核中」页面，停止轮询支付页 |
 
 > 转三方路径支持重复上传（覆盖上一张截图）。
 
@@ -1931,8 +1927,8 @@ Content-Type: `multipart/form-data`。
 | 404 | 收银台链接无效或已过期 |
 
 **前端建议**：  
-- 内部撮合、原生 `pay_link`、iframe：上传凭证进入审核页后均隐藏取消。  
-- 未上传前：`matched` / `iframe` / `pay_link` 提供「取消订单」。
+- 内部撮合路径：在 `matched` 阶段提供「取消支付」按钮，上传凭证后隐藏。  
+- 转三方路径：在 `iframe`/`pay_link` 阶段始终提供「取消订单」按钮（含 `proofUploaded=true` 时也保留）。
 
 ### 7.5 运营审核接口
 
@@ -2084,7 +2080,7 @@ GET /{token} → phase
 **`success` / `failed` / `expired`**
 - 终态，停止轮询
 - `success`：感谢页 + 引导回商户 APP 或关闭窗口
-- `failed`：审核驳回展示「凭证审核失败」页（原因用 `failReason`，无则用默认提示），可联系客服
+- `failed`：展示失败提示（接口暂不返回驳回原因，前端统一显示「支付失败，请联系客服」）
 - `expired`：提示链接已超时，引导重新发起
 
 #### 轮询策略
@@ -2112,8 +2108,10 @@ GET /{token} → phase
 
 | 配置键 | 默认值 | 含义 |
 |--------|--------|------|
-| `cashier.session_expire_minutes` | 30 | 收银台链接有效期（分钟） |
-| `cashier.match_timeout_minutes` | 15 | 撮合后用户上传凭证的超时时间（分钟） |
+| `cashier.session_expire_minutes` | 30 | 收银台链接有效期（分钟），从商户下单开始计时，对应响应字段 `expireAt`。只约束填姓名、等待匹配阶段；已生成代收单后不再按此判过期 |
+| `cashier.match_timeout_minutes` | 15 | 撮合成功后用户转账并上传凭证的时限（分钟），从撮合成功开始计时，对应响应字段 `matchExpireAt`；到期释放代付单，代收单置 `expired`。不受链接有效期截断 |
+
+> 配置值有 10 分钟 Redis 缓存：通过后台「系统配置」修改会立即清缓存；直接改数据库需等缓存过期才生效。
 | `cashier.forward_wait_seconds` | 15 | 未撮合到内部单时延迟转三方的秒数（0=立即转三方，最大 300） |
 | `cashier.base_url` | （系统默认） | 收银台 H5 地址前缀 |
 | `cashier.split_enabled` | false | 租户级拆单开关 |
