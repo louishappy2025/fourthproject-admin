@@ -21,31 +21,82 @@
 
     <template v-else-if="session">
       <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched' }">
-        <section v-if="proofSubmitted" class="page-body page-pay">
-          <p class="amount">{{ formatCnyYuan(payAmount) }}</p>
-          <p class="order-line">
-            订单号 {{ displayOrderNo || '-' }}
-            <button
-              v-if="displayOrderNo"
-              type="button"
-              class="copy-link"
-              @click="copyText(displayOrderNo)"
-            >复制</button>
-          </p>
-          <div class="review-banner">凭证已提交，请耐心等待审核结果。</div>
-          <div class="info-card">
+        <section v-if="proofSubmitted" class="page-body page-review">
+          <div class="wait-hero">
+            <p class="wait-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
+            <p class="wait-hero-order">
+              订单号：{{ displayOrderNo || '-' }}
+              <button v-if="displayOrderNo" type="button" class="wait-hero-copy" @click="copyText(displayOrderNo)">复制</button>
+            </p>
+          </div>
+
+          <div class="review-banner">
+            <img src="/cashier/review-clock.svg" alt="">
+            <span>凭证已提交，请耐心等待审核结果。</span>
+          </div>
+
+          <div class="review-card">
             <div class="step-title"><span class="step-no">1</span>付款信息</div>
-            <div class="kv">
-              <span>收款方式</span>
-              <strong>{{ payMethodLabel }}</strong>
+            <div class="pay-row">
+              <span class="pay-row-l">收款方式</span>
+              <span class="pay-row-r pay-method">
+                <img src="/cashier/icon-ali.svg" class="ali-logo" alt="">
+                {{ payMethodLabel }}
+              </span>
             </div>
-            <div class="kv">
-              <span>订单金额</span>
-              <button type="button" class="copy-val" @click="copyText(String(payAmount))">
-                <strong>{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
+            <div class="pay-row">
+              <span class="pay-row-l">订单金额</span>
+              <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount))">
+                <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
               </button>
             </div>
           </div>
+
+          <div class="review-card">
+            <div class="step-title"><span class="step-no">2</span>提交的付款凭证</div>
+            <div class="review-proof">
+              <div class="review-receipt">
+                <span class="review-receipt-ok">✓</span>
+                <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="review-receipt-img" alt="付款截图">
+                <template v-else>
+                  <img src="/cashier/icon-ali.svg" class="review-receipt-ali" alt="">
+                  <strong>付款成功</strong>
+                  <em>{{ formatCnyYuan(payAmount) }}</em>
+                </template>
+              </div>
+              <div class="review-proof-copy">
+                <p>您已上传付款截图</p>
+                <p>我们正在审核中...</p>
+                <div class="review-progress">
+                  <span class="is-on"></span>
+                  <i></i>
+                  <span></span>
+                  <i></i>
+                  <span></span>
+                </div>
+                <div class="review-progress-labels">
+                  <em>凭证已提交</em>
+                  <span>正在审核</span>
+                  <span>审核完成</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="wait-tips review-tips">
+            <h3><img src="/cashier/wait-info.svg" alt="">温馨提示</h3>
+            <ul>
+              <li>审核一般在 5 分钟内完成，请耐心等待。</li>
+              <li>请保持页面畅通，审核结果将自动更新。</li>
+              <li>如长时间未到账，可联系在线客服协助处理。</li>
+            </ul>
+          </div>
+
+          <button type="button" class="review-cs" @click="contactCashierCs">
+            <img src="/cashier/review-cs.svg" alt="">
+            联系在线客服
+            <span>›</span>
+          </button>
         </section>
 
         <section v-else-if="showIframePay" class="page-body page-iframe">
@@ -492,7 +543,11 @@ const displayOrderNo = computed(() => {
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
 const proofUploaded = computed(() => session.value?.proofUploaded === true)
-const proofSubmitted = computed(() => session.value?.phase === 'pending_review')
+const proofSubmitted = computed(() => {
+  const s = session.value
+  if (!s) return false
+  return s.phase === 'pending_review' || s.proofUploaded === true
+})
 const displayPayerName = computed(() => {
   const typed = realName.value.trim()
   if (typed) return typed
@@ -542,7 +597,7 @@ const canCancel = computed(() => {
   return session.value?.phase === 'matched'
 })
 const canUpload = computed(() => {
-  if (uploading.value || !pendingProofFile.value || proofSubmitted.value) return false
+  if (uploading.value || proofSubmitted.value) return false
   if (showPayLink.value || showIframePay.value) return true
   return session.value?.phase === 'matched' && !matchTimedOut.value
 })
@@ -740,6 +795,12 @@ function applySession(next: PublicCashierSession) {
   }
   maybeShowIntro()
   if (next.phase !== 'matched') showRemind.value = false
+  if (next.phase === 'pending_review' || next.proofUploaded === true) {
+    stopPoll()
+    stopTick()
+    startPoll(5000)
+    return
+  }
   if (isFastPollPhase(prevPhase) && isFastPollPhase(next.phase)) {
     if (next.phase === 'waiting_match') ensureTick()
     else stopTick()
@@ -868,6 +929,10 @@ async function copyText(text: string) {
   }
 }
 
+function contactCashierCs() {
+  ElMessage.info('请联系在线客服协助处理')
+}
+
 function onPaidUpload() {
   if (proofSubmitted.value) return
   if (session.value?.phase !== 'matched' && !showPayLink.value && !showIframePay.value) {
@@ -875,6 +940,7 @@ function onPaidUpload() {
     return
   }
   if (!pendingProofFile.value) {
+    pickAlbum()
     ElMessage.warning('请先选择付款截图')
     return
   }
@@ -1754,17 +1820,199 @@ onBeforeUnmount(() => {
   word-break: break-all;
 }
 
+.page-review {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #f4f6fb 0%, #eaf4ff 48%, #d4ebff 100%);
+}
+
+.page-review .wait-hero {
+  margin-bottom: 10px;
+}
+
 .review-banner {
-  margin: 4px 0 12px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
   padding: 12px 14px;
-  background: #fff7e6;
-  border: 1px solid #ffd591;
-  border-radius: 10px;
-  color: #d48806;
-  font-size: 15px;
-  font-weight: 650;
+  background: #fff1f0;
+  border-radius: 12px;
+  color: #e11d2e;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.review-banner img {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.review-card {
+  flex-shrink: 0;
+  background: #fff;
+  border-radius: 16px;
+  padding: 12px 14px 10px;
+  margin-bottom: 10px;
+}
+
+.review-card .step-title {
+  margin-bottom: 6px;
+}
+
+.review-proof {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 6px;
+}
+
+.review-receipt {
+  position: relative;
+  flex-shrink: 0;
+  width: 92px;
+  height: 108px;
+  border-radius: 12px;
+  background: #f4f9ff;
+  border: 1px solid #d6e4ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.review-receipt-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.review-receipt-ali {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 6px;
+}
+
+.review-receipt strong {
+  font-size: 12px;
+  color: #1677ff;
+}
+
+.review-receipt em {
+  font-style: normal;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #1677ff;
+}
+
+.review-receipt-ok {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #22c55e;
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
   text-align: center;
-  line-height: 1.5;
+}
+
+.review-proof-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.review-proof-copy p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #262626;
+  line-height: 1.45;
+}
+
+.review-progress {
+  display: flex;
+  align-items: center;
+  margin: 12px 2px 6px;
+}
+
+.review-progress span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #d9d9d9;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.review-progress span.is-on {
+  border-color: #1677ff;
+  background: #1677ff;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.review-progress i {
+  flex: 1;
+  height: 3px;
+  background: linear-gradient(90deg, #1677ff 0 40%, #d9d9d9 40%);
+}
+
+.review-progress i:last-of-type {
+  background: #d9d9d9;
+}
+
+.review-progress-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #bfbfbf;
+}
+
+.review-progress-labels em {
+  font-style: normal;
+  color: #1677ff;
+  font-weight: 700;
+}
+
+.review-tips {
+  margin-top: 0;
+}
+
+.review-cs {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  margin-top: 8px;
+  border: 1px solid #91caff;
+  border-radius: 24px;
+  background: #fff;
+  color: #1677ff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.review-cs img {
+  width: 20px;
+  height: 20px;
+}
+
+.review-cs span {
+  font-size: 18px;
+  font-weight: 400;
 }
 
 .copy-link,
