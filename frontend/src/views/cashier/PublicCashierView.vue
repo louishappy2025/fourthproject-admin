@@ -455,7 +455,7 @@ import type { CashierPhase, PublicCashierSession } from '@/types'
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const PAY_PHASES: CashierPhase[] = ['input_name', 'matched', 'pay_link', 'iframe']
-const INTRO_PHASES: CashierPhase[] = ['input_name', 'waiting_match', 'matched', 'pay_link', 'iframe']
+const INTRO_PHASES: CashierPhase[] = ['matched', 'pay_link', 'iframe']
 
 const route = useRoute()
 const token = computed(() => String(route.params.token || ''))
