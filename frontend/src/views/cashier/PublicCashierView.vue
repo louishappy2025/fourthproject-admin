@@ -883,14 +883,14 @@
           </div>
         </div>
 
-        <div v-if="showExpireWarn" class="overlay overlay-remind">
+        <div v-if="showExpireWarn" class="overlay overlay-remind overlay-expire">
           <div class="expire-warn-card">
             <button type="button" class="expire-warn-close" aria-label="关闭" @click="dismissExpireWarn"></button>
             <div class="expire-warn-body">
               <h3>【即将超时】</h3>
               <div class="expire-warn-box">
                 <span class="cancel-warn-ico">!</span>
-                <p>充值订单倒计时仅剩 <em>1 分钟</em>，请立即处理！</p>
+                <p>充值订单倒计时仅剩 <em>1 分钟</em>，<br>请立即处理！</p>
               </div>
               <div class="expire-warn-actions">
                 <button type="button" class="expire-warn-ghost" @click="dismissExpireWarn">我已知晓</button>
@@ -3238,19 +3238,23 @@ onBeforeUnmount(() => {
   opacity: 0.7;
 }
 
+.overlay-expire {
+  padding: 16px 12px;
+}
+
 .expire-warn-card {
   position: relative;
-  width: min(360px, 100%);
+  width: min(420px, 100%);
   aspect-ratio: 1024 / 682;
   background: url('/cashier/expire-warn-bg.png') no-repeat center / 100% 100%;
 }
 
 .expire-warn-close {
   position: absolute;
-  top: 18%;
-  right: 3%;
+  top: 17%;
+  right: 2.5%;
   width: 12%;
-  height: 14%;
+  height: 16%;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -3258,10 +3262,10 @@ onBeforeUnmount(() => {
 
 .expire-warn-body {
   position: absolute;
-  top: 36%;
-  left: 5%;
-  right: 5%;
-  bottom: 7%;
+  top: 33%;
+  left: 5.5%;
+  right: 5.5%;
+  bottom: 6%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3269,34 +3273,36 @@ onBeforeUnmount(() => {
 
 .expire-warn-body h3 {
   margin: 0;
-  font-size: 22px;
+  flex-shrink: 0;
+  font-size: 26px;
   font-weight: 900;
-  color: #1236c8;
+  color: #1636d6;
   letter-spacing: 1px;
 }
 
 .expire-warn-box {
   width: 100%;
-  margin-top: 10px;
-  padding: 10px 12px;
+  flex-shrink: 0;
+  margin-top: 12px;
+  padding: 12px 14px;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 14px;
-  background: #fdf1d8;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 16px;
+  background: #fdf3d7;
 }
 
 .expire-warn-box p {
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.55;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.45;
   color: #10243f;
 }
 
 .expire-warn-box em {
   font-style: normal;
-  color: #e11d2e;
+  color: #e10600;
   font-weight: 900;
 }
 
@@ -3304,30 +3310,33 @@ onBeforeUnmount(() => {
   width: 100%;
   margin-top: auto;
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 
 .expire-warn-ghost,
 .expire-warn-go {
-  height: 40px;
-  border-radius: 20px;
-  font-size: 13px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 22px;
+  font-size: 15px;
   font-weight: 800;
   cursor: pointer;
-  padding: 0 6px;
+  padding: 0 8px;
+  white-space: nowrap;
 }
 
 .expire-warn-ghost {
-  flex: 0.92;
-  border: 1.5px solid #8fbdf7;
+  flex: 1;
+  border: 1.5px solid #9ec8fb;
   background: #fff;
-  color: #10243f;
+  color: #1a2744;
 }
 
 .expire-warn-go {
-  flex: 1.35;
+  flex: 1.25;
   border: 0;
-  background: linear-gradient(90deg, #1677ff 0%, #1250e8 100%);
+  background: linear-gradient(90deg, #2f7bff 0%, #1554ea 100%);
   color: #fff;
 }
 
@@ -3415,11 +3424,11 @@ onBeforeUnmount(() => {
   .cancel-warn p { font-size: 13px; }
   .cancel-keep,
   .cancel-sure { height: 38px; font-size: 15px; }
-  .expire-warn-body h3 { font-size: 18px; }
-  .expire-warn-box { margin-top: 6px; padding: 8px; }
-  .expire-warn-box p { font-size: 12px; }
+  .expire-warn-body h3 { font-size: 20px; }
+  .expire-warn-box { margin-top: 8px; padding: 8px 10px; }
+  .expire-warn-box p { font-size: 13px; }
   .expire-warn-ghost,
-  .expire-warn-go { height: 34px; font-size: 12px; }
+  .expire-warn-go { height: 36px; font-size: 12px; padding: 0 4px; }
   .pending-order-body h3 { font-size: 20px; }
   .pending-order-body p { margin-top: 8px; font-size: 13px; }
   .pending-order-go,
