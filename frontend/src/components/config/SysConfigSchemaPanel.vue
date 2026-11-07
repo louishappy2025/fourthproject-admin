@@ -5,8 +5,8 @@
     <div v-for="item in sortedItems" :key="item.configKey" class="config-card">
       <div class="config-header">
         <div>
-          <div class="config-title">{{ item.configName || item.configKey }}</div>
-          <div v-if="item.description" class="config-desc">{{ item.description }}</div>
+          <div class="config-title">{{ titleOf(item) }}</div>
+          <div v-if="descOf(item)" class="config-desc">{{ descOf(item) }}</div>
         </div>
         <div v-if="canWrite" class="config-actions">
           <el-button size="small" :loading="savingKey === item.configKey" @click="saveItem(item)">保存</el-button>
@@ -148,6 +148,18 @@ function parseJson<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
+function titleOf(item: SysConfig) {
+  if (item.configKey === 'cashier.match_timeout_minutes') return '收银台订单过期时间'
+  return item.configName || item.configKey
+}
+
+function descOf(item: SysConfig) {
+  if (item.configKey === 'cashier.session_expire_minutes' || item.configKey === 'cashier.match_timeout_minutes') {
+    return templateHintOf(item)
+  }
+  return item.description || ''
+}
+
 function widgetOf(item: SysConfig) {
   return item.uiWidget || 'text'
 }
@@ -217,10 +229,10 @@ function templateHintOf(item: SysConfig): string {
     return '开启后，上游同步下单/手动转发/回调失败时自动将订单标为失败并通知商户（代付同时退款）；关闭则停留在转发失败，由运营手动处置'
   }
   if (item.configKey === 'cashier.session_expire_minutes') {
-    return '收银台链接有效期（分钟）；过期后用户无法继续支付'
+    return '收银台链接有效期（分钟），从商户下单起算。只约束填写姓名和等待匹配阶段；已生成代收单后不再按此判过期'
   }
   if (item.configKey === 'cashier.match_timeout_minutes') {
-    return '撮合成功后用户须在该时间内完成转账并上传凭证，超时代收单过期、代付单解锁'
+    return '收银台订单过期时间（分钟）。撮合与转通道统一使用：撮合从撮合成功起算，到期释放代付、代收过期；转通道从下单成功起算，到期未支付则代收过期。不受链接有效期截断'
   }
   if (item.configKey === 'cashier.forward_wait_seconds') {
     return '老用户未撮合到内部单时，延迟向通道下单的秒数；窗口内每秒重试撮合。0 表示立即转发，最大 300'

@@ -77,7 +77,7 @@ export interface PublicCashierSession {
   platformOrderNo?: string | null
   orderNo?: string | null
   amount: number
-  /** 当前阶段倒计时截止（东八区）；撮合/原生/嵌页支付均用此字段 */
+  /** 当前阶段倒计时截止（东八区）；GET 与 POST /start 均返回。input_name/waiting_match 为链接有效期，matched/iframe/pay_link 为订单过期时间 */
   expireAt?: string | null
   phase: CashierPhase
   /** 仅 phase=input_name 且该用户曾输入过真实姓名时有值；H5 自动 start，不再让用户确认 */

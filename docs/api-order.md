@@ -1765,7 +1765,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `token` | string | 会话 token |
 | `mchOrderNo` | string | 商户订单号 |
 | `amount` | number | 支付金额（**元**，BigDecimal） |
-| `expireAt` | string | **当前阶段真实过期时间**（ISO-8601，东八区），前端统一用此字段做倒计时：`input_name`/`waiting_match` = 链接有效期（来自 `cashier.session_expire_minutes`）；`matched` = 撮合倒计时截止（来自 `cashier.match_timeout_minutes`）；`iframe`/`pay_link` = 代收单真实过期时间（`forwarded_at` + `notify.supplier_callback_timeout_minutes`） |
+| `expireAt` | string | **当前阶段的过期时间**（ISO-8601，东八区），GET 与 `POST /start` 均返回，前端统一用此字段做倒计时：`input_name`/`waiting_match` = 链接有效期（`cashier.session_expire_minutes`，从商户下单起算）；`matched` / `iframe` / `pay_link` = **订单过期时间**（统一取 `cashier.match_timeout_minutes`：撮合从撮合成功起算，转三方从向支付平台下单成功起算） |
 | `phase` | string | 当前阶段（见下表） |
 | `knownRealName` | string | 历史已知姓名（**仅 phase=input_name 且该用户曾输入过真实姓名时有值，无论历史订单是否成功**，见下方说明） |
 | `matchWaitUntil` | string | 延迟转三方截止时间 ISO 8601（**仅 phase=waiting_match 时有值**） |
@@ -2109,7 +2109,7 @@ GET /{token} → phase
 | 配置键 | 默认值 | 含义 |
 |--------|--------|------|
 | `cashier.session_expire_minutes` | 30 | 收银台链接有效期（分钟），从商户下单开始计时，对应响应字段 `expireAt`。只约束填姓名、等待匹配阶段；已生成代收单后不再按此判过期 |
-| `cashier.match_timeout_minutes` | 15 | 撮合成功后用户转账并上传凭证的时限（分钟），从撮合成功开始计时，对应响应字段 `matchExpireAt`；到期释放代付单，代收单置 `expired`。不受链接有效期截断 |
+| `cashier.match_timeout_minutes` | 15 | **收银台订单过期时间**（分钟），撮合订单与转三方订单统一使用：撮合从撮合成功起算，到期释放代付单、代收单置 `expired`；转三方从下单成功起算，到期未支付则代收单置 `expired`。对应响应字段 `expireAt`（matched / iframe / pay_link 阶段）。不受链接有效期截断 |
 
 > 配置值有 10 分钟 Redis 缓存：通过后台「系统配置」修改会立即清缓存；直接改数据库需等缓存过期才生效。
 | `cashier.forward_wait_seconds` | 15 | 未撮合到内部单时延迟转三方的秒数（0=立即转三方，最大 300） |

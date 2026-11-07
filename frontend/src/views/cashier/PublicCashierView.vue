@@ -100,6 +100,10 @@
         </section>
 
         <section v-else-if="showIframePay" class="page-body page-iframe">
+          <div v-if="hasPayDeadline" class="iframe-remain">
+            <img src="/cashier/icon-clock.svg" class="remain-clock-ico" alt="">
+            <span>剩余付款时间：</span><em>{{ payCountdown }}</em>
+          </div>
           <iframe
             class="pay-iframe"
             :src="session.payUrl || ''"
@@ -931,7 +935,7 @@ function applySession(next: PublicCashierSession) {
     syncMatchedTimers()
     return
   }
-  if (next.phase === 'pay_link' || (next.phase === 'iframe' && next.channelType === 'native')) {
+  if (next.phase === 'pay_link' || next.phase === 'iframe') {
     startNowTick()
     startPoll(3000)
     return
@@ -3196,6 +3200,27 @@ onBeforeUnmount(() => {
   height: auto;
   display: block;
   border-radius: 16px;
+}
+
+.iframe-remain {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  background: #fff1f0;
+  color: #f5222d;
+  font-size: 12px;
+}
+
+.iframe-remain em {
+  font-style: normal;
+  font-size: 16px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .pay-iframe {
