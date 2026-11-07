@@ -102,6 +102,8 @@ export interface PublicCashierSession {
   failReason?: string | null
   /** 仅 phase=failed：凭证上传时间 */
   proofAt?: string | null
+  /** 下单/进入支付时间（过期页展示用，接口可能不下发） */
+  createdAt?: string | null
 }
 
 export interface GoogleBindReq {

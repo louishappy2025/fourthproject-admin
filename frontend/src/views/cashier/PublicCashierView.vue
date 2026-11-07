@@ -480,6 +480,79 @@
           </div>
         </section>
 
+        <section v-else-if="showExpiredPage" class="page-body page-expire">
+          <header class="native-nav">
+            <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
+            <h1>订单支付</h1>
+            <button type="button" class="native-nav-side native-nav-cs" aria-label="客服" @click="contactCashierCs">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+                <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+                <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+                <path d="M8 19h8" />
+              </svg>
+            </button>
+          </header>
+
+          <div class="expire-hero">
+            <img src="/cashier/expire-hero.svg" alt="">
+            <h2>订单已超时</h2>
+            <p>该订单已超过支付时限，订单已失效</p>
+            <div class="expire-banner">如需继续充值，请重新创建订单。</div>
+          </div>
+
+          <div class="expire-card">
+            <div class="fail-card-title">
+              <img src="/cashier/icon-bill.svg" alt="">
+              订单详情
+            </div>
+            <div class="success-row">
+              <span>订单号</span>
+              <strong>
+                {{ displayOrderNo || '-' }}
+                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo)">复制</button>
+              </strong>
+            </div>
+            <div class="success-row">
+              <span>充值金额</span>
+              <strong>{{ formatCnyYuan(payAmount) }}</strong>
+            </div>
+            <div class="success-row">
+              <span>支付方式</span>
+              <strong>{{ payMethodLabel }}</strong>
+            </div>
+            <div class="success-row">
+              <span>创建时间</span>
+              <strong>{{ createdAtText }}</strong>
+            </div>
+            <div class="success-row">
+              <span>超时时间</span>
+              <strong>{{ expireAtText }}</strong>
+            </div>
+            <div class="success-row">
+              <span>订单状态</span>
+              <em class="expire-status">已超时 (已失效)</em>
+            </div>
+          </div>
+
+          <button type="button" class="expire-recreate" @click="recreateOrder">
+            <svg class="expire-recreate-ico" viewBox="0 0 24 24" fill="none">
+              <path d="M19.2 12a7.2 7.2 0 1 1-2.1-5.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M17 3.8v4.6h4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            重新创建订单
+          </button>
+          <button type="button" class="expire-cs" @click="contactCashierCs">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+              <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+              <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+              <path d="M8 19h8" />
+            </svg>
+            联系客服
+          </button>
+        </section>
+
         <section v-else-if="session.phase === 'failed'" class="page-body page-fail">
           <header class="native-nav">
             <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
@@ -496,8 +569,8 @@
 
           <div class="fail-hero">
             <img src="/cashier/fail-hero.svg" alt="">
-            <h2>凭证审核失败</h2>
-            <p>您上传的付款截图审核未通过</p>
+            <h2>{{ isProofRejectFail ? '凭证审核失败' : '支付失败' }}</h2>
+            <p>{{ isProofRejectFail ? '您上传的付款截图审核未通过' : '支付未完成，请联系客服或重新发起' }}</p>
             <div class="fail-reason">失败原因：{{ failReasonText }}</div>
           </div>
 
@@ -526,8 +599,8 @@
               <strong>{{ failProofAtText }}</strong>
             </div>
             <div class="success-row">
-              <span>审核结果</span>
-              <em class="fail-result">凭证审核失败</em>
+              <span>{{ isProofRejectFail ? '审核结果' : '订单状态' }}</span>
+              <em class="fail-result">{{ isProofRejectFail ? '凭证审核失败' : '支付失败' }}</em>
             </div>
           </div>
 
@@ -535,12 +608,6 @@
             <img src="/cashier/review-cs.svg" alt="">
             联系客服
           </button>
-        </section>
-
-        <section v-else-if="session.phase === 'expired'" class="page-body state-block">
-          <div class="state-icon is-muted"><el-icon :size="32"><WarningFilled /></el-icon></div>
-          <h2>链接已过期</h2>
-          <p>请返回商户重新发起支付</p>
         </section>
 
         <section v-else-if="session.phase === 'cancelled'" class="page-body state-block">
@@ -669,9 +736,30 @@ const displayOrderNo = computed(() => {
 })
 const payAmount = computed(() => session.value?.transferAmount ?? session.value?.amount ?? 0)
 const DEFAULT_FAIL_REASON = '截图不清晰或关键信息不完整，请上传显示付款成功的完整截图。'
+const isProofRejectFail = computed(() => {
+  const s = session.value
+  if (s?.phase !== 'failed') return false
+  if (s.proofAt) return true
+  try {
+    if (token.value && sessionStorage.getItem(`cashier-proof-at-${token.value}`)) return true
+  } catch {
+    /* ignore */
+  }
+  return /审核|凭证|截图|驳回/.test(s.failReason || '')
+})
+const showExpiredPage = computed(() => {
+  const s = session.value
+  if (!s) return false
+  if (s.phase === 'expired') return true
+  if (s.phase !== 'failed' || isProofRejectFail.value) return false
+  if (/超时|过期|失效/.test(s.failReason || '')) return true
+  const deadline = parseDateMs(s.expireAt) ?? parseDateMs(s.matchExpireAt)
+  return deadline != null && deadline <= Date.now()
+})
 const failReasonText = computed(() => {
   const raw = session.value?.failReason?.trim()
-  return raw || DEFAULT_FAIL_REASON
+  if (raw) return raw
+  return isProofRejectFail.value ? DEFAULT_FAIL_REASON : '支付失败，请联系客服'
 })
 const failProofAtText = computed(() => {
   const at = parseDateMs(session.value?.proofAt)
@@ -702,7 +790,7 @@ const matchPayMethodLabel = computed(() => (isAlipayMatch.value ? '支付宝' : 
 const payMethodLabel = computed(() => {
   const s = session.value
   if (!s) return '-'
-  if (s.phase === 'matched' || s.phase === 'pending_review' || s.phase === 'success' || s.phase === 'failed') {
+  if (s.phase === 'matched' || s.phase === 'pending_review' || s.phase === 'success' || s.phase === 'failed' || s.phase === 'expired') {
     return matchPayMethodLabel.value
   }
   const url = (s.payUrl || '').toLowerCase()
@@ -906,6 +994,7 @@ function syncMatchedTimers() {
 }
 
 function applySession(next: PublicCashierSession) {
+  rememberCreatedAt(next)
   const prev = session.value
   const prevPhase = prev?.phase
   session.value = {
@@ -961,6 +1050,40 @@ function formatLocalDateTime(ms: number) {
   const d = new Date(ms)
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+
+const createdAtText = computed(() => {
+  const ms = parseDateMs(session.value?.createdAt)
+  if (ms != null) return formatLocalDateTime(ms)
+  try {
+    const saved = token.value ? sessionStorage.getItem(`cashier-created-at-${token.value}`) : null
+    if (saved) return saved
+  } catch {
+    /* ignore */
+  }
+  return '-'
+})
+const expireAtText = computed(() => {
+  const ms = parseDateMs(session.value?.expireAt) ?? parseDateMs(session.value?.matchExpireAt)
+  return ms != null ? formatLocalDateTime(ms) : '-'
+})
+
+function rememberCreatedAt(next: PublicCashierSession) {
+  if (!token.value) return
+  const key = `cashier-created-at-${token.value}`
+  try {
+    if (sessionStorage.getItem(key)) return
+    const ms = parseDateMs(next.createdAt)
+    if (ms != null) {
+      sessionStorage.setItem(key, formatLocalDateTime(ms))
+      return
+    }
+    if (next.phase === 'matched' || next.phase === 'pay_link' || next.phase === 'iframe' || next.phase === 'pending_review') {
+      sessionStorage.setItem(key, formatLocalDateTime(Date.now()))
+    }
+  } catch {
+    /* ignore */
+  }
 }
 
 watch(
@@ -1032,6 +1155,11 @@ function rememberPayerName(name?: string) {
 
 function goBack() {
   if (window.history.length > 1) window.history.back()
+}
+
+function recreateOrder() {
+  ElMessage.info('请返回重新创建订单')
+  goBack()
 }
 
 function openNativePay() {
@@ -3001,8 +3129,110 @@ onBeforeUnmount(() => {
 
 .page-wait .native-nav,
 .page-success .native-nav,
-.page-fail .native-nav {
+.page-fail .native-nav,
+.page-expire .native-nav {
   background: transparent;
+}
+
+.page-expire {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: calc(6px + env(safe-area-inset-top)) 16px 18px;
+  background:
+    radial-gradient(120% 70% at 50% 108%, #bfe3ff 0%, transparent 58%),
+    linear-gradient(180deg, #f7fbff 0%, #eef7ff 42%, #e6f4ff 100%);
+}
+
+.page-expire .native-nav-cs {
+  cursor: pointer;
+}
+
+.expire-hero {
+  flex-shrink: 0;
+  padding: 8px 8px 4px;
+  text-align: center;
+}
+
+.expire-hero img {
+  width: 148px;
+  height: 112px;
+  margin: 0 auto;
+  display: block;
+}
+
+.expire-hero h2 {
+  margin: 2px 0 8px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #fa8c16;
+}
+
+.expire-hero > p {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.expire-banner {
+  margin: 0 auto;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff1f0;
+  color: #ff4d4f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.expire-card {
+  flex-shrink: 0;
+  margin-top: 14px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 12px 14px 6px;
+  box-shadow: 0 8px 24px rgba(22, 119, 255, 0.06);
+}
+
+.expire-status {
+  font-style: normal;
+  color: #ff4d4f;
+  font-weight: 800;
+}
+
+.expire-recreate,
+.expire-cs {
+  width: 100%;
+  height: 46px;
+  border-radius: 23px;
+  font-size: 16px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.expire-recreate {
+  margin-top: 18px;
+  border: 0;
+  background: #1677ff;
+  color: #fff;
+}
+
+.expire-recreate-ico {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.expire-cs {
+  margin-top: 12px;
+  border: 1.5px solid #1677ff;
+  background: #fff;
+  color: #1677ff;
 }
 
 .wait-hero {
