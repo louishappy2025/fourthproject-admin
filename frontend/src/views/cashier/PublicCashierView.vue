@@ -875,7 +875,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { applyServerClockMs, nowMsWithSkew } from '@/utils/serverClock'
+import { nowMsWithSkew } from '@/utils/serverClock'
 import type { CashierPhase, PublicCashierSession } from '@/types'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
@@ -1034,12 +1034,13 @@ function parseDateMs(value?: string | null): number | null {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(.*)$/)
   if (!m) return null
   const sec = m[6] ? Number(m[6]) : 0
+  const milli = m[7] ? Number(m[7].slice(0, 3).padEnd(3, '0')) : 0
   const rest = (m[8] || '').trim()
   const offset = rest.match(/^([zZ]|[+-]\d{2}:?\d{2})$/)
   if (!offset || offset[1] === 'Z' || offset[1] === 'z') {
     // 无时区按东八区；带 Z 则为 UTC。禁止 Date.parse（Safari 无时区 ISO 会当本地时间）
     const hour = Number(m[4]) - (offset ? 0 : 8)
-    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), hour, Number(m[5]), sec)
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), hour, Number(m[5]), sec, milli)
   }
   const raw = offset[1]
   const sign = raw.startsWith('-') ? -1 : 1
@@ -1053,6 +1054,7 @@ function parseDateMs(value?: string | null): number | null {
     Number(m[4]) - sign * offHour,
     Number(m[5]) - sign * offMin,
     sec,
+    milli,
   )
 }
 
@@ -1165,10 +1167,11 @@ function isFastPollPhase(phase?: CashierPhase | null): boolean {
 function startNowTick(onTick?: () => void) {
   stopTick()
   nowMs.value = nowMsWithSkew()
+  // 250ms 刷新：1s 定时器有抖动，跨秒边界时会一次少两秒
   tickTimer = setInterval(() => {
     nowMs.value = nowMsWithSkew()
     onTick?.()
-  }, 1000)
+  }, 250)
 }
 
 function syncMatchedTimers() {
@@ -1211,7 +1214,6 @@ function restartLiveTimers() {
 
 function applySession(next: PublicCashierSession) {
   rememberCreatedAt(next)
-  applyServerClockMs(parseDateMs(next.serverNow))
   nowMs.value = nowMsWithSkew()
   const prev = session.value
   const prevPhase = prev?.phase

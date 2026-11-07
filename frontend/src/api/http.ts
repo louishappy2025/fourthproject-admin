@@ -1,7 +1,5 @@
 import axios, { type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
-import { applyServerClockMs } from '@/utils/serverClock'
-
 declare module 'axios' {
   interface AxiosRequestConfig {
     /** 为 true 时拦截器不弹全局错误提示（如公开接口 404） */
@@ -50,8 +48,6 @@ let isHandling401 = false
 
 http.interceptors.response.use(
   (response: AxiosResponse) => {
-    const dateHdr = response.headers?.date || response.headers?.Date
-    if (dateHdr) applyServerClockMs(Date.parse(String(dateHdr)))
     if (response.config.responseType === 'blob' || response.data instanceof Blob) {
       return response.data as AxiosResponse
     }
