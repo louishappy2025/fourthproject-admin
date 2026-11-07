@@ -303,7 +303,8 @@
             <span class="wait-ring" aria-hidden="true"></span>
             <div>
               <h2>正在创建充值订单...</h2>
-              <p>预计 <em>{{ matchWaitRemainSec }}</em> 秒完成，请耐心等待。</p>
+              <p v-if="matchWaitRemainSec > 0">预计 <em>{{ matchWaitRemainSec }}</em> 秒完成，请耐心等待。</p>
+              <p v-else>订单即将就绪，正在跳转支付页面。</p>
             </div>
           </div>
 
@@ -330,7 +331,8 @@
             <h3><img src="/cashier/wait-info.svg" alt="">温馨提示</h3>
             <ul>
               <li>订单创建中，请勿关闭或刷新页面。</li>
-              <li>系统正在为您生成充值订单，预计 <em>{{ matchWaitRemainSec }}</em> 秒。</li>
+              <li v-if="matchWaitRemainSec > 0">系统正在为您生成充值订单，预计 <em>{{ matchWaitRemainSec }}</em> 秒。</li>
+              <li v-else>系统正在为您生成充值订单，请稍候，勿关闭或刷新页面。</li>
               <li>订单生成后，将自动跳转到支付页面完成充值。</li>
             </ul>
           </div>
@@ -680,6 +682,16 @@ function startPoll(intervalMs: number) {
   }, intervalMs)
 }
 
+function ensureTick() {
+  if (tickTimer) return
+  startNowTick()
+}
+
+function ensurePoll(intervalMs: number) {
+  if (pollTimer) return
+  startPoll(intervalMs)
+}
+
 function startRemind() {
   stopRemind()
   remindTimer = setInterval(() => {
@@ -713,6 +725,7 @@ function syncMatchedTimers() {
 
 function applySession(next: PublicCashierSession) {
   const prev = session.value
+  const prevPhase = prev?.phase
   session.value = {
     ...prev,
     ...next,
@@ -721,10 +734,15 @@ function applySession(next: PublicCashierSession) {
     orderNo: next.orderNo || prev?.orderNo,
     proofUploaded: next.proofUploaded === true,
   }
-  stopPoll()
-  stopTick()
   maybeShowIntro()
   if (next.phase !== 'matched') showRemind.value = false
+  if (prevPhase === next.phase && next.phase === 'waiting_match') {
+    ensureTick()
+    ensurePoll(1000)
+    return
+  }
+  stopPoll()
+  stopTick()
   if (next.phase === 'matched') {
     syncMatchedTimers()
     return
@@ -864,15 +882,23 @@ function confirmPaidUpload() {
 }
 
 let refreshInflight = false
+let refreshQueued = false
 
-async function refresh(opts?: { force?: boolean }) {
-  if (refreshInflight && !opts?.force) return
+async function refresh(_opts?: { force?: boolean }) {
+  if (refreshInflight) {
+    refreshQueued = true
+    return
+  }
   refreshInflight = true
   try {
     const data = await publicApi.getCashier(token.value)
     applySession(data)
   } finally {
     refreshInflight = false
+    if (refreshQueued) {
+      refreshQueued = false
+      void refresh()
+    }
   }
 }
 
@@ -1004,8 +1030,22 @@ async function submitProof(file: File) {
   }
 }
 
-onMounted(boot)
+function resumeWaitPoll() {
+  if (document.visibilityState === 'hidden') return
+  if (session.value?.phase !== 'waiting_match') return
+  ensureTick()
+  ensurePoll(1000)
+  void refresh()
+}
+
+onMounted(() => {
+  void boot()
+  document.addEventListener('visibilitychange', resumeWaitPoll)
+  window.addEventListener('pageshow', resumeWaitPoll)
+})
 onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', resumeWaitPoll)
+  window.removeEventListener('pageshow', resumeWaitPoll)
   stopPoll()
   stopTick()
   stopRemind()
