@@ -131,9 +131,9 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="170" />
-        <el-table-column label="操作" min-width="360" fixed="right" align="center">
+        <el-table-column label="操作" min-width="280" fixed="right" align="center" class-name="cashier-ops-col">
           <template #default="{ row }">
-            <div class="table-actions table-actions--wrap">
+            <div class="table-actions table-actions--cols-3">
               <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
               <el-button
                 v-if="canMatchReview && canShowPayMatchReview(row)"
@@ -420,5 +420,20 @@ onMounted(() => { loadData(); loadOptions() })
   font-size: 12px;
   line-height: 1.45;
   color: #cbd5e1;
+}
+
+:deep(td.cashier-ops-col) {
+  height: auto !important;
+}
+
+:deep(td.cashier-ops-col .cell) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  min-height: 52px;
+  padding: 8px 8px;
+  overflow: visible;
+  white-space: normal;
 }
 </style>
