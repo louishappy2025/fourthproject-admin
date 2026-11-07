@@ -278,18 +278,82 @@
         </section>
 
         <section v-else-if="session.phase === 'waiting_match'" class="page-body page-wait">
-          <p class="amount">{{ formatCnyYuan(session.amount) }}</p>
-          <p v-if="displayOrderNo" class="order-line">
-            订单号 {{ displayOrderNo }}
-            <button type="button" class="copy-link" @click="copyText(displayOrderNo)">复制</button>
-          </p>
-          <div class="wait-card">
-            <div class="wait-spinner">
-              <el-icon class="spin" :size="34"><Loading /></el-icon>
+          <header class="native-nav">
+            <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
+            <h1>订单支付</h1>
+            <span class="native-nav-side native-nav-cs" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+                <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+                <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+                <path d="M8 19h8" />
+              </svg>
+            </span>
+          </header>
+
+          <div class="wait-hero">
+            <p class="wait-hero-amount">{{ formatCnyYuan(session.amount) }}</p>
+            <p class="wait-hero-order">
+              订单号：{{ displayOrderNo || '-' }}
+              <button v-if="displayOrderNo" type="button" class="wait-hero-copy" @click="copyText(displayOrderNo)">复制</button>
+            </p>
+          </div>
+
+          <div class="wait-status">
+            <span class="wait-ring" aria-hidden="true"></span>
+            <div>
+              <h2>正在创建充值订单...</h2>
+              <p>预计 <em>{{ matchWaitRemainSec }}</em> 秒完成，请耐心等待。</p>
             </div>
-            <h2>正在拉取订单中</h2>
-            <p v-if="matchWaitRemainSec > 0" class="wait-count">倒计时 <em>{{ matchWaitRemainSec }}</em> 秒</p>
-            <p class="wait-hint">温馨提示：请耐心等待，系统正在为您拉取订单</p>
+          </div>
+
+          <div class="wait-steps">
+            <div class="wait-step is-on">
+              <img src="/cashier/wait-step-order.svg" alt="">
+              <span>创建订单</span>
+            </div>
+            <div class="wait-step">
+              <span class="wait-step-ali">支</span>
+              <span>等待支付</span>
+            </div>
+            <div class="wait-step">
+              <img src="/cashier/wait-step-shot.svg" alt="">
+              <span>上传截图</span>
+            </div>
+            <div class="wait-step">
+              <img src="/cashier/wait-step-done.svg" alt="">
+              <span>完成充值</span>
+            </div>
+          </div>
+
+          <div class="wait-tips">
+            <h3><img src="/cashier/wait-info.svg" alt="">温馨提示</h3>
+            <ul>
+              <li>订单创建中，请勿关闭或刷新页面。</li>
+              <li>系统正在为您生成充值订单，预计 <em>{{ matchWaitRemainSec }}</em> 秒。</li>
+              <li>订单生成后，将自动跳转到支付页面完成充值。</li>
+            </ul>
+          </div>
+
+          <div class="wait-trust">
+            <h3>安全·快捷·稳定</h3>
+            <div class="wait-trust-body">
+              <div class="wait-trust-list">
+                <div class="wait-trust-item">
+                  <img src="/cashier/wait-trust-fast.svg" alt="">
+                  <span>快速到账</span>
+                </div>
+                <div class="wait-trust-item">
+                  <img src="/cashier/wait-trust-safe.svg" alt="">
+                  <span>资金安全</span>
+                </div>
+                <div class="wait-trust-item">
+                  <img src="/cashier/wait-trust-cs.svg" alt="">
+                  <span>专属客服</span>
+                </div>
+              </div>
+              <img class="wait-shield" src="/cashier/wait-shield.jpg" alt="">
+            </div>
           </div>
         </section>
 
@@ -2249,55 +2313,272 @@ onBeforeUnmount(() => {
 .state-block p { margin: 8px 0 0; color: #8a8f99; font-size: 14px; line-height: 1.6; }
 
 .page-wait {
-  padding-top: calc(12px + env(safe-area-inset-top));
-}
-
-.wait-card {
-  margin-top: 8px;
-  background: #fff;
-  border-radius: 16px;
-  padding: 28px 16px 22px;
-  text-align: center;
-}
-
-.wait-spinner {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 14px;
-  border-radius: 50%;
-  background: #f0f5ff;
-  color: #1677ff;
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 12px 8px;
+  background:
+    linear-gradient(180deg, #f4f6fb 0%, #eaf4ff 48%, #d4ebff 100%);
 }
 
-.wait-card h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+.page-wait::after {
+  content: '';
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  bottom: -28px;
+  height: 110px;
+  background:
+    radial-gradient(70% 80% at 20% 80%, rgba(255, 255, 255, 0.7) 0%, transparent 70%),
+    radial-gradient(80% 90% at 80% 90%, rgba(120, 190, 255, 0.55) 0%, transparent 72%);
+  pointer-events: none;
 }
 
-.wait-count {
-  margin: 10px 0 0;
-  font-size: 14px;
-  color: #8a8f99;
+.page-wait .native-nav {
+  background: transparent;
+}
+
+.wait-hero {
+  flex-shrink: 0;
+  padding: 16px 12px 14px;
+  border-radius: 16px;
+  color: #fff;
+  text-align: center;
+  background: linear-gradient(180deg, #0e6aff 0%, #1877ff 48%, #2f8fff 100%);
+}
+
+.wait-hero-amount {
+  margin: 0 0 8px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.wait-count em {
-  margin: 0 2px;
+.wait-hero-order {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.95;
+  word-break: break-all;
+}
+
+.wait-hero-copy {
+  margin-left: 6px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wait-status {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 14px 14px;
+  border-radius: 14px;
+  background: #fff1f0;
+}
+
+.wait-ring {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 2.4px solid #ffccc7;
+  border-top-color: #ff4d4f;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.wait-status h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #e11d2e;
+}
+
+.wait-status p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+.wait-status em {
   font-style: normal;
-  font-size: 18px;
+  font-weight: 800;
+  color: #e11d2e;
+  font-variant-numeric: tabular-nums;
+}
+
+.wait-steps {
+  flex-shrink: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 10px;
+  padding: 16px 4px 12px;
+  background: #fff;
+  border-radius: 16px;
+}
+
+.wait-steps::before {
+  content: '';
+  position: absolute;
+  top: 31px;
+  left: 14%;
+  right: 14%;
+  height: 3px;
+  background: #e8edf3;
+}
+
+.wait-step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #bfbfbf;
+  font-size: 12px;
+}
+
+.wait-step.is-on {
+  color: #1677ff;
+  font-weight: 800;
+}
+
+.wait-step img,
+.wait-step-ali {
+  width: 36px;
+  height: 36px;
+  display: block;
+}
+
+.wait-step-ali {
+  border-radius: 50%;
+  background: #d7dce6;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 36px;
+  text-align: center;
+}
+
+.wait-tips {
+  flex-shrink: 0;
+  margin-top: 10px;
+  padding: 14px 14px 12px;
+  background: #fff;
+  border-radius: 16px;
+}
+
+.wait-tips h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 16px;
   font-weight: 800;
   color: #1677ff;
 }
 
-.wait-hint {
-  margin: 10px 0 0;
-  font-size: 12px;
-  color: #c0c4cc;
-  line-height: 1.5;
+.wait-tips h3 img {
+  width: 18px;
+  height: 18px;
+}
+
+.wait-tips ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wait-tips li {
+  position: relative;
+  padding: 0 0 8px 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #434343;
+  font-weight: 600;
+}
+
+.wait-tips li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 7px;
+  width: 8px;
+  height: 8px;
+  border: 2.2px solid #1677ff;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.wait-tips em {
+  font-style: normal;
+  font-weight: 800;
+  color: #e11d2e;
+  font-variant-numeric: tabular-nums;
+}
+
+.wait-trust {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  z-index: 1;
+  margin-top: 8px;
+  padding: 4px 4px 0;
+}
+
+.wait-trust h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: linear-gradient(90deg, #0e6aff, #3aa0ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.wait-trust-body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wait-trust-list {
+  display: flex;
+  gap: 14px;
+  padding-bottom: 10px;
+}
+
+.wait-trust-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #1677ff;
+  font-weight: 700;
+}
+
+.wait-trust-item img {
+  width: 40px;
+  height: 40px;
+}
+
+.wait-shield {
+  width: 118px;
+  height: 118px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
 }
 
 .pay-iframe {
