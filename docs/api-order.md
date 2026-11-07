@@ -1767,6 +1767,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `mchOrderNo` | string | 商户订单号 |
 | `amount` | number | 支付金额（**元**，BigDecimal） |
 | `expireAt` | string | **当前阶段的过期时间**（ISO-8601，东八区），GET 与 `POST /start` 均返回，前端统一用此字段做倒计时：`input_name`/`waiting_match` = 链接有效期（`cashier.session_expire_minutes`，从商户下单起算）；`matched` / `iframe` / `pay_link` = **订单过期时间**（统一取 `cashier.match_timeout_minutes`：撮合从撮合成功起算，转三方从向支付平台下单成功起算） |
+| `serverNow` | string | **服务端当前时间**（ISO-8601，东八区）。前端倒计时用 `expireAt`/`matchWaitUntil` 与该字段的差值，避免 Safari 等浏览器本地时钟不准导致剩余时间偏短或直接不显示 |
 | `phase` | string | 当前阶段（见下表） |
 | `knownRealName` | string | 历史已知姓名（**仅 phase=input_name 且该用户曾输入过真实姓名时有值，无论历史订单是否成功**，见下方说明） |
 | `matchWaitUntil` | string | 延迟转三方截止时间 ISO 8601（**仅 phase=waiting_match 时有值**） |

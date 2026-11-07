@@ -1,7 +1,7 @@
 import http from './http'
 import type { PublicCashierSession, PublicTenantInfo } from '@/types'
 
-const publicOpts = { skipAuth: true, skipErrorToast: true } as const
+const publicOpts = { skipAuth: true, skipErrorToast: true, skipDateFormat: true } as const
 
 export const publicApi = {
   /** 登录前按访问域名识别租户；无需 JWT / 租户头 */

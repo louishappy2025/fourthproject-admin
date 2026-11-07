@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
+import { applyServerClockMs } from '@/utils/serverClock'
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -7,6 +8,8 @@ declare module 'axios' {
     skipErrorToast?: boolean
     /** 为 true 时不携带 JWT，避免公开页被 401 踢去登录 */
     skipAuth?: boolean
+    /** 为 true 时保留接口原始日期字符串，供收银台倒计时解析 */
+    skipDateFormat?: boolean
   }
 }
 
@@ -47,7 +50,12 @@ let isHandling401 = false
 
 http.interceptors.response.use(
   (response: AxiosResponse) => {
+    const dateHdr = response.headers?.date || response.headers?.Date
+    if (dateHdr) applyServerClockMs(Date.parse(String(dateHdr)))
     if (response.config.responseType === 'blob' || response.data instanceof Blob) {
+      return response.data as AxiosResponse
+    }
+    if (response.config.skipDateFormat) {
       return response.data as AxiosResponse
     }
     return formatDates(response.data) as AxiosResponse

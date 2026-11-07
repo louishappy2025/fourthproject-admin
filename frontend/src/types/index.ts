@@ -81,6 +81,8 @@ export interface PublicCashierSession {
   amount: number
   /** 当前阶段倒计时截止（东八区）；GET 与 POST /start 均返回。input_name/waiting_match 为链接有效期，matched/iframe/pay_link 为订单过期时间 */
   expireAt?: string | null
+  /** 服务端当前时间（东八区），用于倒计时校正浏览器时钟 */
+  serverNow?: string | null
   phase: CashierPhase
   /** 仅 phase=input_name 且该用户曾输入过真实姓名时有值；H5 自动 start，不再让用户确认 */
   knownRealName?: string | null

@@ -875,6 +875,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import { applyServerClockMs, nowMsWithSkew } from '@/utils/serverClock'
 import type { CashierPhase, PublicCashierSession } from '@/types'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
@@ -999,7 +1000,7 @@ const canUpload = computed(() => {
   if (showPayLink.value || showIframePay.value) return true
   return session.value?.phase === 'matched' && !matchTimedOut.value
 })
-const nowMs = ref(Date.now())
+const nowMs = ref(nowMsWithSkew())
 const successAtText = ref('-')
 let pollTimer: ReturnType<typeof setInterval> | null = null
 let tickTimer: ReturnType<typeof setInterval> | null = null
@@ -1030,36 +1031,39 @@ function dismissIntro() {
 function parseDateMs(value?: string | null): number | null {
   if (!value) return null
   const iso = value.trim().replace(' ', 'T')
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/)
-  if (m) {
-    const offset = iso.match(/([zZ]|[+-]\d{2}:?\d{2})$/)
-    const sec = m[6] ? Number(m[6]) : 0
-    if (!offset || offset[1] === 'Z' || offset[1] === 'z') {
-      // 无时区：接口为东八区。Safari 对无时区 ISO 会当 UTC/本地，不能 Date.parse
-      const hour = Number(m[4]) - (offset ? 0 : 8)
-      return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), hour, Number(m[5]), sec)
-    }
-    const raw = offset[1]
-    const sign = raw.startsWith('-') ? -1 : 1
-    const digits = raw.replace(/[+-]/, '').replace(':', '')
-    const offHour = Number(digits.slice(0, 2))
-    const offMin = Number(digits.slice(2, 4) || '0')
-    return Date.UTC(
-      Number(m[1]),
-      Number(m[2]) - 1,
-      Number(m[3]),
-      Number(m[4]) - sign * offHour,
-      Number(m[5]) - sign * offMin,
-      sec,
-    )
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(.*)$/)
+  if (!m) return null
+  const sec = m[6] ? Number(m[6]) : 0
+  const rest = (m[8] || '').trim()
+  const offset = rest.match(/^([zZ]|[+-]\d{2}:?\d{2})$/)
+  if (!offset || offset[1] === 'Z' || offset[1] === 'z') {
+    // 无时区按东八区；带 Z 则为 UTC。禁止 Date.parse（Safari 无时区 ISO 会当本地时间）
+    const hour = Number(m[4]) - (offset ? 0 : 8)
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), hour, Number(m[5]), sec)
   }
-  const parsed = Date.parse(iso)
-  return Number.isNaN(parsed) ? null : parsed
+  const raw = offset[1]
+  const sign = raw.startsWith('-') ? -1 : 1
+  const digits = raw.replace(/[+-]/, '').replace(':', '')
+  const offHour = Number(digits.slice(0, 2))
+  const offMin = Number(digits.slice(2, 4) || '0')
+  return Date.UTC(
+    Number(m[1]),
+    Number(m[2]) - 1,
+    Number(m[3]),
+    Number(m[4]) - sign * offHour,
+    Number(m[5]) - sign * offMin,
+    sec,
+  )
 }
 
-const payDeadlineMs = computed(() =>
-  parseDateMs(session.value?.expireAt) ?? parseDateMs(session.value?.matchExpireAt),
-)
+const payDeadlineMs = computed(() => {
+  const s = session.value
+  if (!s) return null
+  if (s.phase === 'matched') {
+    return parseDateMs(s.matchExpireAt) ?? parseDateMs(s.expireAt)
+  }
+  return parseDateMs(s.expireAt) ?? parseDateMs(s.matchExpireAt)
+})
 const hasPayDeadline = computed(() => payDeadlineMs.value != null)
 const payRemainMs = computed(() => {
   if (payDeadlineMs.value == null) return 0
@@ -1088,7 +1092,7 @@ watch(
     if (!at || payWindowMinutes.value != null) return
     const expire = parseDateMs(at)
     if (expire == null) return
-    payWindowMinutes.value = minutesFromRemain(expire - Date.now())
+    payWindowMinutes.value = minutesFromRemain(expire - nowMsWithSkew())
   },
 )
 
@@ -1160,9 +1164,9 @@ function isFastPollPhase(phase?: CashierPhase | null): boolean {
 
 function startNowTick(onTick?: () => void) {
   stopTick()
-  nowMs.value = Date.now()
+  nowMs.value = nowMsWithSkew()
   tickTimer = setInterval(() => {
-    nowMs.value = Date.now()
+    nowMs.value = nowMsWithSkew()
     onTick?.()
   }, 1000)
 }
@@ -1207,10 +1211,16 @@ function restartLiveTimers() {
 
 function applySession(next: PublicCashierSession) {
   rememberCreatedAt(next)
+  applyServerClockMs(parseDateMs(next.serverNow))
+  nowMs.value = nowMsWithSkew()
   const prev = session.value
   const prevPhase = prev?.phase
+  const phaseChanged = !!prevPhase && prevPhase !== next.phase
   session.value = {
     ...prev,
+    ...(phaseChanged
+      ? { expireAt: null, matchExpireAt: null, matchWaitUntil: null }
+      : {}),
     ...next,
     mchOrderNo: next.mchOrderNo || prev?.mchOrderNo || '',
     platformOrderNo: next.platformOrderNo || prev?.platformOrderNo,
@@ -1636,7 +1646,7 @@ async function submitProof(file: File) {
 
 function resumeLiveSession() {
   if (document.visibilityState === 'hidden') return
-  nowMs.value = Date.now()
+  nowMs.value = nowMsWithSkew()
   const phase = session.value?.phase
   if (!phase || TERMINAL_PHASES.includes(phase)) return
   // Safari / iOS 切去支付宝或进 bfcache 后 interval 会冻住，回前台必须重建
