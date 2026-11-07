@@ -167,9 +167,9 @@ export function canShowPayMarkFailed(row: { status: string }): boolean {
     || row.status === 'expired'
 }
 
-/** 收银台凭证审核（docs 7.5）：pending_review；权限 pay.order.match_review */
-export function canShowPayMatchReview(row: { status: string }): boolean {
-  return row.status === 'pending_review'
+/** 收银台凭证审核（docs 7.5）：pending_review 显示通过/驳回/异常；权限 pay.order.match_review */
+export function canShowPayMatchReview(row: { status?: string | null }): boolean {
+  return String(row.status || '').trim() === 'pending_review'
 }
 
 /** 代收调额入账（docs 3.7）：created / waiting_callback / forward_failed */

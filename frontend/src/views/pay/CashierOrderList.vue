@@ -131,9 +131,9 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="170" />
-        <el-table-column label="操作" min-width="300" fixed="right" align="center">
+        <el-table-column label="操作" min-width="360" fixed="right" align="center">
           <template #default="{ row }">
-            <div class="table-actions">
+            <div class="table-actions table-actions--wrap">
               <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
               <el-button
                 v-if="canMatchReview && canShowPayMatchReview(row)"
@@ -147,7 +147,8 @@
                 text
                 type="warning"
                 size="small"
-                @click="openMatchReview(row.platformOrderNo)"
+                :loading="abnormalId === row.platformOrderNo"
+                @click="handleAbnormal(row)"
               >异常</el-button>
               <el-button
                 v-if="canMatchReview && canShowPayMatchReview(row)"
@@ -220,6 +221,7 @@ const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(null)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const reversingId = ref<string | null>(null)
+const abnormalId = ref<string | null>(null)
 
 const list = ref<PayOrder[]>([])
 const total = ref(0)
@@ -303,6 +305,42 @@ function openOpLogs(platformOrderNo: string) {
 
 function openMatchReview(platformOrderNo: string) {
   matchReviewRef.value?.open(platformOrderNo)
+}
+
+async function handleAbnormal(row: PayOrder) {
+  let remark = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '异常说明会展示给付款方，请勿填写内部信息。订单仍为待审核，之后仍可通过或驳回。',
+      '标记异常',
+      {
+        inputPlaceholder: '请输入异常说明（不超过 200 字）',
+        inputValue: row.matchAbnormalRemark || '',
+        confirmButtonText: '确认标记',
+        cancelButtonText: '取消',
+        type: 'warning',
+        inputValidator: (v) => {
+          const text = v?.trim() ?? ''
+          if (!text) return '异常说明不能为空'
+          if (text.length > 200) return '异常说明不能超过200个字'
+          return true
+        },
+      },
+    )
+    remark = value?.trim() ?? ''
+  } catch {
+    return
+  }
+  abnormalId.value = row.platformOrderNo
+  try {
+    await payApi.matchAbnormal(row.platformOrderNo, remark, row.status)
+    ElMessage.success('已标记异常')
+    loadData()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+  } finally {
+    abnormalId.value = null
+  }
 }
 
 function matchStatusTag(status: string): 'success' | 'warning' | 'danger' | 'info' {
