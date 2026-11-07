@@ -1029,22 +1029,32 @@ function dismissIntro() {
 
 function parseDateMs(value?: string | null): number | null {
   if (!value) return null
-  const iso = value.includes('T') ? value.trim() : value.trim().replace(' ', 'T')
-  if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(iso)) {
-    const parsed = Date.parse(iso)
-    return Number.isNaN(parsed) ? null : parsed
+  const iso = value.trim().replace(' ', 'T')
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/)
+  if (m) {
+    const offset = iso.match(/([zZ]|[+-]\d{2}:?\d{2})$/)
+    const sec = m[6] ? Number(m[6]) : 0
+    if (!offset || offset[1] === 'Z' || offset[1] === 'z') {
+      // 无时区：接口为东八区。Safari 对无时区 ISO 会当 UTC/本地，不能 Date.parse
+      const hour = Number(m[4]) - (offset ? 0 : 8)
+      return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), hour, Number(m[5]), sec)
+    }
+    const raw = offset[1]
+    const sign = raw.startsWith('-') ? -1 : 1
+    const digits = raw.replace(/[+-]/, '').replace(':', '')
+    const offHour = Number(digits.slice(0, 2))
+    const offMin = Number(digits.slice(2, 4) || '0')
+    return Date.UTC(
+      Number(m[1]),
+      Number(m[2]) - 1,
+      Number(m[3]),
+      Number(m[4]) - sign * offHour,
+      Number(m[5]) - sign * offMin,
+      sec,
+    )
   }
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})/)
-  if (!m) return null
-  // 接口时间为东八区；拦截器会去掉时区，按本地时区解析会多/少几小时
-  return Date.UTC(
-    Number(m[1]),
-    Number(m[2]) - 1,
-    Number(m[3]),
-    Number(m[4]) - 8,
-    Number(m[5]),
-    Number(m[6]),
-  )
+  const parsed = Date.parse(iso)
+  return Number.isNaN(parsed) ? null : parsed
 }
 
 const payDeadlineMs = computed(() =>
@@ -1159,9 +1169,40 @@ function startNowTick(onTick?: () => void) {
 
 function syncMatchedTimers() {
   startNowTick(() => {
-    if (matchTimedOut.value) startPoll(3000)
+    if (!matchTimedOut.value) return
+    if (!pollTimer) void refresh()
+    startPoll(3000)
   })
   if (matchTimedOut.value) startPoll(3000)
+}
+
+const TERMINAL_PHASES: CashierPhase[] = ['success', 'failed', 'cancelled', 'order_expired', 'expired']
+
+function restartLiveTimers() {
+  const phase = session.value?.phase
+  if (!phase || TERMINAL_PHASES.includes(phase)) {
+    stopPoll()
+    stopTick()
+    return
+  }
+  stopPoll()
+  stopTick()
+  if (phase === 'matched') {
+    syncMatchedTimers()
+    return
+  }
+  if (phase === 'pay_link' || phase === 'iframe') {
+    startNowTick()
+    startPoll(3000)
+    return
+  }
+  if (phase === 'waiting_match') {
+    startNowTick()
+    startPoll(1000)
+    return
+  }
+  const interval = pollIntervalMs(phase)
+  if (interval) startPoll(interval)
 }
 
 function applySession(next: PublicCashierSession) {
@@ -1216,6 +1257,19 @@ watch(
     else stopRemind()
   },
 )
+
+watch(matchTimedOut, (timedOut) => {
+  if (!timedOut) return
+  const phase = session.value?.phase
+  if (phase !== 'matched' && phase !== 'pay_link' && phase !== 'iframe') return
+  startPoll(3000)
+  void refresh()
+})
+
+watch(matchWaitRemainSec, (sec, prev) => {
+  if (session.value?.phase !== 'waiting_match') return
+  if (sec === 0 && (prev == null || prev > 0)) void refresh()
+})
 
 function formatLocalDateTime(ms: number) {
   const d = new Date(ms)
@@ -1580,23 +1634,26 @@ async function submitProof(file: File) {
   }
 }
 
-function resumeWaitPoll() {
+function resumeLiveSession() {
   if (document.visibilityState === 'hidden') return
+  nowMs.value = Date.now()
   const phase = session.value?.phase
-  if (!isFastPollPhase(phase)) return
-  if (phase === 'waiting_match') ensureTick()
-  ensurePoll(1000)
+  if (!phase || TERMINAL_PHASES.includes(phase)) return
+  // Safari / iOS 切去支付宝或进 bfcache 后 interval 会冻住，回前台必须重建
+  restartLiveTimers()
   void refresh()
 }
 
 onMounted(() => {
   void boot()
-  document.addEventListener('visibilitychange', resumeWaitPoll)
-  window.addEventListener('pageshow', resumeWaitPoll)
+  document.addEventListener('visibilitychange', resumeLiveSession)
+  window.addEventListener('pageshow', resumeLiveSession)
+  window.addEventListener('focus', resumeLiveSession)
 })
 onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', resumeWaitPoll)
-  window.removeEventListener('pageshow', resumeWaitPoll)
+  document.removeEventListener('visibilitychange', resumeLiveSession)
+  window.removeEventListener('pageshow', resumeLiveSession)
+  window.removeEventListener('focus', resumeLiveSession)
   stopPoll()
   stopTick()
   stopRemind()

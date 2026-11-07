@@ -12,7 +12,12 @@ export const publicApi = {
     }),
 
   getCashier: (token: string) =>
-    http.get<PublicCashierSession, PublicCashierSession>(`/api/public/cashier/${token}`, publicOpts),
+    http.get<PublicCashierSession, PublicCashierSession>(`/api/public/cashier/${token}`, {
+      ...publicOpts,
+      // Safari 会缓存无参 GET，倒计时结束后仍拿到旧 phase，页面不跳转
+      params: { _t: Date.now() },
+      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+    }),
 
   startCashier: (token: string, realName?: string) =>
     http.post<PublicCashierSession, PublicCashierSession>(
