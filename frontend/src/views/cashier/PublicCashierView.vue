@@ -527,10 +527,6 @@
             </div>
           </div>
 
-          <button type="button" class="fail-reupload" @click="pickAlbum">
-            <img src="/cashier/icon-upload-white.svg" alt="">
-            重新上传截图
-          </button>
           <button type="button" class="review-cs fail-cs" @click="contactCashierCs">
             <img src="/cashier/review-cs.svg" alt="">
             联系客服
@@ -741,7 +737,7 @@ const canCancel = computed(() => {
   return session.value?.phase === 'matched'
 })
 const canUpload = computed(() => {
-  if (uploading.value || proofSubmitted.value) return false
+  if (uploading.value || proofSubmitted.value || !pendingProofFile.value) return false
   if (showPayLink.value || showIframePay.value) return true
   return session.value?.phase === 'matched' && !matchTimedOut.value
 })
@@ -1110,16 +1106,7 @@ function contactCashierCs() {
 }
 
 function onPaidUpload() {
-  if (proofSubmitted.value) return
-  if (session.value?.phase !== 'matched' && !showPayLink.value && !showIframePay.value) {
-    ElMessage.warning('当前无法提交付款截图')
-    return
-  }
-  if (!pendingProofFile.value) {
-    pickAlbum()
-    ElMessage.warning('请先选择付款截图')
-    return
-  }
+  if (!canUpload.value || !pendingProofFile.value) return
   void submitProof(pendingProofFile.value)
 }
 
@@ -1260,7 +1247,6 @@ function onFileChange(ev: Event) {
   } catch {
     /* ignore */
   }
-  if (session.value?.phase === 'failed') void submitProof(file)
 }
 
 async function submitProof(file: File) {
@@ -2974,31 +2960,8 @@ onBeforeUnmount(() => {
   font-weight: 800;
 }
 
-.fail-reupload {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  height: 46px;
-  margin-top: 14px;
-  border: 0;
-  border-radius: 24px;
-  background: #1677ff;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.fail-reupload img {
-  width: 18px;
-  height: 18px;
-}
-
 .fail-cs {
-  margin-top: 10px;
+  margin-top: 14px;
 }
 
 .file-input { display: none; }

@@ -2084,7 +2084,7 @@ GET /{token} → phase
 **`success` / `failed` / `expired`**
 - 终态，停止轮询
 - `success`：感谢页 + 引导回商户 APP 或关闭窗口
-- `failed`：审核驳回展示「凭证审核失败」页（原因用 `failReason`，无则用默认提示）；可尝试重新上传截图或联系客服
+- `failed`：审核驳回展示「凭证审核失败」页（原因用 `failReason`，无则用默认提示），可联系客服
 - `expired`：提示链接已超时，引导重新发起
 
 #### 轮询策略
