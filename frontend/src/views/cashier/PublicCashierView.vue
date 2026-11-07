@@ -20,50 +20,90 @@
     </div>
 
     <template v-else-if="session">
-      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched', 'is-expire': session.phase === 'order_expired' }">
-        <section v-if="session.phase === 'abnormal'" class="page-body page-review page-abnormal">
-          <div class="wait-hero">
-            <p class="wait-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
-            <p class="wait-hero-order">
-              订单号：{{ displayOrderNo || '-' }}
-              <button v-if="displayOrderNo" type="button" class="wait-hero-copy" @click="copyText(displayOrderNo)">复制</button>
-            </p>
+      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched', 'is-expire': session.phase === 'order_expired', 'is-abnormal': session.phase === 'abnormal' }">
+        <section v-if="session.phase === 'abnormal'" class="page-body page-abnormal">
+          <img class="abnormal-waves" src="/cashier/abnormal-waves.jpg" alt="">
+          <header class="native-nav">
+            <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
+            <h1>订单支付</h1>
+            <button type="button" class="native-nav-side native-nav-cs" aria-label="客服" @click="contactCashierCs">
+              <img src="/cashier/abnormal-headphone.jpg" alt="">
+            </button>
+          </header>
+
+          <div class="abnormal-hero">
+            <img src="/cashier/abnormal-hero.jpg" alt="">
+            <h2>订单异常处理中</h2>
+            <p>系统检测到订单存在异常，正在加急处理</p>
           </div>
 
-          <div class="abnormal-banner">
-            <strong>审核异常</strong>
-            <p>{{ session.abnormalRemark || '请联系客服处理' }}</p>
-            <em v-if="abnormalAtText !== '-'">标记时间：{{ abnormalAtText }}</em>
-          </div>
-
-          <div class="review-card">
-            <div class="step-title"><span class="step-no">1</span>付款信息</div>
-            <div class="pay-row">
-              <span class="pay-row-l">收款方式</span>
-              <span class="pay-row-r pay-method">
-                <img src="/cashier/icon-ali.svg" class="ali-logo" alt="">
-                {{ payMethodLabel }}
-              </span>
+          <div class="abnormal-steps">
+            <div class="abnormal-step is-done">
+              <span class="abnormal-step-dot">✓</span>
+              <em>提交订单</em>
             </div>
-            <div class="pay-row">
-              <span class="pay-row-l">订单金额</span>
-              <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong>
+            <i class="abnormal-step-line is-on"></i>
+            <div class="abnormal-step is-on">
+              <span class="abnormal-step-dot">···</span>
+              <em>异常处理</em>
+            </div>
+            <i class="abnormal-step-line"></i>
+            <div class="abnormal-step">
+              <span class="abnormal-step-dot"></span>
+              <em>处理完成</em>
             </div>
           </div>
 
-          <div class="wait-tips review-tips">
-            <h3><img src="/cashier/wait-info.svg" alt="">温馨提示</h3>
+          <div class="expire-card">
+            <div class="expire-card-title">
+              <img src="/cashier/abnormal-bill.jpg" alt="">
+              订单详情
+            </div>
+            <div class="expire-row">
+              <span>订单号</span>
+              <strong>
+                {{ displayOrderNo || '-' }}
+                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo)">复制</button>
+              </strong>
+            </div>
+            <div class="expire-row">
+              <span>充值金额</span>
+              <strong>{{ formatCnyYuan(payAmount) }}</strong>
+            </div>
+            <div class="expire-row">
+              <span>支付方式</span>
+              <strong>{{ payMethodLabel }}</strong>
+            </div>
+            <div class="expire-row">
+              <span>提交时间</span>
+              <strong>{{ submittedAtText }}</strong>
+            </div>
+            <div class="expire-row">
+              <span>订单状态</span>
+              <em class="abnormal-status">异常处理中</em>
+            </div>
+          </div>
+
+          <div class="abnormal-tips">
+            <h3><img src="/cashier/abnormal-info.jpg" alt="">温馨提示</h3>
+            <img class="abnormal-tips-cs" src="/cashier/abnormal-headphone.jpg" alt="">
             <ul>
-              <li>订单仍在审核中，请按说明处理或联系客服。</li>
-              <li>请保持页面畅通，审核结果将自动更新。</li>
+              <li>您的订单正在人工核实中，请耐心等待。</li>
+              <li>一般会在 <strong>10-30 分钟</strong> 内处理完成。</li>
+              <li>处理完成后，系统会自动更新订单状态并通知您。</li>
             </ul>
           </div>
 
-          <button type="button" class="review-cs" @click="contactCashierCs">
-            <img src="/cashier/review-cs.svg" alt="">
-            联系在线客服
-            <span>›</span>
-          </button>
+          <div class="expire-actions">
+            <button type="button" class="expire-recreate" :disabled="refreshingAbnormal" @click="refreshAbnormal">
+              <img class="abnormal-refresh-ico" src="/cashier/abnormal-refresh.jpg" alt="">
+              {{ refreshingAbnormal ? '刷新中…' : '刷新订单状态' }}
+            </button>
+            <button type="button" class="expire-cs" @click="contactCashierCs">
+              <img class="abnormal-cs-ico" src="/cashier/abnormal-headphone.jpg" alt="">
+              联系客服
+            </button>
+          </div>
         </section>
 
         <section v-else-if="proofSubmitted" class="page-body page-review">
@@ -1121,6 +1161,19 @@ const abnormalAtText = computed(() => {
   const ms = parseDateMs(session.value?.abnormalAt)
   return ms != null ? formatLocalDateTime(ms) : '-'
 })
+const submittedAtText = computed(() => {
+  try {
+    const saved = token.value ? sessionStorage.getItem(`cashier-proof-at-${token.value}`) : null
+    if (saved) return saved
+  } catch {
+    /* ignore */
+  }
+  const proof = parseDateMs(session.value?.proofAt)
+  if (proof != null) return formatLocalDateTime(proof)
+  if (abnormalAtText.value !== '-') return abnormalAtText.value
+  return createdAtText.value
+})
+const refreshingAbnormal = ref(false)
 
 function rememberCreatedAt(next: PublicCashierSession) {
   if (!token.value) return
@@ -1296,6 +1349,15 @@ async function refresh(_opts?: { force?: boolean }) {
       refreshQueued = false
       void refresh()
     }
+  }
+}
+
+async function refreshAbnormal() {
+  refreshingAbnormal.value = true
+  try {
+    await refresh({ force: true })
+  } finally {
+    refreshingAbnormal.value = false
   }
 }
 
@@ -2201,39 +2263,6 @@ onBeforeUnmount(() => {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-}
-
-.abnormal-banner {
-  flex-shrink: 0;
-  margin: 0 0 10px;
-  padding: 12px 14px;
-  background: #fff7e6;
-  border-radius: 12px;
-  color: #d46b08;
-  text-align: left;
-}
-
-.abnormal-banner strong {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 16px;
-}
-
-.abnormal-banner p {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.5;
-  word-break: break-word;
-}
-
-.abnormal-banner em {
-  display: block;
-  margin-top: 6px;
-  font-style: normal;
-  font-size: 12px;
-  font-weight: 500;
-  color: #ad6800;
 }
 
 .review-card {
@@ -3323,6 +3352,11 @@ onBeforeUnmount(() => {
   height: 22px;
 }
 
+.page-abnormal .expire-card-title img {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
 .expire-row {
   display: flex;
   align-items: center;
@@ -3396,6 +3430,228 @@ onBeforeUnmount(() => {
   border: 1.5px solid #1677ff;
   background: #fff;
   color: #1677ff;
+}
+
+.cashier-shell.is-abnormal {
+  background: #f4fbff;
+}
+
+.page-abnormal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 18px 20px;
+  background: linear-gradient(180deg, #f7fcff 0%, #eef8ff 38%, #e6f4ff 100%);
+}
+
+.page-abnormal .native-nav {
+  margin: 0 -18px 0;
+  padding: max(6px, env(safe-area-inset-top, 0px)) 10px 2px;
+  background: transparent;
+}
+
+.page-abnormal .native-nav-cs {
+  cursor: pointer;
+}
+
+.page-abnormal .native-nav-cs img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.abnormal-waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 168px;
+  object-fit: cover;
+  object-position: bottom;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.abnormal-hero,
+.abnormal-steps,
+.page-abnormal .expire-card,
+.abnormal-tips,
+.page-abnormal .expire-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.abnormal-hero {
+  flex-shrink: 0;
+  padding: 2px 4px 0;
+  text-align: center;
+}
+
+.abnormal-hero img {
+  width: 148px;
+  height: 148px;
+  margin: 0 auto;
+  display: block;
+  object-fit: contain;
+}
+
+.abnormal-hero h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #1677ff;
+}
+
+.abnormal-hero > p {
+  margin: 0;
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.abnormal-steps {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin: 16px 6px 4px;
+}
+
+.abnormal-step {
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.abnormal-step-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #d9d9d9;
+  background: #fff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 1px;
+}
+
+.abnormal-step.is-done .abnormal-step-dot {
+  border-color: #1677ff;
+  background: #1677ff;
+}
+
+.abnormal-step.is-on .abnormal-step-dot {
+  border-color: #1677ff;
+  background: #1677ff;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.abnormal-step em {
+  font-style: normal;
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+.abnormal-step.is-done em,
+.abnormal-step.is-on em {
+  color: #1677ff;
+  font-weight: 700;
+}
+
+.abnormal-step-line {
+  flex: 1;
+  height: 2px;
+  margin-top: 12px;
+  background: #e5e5e5;
+}
+
+.abnormal-step-line.is-on {
+  background: #1677ff;
+}
+
+.abnormal-status {
+  font-style: normal;
+  color: #1677ff;
+  font-weight: 800;
+}
+
+.abnormal-tips {
+  position: relative;
+  flex-shrink: 0;
+  margin-top: 12px;
+  padding: 12px 14px 10px;
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.abnormal-tips h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #1677ff;
+}
+
+.abnormal-tips h3 img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.abnormal-tips ul {
+  margin: 0;
+  padding: 0 0 0 16px;
+  color: #595959;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.abnormal-tips strong {
+  color: #1677ff;
+}
+
+.abnormal-tips-cs {
+  position: absolute;
+  right: 10px;
+  top: 28px;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.abnormal-refresh-ico {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.abnormal-cs-ico {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.page-abnormal .expire-recreate:disabled {
+  opacity: 0.7;
 }
 
 .wait-hero {
