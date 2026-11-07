@@ -20,7 +20,7 @@
     </div>
 
     <template v-else-if="session">
-      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched' }">
+      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched', 'is-expire': session.phase === 'order_expired' }">
         <section v-if="session.phase === 'abnormal'" class="page-body page-review page-abnormal">
           <div class="wait-hero">
             <p class="wait-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
@@ -530,6 +530,7 @@
         </section>
 
         <section v-else-if="session.phase === 'order_expired'" class="page-body page-expire">
+          <img class="expire-waves" src="/cashier/expire-waves.svg" alt="">
           <header class="native-nav">
             <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
             <h1>订单支付</h1>
@@ -551,55 +552,57 @@
           </div>
 
           <div class="expire-card">
-            <div class="fail-card-title">
-              <img src="/cashier/icon-bill.svg" alt="">
+            <div class="expire-card-title">
+              <img src="/cashier/expire-bill.svg" alt="">
               订单详情
             </div>
-            <div class="success-row">
+            <div class="expire-row">
               <span>订单号</span>
               <strong>
                 {{ displayOrderNo || '-' }}
                 <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo)">复制</button>
               </strong>
             </div>
-            <div class="success-row">
+            <div class="expire-row">
               <span>充值金额</span>
               <strong>{{ formatCnyYuan(payAmount) }}</strong>
             </div>
-            <div class="success-row">
+            <div class="expire-row">
               <span>支付方式</span>
               <strong>{{ payMethodLabel }}</strong>
             </div>
-            <div class="success-row">
+            <div class="expire-row">
               <span>创建时间</span>
               <strong>{{ createdAtText }}</strong>
             </div>
-            <div class="success-row">
+            <div class="expire-row">
               <span>超时时间</span>
               <strong>{{ expireAtText }}</strong>
             </div>
-            <div class="success-row">
+            <div class="expire-row">
               <span>订单状态</span>
               <em class="expire-status">已超时 (已失效)</em>
             </div>
           </div>
 
-          <button type="button" class="expire-recreate" @click="recreateOrder">
-            <svg class="expire-recreate-ico" viewBox="0 0 24 24" fill="none">
-              <path d="M19.2 12a7.2 7.2 0 1 1-2.1-5.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-              <path d="M17 3.8v4.6h4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            重新创建订单
-          </button>
-          <button type="button" class="expire-cs" @click="contactCashierCs">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
-              <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
-              <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
-              <path d="M8 19h8" />
-            </svg>
-            联系客服
-          </button>
+          <div class="expire-actions">
+            <button type="button" class="expire-recreate" @click="recreateOrder">
+              <svg class="expire-recreate-ico" viewBox="0 0 24 24" fill="none">
+                <path d="M19.2 12a7.2 7.2 0 1 1-2.1-5.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M17 3.8v4.6h4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              重新创建订单
+            </button>
+            <button type="button" class="expire-cs" @click="contactCashierCs">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+                <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+                <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+                <path d="M8 19h8" />
+              </svg>
+              联系客服
+            </button>
+          </div>
         </section>
 
         <section v-else-if="session.phase === 'failed'" class="page-body page-fail">
@@ -3213,9 +3216,12 @@ onBeforeUnmount(() => {
 
 .page-wait .native-nav,
 .page-success .native-nav,
-.page-fail .native-nav,
-.page-expire .native-nav {
+.page-fail .native-nav {
   background: transparent;
+}
+
+.cashier-shell.is-expire {
+  background: #f4fbff;
 }
 
 .page-expire {
@@ -3224,34 +3230,57 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  padding: calc(6px + env(safe-area-inset-top)) 16px 18px;
-  background:
-    radial-gradient(120% 70% at 50% 108%, #bfe3ff 0%, transparent 58%),
-    linear-gradient(180deg, #f7fbff 0%, #eef7ff 42%, #e6f4ff 100%);
+  padding: 0 18px 20px;
+  background: linear-gradient(180deg, #f7fcff 0%, #eef8ff 38%, #e6f4ff 100%);
+}
+
+.page-expire .native-nav {
+  margin: 0 -18px 0;
+  padding: max(6px, env(safe-area-inset-top, 0px)) 10px 2px;
+  background: transparent;
 }
 
 .page-expire .native-nav-cs {
   cursor: pointer;
 }
 
+.expire-waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 168px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.expire-hero,
+.expire-card,
+.expire-actions {
+  position: relative;
+  z-index: 1;
+}
+
 .expire-hero {
   flex-shrink: 0;
-  padding: 8px 8px 4px;
+  padding: 4px 4px 0;
   text-align: center;
 }
 
 .expire-hero img {
-  width: 148px;
-  height: 112px;
+  width: 168px;
+  height: 130px;
   margin: 0 auto;
   display: block;
 }
 
 .expire-hero h2 {
-  margin: 2px 0 8px;
-  font-size: 24px;
+  margin: 0 0 8px;
+  font-size: 26px;
   font-weight: 800;
   color: #fa8c16;
+  letter-spacing: 0.02em;
 }
 
 .expire-hero > p {
@@ -3261,8 +3290,8 @@ onBeforeUnmount(() => {
 }
 
 .expire-banner {
-  margin: 0 auto;
-  padding: 10px 14px;
+  margin: 0;
+  padding: 10px 12px;
   border-radius: 10px;
   background: #fff1f0;
   color: #ff4d4f;
@@ -3275,8 +3304,54 @@ onBeforeUnmount(() => {
   margin-top: 14px;
   background: #fff;
   border-radius: 16px;
-  padding: 12px 14px 6px;
-  box-shadow: 0 8px 24px rgba(22, 119, 255, 0.06);
+  padding: 14px 16px 8px;
+  box-shadow: 0 10px 28px rgba(22, 119, 255, 0.08);
+}
+
+.expire-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #1677ff;
+}
+
+.expire-card-title img {
+  width: 22px;
+  height: 22px;
+}
+
+.expire-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.expire-row:last-child {
+  border-bottom: 0;
+}
+
+.expire-row strong {
+  color: #262626;
+  font-weight: 700;
+  text-align: right;
+  word-break: break-all;
+}
+
+.expire-row strong button {
+  margin-left: 6px;
+  border: 0;
+  background: transparent;
+  color: #1677ff;
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .expire-status {
@@ -3285,11 +3360,16 @@ onBeforeUnmount(() => {
   font-weight: 800;
 }
 
+.expire-actions {
+  flex-shrink: 0;
+  margin-top: 18px;
+}
+
 .expire-recreate,
 .expire-cs {
   width: 100%;
-  height: 46px;
-  border-radius: 23px;
+  height: 48px;
+  border-radius: 24px;
   font-size: 16px;
   font-weight: 800;
   display: inline-flex;
@@ -3300,7 +3380,6 @@ onBeforeUnmount(() => {
 }
 
 .expire-recreate {
-  margin-top: 18px;
   border: 0;
   background: #1677ff;
   color: #fff;
