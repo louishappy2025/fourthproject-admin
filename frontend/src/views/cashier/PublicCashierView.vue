@@ -26,7 +26,12 @@
             <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
             <h1>订单支付</h1>
             <button type="button" class="native-nav-side native-nav-cs" aria-label="客服" @click="contactCashierCs">
-              <img src="/cashier/abnormal-headphone.png" alt="">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1677ff" stroke-width="1.8">
+                <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+                <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+                <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+                <path d="M8 19h8" />
+              </svg>
             </button>
           </header>
 
@@ -99,7 +104,12 @@
               {{ refreshingAbnormal ? '刷新中…' : '刷新订单状态' }}
             </button>
             <button type="button" class="expire-cs" @click="contactCashierCs">
-              <img class="abnormal-cs-ico" src="/cashier/abnormal-headphone.png" alt="">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+                <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+                <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+                <path d="M8 19h8" />
+              </svg>
               联系客服
             </button>
           </div>
@@ -3456,10 +3466,8 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.page-abnormal .native-nav-cs img {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
+.page-abnormal .native-nav-cs svg {
+  display: block;
 }
 
 .abnormal-hero,
@@ -3613,7 +3621,7 @@ onBeforeUnmount(() => {
 
 .abnormal-tips ul {
   margin: 0;
-  padding: 0 0 0 16px;
+  padding: 0 64px 0 16px;
   color: #595959;
   font-size: 12px;
   line-height: 1.7;
@@ -3625,12 +3633,12 @@ onBeforeUnmount(() => {
 
 .abnormal-tips-cs {
   position: absolute;
-  right: 8px;
-  top: 22px;
-  width: 48px;
-  height: 48px;
+  right: 6px;
+  top: 18px;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
-  opacity: 0.45;
+  opacity: 0.22;
   pointer-events: none;
 }
 
@@ -3638,12 +3646,6 @@ onBeforeUnmount(() => {
   font-size: 18px;
   font-weight: 400;
   line-height: 1;
-}
-
-.abnormal-cs-ico {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
 }
 
 .page-abnormal .expire-actions {
