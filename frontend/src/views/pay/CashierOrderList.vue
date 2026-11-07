@@ -120,6 +120,9 @@
         <el-table-column label="撮合超时" prop="matchExpireAt" min-width="160">
           <template #default="{ row }">{{ row.matchExpireAt || '-' }}</template>
         </el-table-column>
+        <el-table-column label="异常说明" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.matchAbnormalRemark || '-' }}</template>
+        </el-table-column>
         <el-table-column label="类型" min-width="70" align="center">
           <template #default="{ row }">
             <el-tag :type="isPayTestOrder(row.isTest) ? 'warning' : 'success'" size="small">
@@ -128,7 +131,7 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="170" />
-        <el-table-column label="操作" min-width="260" fixed="right" align="center">
+        <el-table-column label="操作" min-width="300" fixed="right" align="center">
           <template #default="{ row }">
             <div class="table-actions">
               <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
@@ -139,6 +142,13 @@
                 size="small"
                 @click="openMatchReview(row.platformOrderNo)"
               >审核通过</el-button>
+              <el-button
+                v-if="canMatchReview && canShowPayMatchReview(row)"
+                text
+                type="warning"
+                size="small"
+                @click="openMatchReview(row.platformOrderNo)"
+              >异常</el-button>
               <el-button
                 v-if="canMatchReview && canShowPayMatchReview(row)"
                 text

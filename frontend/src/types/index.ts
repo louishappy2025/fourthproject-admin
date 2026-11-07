@@ -52,9 +52,11 @@ export type CashierPhase =
   | 'iframe'
   | 'pay_link'
   | 'pending_review'
+  | 'abnormal'
   | 'processing'
   | 'success'
   | 'failed'
+  | 'order_expired'
   | 'expired'
   | 'cancelled'
 
@@ -92,6 +94,10 @@ export interface PublicCashierSession {
   cardType?: string | null
   /** 仅 phase=matched：与该阶段 expireAt 相同 */
   matchExpireAt?: string | null
+  /** 仅 phase=abnormal：审核异常说明，原样展示 */
+  abnormalRemark?: string | null
+  /** 仅 phase=abnormal：标记异常时间 */
+  abnormalAt?: string | null
   transferAmount?: number | null
   payUrl?: string | null
   /** 仅 iframe / pay_link：third_party 嵌页，native 跳转 */
@@ -272,6 +278,8 @@ export interface PayOrder {
   matchStatus?: string | null
   matchProofPath?: string | null
   matchExpireAt?: string | null
+  matchAbnormalRemark?: string | null
+  matchAbnormalAt?: string | null
   withdrawOrderNo?: string | null
   createdAt: string
   updatedAt?: string

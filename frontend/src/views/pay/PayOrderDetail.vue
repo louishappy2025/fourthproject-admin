@@ -165,6 +165,8 @@
             <div v-if="withdrawMatchOrder" class="detail-row"><span class="label">收款户名</span><span class="value">{{ withdrawMatchOrder.accountName || '-' }}</span></div>
             <div v-if="withdrawMatchOrder" class="detail-row"><span class="label">收款卡号</span><span class="value mono">{{ withdrawMatchOrder.accountNo || '-' }}</span></div>
             <div v-if="order.matchExpireAt" class="detail-row"><span class="label">凭证时限</span><span class="value">{{ order.matchExpireAt }}</span></div>
+            <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
+            <div v-if="order.matchAbnormalAt" class="detail-row"><span class="label">标记异常时间</span><span class="value">{{ order.matchAbnormalAt }}</span></div>
             <div v-if="proofUrl" class="detail-row col">
               <span class="label">转账凭证</span>
               <img :src="proofUrl" alt="转账凭证" class="proof-img" @click="openProof">
@@ -224,6 +226,12 @@
             :loading="reviewing === 'approve'"
             @click="handleMatchApprove"
           >审核通过</el-button>
+          <el-button
+            v-if="canMatchReview && order && canShowPayMatchReview(order)"
+            type="warning"
+            :loading="reviewing === 'abnormal'"
+            @click="handleMatchAbnormal"
+          >异常</el-button>
           <el-button
             v-if="canMatchReview && order && canShowPayMatchReview(order)"
             type="danger"
@@ -383,7 +391,7 @@ const order = ref<PayOrder | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
-const reviewing = ref<'approve' | 'reject' | null>(null)
+const reviewing = ref<'approve' | 'reject' | 'abnormal' | null>(null)
 const reversing = ref(false)
 
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
@@ -539,6 +547,42 @@ async function handleMatchApprove() {
   try {
     await payApi.matchApprove(platformOrderNo.value, order.value?.status)
     ElMessage.success('审核已通过')
+    reload()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+  } finally {
+    reviewing.value = null
+  }
+}
+
+async function handleMatchAbnormal() {
+  let remark = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '异常说明会展示给付款方，请勿填写内部信息。订单仍为待审核，之后仍可通过或驳回。',
+      '标记异常',
+      {
+        inputPlaceholder: '请输入异常说明（不超过 200 字）',
+        inputValue: order.value?.matchAbnormalRemark || '',
+        confirmButtonText: '确认标记',
+        cancelButtonText: '取消',
+        type: 'warning',
+        inputValidator: (v) => {
+          const text = v?.trim() ?? ''
+          if (!text) return '异常说明不能为空'
+          if (text.length > 200) return '异常说明不能超过200个字'
+          return true
+        },
+      },
+    )
+    remark = value?.trim() ?? ''
+  } catch {
+    return
+  }
+  reviewing.value = 'abnormal'
+  try {
+    await payApi.matchAbnormal(platformOrderNo.value, remark, order.value?.status)
+    ElMessage.success('已标记异常')
     reload()
   } catch (err) {
     if (isOrderConcurrentConflict(err)) reload()

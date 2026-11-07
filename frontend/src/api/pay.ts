@@ -60,6 +60,9 @@ export const payApi = {
   matchReject: (platformOrderNo: string, reason: string, expectedStatus?: string | null) =>
     http.post(`/api/pay/orders/${platformOrderNo}/match-reject`, { reason }, orderWriteConfig(expectedStatus)),
 
+  matchAbnormal: (platformOrderNo: string, remark: string, expectedStatus?: string | null) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/match-abnormal`, { remark }, orderWriteConfig(expectedStatus)),
+
   updateRemark: (platformOrderNo: string, remark: string | null) =>
     http.put(`/api/pay/orders/${platformOrderNo}/remark`, { remark: remark ?? '' }),
 

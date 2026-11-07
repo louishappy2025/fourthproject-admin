@@ -462,6 +462,7 @@
 |---|---|---|---|
 | 审核通过 | `status == "pending_review"` | `POST /api/pay/orders/{no}/match-approve` | 见 §7.5 |
 | 审核驳回 | `status == "pending_review"` | `POST /api/pay/orders/{no}/match-reject` | 见 §7.6 |
+| 异常 | `status == "pending_review"` | `POST /api/pay/orders/{no}/match-abnormal` | 填写异常说明，展示给付款方；订单状态不变，之后仍可通过/驳回，见 §7.5 |
 | **冲正** | `status == "success"` 且有 `pay.order.reverse` 权限 | `POST /api/pay/orders/{no}/reverse` | 见 §3.9A；点击后弹窗「是否扣除商户余额」，选择是/否 |
 
 > 收银台订单与普通代收订单使用同一套冲正接口（§3.9A），行为完全一致。
@@ -1773,6 +1774,8 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `accountName` | string | 收款户名（仅 phase=matched） |
 | `accountNo` | string | 收款卡号（仅 phase=matched） |
 | `matchExpireAt` | string | 仅 `phase=matched` 时有值，与该阶段的 `expireAt` 相同，保留作字段语义对齐 |
+| `abnormalRemark` | string | 审核异常说明（**仅 phase=abnormal 时有值**），由审核人员填写，原样展示给付款方 |
+| `abnormalAt` | string | 标记异常时间 ISO 8601（**仅 phase=abnormal 时有值**） |
 | `transferAmount` | number | 需转账金额（元，仅 phase=matched；拆单时为原金额的一半） |
 | `payUrl` | string | 支付链接（**仅 phase=`iframe` 或 `pay_link` 时有值**） |
 | `channelType` | string | 通道类型（**仅 phase=`iframe` 或 `pay_link` 时有值**）：`third_party` 或 `native`，见下方说明 |
@@ -1786,13 +1789,18 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `input_name` | 初始，等待用户填写真实姓名 | 输入框 + 提交按钮 |
 | `waiting_match` | 未撮合到内部单，等待窗口内重试 | Loading「正在为您匹配收款账户」；**每 1 秒**轮询 GET |
 | `matched` | 已撮合，展示收款卡信息 | 卡号 + 上传凭证按钮 |
-| `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
-| `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
-| `pending_review` | **仅内部撮合路径**：凭证已上传，等待审核 | 提示「审核中」（不可取消） |
+| `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付 |
+| `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl |
+| `pending_review` | 凭证已上传，等待审核（撮合 / 转三方两条路径都会进入） | 「凭证已提交，审核中」页 |
+| `abnormal` | **待审核，且审核人员标记了异常**；同时返回 `abnormalRemark`（异常说明）、`abnormalAt`（标记时间） | **审核异常页**：醒目展示 `abnormalRemark`；继续轮询（审核人员后续仍会通过或驳回） |
 | `processing` | 处理中（已向支付平台下单，等待结果） | Loading「订单处理中」，**不展示倒计时**，与 `waiting_match` 区分展示 |
 | `success` | 支付成功 | 成功页 |
-| `failed` | 支付失败（含：凭证审核驳回、**等待窗口到期后下单失败**） | 失败页，停止轮询 |
-| `expired` | 链接已过期（超过 `expireAt` 且尚未生成代收单，或等待匹配期间已取消） | 过期提示 |
+| `failed` | 支付失败（凭证审核驳回、等待窗口到期后下单失败等） | 失败页，停止轮询 |
+| `order_expired` | **订单已超时**（撮合后未在 `expireAt` 前完成转账，或转三方后超时未支付） | **订单超时页**，停止轮询 |
+| `cancelled` | **用户主动取消**（任何阶段调用 `DELETE /{token}` 成功后） | **已取消页**，停止轮询 |
+| `expired` | **链接已过期**（超过链接有效期且尚未生成订单） | 链接过期页，引导重新发起 |
+
+> `failed`、`order_expired`、`cancelled`、`expired` 是四种不同的结束页，前端须分别展示，不能合并。
 
 **`iframe` vs `pay_link` 前端处理差异**
 
@@ -1901,6 +1909,8 @@ Content-Type: `multipart/form-data`。
 { "phase": "cancelled" }
 ```
 
+**成功后状态**：之后 `GET /{token}` 与 `POST /{token}/start` 一律返回 `phase=cancelled`（含等待匹配阶段取消、尚未生成订单的情况），前端展示「已取消」页并停止轮询。
+
 **取消后发生的事情**（对前端透明，仅供了解）：
 
 *内部撮合路径：*
@@ -1919,6 +1929,12 @@ Content-Type: `multipart/form-data`。
 |------|------|
 | 代收单（pay_order） | `waiting_callback`/`forward_failed`/`created`/`pending_review` → `cancelled` |
 
+*等待匹配阶段（尚未生成订单）：*
+
+| 对象 | 变化 |
+|------|------|
+| 收银台会话（cashier_session） | `started` → `cancelled`（不生成代收单，不通知商户；商户查单返回 `state=3`） |
+
 **常见错误**
 
 | HTTP | message |
@@ -1928,7 +1944,8 @@ Content-Type: `multipart/form-data`。
 
 **前端建议**：  
 - 内部撮合路径：在 `matched` 阶段提供「取消支付」按钮，上传凭证后隐藏。  
-- 转三方路径：在 `iframe`/`pay_link` 阶段始终提供「取消订单」按钮（含 `proofUploaded=true` 时也保留）。
+- 转三方路径：在 `iframe`/`pay_link` 阶段始终提供「取消订单」按钮。
+- 等待匹配：在 `waiting_match` 阶段提供「取消」按钮。
 
 ### 7.5 运营审核接口
 
@@ -1949,6 +1966,8 @@ Content-Type: `multipart/form-data`。
 | `matchStatus` | string | 撮合记录状态：`locked` / `proof_submitted` / `success` / `failed` / `released` |
 | `matchProofPath` | string | 凭证文件名（非 null 时表示已上传，可通过下方接口获取图片） |
 | `matchExpireAt` | datetime | 撮合超时时间（用户须在此时间前上传凭证） |
+| `matchAbnormalRemark` | string | 审核异常说明（标记异常后有值，未标记为 `null`） |
+| `matchAbnormalAt` | datetime | 标记异常时间（未标记为 `null`） |
 | `withdrawOrderNo` | string | 对应代付平台单号（点击可跳到代付列表查看） |
 
 #### GET /api/pay/orders/{platformOrderNo}/proof-image — 查看支付凭证
@@ -1962,7 +1981,7 @@ Content-Type: `multipart/form-data`。
 1. 调用详情接口取得 `payerRealName`、`matchProofPath`、`withdrawOrderNo`
 2. 展示付款人姓名、对应代付卡号（可通过 `withdrawOrderNo` 查代付单详情获取）
 3. 用 `<img src="/api/pay/orders/{platformOrderNo}/proof-image">` 展示转账截图
-4. 提供「审核通过」和「审核驳回」两个按钮
+4. 提供「审核通过」「审核驳回」「异常」三个按钮；已标记异常时在审核页展示 `matchAbnormalRemark`
 
 #### POST /api/pay/orders/{platformOrderNo}/match-approve - 审核通过
 
@@ -2000,6 +2019,46 @@ Content-Type: `multipart/form-data`。
 |------|------|------|------|
 | reason | string | ✅ | 驳回原因（必填） |
 
+#### POST /api/pay/orders/{platformOrderNo}/match-abnormal - 标记异常
+
+审核人员核实凭证时发现问题（如金额不符、凭证模糊），填写异常说明，**异常说明会原样展示在付款方的收银台页面**（`phase=abnormal`）。
+
+**权限**：`pay.order.match_review`（与审核通过/驳回相同，无新增权限码）
+
+**前置状态**：代收单 `pending_review` + order_match `proof_submitted`
+
+**成功后状态**：**订单状态不变**（仍为 `pending_review`），写入异常说明；付款方页面变为 `phase=abnormal`。之后仍可「审核通过」或「审核驳回」，审核后付款方页面变为 `success` / `failed`。可重复调用，以最后一次说明为准。
+
+**请求体**
+
+```json
+{ "remark": "转账金额与订单不符，请联系客服" }
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| remark | string | ✅ | 异常说明，不能为空，**不超过 200 字**；会展示给付款方，请勿填写内部信息 |
+
+**响应**：无响应体（HTTP 200）
+
+**常见错误**
+
+| HTTP | message |
+|------|---------|
+| 400 | 异常说明不能为空 |
+| 400 | 异常说明不能超过200个字 |
+| 400 | 订单不在待审核状态，请刷新后重试 |
+| 403 | 无权限 / 订单不属于当前系统 |
+
+**前端状态控制表（运营后台收银台订单）**
+
+| 代收单 `status` | 可展示操作 | 接口 | 成功后 `status` |
+|---|---|---|---|
+| `pending_review` | 审核通过 | `match-approve` | `success` |
+| `pending_review` | 审核驳回 | `match-reject` | `failed` |
+| `pending_review` | 异常 | `match-abnormal` | `pending_review`（不变，`matchAbnormalRemark` 有值） |
+| 其他 | 不展示以上三个按钮 | — | — |
+
 ### 7.7 H5 收银台页面开发规范
 
 > **本节供 H5 收银台前端开发者阅读。** H5 收银台是独立于管理后台的前端项目，部署后需将根路径配置到租户的 `cashier.base_url` 系统配置项中。
@@ -2031,9 +2090,12 @@ GET /{token} → phase
 │ matched      │ 收款方银行卡信息 + 上传   │ 上传凭证 → POST /proof  │
 │ iframe       │ 内嵌三方支付页面（iframe）│ 用户在 iframe 内完成   │
 │ pending_review│ 「凭证已提交，审核中」提示│ 仅展示，无操作         │
+│ abnormal     │ 审核异常页（展示abnormalRemark）│ 仅展示；继续轮询   │
 │ processing   │ Loading / 处理中          │ 继续轮询               │
 │ success      │ 支付成功页                │ 关闭或返回商户         │
 │ failed       │ 支付失败页（含等待后下单失败）│ 停止轮询；关闭或返回商户 │
+│ order_expired│ 订单超时页                │ 停止轮询；引导重新发起 │
+│ cancelled    │ 已取消页                  │ 停止轮询；关闭或返回商户 │
 │ expired      │ 链接已过期页              │ 引导用户重新发起       │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -2064,7 +2126,7 @@ GET /{token} → phase
 - 展示收款行、户名、卡号、需转账金额（`transferAmount`，单位元）
 - 用 `matchExpireAt` 展示**倒计时**：「请在 MM:SS 内完成转账并上传凭证」
   - 倒计时归零后，后端自动将代收单置 `expired`、代付单还原为撮合前状态（无需前端操作）
-  - 归零后前端继续轮询（建议切换为 3 秒一次），等到 `phase=expired/failed` 时展示超时提示
+  - 归零后前端继续轮询（建议切换为 3 秒一次），等到 `phase=order_expired` 时展示订单超时页
 - 提供「上传凭证」按钮，打开图片选择器
 - 上传调 `POST /{token}/proof`，Content-Type `multipart/form-data`，字段名 `file`
 - 支持 jpg/png/webp，限制 5MB（前端预检，超限给提示）
@@ -2075,13 +2137,19 @@ GET /{token} → phase
 
 **`pending_review` — 等待运营审核**
 - 展示「凭证已提交，正在人工核实，请耐心等待」
-- 继续轮询（审核通过 → `success`，驳回 → `failed`）
+- 继续轮询（审核通过 → `success`，驳回 → `failed`，标记异常 → `abnormal`）
 
-**`success` / `failed` / `expired`**
-- 终态，停止轮询
+**`abnormal` — 审核异常**
+- 审核人员核实凭证发现问题时标记，**醒目展示 `abnormalRemark`**（如「转账金额与订单不符，请联系客服」），可附 `abnormalAt` 时间
+- 不是终态：继续按 5 秒轮询，审核人员之后仍会通过（→ `success`）或驳回（→ `failed`）
+- 不提供上传、取消按钮
+
+**`success` / `failed` / `order_expired` / `cancelled` / `expired`** — 五种不同的结束页，均停止轮询
 - `success`：感谢页 + 引导回商户 APP 或关闭窗口
-- `failed`：展示失败提示（接口暂不返回驳回原因，前端统一显示「支付失败，请联系客服」）
-- `expired`：提示链接已超时，引导重新发起
+- `failed`：支付失败页（接口暂不返回驳回原因，前端统一显示「支付失败，请联系客服」）
+- `order_expired`：订单超时页（「订单已超时，请重新发起支付」）
+- `cancelled`：已取消页（「订单已取消」）
+- `expired`：链接已过期页，引导重新发起
 
 #### 轮询策略
 
@@ -2090,9 +2158,9 @@ GET /{token} → phase
 | `input_name` | 不轮询 | 等用户提交 |
 | `waiting_match` | 每 **1 秒** 轮询一次 | 窗口内重试内部撮合；到期后继续轮询直到转三方、撮合成功或 `failed` |
 | `matched` | 倒计时归零后每 **3 秒**轮询一次 | 等用户上传；倒计时归零前不轮询 |
-| `pending_review` | 每 **5 秒** 轮询一次 | 等运营审核 |
+| `pending_review` / `abnormal` | 每 **5 秒** 轮询一次 | 等运营审核 |
 | `processing` | 每 **3 秒** 轮询一次 | 处理中 |
-| 终态（success/failed/expired）| 停止轮询 | — |
+| 终态（success / failed / order_expired / cancelled / expired）| 停止轮询 | — |
 
 > 页面进入时先做一次 GET 请求，根据 phase 决定是否启动轮询，**避免在 `input_name` 阶段无效轮询**。
 

@@ -30,6 +30,10 @@
           <div class="review-row"><span>收款卡号</span><strong class="mono">{{ withdrawOrder.accountNo || '-' }}</strong></div>
         </template>
         <div v-if="order.matchExpireAt" class="review-row"><span>凭证时限</span><strong>{{ order.matchExpireAt }}</strong></div>
+        <div v-if="order.matchAbnormalRemark" class="abnormal-box">
+          <p>已标记异常{{ order.matchAbnormalAt ? `（${order.matchAbnormalAt}）` : '' }}</p>
+          <strong>{{ order.matchAbnormalRemark }}</strong>
+        </div>
         <div class="proof-box">
           <p class="proof-label">转账凭证</p>
           <img v-if="proofUrl" :src="proofUrl" alt="转账凭证" class="proof-img" @click="preview">
@@ -39,6 +43,7 @@
     </div>
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
+      <el-button type="warning" :loading="acting === 'abnormal'" :disabled="!order" @click="markAbnormal">异常</el-button>
       <el-button type="danger" :loading="acting === 'reject'" :disabled="!order" @click="reject">审核驳回</el-button>
       <el-button type="success" :loading="acting === 'approve'" :disabled="!order" @click="approve">审核通过</el-button>
     </template>
@@ -58,7 +63,7 @@ const emit = defineEmits<{ success: [] }>()
 
 const visible = ref(false)
 const loading = ref(false)
-const acting = ref<'approve' | 'reject' | null>(null)
+const acting = ref<'approve' | 'reject' | 'abnormal' | null>(null)
 const order = ref<PayOrder | null>(null)
 const withdrawOrder = ref<WithdrawOrder | null>(null)
 const proofUrl = ref('')
@@ -171,6 +176,47 @@ async function reject() {
   }
 }
 
+async function markAbnormal() {
+  if (!order.value) return
+  let remark = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '异常说明会展示给付款方，请勿填写内部信息。订单仍为待审核，之后仍可通过或驳回。',
+      '标记异常',
+      {
+        inputPlaceholder: '请输入异常说明（不超过 200 字）',
+        inputValue: order.value.matchAbnormalRemark || '',
+        confirmButtonText: '确认标记',
+        cancelButtonText: '取消',
+        type: 'warning',
+        inputValidator: (v) => {
+          const text = v?.trim() ?? ''
+          if (!text) return '异常说明不能为空'
+          if (text.length > 200) return '异常说明不能超过200个字'
+          return true
+        },
+      },
+    )
+    remark = value?.trim() ?? ''
+  } catch {
+    return
+  }
+  acting.value = 'abnormal'
+  try {
+    await payApi.matchAbnormal(order.value.platformOrderNo, remark, order.value.status)
+    ElMessage.success('已标记异常')
+    visible.value = false
+    emit('success')
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) {
+      visible.value = false
+      emit('success')
+    }
+  } finally {
+    acting.value = null
+  }
+}
+
 defineExpose({ open })
 </script>
 
@@ -183,4 +229,12 @@ defineExpose({ open })
 .proof-label { margin: 0 0 8px; font-size: 13px; color: #64748b; }
 .proof-img { display: block; width: 100%; max-height: 420px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: zoom-in; }
 .proof-empty { margin: 0; padding: 24px; text-align: center; color: #94a3b8; background: #f8fafc; border-radius: 8px; }
+.abnormal-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #d46b08;
+}
+.abnormal-box p { margin: 0 0 4px; font-size: 12px; }
+.abnormal-box strong { font-size: 13px; word-break: break-all; }
 </style>

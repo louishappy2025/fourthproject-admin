@@ -21,7 +21,52 @@
 
     <template v-else-if="session">
       <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched' }">
-        <section v-if="proofSubmitted" class="page-body page-review">
+        <section v-if="session.phase === 'abnormal'" class="page-body page-review page-abnormal">
+          <div class="wait-hero">
+            <p class="wait-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
+            <p class="wait-hero-order">
+              订单号：{{ displayOrderNo || '-' }}
+              <button v-if="displayOrderNo" type="button" class="wait-hero-copy" @click="copyText(displayOrderNo)">复制</button>
+            </p>
+          </div>
+
+          <div class="abnormal-banner">
+            <strong>审核异常</strong>
+            <p>{{ session.abnormalRemark || '请联系客服处理' }}</p>
+            <em v-if="abnormalAtText !== '-'">标记时间：{{ abnormalAtText }}</em>
+          </div>
+
+          <div class="review-card">
+            <div class="step-title"><span class="step-no">1</span>付款信息</div>
+            <div class="pay-row">
+              <span class="pay-row-l">收款方式</span>
+              <span class="pay-row-r pay-method">
+                <img src="/cashier/icon-ali.svg" class="ali-logo" alt="">
+                {{ payMethodLabel }}
+              </span>
+            </div>
+            <div class="pay-row">
+              <span class="pay-row-l">订单金额</span>
+              <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong>
+            </div>
+          </div>
+
+          <div class="wait-tips review-tips">
+            <h3><img src="/cashier/wait-info.svg" alt="">温馨提示</h3>
+            <ul>
+              <li>订单仍在审核中，请按说明处理或联系客服。</li>
+              <li>请保持页面畅通，审核结果将自动更新。</li>
+            </ul>
+          </div>
+
+          <button type="button" class="review-cs" @click="contactCashierCs">
+            <img src="/cashier/review-cs.svg" alt="">
+            联系在线客服
+            <span>›</span>
+          </button>
+        </section>
+
+        <section v-else-if="proofSubmitted" class="page-body page-review">
           <div class="wait-hero">
             <p class="wait-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
             <p class="wait-hero-order">
@@ -400,6 +445,10 @@
           <div class="wait-trust">
             <img src="/cashier/wait-banner.jpg" alt="安全快捷稳定">
           </div>
+
+          <button type="button" class="wait-cancel" :disabled="!canCancelWait" @click="cancelPay">
+            {{ cancelling ? '取消中…' : '取消订单' }}
+          </button>
         </section>
 
         <section v-else-if="session.phase === 'processing'" class="page-body state-block">
@@ -480,7 +529,7 @@
           </div>
         </section>
 
-        <section v-else-if="showExpiredPage" class="page-body page-expire">
+        <section v-else-if="session.phase === 'order_expired'" class="page-body page-expire">
           <header class="native-nav">
             <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
             <h1>订单支付</h1>
@@ -610,10 +659,16 @@
           </button>
         </section>
 
+        <section v-else-if="session.phase === 'expired'" class="page-body state-block">
+          <div class="state-icon is-muted"><el-icon :size="32"><WarningFilled /></el-icon></div>
+          <h2>链接已过期</h2>
+          <p>请返回重新发起支付</p>
+        </section>
+
         <section v-else-if="session.phase === 'cancelled'" class="page-body state-block">
           <div class="state-icon is-muted"><el-icon :size="32"><WarningFilled /></el-icon></div>
-          <h2>已取消支付</h2>
-          <p>请返回商户重新发起</p>
+          <h2>订单已取消</h2>
+          <p>请返回重新发起支付</p>
         </section>
 
         <section v-else class="page-body state-block">
@@ -747,15 +802,6 @@ const isProofRejectFail = computed(() => {
   }
   return /审核|凭证|截图|驳回/.test(s.failReason || '')
 })
-const showExpiredPage = computed(() => {
-  const s = session.value
-  if (!s) return false
-  if (s.phase === 'expired') return true
-  if (s.phase !== 'failed' || isProofRejectFail.value) return false
-  if (/超时|过期|失效/.test(s.failReason || '')) return true
-  const deadline = parseDateMs(s.expireAt) ?? parseDateMs(s.matchExpireAt)
-  return deadline != null && deadline <= Date.now()
-})
 const failReasonText = computed(() => {
   const raw = session.value?.failReason?.trim()
   if (raw) return raw
@@ -790,7 +836,7 @@ const matchPayMethodLabel = computed(() => (isAlipayMatch.value ? '支付宝' : 
 const payMethodLabel = computed(() => {
   const s = session.value
   if (!s) return '-'
-  if (s.phase === 'matched' || s.phase === 'pending_review' || s.phase === 'success' || s.phase === 'failed' || s.phase === 'expired') {
+  if (s.phase === 'matched' || s.phase === 'pending_review' || s.phase === 'abnormal' || s.phase === 'success' || s.phase === 'failed' || s.phase === 'order_expired') {
     return matchPayMethodLabel.value
   }
   const url = (s.payUrl || '').toLowerCase()
@@ -812,7 +858,7 @@ function detectAlipayPayee(s: PublicCashierSession | null): boolean {
   return !bank.trim()
 }
 const showFooter = computed(() => {
-  if (proofSubmitted.value) return false
+  if (proofSubmitted.value || session.value?.phase === 'abnormal') return false
   if (session.value?.phase === 'waiting_match') return false
   if (showPayLink.value || showIframePay.value) return true
   if (session.value?.phase === 'input_name' && knownRealName.value) return false
@@ -823,6 +869,7 @@ const canCancel = computed(() => {
   if (showPayLink.value || showIframePay.value) return true
   return session.value?.phase === 'matched'
 })
+const canCancelWait = computed(() => !cancelling.value && session.value?.phase === 'waiting_match')
 const canUpload = computed(() => {
   if (uploading.value || proofSubmitted.value || !pendingProofFile.value) return false
   if (showPayLink.value || showIframePay.value) return true
@@ -840,7 +887,7 @@ function introStorageKey() {
 
 function maybeShowIntro() {
   const phase = session.value?.phase
-  if (proofSubmitted.value) {
+  if (proofSubmitted.value || phase === 'abnormal') {
     showIntro.value = false
     return
   }
@@ -968,7 +1015,7 @@ function startRemind() {
 
 function pollIntervalMs(phase: CashierPhase): number | null {
   if (phase === 'waiting_match') return 1000
-  if (phase === 'pending_review') return 5000
+  if (phase === 'pending_review' || phase === 'abnormal') return 5000
   if (phase === 'processing' || phase === 'iframe' || phase === 'pay_link') return 3000
   return null
 }
@@ -1006,7 +1053,7 @@ function applySession(next: PublicCashierSession) {
   }
   maybeShowIntro()
   if (next.phase !== 'matched') showRemind.value = false
-  if (next.phase === 'pending_review') {
+  if (next.phase === 'pending_review' || next.phase === 'abnormal') {
     stopPoll()
     stopTick()
     startPoll(5000)
@@ -1065,6 +1112,10 @@ const createdAtText = computed(() => {
 })
 const expireAtText = computed(() => {
   const ms = parseDateMs(session.value?.expireAt) ?? parseDateMs(session.value?.matchExpireAt)
+  return ms != null ? formatLocalDateTime(ms) : '-'
+})
+const abnormalAtText = computed(() => {
+  const ms = parseDateMs(session.value?.abnormalAt)
   return ms != null ? formatLocalDateTime(ms) : '-'
 })
 
@@ -2147,6 +2198,39 @@ onBeforeUnmount(() => {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
+}
+
+.abnormal-banner {
+  flex-shrink: 0;
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  background: #fff7e6;
+  border-radius: 12px;
+  color: #d46b08;
+  text-align: left;
+}
+
+.abnormal-banner strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+
+.abnormal-banner p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.abnormal-banner em {
+  display: block;
+  margin-top: 6px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 500;
+  color: #ad6800;
 }
 
 .review-card {
@@ -3430,6 +3514,25 @@ onBeforeUnmount(() => {
   height: auto;
   display: block;
   border-radius: 16px;
+}
+
+.wait-cancel {
+  flex-shrink: 0;
+  width: 100%;
+  height: 42px;
+  margin-top: 10px;
+  border: 1.5px solid #d9d9d9;
+  border-radius: 21px;
+  background: #fff;
+  color: #595959;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wait-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .iframe-remain {
