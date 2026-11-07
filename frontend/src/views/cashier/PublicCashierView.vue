@@ -902,6 +902,21 @@
             </div>
           </div>
         </div>
+
+        <div v-if="pendingOrderTip" class="overlay overlay-remind">
+          <div class="pending-order-card">
+            <div class="pending-order-body">
+              <h3>操作提示</h3>
+              <p>您有一笔金额为 <em>{{ pendingAmountText }}</em> 的订单尚未完成支付，请先完成或取消后再继续下单。</p>
+              <div class="pending-order-actions">
+                <button type="button" class="pending-order-go" @click="goPendingOrder">前往完成</button>
+                <button type="button" class="pending-order-cancel" :disabled="cancellingPending" @click="cancelPendingOrder">
+                  {{ cancellingPending ? '取消中…' : '取消订单' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </template>
   </div>
@@ -944,6 +959,17 @@ const albumInputRef = ref<HTMLInputElement | null>(null)
 const proofPreviewUrl = ref('')
 const pendingProofFile = ref<File | null>(null)
 const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
+const pendingOrderTip = computed(() => {
+  const pending = session.value?.pendingOrder
+  if (session.value?.phase !== 'input_name' || !pending?.token) return null
+  return pending
+})
+const pendingAmountText = computed(() => {
+  const amount = Number(pendingOrderTip.value?.amount)
+  if (!Number.isFinite(amount)) return '-'
+  return Number.isInteger(amount) ? String(amount) : String(amount)
+})
+const cancellingPending = ref(false)
 const showPayLink = computed(() => {
   const s = session.value
   if (!s) return false
@@ -1474,7 +1500,7 @@ watch(
   () => [session.value?.phase, knownRealName.value] as const,
   ([phase, name]) => {
     if (name) rememberPayerName(name)
-    if (phase === 'input_name' && name) void autoStartKnownName()
+    if (phase === 'input_name' && name && !session.value?.pendingOrder?.token) void autoStartKnownName()
   },
 )
 
@@ -1647,6 +1673,7 @@ async function startWithName(name?: string): Promise<boolean> {
 
 async function autoStartKnownName() {
   if (submitting.value || session.value?.phase !== 'input_name' || !knownRealName.value) return
+  if (session.value.pendingOrder?.token) return
   autoStartFailed.value = false
   const ok = await startWithName()
   if (!ok && session.value?.phase === 'input_name') autoStartFailed.value = true
@@ -1656,7 +1683,32 @@ function retryKnownNameStart() {
   void autoStartKnownName()
 }
 
+function goPendingOrder() {
+  const pendingToken = pendingOrderTip.value?.token
+  if (!pendingToken) return
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
+  window.location.assign(`${base}/cashier/${encodeURIComponent(pendingToken)}`)
+}
+
+async function cancelPendingOrder() {
+  const pendingToken = pendingOrderTip.value?.token
+  if (!pendingToken || cancellingPending.value) return
+  cancellingPending.value = true
+  try {
+    await publicApi.cancelCashier(pendingToken)
+    await refresh()
+    if (session.value?.phase === 'input_name' && knownRealName.value && !session.value.pendingOrder?.token) {
+      void autoStartKnownName()
+    }
+  } catch (err) {
+    ElMessage.error(axiosMessage(err, '取消失败，请刷新页面'))
+  } finally {
+    cancellingPending.value = false
+  }
+}
+
 function submitName() {
+  if (pendingOrderTip.value) return
   const name = realName.value.trim()
   if (!name) {
     ElMessage.warning('请输入您的真实姓名')
@@ -3283,6 +3335,80 @@ onBeforeUnmount(() => {
   opacity: 0.7;
 }
 
+.pending-order-card {
+  position: relative;
+  width: min(360px, 100%);
+  aspect-ratio: 1024 / 576;
+  background: url('/cashier/pending-order-bg.png') no-repeat center / 100% 100%;
+}
+
+.pending-order-body {
+  position: absolute;
+  top: 28%;
+  left: 7%;
+  right: 7%;
+  bottom: 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pending-order-body h3 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  color: #10243f;
+  letter-spacing: 1px;
+}
+
+.pending-order-body p {
+  margin: 14px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.7;
+  text-align: center;
+  color: #10243f;
+}
+
+.pending-order-body em {
+  font-style: normal;
+  color: #f68b1f;
+  font-weight: 900;
+}
+
+.pending-order-actions {
+  width: 100%;
+  margin-top: auto;
+  display: flex;
+  gap: 12px;
+}
+
+.pending-order-go,
+.pending-order-cancel {
+  flex: 1;
+  height: 44px;
+  border-radius: 22px;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pending-order-go {
+  border: 1.5px solid #8fbdf7;
+  background: #fff;
+  color: #1677ff;
+}
+
+.pending-order-cancel {
+  border: 0;
+  background: linear-gradient(90deg, #1677ff 0%, #1250e8 100%);
+  color: #fff;
+}
+
+.pending-order-cancel:disabled {
+  opacity: 0.7;
+}
+
 @media (max-width: 360px) {
   .cancel-body h3 { font-size: 20px; }
   .cancel-warn { margin-top: 8px; padding: 8px 10px; }
@@ -3294,6 +3420,10 @@ onBeforeUnmount(() => {
   .expire-warn-box p { font-size: 12px; }
   .expire-warn-ghost,
   .expire-warn-go { height: 34px; font-size: 12px; }
+  .pending-order-body h3 { font-size: 20px; }
+  .pending-order-body p { margin-top: 8px; font-size: 13px; }
+  .pending-order-go,
+  .pending-order-cancel { height: 38px; font-size: 14px; }
 }
 
 .intro-dialog {

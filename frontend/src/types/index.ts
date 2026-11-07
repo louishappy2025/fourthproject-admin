@@ -86,6 +86,8 @@ export interface PublicCashierSession {
   phase: CashierPhase
   /** 仅 phase=input_name 且该用户曾输入过真实姓名时有值；H5 自动 start，不再让用户确认 */
   knownRealName?: string | null
+  /** 仅 phase=input_name：同一商户下未完成订单，需先完成或取消 */
+  pendingOrder?: { token: string; amount: number } | null
   /** 仅 phase=waiting_match：延迟转支付截止时间 */
   matchWaitUntil?: string | null
   bankName?: string | null
