@@ -1776,7 +1776,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `transferAmount` | number | 需转账金额（元，仅 phase=matched；拆单时为原金额的一半） |
 | `payUrl` | string | 支付链接（**仅 phase=`iframe` 或 `pay_link` 时有值**） |
 | `channelType` | string | 通道类型（**仅 phase=`iframe` 或 `pay_link` 时有值**）：`third_party` 或 `native`，见下方说明 |
-| `proofUploaded` | boolean | **仅转三方路径（iframe / pay_link）且用户已上传凭证时为 `true`**，其余情况不返回此字段。前端据此在支付页面内回显凭证图片，无需跳转到独立审核页；取消按钮保持可见。 |
+| `proofUploaded` | boolean | **仅 `phase=iframe` 且用户已上传凭证时为 `true`**，其余情况不返回此字段。前端据此在 iframe 页面内回显凭证图片，无需跳转到独立审核页；取消按钮保持可见。`pay_link`（原生跳转）路径上传凭证后，接口直接返回 `phase=pending_review`，不走此字段。 |
 > ⚠️ **买币统计（`userStats`）已从 H5 响应移除**。充值次数/近一月/今日/最高/平均金额等数据仅在**运营后台收银台订单列表**（`GET /api/pay/cashier-orders` 的 `payerStats` 字段）中展示，H5 付款页面不展示。
 
 **phase 取值说明**
@@ -1869,7 +1869,8 @@ Content-Type: `multipart/form-data`。
 | 路径 | 响应示例 | 前端行为 |
 |------|----------|----------|
 | 内部撮合（`matched`） | `{"phase":"pending_review"}` | 切换到「审核中」页面，不可取消 |
-| 转三方（`iframe`/`pay_link`） | `{"phase":"pay_link","payUrl":"...","channelType":"native","proofUploaded":true}` | **留在当前支付页**，回显凭证图片；取消按钮保持可见 |
+| 转三方 `iframe` | `{"phase":"iframe","payUrl":"...","channelType":"third_party","proofUploaded":true}` | **留在当前支付页**，回显凭证图片；取消按钮保持可见 |
+| 转三方 `pay_link`（原生跳转） | `{"phase":"pending_review"}` | 切换到「审核中」页面（与内部撮合路径一致），不可取消 |
 
 > 转三方路径支持重复上传（覆盖上一张截图）。
 

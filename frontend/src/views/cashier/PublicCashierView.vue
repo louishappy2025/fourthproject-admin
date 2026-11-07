@@ -551,7 +551,9 @@ const proofUploaded = computed(() => session.value?.proofUploaded === true)
 const proofSubmitted = computed(() => {
   const s = session.value
   if (!s) return false
-  return s.phase === 'pending_review' || s.proofUploaded === true
+  if (s.phase === 'pending_review') return true
+  // 兼容旧接口：原生上传后曾返回 pay_link + proofUploaded
+  return s.proofUploaded === true && isNativePaySession(s)
 })
 const displayPayerName = computed(() => {
   const typed = realName.value.trim()
@@ -575,6 +577,11 @@ const payMethodLabel = computed(() => {
   if (url.includes('alipay') || url.includes('alipays')) return '支付宝'
   return '在线支付'
 })
+
+function isNativePaySession(s: PublicCashierSession | null | undefined): boolean {
+  if (!s) return false
+  return s.phase === 'pay_link' || (s.phase === 'iframe' && s.channelType === 'native')
+}
 
 function detectAlipayPayee(s: PublicCashierSession | null): boolean {
   if (!s) return false
@@ -800,7 +807,7 @@ function applySession(next: PublicCashierSession) {
   }
   maybeShowIntro()
   if (next.phase !== 'matched') showRemind.value = false
-  if (next.phase === 'pending_review' || next.proofUploaded === true) {
+  if (next.phase === 'pending_review' || (next.proofUploaded === true && isNativePaySession(next))) {
     stopPoll()
     stopTick()
     startPoll(5000)
@@ -1094,8 +1101,9 @@ async function submitProof(file: File) {
     if (res?.phase) {
       applySession({
         ...(session.value as PublicCashierSession),
+        ...res,
         phase: res.phase as CashierPhase,
-        proofUploaded: res.phase === 'pay_link' || res.phase === 'iframe' ? true : session.value?.proofUploaded,
+        proofUploaded: res.proofUploaded === true,
       })
     }
     await refresh({ force: true })

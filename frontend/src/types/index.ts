@@ -95,7 +95,7 @@ export interface PublicCashierSession {
   payUrl?: string | null
   /** 仅 iframe / pay_link：third_party 嵌页，native 跳转 */
   channelType?: PayChannelType | string | null
-  /** 仅 iframe / pay_link 且已上传凭证时为 true，其余情况不返回 */
+  /** 仅 phase=iframe 且已上传凭证时为 true；原生 pay_link 上传后改返回 pending_review */
   proofUploaded?: boolean | null
 }
 
