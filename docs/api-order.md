@@ -1697,6 +1697,8 @@ status == "split"
 
 **老用户未命中**：不立刻转三方，进入 `waiting_match` 等待窗口（`cashier.forward_wait_seconds`，默认 15 秒），窗口内每次 `GET /{token}` 重试 4 步撮合；到期仍未命中才转三方。
 
+**等待到期后转三方失败**：若转三方抛错（无可用通道、商户/产品停用、三方拒单等）或三方受理但未返回支付链接，session 置为 `failed`（终态），此后 GET 一律返回 `phase=failed`，**不会再每秒重复向三方下单**；商户查单返回 `state=3`。
+
 ### 7.3 商户开放 API：收银台下单
 
 ```
@@ -1728,7 +1730,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 - 同 `mchOrderNo` 重复提交：返回已有 session 的单号与链接（幂等）。
 - 同 `userId` 存在活跃 session：返回该 session 的单号与链接（`mchOrderNo` 可能与本次不同）。
 - 该 `mchOrderNo` 已用于普通代收：返回「商户订单号已存在，请勿重复提交」；反之普通代收使用已被收银台占用的 `mchOrderNo` 也会报同样错误。
-- 查单 `POST /open/pay/query`：`pay_order` 不存在时回退查 `cashier_session`（按 `pay_order_no` 或 `merchant_order_no`），未过期 `state=1`，已过期 `state=3`。
+- 查单 `POST /open/pay/query`：`pay_order` 不存在时回退查 `cashier_session`（按 `pay_order_no` 或 `merchant_order_no`），未过期 `state=1`，已过期或等待到期后转三方失败（session `failed`）`state=3`。
 
 **响应**（与代收统一下单格式相同）
 
@@ -1787,9 +1789,9 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
 | `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
 | `pending_review` | **仅内部撮合路径**：凭证已上传，等待审核 | 提示「审核中」（不可取消） |
-| `processing` | 处理中 | Loading |
+| `processing` | 处理中（已向支付平台下单，等待结果） | Loading「订单处理中」，**不展示倒计时**，与 `waiting_match` 区分展示 |
 | `success` | 支付成功 | 成功页 |
-| `failed` | 支付失败 | 失败页 |
+| `failed` | 支付失败（含：凭证审核驳回、**等待窗口到期后下单失败**） | 失败页，停止轮询 |
 | `expired` | 链接已过期 | 过期提示 |
 
 **`iframe` vs `pay_link` 前端处理差异**
@@ -1824,7 +1826,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 { "phase": "waiting_match", "matchWaitUntil": "2026-11-05T23:20:15" }
 ```
 
-前端在 `matchWaitUntil` 之前**每 1 秒** `GET /{token}` 重试撮合。窗口内若出现可匹配的代付单，phase 变为 `matched`；到期仍未命中，下一次 GET 才向三方下单并返回 `iframe` / `pay_link`。
+前端在 `matchWaitUntil` 之前**每 1 秒** `GET /{token}` 重试撮合。窗口内若出现可匹配的代付单，phase 变为 `matched`；到期仍未命中，下一次 GET 才向三方下单并返回 `iframe` / `pay_link`；下单失败或未取到支付链接则返回 `{"phase":"failed"}`（终态，之后 GET / start 均返回 `failed`）。
 
 配置为 `0` 时保持原行为（未命中立刻转三方）。
 
@@ -2032,7 +2034,7 @@ GET /{token} → phase
 │ pending_review│ 「凭证已提交，审核中」提示│ 仅展示，无操作         │
 │ processing   │ Loading / 处理中          │ 继续轮询               │
 │ success      │ 支付成功页                │ 关闭或返回商户         │
-│ failed       │ 支付失败页                │ 关闭或返回商户         │
+│ failed       │ 支付失败页（含等待后下单失败）│ 停止轮询；关闭或返回商户 │
 │ expired      │ 链接已过期页              │ 引导用户重新发起       │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -2055,7 +2057,8 @@ GET /{token} → phase
 - 展示 Loading + 「正在为您匹配收款账户，请稍候」
 - **用 `matchWaitUntil` 展示倒计时**：剩余秒数 = `Math.ceil((new Date(matchWaitUntil) - Date.now()) / 1000)`，每秒刷新展示「倒计时 XX 秒」；归零后倒计时隐藏，继续轮询等待 phase 变化
 - **每 1 秒**轮询 `GET /{token}`（不要用 processing 的 3 秒间隔）
-- 窗口内若出现可匹配代付单，phase 变为 `matched`；`matchWaitUntil` 到期后继续每秒轮询，直到 phase 变为 `matched` / `iframe` / `pay_link` / `processing`
+- 窗口内若出现可匹配代付单，phase 变为 `matched`；`matchWaitUntil` 到期后继续每秒轮询，直到 phase 变为 `matched` / `iframe` / `pay_link` / `processing` / `failed`
+- **倒计时归零后不要停留在 0**：phase 仍为 `waiting_match` 时展示「正在为您分配支付方式」Loading；收到 `failed` 立即切换失败页并停止轮询；收到 `processing` 切换为「订单处理中」
 - 支持取消（`DELETE /{token}`），取消后无需再轮询
 
 **`matched` — 撮合成功，展示收款卡**
@@ -2086,7 +2089,7 @@ GET /{token} → phase
 | 阶段 | 轮询间隔 | 轮询时机 |
 |------|----------|----------|
 | `input_name` | 不轮询 | 等用户提交 |
-| `waiting_match` | 每 **1 秒** 轮询一次 | 窗口内重试内部撮合；到期后继续轮询直到转三方或撮合成功 |
+| `waiting_match` | 每 **1 秒** 轮询一次 | 窗口内重试内部撮合；到期后继续轮询直到转三方、撮合成功或 `failed` |
 | `matched` | 倒计时归零后每 **3 秒**轮询一次 | 等用户上传；倒计时归零前不轮询 |
 | `pending_review` | 每 **5 秒** 轮询一次 | 等运营审核 |
 | `processing` | 每 **3 秒** 轮询一次 | 处理中 |

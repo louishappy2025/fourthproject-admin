@@ -353,9 +353,14 @@
           <div class="wait-status">
             <span class="wait-ring" aria-hidden="true"></span>
             <div>
-              <h2>正在创建充值订单...</h2>
-              <p v-if="matchWaitRemainSec > 0">预计 <em>{{ matchWaitRemainSec }}</em> 秒完成，请耐心等待。</p>
-              <p v-else>订单即将就绪，正在跳转支付页面。</p>
+              <template v-if="matchWaitRemainSec > 0">
+                <h2>正在创建充值订单...</h2>
+                <p>预计 <em>{{ matchWaitRemainSec }}</em> 秒完成，请耐心等待。</p>
+              </template>
+              <template v-else>
+                <h2>正在为您分配支付方式</h2>
+                <p>请稍候，不要关闭或刷新页面。</p>
+              </template>
             </div>
           </div>
 
@@ -383,7 +388,7 @@
             <ul>
               <li>订单创建中，请勿关闭或刷新页面。</li>
               <li v-if="matchWaitRemainSec > 0">系统正在为您生成充值订单，预计 <em>{{ matchWaitRemainSec }}</em> 秒。</li>
-              <li v-else>系统正在为您生成充值订单，请稍候，勿关闭或刷新页面。</li>
+              <li v-else>正在为您分配支付方式，请稍候，勿关闭或刷新页面。</li>
               <li>订单生成后，将自动跳转到支付页面完成充值。</li>
             </ul>
           </div>
@@ -395,7 +400,7 @@
 
         <section v-else-if="session.phase === 'processing'" class="page-body state-block">
           <div class="state-icon is-info"><el-icon class="spin" :size="30"><Loading /></el-icon></div>
-          <h2>正在处理</h2>
+          <h2>订单处理中</h2>
           <p>请稍候，不要关闭页面</p>
         </section>
 
@@ -756,14 +761,14 @@ function startRemind() {
 }
 
 function pollIntervalMs(phase: CashierPhase): number | null {
-  if (phase === 'waiting_match' || phase === 'processing') return 1000
+  if (phase === 'waiting_match') return 1000
   if (phase === 'pending_review') return 5000
-  if (phase === 'iframe' || phase === 'pay_link') return 3000
+  if (phase === 'processing' || phase === 'iframe' || phase === 'pay_link') return 3000
   return null
 }
 
 function isFastPollPhase(phase?: CashierPhase | null): boolean {
-  return phase === 'waiting_match' || phase === 'processing'
+  return phase === 'waiting_match'
 }
 
 function startNowTick(onTick?: () => void) {
