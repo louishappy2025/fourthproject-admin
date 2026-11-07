@@ -77,7 +77,7 @@ export interface PublicCashierSession {
   platformOrderNo?: string | null
   orderNo?: string | null
   amount: number
-  /** 链接过期时间；只约束 input_name / waiting_match，撮合倒计时用 matchExpireAt */
+  /** 当前阶段倒计时截止（东八区）；撮合/原生/嵌页支付均用此字段 */
   expireAt?: string | null
   phase: CashierPhase
   /** 仅 phase=input_name 且该用户曾输入过真实姓名时有值；H5 自动 start，不再让用户确认 */
@@ -90,7 +90,7 @@ export interface PublicCashierSession {
   /** 撮合收款方式：alipay / bank_card */
   paymentMethod?: string | null
   cardType?: string | null
-  /** 仅 phase=matched：撮合付款倒计时截止，前端必须用此字段 */
+  /** 仅 phase=matched：与该阶段 expireAt 相同 */
   matchExpireAt?: string | null
   transferAmount?: number | null
   payUrl?: string | null

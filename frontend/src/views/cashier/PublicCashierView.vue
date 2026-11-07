@@ -279,7 +279,7 @@
             <span class="native-rules-ico">!</span>
             <div>
               <p>1.付款完成后，请及时截图付款明细并上传。</p>
-              <p>2.请及时完成付款并上传截图。</p>
+              <p>2.请在订单成功后 <em>{{ payWindowText }}</em> 完成付款。</p>
               <p>3.重复支付，修改金额，超时支付将不予退款或补款。</p>
             </div>
           </div>
@@ -287,6 +287,10 @@
           <div class="match-card">
             <div class="match-card-head">
               <div class="step-title"><span class="step-no">1</span>付款信息</div>
+              <div class="remain-chip">
+                <img src="/cashier/icon-clock.svg" class="remain-clock-ico" alt="">
+                <span class="remain-chip-label">剩余付款时间：</span><em>{{ payCountdown }}</em>
+              </div>
             </div>
             <div class="pay-row">
               <span class="pay-row-l">收款方式</span>
@@ -780,39 +784,43 @@ function parseDateMs(value?: string | null): number | null {
   )
 }
 
-const matchExpireMs = computed(() => parseDateMs(session.value?.matchExpireAt))
-const hasMatchDeadline = computed(() => matchExpireMs.value != null)
-const matchRemainMs = computed(() => {
-  if (matchExpireMs.value == null) return 0
-  return matchExpireMs.value - nowMs.value
+const payDeadlineMs = computed(() =>
+  parseDateMs(session.value?.expireAt) ?? parseDateMs(session.value?.matchExpireAt),
+)
+const hasPayDeadline = computed(() => payDeadlineMs.value != null)
+const payRemainMs = computed(() => {
+  if (payDeadlineMs.value == null) return 0
+  return payDeadlineMs.value - nowMs.value
 })
-const matchTimedOut = computed(() => hasMatchDeadline.value && matchRemainMs.value <= 0)
-const matchCountdown = computed(() => {
-  const totalSec = Math.max(0, Math.ceil(matchRemainMs.value / 1000))
+const matchTimedOut = computed(() => hasPayDeadline.value && payRemainMs.value <= 0)
+const payCountdown = computed(() => {
+  const totalSec = Math.max(0, Math.ceil(payRemainMs.value / 1000))
   const m = Math.floor(totalSec / 60)
   const s = totalSec % 60
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 })
+const matchCountdown = payCountdown
 
 function minutesFromRemain(remainMs: number): number {
   const totalSec = Math.max(0, Math.ceil(remainMs / 1000))
   return Math.max(1, Math.ceil(totalSec / 60))
 }
 
-const matchWindowMinutes = ref<number | null>(null)
+const payWindowMinutes = ref<number | null>(null)
 
 watch(
-  () => session.value?.matchExpireAt,
+  () => session.value?.expireAt || session.value?.matchExpireAt,
   (at, prev) => {
-    if (at !== prev) matchWindowMinutes.value = null
-    if (!at || matchWindowMinutes.value != null) return
+    if (at !== prev) payWindowMinutes.value = null
+    if (!at || payWindowMinutes.value != null) return
     const expire = parseDateMs(at)
     if (expire == null) return
-    matchWindowMinutes.value = minutesFromRemain(expire - Date.now())
+    payWindowMinutes.value = minutesFromRemain(expire - Date.now())
   },
 )
 
-const matchPayWindowText = computed(() => `${matchWindowMinutes.value ?? minutesFromRemain(matchRemainMs.value)} 分钟内`)
+const payWindowText = computed(() => `${payWindowMinutes.value ?? minutesFromRemain(payRemainMs.value)} 分钟内`)
+const matchPayWindowText = payWindowText
 
 const matchWaitMs = computed(() => parseDateMs(session.value?.matchWaitUntil))
 const matchWaitRemainSec = computed(() => {
@@ -924,6 +932,7 @@ function applySession(next: PublicCashierSession) {
     return
   }
   if (next.phase === 'pay_link' || (next.phase === 'iframe' && next.channelType === 'native')) {
+    startNowTick()
     startPoll(3000)
     return
   }
@@ -1480,6 +1489,24 @@ onBeforeUnmount(() => {
 
 .page-native .match-card-head {
   margin-bottom: 2px;
+}
+
+.page-native .remain-chip {
+  height: 24px;
+  padding: 0 6px 0 4px;
+}
+
+.page-native .remain-chip-label {
+  font-size: 11px;
+}
+
+.page-native .remain-chip em {
+  font-size: 14px;
+}
+
+.page-native .remain-clock-ico {
+  width: 14px;
+  height: 14px;
 }
 
 .page-native .step-title {

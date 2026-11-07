@@ -1765,14 +1765,14 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `token` | string | 会话 token |
 | `mchOrderNo` | string | 商户订单号 |
 | `amount` | number | 支付金额（**元**，BigDecimal） |
-| `expireAt` | string | **收银台链接**过期时间（ISO-8601，东八区），来自 `cashier.session_expire_minutes`，从商户下单时开始计时。**只约束尚未生成代收单的阶段**（`input_name` / `waiting_match`）；进入 `matched` / `iframe` / `pay_link` / `pending_review` 后不再以此字段判断过期。⚠️ 撮合页倒计时**不要用此字段**，请用 `matchExpireAt` |
+| `expireAt` | string | **当前阶段真实过期时间**（ISO-8601，东八区），前端统一用此字段做倒计时：`input_name`/`waiting_match` = 链接有效期（来自 `cashier.session_expire_minutes`）；`matched` = 撮合倒计时截止（来自 `cashier.match_timeout_minutes`）；`iframe`/`pay_link` = 代收单真实过期时间（`forwarded_at` + `notify.supplier_callback_timeout_minutes`） |
 | `phase` | string | 当前阶段（见下表） |
 | `knownRealName` | string | 历史已知姓名（**仅 phase=input_name 且该用户曾输入过真实姓名时有值，无论历史订单是否成功**，见下方说明） |
 | `matchWaitUntil` | string | 延迟转三方截止时间 ISO 8601（**仅 phase=waiting_match 时有值**） |
 | `bankName` | string | 收款行（**仅 phase=matched 时有值**） |
 | `accountName` | string | 收款户名（仅 phase=matched） |
 | `accountNo` | string | 收款卡号（仅 phase=matched） |
-| `matchExpireAt` | string | 撮合倒计时截止时间 ISO 8601（**仅 phase=matched 时有值**），来自 `cashier.match_timeout_minutes`，从撮合成功时开始计时。前端撮合页倒计时**必须用此字段**；到期后后端释放代付单，轮询 phase 得到 `failed` |
+| `matchExpireAt` | string | 仅 `phase=matched` 时有值，与该阶段的 `expireAt` 相同，保留作字段语义对齐 |
 | `transferAmount` | number | 需转账金额（元，仅 phase=matched；拆单时为原金额的一半） |
 | `payUrl` | string | 支付链接（**仅 phase=`iframe` 或 `pay_link` 时有值**） |
 | `channelType` | string | 通道类型（**仅 phase=`iframe` 或 `pay_link` 时有值**）：`third_party` 或 `native`，见下方说明 |
