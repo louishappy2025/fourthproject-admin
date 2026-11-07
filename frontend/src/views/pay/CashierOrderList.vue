@@ -182,11 +182,12 @@
   <PayOrderDetail ref="detailDialogRef" @refreshList="loadData" />
   <PayMatchReviewDialog ref="matchReviewRef" @success="loadData" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
+  <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
@@ -196,6 +197,7 @@ import StatusTag from './components/StatusTag.vue'
 import PayOrderDetail from './PayOrderDetail.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
+import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
@@ -220,6 +222,7 @@ const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(null)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
+const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const reversingId = ref<string | null>(null)
 const abnormalId = ref<string | null>(null)
 
@@ -308,29 +311,8 @@ function openMatchReview(platformOrderNo: string) {
 }
 
 async function handleAbnormal(row: PayOrder) {
-  let remark = ''
-  try {
-    const { value } = await ElMessageBox.prompt(
-      '异常说明会展示给付款方，请勿填写内部信息。订单仍为待审核，之后仍可通过或驳回。',
-      '标记异常',
-      {
-        inputPlaceholder: '请输入异常说明（不超过 200 字）',
-        inputValue: row.matchAbnormalRemark || '',
-        confirmButtonText: '确认标记',
-        cancelButtonText: '取消',
-        type: 'warning',
-        inputValidator: (v) => {
-          const text = v?.trim() ?? ''
-          if (!text) return '异常说明不能为空'
-          if (text.length > 200) return '异常说明不能超过200个字'
-          return true
-        },
-      },
-    )
-    remark = value?.trim() ?? ''
-  } catch {
-    return
-  }
+  const remark = (await abnormalReasonDialogRef.value?.prompt(row.matchAbnormalRemark || ''))?.trim() ?? ''
+  if (!remark) return
   abnormalId.value = row.platformOrderNo
   try {
     await payApi.matchAbnormal(row.platformOrderNo, remark, row.status)

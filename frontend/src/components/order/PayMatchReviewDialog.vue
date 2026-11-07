@@ -48,6 +48,7 @@
       <el-button type="success" :loading="acting === 'approve'" :disabled="!order" @click="approve">审核通过</el-button>
     </template>
   </el-dialog>
+  <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
 </template>
 
 <script setup lang="ts">
@@ -57,6 +58,7 @@ import { payApi } from '@/api/pay'
 import { withdrawApi } from '@/api/withdraw'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { isOrderConcurrentConflict } from '@/utils/order'
+import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import type { PayOrder, WithdrawOrder } from '@/types'
 
 const emit = defineEmits<{ success: [] }>()
@@ -67,6 +69,7 @@ const acting = ref<'approve' | 'reject' | 'abnormal' | null>(null)
 const order = ref<PayOrder | null>(null)
 const withdrawOrder = ref<WithdrawOrder | null>(null)
 const proofUrl = ref('')
+const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 
 function revokeProof() {
   if (proofUrl.value) URL.revokeObjectURL(proofUrl.value)
@@ -178,29 +181,8 @@ async function reject() {
 
 async function markAbnormal() {
   if (!order.value) return
-  let remark = ''
-  try {
-    const { value } = await ElMessageBox.prompt(
-      '异常说明会展示给付款方，请勿填写内部信息。订单仍为待审核，之后仍可通过或驳回。',
-      '标记异常',
-      {
-        inputPlaceholder: '请输入异常说明（不超过 200 字）',
-        inputValue: order.value.matchAbnormalRemark || '',
-        confirmButtonText: '确认标记',
-        cancelButtonText: '取消',
-        type: 'warning',
-        inputValidator: (v) => {
-          const text = v?.trim() ?? ''
-          if (!text) return '异常说明不能为空'
-          if (text.length > 200) return '异常说明不能超过200个字'
-          return true
-        },
-      },
-    )
-    remark = value?.trim() ?? ''
-  } catch {
-    return
-  }
+  const remark = (await abnormalReasonDialogRef.value?.prompt(order.value.matchAbnormalRemark || ''))?.trim() ?? ''
+  if (!remark) return
   acting.value = 'abnormal'
   try {
     await payApi.matchAbnormal(order.value.platformOrderNo, remark, order.value.status)

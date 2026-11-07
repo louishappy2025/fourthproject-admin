@@ -325,6 +325,7 @@
   </el-dialog>
 
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
+  <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
 
   <el-dialog
     v-model="adjustDialogVisible"
@@ -373,6 +374,7 @@ import { ref, computed, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from './components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
+import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import { payApi } from '@/api/pay'
 import { withdrawApi } from '@/api/withdraw'
 import { useAuthStore } from '@/stores/auth'
@@ -413,6 +415,7 @@ const remarkText = ref('')
 const remarkSaving = ref(false)
 
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
+const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
 const forwardChannels = ref<AvailableChannel[]>([])
@@ -556,29 +559,8 @@ async function handleMatchApprove() {
 }
 
 async function handleMatchAbnormal() {
-  let remark = ''
-  try {
-    const { value } = await ElMessageBox.prompt(
-      '异常说明会展示给付款方，请勿填写内部信息。订单仍为待审核，之后仍可通过或驳回。',
-      '标记异常',
-      {
-        inputPlaceholder: '请输入异常说明（不超过 200 字）',
-        inputValue: order.value?.matchAbnormalRemark || '',
-        confirmButtonText: '确认标记',
-        cancelButtonText: '取消',
-        type: 'warning',
-        inputValidator: (v) => {
-          const text = v?.trim() ?? ''
-          if (!text) return '异常说明不能为空'
-          if (text.length > 200) return '异常说明不能超过200个字'
-          return true
-        },
-      },
-    )
-    remark = value?.trim() ?? ''
-  } catch {
-    return
-  }
+  const remark = (await abnormalReasonDialogRef.value?.prompt(order.value?.matchAbnormalRemark || ''))?.trim() ?? ''
+  if (!remark) return
   reviewing.value = 'abnormal'
   try {
     await payApi.matchAbnormal(platformOrderNo.value, remark, order.value?.status)
