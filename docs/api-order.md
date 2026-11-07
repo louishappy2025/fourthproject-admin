@@ -1776,7 +1776,7 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `transferAmount` | number | 需转账金额（元，仅 phase=matched；拆单时为原金额的一半） |
 | `payUrl` | string | 支付链接（**仅 phase=`iframe` 或 `pay_link` 时有值**） |
 | `channelType` | string | 通道类型（**仅 phase=`iframe` 或 `pay_link` 时有值**）：`third_party` 或 `native`，见下方说明 |
-| `proofUploaded` | boolean | **仅 `phase=iframe` 且用户已上传凭证时为 `true`**，其余情况不返回此字段。前端据此在 iframe 页面内回显凭证图片，无需跳转到独立审核页；取消按钮保持可见。`pay_link`（原生跳转）路径上传凭证后，接口直接返回 `phase=pending_review`，不走此字段。 |
+| `proofUploaded` | boolean | **仅 `phase=iframe` 且用户已上传凭证时为 `true`**（`pay_link` 上传后直接返回 `pending_review`，不走此字段）。H5 收到 `pending_review` 或 `proofUploaded=true` 均切换到审核页，不可取消。 |
 > ⚠️ **买币统计（`userStats`）已从 H5 响应移除**。充值次数/近一月/今日/最高/平均金额等数据仅在**运营后台收银台订单列表**（`GET /api/pay/cashier-orders` 的 `payerStats` 字段）中展示，H5 付款页面不展示。
 
 **phase 取值说明**
@@ -1786,9 +1786,9 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 | `input_name` | 初始，等待用户填写真实姓名 | 输入框 + 提交按钮 |
 | `waiting_match` | 未撮合到内部单，等待窗口内重试 | Loading「正在为您匹配收款账户」；**每 1 秒**轮询 GET |
 | `matched` | 已撮合，展示收款卡信息 | 卡号 + 上传凭证按钮 |
-| `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
-| `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl；若同时返回 `proofUploaded=true`，则在页面内回显已上传截图 |
-| `pending_review` | **仅内部撮合路径**：凭证已上传，等待审核 | 提示「审核中」（不可取消） |
+| `iframe` | 转三方（`channelType=third_party`），以 **iframe** 嵌入 payUrl | 嵌入 iframe，让用户在页面内完成支付；上传凭证后若返回 `proofUploaded=true` 或后续为 `pending_review`，H5 切换到审核页 |
+| `pay_link` | 转三方（`channelType=native`），展示「立即支付」**跳转按钮** | 蓝色大按钮 → 点击跳转到 payUrl；上传凭证后返回 `pending_review`，H5 切换到审核页 |
+| `pending_review` | 凭证已上传，等待审核（内部撮合、原生 `pay_link`；iframe 也可能以 `proofUploaded` 表达） | 审核页（不可取消） |
 | `processing` | 处理中（已向支付平台下单，等待结果） | Loading「订单处理中」，**不展示倒计时**，与 `waiting_match` 区分展示 |
 | `success` | 支付成功 | 成功页 |
 | `failed` | 支付失败（含：凭证审核驳回、**等待窗口到期后下单失败**） | 失败页，停止轮询 |
@@ -1869,8 +1869,8 @@ Content-Type: `multipart/form-data`。
 | 路径 | 响应示例 | 前端行为 |
 |------|----------|----------|
 | 内部撮合（`matched`） | `{"phase":"pending_review"}` | 切换到「审核中」页面，不可取消 |
-| 转三方 `iframe` | `{"phase":"iframe","payUrl":"...","channelType":"third_party","proofUploaded":true}` | **留在当前支付页**，回显凭证图片；取消按钮保持可见 |
-| 转三方 `pay_link`（原生跳转） | `{"phase":"pending_review"}` | 切换到「审核中」页面（与内部撮合路径一致），不可取消 |
+| 转三方 `iframe` | `{"phase":"iframe","payUrl":"...","channelType":"third_party","proofUploaded":true}` | H5 **切换到审核页**（与撮合/原生一致），不可取消 |
+| 转三方 `pay_link`（原生跳转） | `{"phase":"pending_review"}` | 切换到「审核中」页面，不可取消 |
 
 > 转三方路径支持重复上传（覆盖上一张截图）。
 
@@ -1929,8 +1929,8 @@ Content-Type: `multipart/form-data`。
 | 404 | 收银台链接无效或已过期 |
 
 **前端建议**：  
-- 内部撮合路径：在 `matched` 阶段提供「取消支付」按钮，上传凭证后隐藏。  
-- 转三方路径：在 `iframe`/`pay_link` 阶段始终提供「取消订单」按钮（含 `proofUploaded=true` 时也保留）。
+- 内部撮合、原生 `pay_link`、iframe：上传凭证进入审核页后均隐藏取消。  
+- 未上传前：`matched` / `iframe` / `pay_link` 提供「取消订单」。
 
 ### 7.5 运营审核接口
 
