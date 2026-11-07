@@ -905,9 +905,10 @@
 
         <div v-if="pendingOrderTip" class="overlay overlay-remind">
           <div class="pending-order-card">
+            <img class="pending-order-badge" src="/cashier/pending-order-badge.png" alt="">
             <div class="pending-order-body">
               <h3>操作提示</h3>
-              <p>您有一笔金额为 <em>{{ pendingAmountText }}</em> 的订单尚未完成支付，请先完成或取消后再继续下单。</p>
+              <p>您有一笔金额为 <em>{{ pendingAmountText }}</em> 的订单尚未完成支付，<br>请先完成或取消后再继续下单。</p>
               <div class="pending-order-actions">
                 <button type="button" class="pending-order-go" @click="goPendingOrder">前往完成</button>
                 <button type="button" class="pending-order-cancel" :disabled="cancellingPending" @click="cancelPendingOrder">
@@ -3346,17 +3347,28 @@ onBeforeUnmount(() => {
 
 .pending-order-card {
   position: relative;
-  width: min(360px, 100%);
-  aspect-ratio: 1024 / 576;
-  background: url('/cashier/pending-order-bg.png') no-repeat center / 100% 100%;
+  width: min(340px, 100%);
+  margin-top: 28px;
+  padding: 52px 20px 20px;
+  border-radius: 26px;
+  border: 3px solid #7ec4ff;
+  background:
+    radial-gradient(120% 70px at 50% 0%, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #d7efff 0%, #eef7ff 18%, #f7fbff 36%, #ffffff 58%);
+  box-shadow: 0 12px 28px rgba(22, 90, 170, 0.16);
+}
+
+.pending-order-badge {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 78px;
+  height: 78px;
+  transform: translate(-50%, -46%);
+  object-fit: contain;
 }
 
 .pending-order-body {
-  position: absolute;
-  top: 28%;
-  left: 7%;
-  right: 7%;
-  bottom: 8%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3364,30 +3376,31 @@ onBeforeUnmount(() => {
 
 .pending-order-body h3 {
   margin: 0;
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 900;
   color: #10243f;
   letter-spacing: 1px;
 }
 
 .pending-order-body p {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   font-size: 16px;
-  font-weight: 700;
-  line-height: 1.7;
+  font-weight: 800;
+  line-height: 1.65;
   text-align: center;
   color: #10243f;
 }
 
 .pending-order-body em {
   font-style: normal;
-  color: #f68b1f;
+  color: #f07a12;
   font-weight: 900;
+  font-size: 20px;
 }
 
 .pending-order-actions {
   width: 100%;
-  margin-top: auto;
+  margin-top: 22px;
   display: flex;
   gap: 12px;
 }
@@ -3395,22 +3408,22 @@ onBeforeUnmount(() => {
 .pending-order-go,
 .pending-order-cancel {
   flex: 1;
-  height: 44px;
-  border-radius: 22px;
-  font-size: 16px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 17px;
   font-weight: 800;
   cursor: pointer;
 }
 
 .pending-order-go {
-  border: 1.5px solid #8fbdf7;
+  border: 1.5px solid #3b82f6;
   background: #fff;
   color: #1677ff;
 }
 
 .pending-order-cancel {
   border: 0;
-  background: linear-gradient(90deg, #1677ff 0%, #1250e8 100%);
+  background: #1677ff;
   color: #fff;
 }
 
@@ -3429,10 +3442,13 @@ onBeforeUnmount(() => {
   .expire-warn-box p { font-size: 13px; }
   .expire-warn-ghost,
   .expire-warn-go { height: 36px; font-size: 12px; padding: 0 4px; }
-  .pending-order-body h3 { font-size: 20px; }
-  .pending-order-body p { margin-top: 8px; font-size: 13px; }
+  .pending-order-card { padding: 44px 14px 14px; }
+  .pending-order-body h3 { font-size: 22px; }
+  .pending-order-body p { margin-top: 10px; font-size: 14px; }
+  .pending-order-body em { font-size: 16px; }
+  .pending-order-actions { margin-top: 14px; }
   .pending-order-go,
-  .pending-order-cancel { height: 38px; font-size: 14px; }
+  .pending-order-cancel { height: 42px; font-size: 15px; }
 }
 
 .intro-dialog {
