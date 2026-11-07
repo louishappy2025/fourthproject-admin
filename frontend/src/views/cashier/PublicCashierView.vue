@@ -863,6 +863,25 @@
             </div>
           </div>
         </div>
+
+        <div v-if="showCancelConfirm" class="overlay overlay-remind">
+          <div class="cancel-card">
+            <button type="button" class="cancel-close" aria-label="关闭" @click="showCancelConfirm = false"></button>
+            <div class="cancel-body">
+              <h3>取消订单</h3>
+              <div class="cancel-warn">
+                <span class="cancel-warn-ico">!</span>
+                <p>确认取消本次支付？<br>取消后需返回商户重新发起。</p>
+              </div>
+              <div class="cancel-actions">
+                <button type="button" class="cancel-keep" @click="showCancelConfirm = false">继续支付</button>
+                <button type="button" class="cancel-sure" :disabled="cancelling" @click="confirmCancelPay">
+                  {{ cancelling ? '取消中…' : '确认取消' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </template>
   </div>
@@ -897,6 +916,7 @@ const rematching = ref(false)
 const cancelling = ref(false)
 const showIntro = ref(false)
 const showRemind = ref(false)
+const showCancelConfirm = ref(false)
 const albumInputRef = ref<HTMLInputElement | null>(null)
 const proofPreviewUrl = ref('')
 const pendingProofFile = ref<File | null>(null)
@@ -1565,20 +1585,18 @@ function submitName() {
   void startWithName(name)
 }
 
-async function cancelPay() {
-  try {
-    await ElMessageBox.confirm('确认取消本次支付？取消后需返回商户重新发起。', '取消订单', {
-      type: 'warning',
-      confirmButtonText: '确认取消',
-      cancelButtonText: '继续支付',
-    })
-  } catch {
-    return
-  }
+function cancelPay() {
+  showRemind.value = false
+  showCancelConfirm.value = true
+}
+
+async function confirmCancelPay() {
+  if (cancelling.value) return
   cancelling.value = true
   try {
     const res = await publicApi.cancelCashier(token.value)
     const phase = (res?.phase || 'cancelled') as CashierPhase
+    showCancelConfirm.value = false
     applySession({ ...(session.value as PublicCashierSession), phase })
   } catch (err) {
     ElMessage.error(axiosMessage(err, '取消失败，请刷新页面'))
@@ -2983,6 +3001,117 @@ onBeforeUnmount(() => {
   padding: 24px 16px;
   align-items: center;
   background: rgba(0, 0, 0, 0.62);
+}
+
+.cancel-card {
+  position: relative;
+  width: min(340px, 100%);
+  aspect-ratio: 819 / 696;
+  background: url('/cashier/cancel-dialog-bg.png') no-repeat center / 100% 100%;
+}
+
+.cancel-close {
+  position: absolute;
+  top: 16%;
+  right: 5%;
+  width: 14%;
+  height: 12%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cancel-body {
+  position: absolute;
+  top: 28%;
+  left: 5.5%;
+  right: 5.5%;
+  bottom: 9%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cancel-body h3 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: #10243f;
+  letter-spacing: 2px;
+}
+
+.cancel-warn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 14px;
+  background: #fdf1d8;
+}
+
+.cancel-warn-ico {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: #f68b1f;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 22px;
+  text-align: center;
+}
+
+.cancel-warn p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: #10243f;
+}
+
+.cancel-actions {
+  width: 100%;
+  margin-top: auto;
+  display: flex;
+  gap: 12px;
+}
+
+.cancel-keep,
+.cancel-sure {
+  flex: 1;
+  height: 44px;
+  border-radius: 22px;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cancel-keep {
+  border: 1.5px solid #8fbdf7;
+  background: linear-gradient(180deg, #ffffff 0%, #eef5ff 100%);
+  color: #10243f;
+}
+
+.cancel-sure {
+  border: 0;
+  background: linear-gradient(90deg, #1677ff 0%, #1250e8 100%);
+  color: #fff;
+}
+
+.cancel-sure:disabled {
+  opacity: 0.7;
+}
+
+@media (max-width: 360px) {
+  .cancel-body h3 { font-size: 20px; }
+  .cancel-warn { margin-top: 8px; padding: 8px 10px; }
+  .cancel-warn p { font-size: 13px; }
+  .cancel-keep,
+  .cancel-sure { height: 38px; font-size: 15px; }
 }
 
 .intro-dialog {
