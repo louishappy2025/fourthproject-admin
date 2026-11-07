@@ -20,7 +20,7 @@
     </div>
 
     <template v-else-if="session">
-      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched', 'is-expire': session.phase === 'order_expired', 'is-abnormal': session.phase === 'abnormal' }">
+      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched', 'is-expire': session.phase === 'order_expired', 'is-abnormal': session.phase === 'abnormal', 'is-cancelled': session.phase === 'cancelled' }">
         <section v-if="session.phase === 'abnormal'" class="page-body page-abnormal">
           <header class="native-nav">
             <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
@@ -717,10 +717,82 @@
           <p>请返回重新发起支付</p>
         </section>
 
-        <section v-else-if="session.phase === 'cancelled'" class="page-body state-block">
-          <div class="state-icon is-muted"><el-icon :size="32"><WarningFilled /></el-icon></div>
-          <h2>订单已取消</h2>
-          <p>请返回重新发起支付</p>
+        <section v-else-if="session.phase === 'cancelled'" class="page-body page-cancelled">
+          <header class="native-nav">
+            <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
+            <h1>订单支付</h1>
+            <button type="button" class="native-nav-side native-nav-cs" aria-label="客服" @click="contactCashierCs">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1677ff" stroke-width="1.8">
+                <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+                <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+                <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+                <path d="M8 19h8" />
+              </svg>
+            </button>
+          </header>
+
+          <div class="cancelled-hero">
+            <img src="/cashier/cancelled-hero.png" alt="">
+            <h2>充值失败</h2>
+            <p>很抱歉，您的订单充值未成功</p>
+            <div class="cancelled-reason">失败原因：{{ cancelledReasonText }}</div>
+          </div>
+
+          <div class="expire-card">
+            <div class="expire-card-title">
+              <img src="/cashier/cancelled-bill.png" alt="">
+              订单详情
+            </div>
+            <div class="expire-row">
+              <span>订单号</span>
+              <strong>
+                {{ displayOrderNo || '-' }}
+                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo)">复制</button>
+              </strong>
+            </div>
+            <div class="expire-row">
+              <span>充值金额</span>
+              <strong>{{ formatCnyYuan(payAmount) }}</strong>
+            </div>
+            <div class="expire-row">
+              <span>支付方式</span>
+              <strong>{{ payMethodLabel }}</strong>
+            </div>
+            <div class="expire-row">
+              <span>提交时间</span>
+              <strong>{{ submittedAtText }}</strong>
+            </div>
+            <div class="expire-row">
+              <span>订单状态</span>
+              <em class="cancelled-status">充值失败</em>
+            </div>
+          </div>
+
+          <div class="cancelled-tips">
+            <h3><img src="/cashier/cancelled-info.png" alt="">温馨提示</h3>
+            <img class="cancelled-tips-cs" src="/cashier/abnormal-headphone.png" alt="">
+            <ul>
+              <li>请确认是否已成功付款并核对支付账号与金额。</li>
+              <li>如已付款但仍显示失败，请联系客服处理。</li>
+              <li>您可重新创建订单进行充值。</li>
+            </ul>
+          </div>
+
+          <div class="expire-actions">
+            <button type="button" class="expire-recreate" @click="recreateOrder">
+              <span class="abnormal-refresh-ico" aria-hidden="true">↻</span>
+              重新充值
+            </button>
+            <button type="button" class="expire-cs" @click="contactCashierCs">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+                <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+                <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+                <path d="M8 19h8" />
+              </svg>
+              联系客服
+            </button>
+          </div>
         </section>
 
         <section v-else class="page-body state-block">
@@ -888,7 +960,7 @@ const matchPayMethodLabel = computed(() => (isAlipayMatch.value ? '支付宝' : 
 const payMethodLabel = computed(() => {
   const s = session.value
   if (!s) return '-'
-  if (s.phase === 'matched' || s.phase === 'pending_review' || s.phase === 'abnormal' || s.phase === 'success' || s.phase === 'failed' || s.phase === 'order_expired') {
+  if (s.phase === 'matched' || s.phase === 'pending_review' || s.phase === 'abnormal' || s.phase === 'success' || s.phase === 'failed' || s.phase === 'order_expired' || s.phase === 'cancelled') {
     return matchPayMethodLabel.value
   }
   const url = (s.payUrl || '').toLowerCase()
@@ -1169,6 +1241,11 @@ const expireAtText = computed(() => {
 const abnormalAtText = computed(() => {
   const ms = parseDateMs(session.value?.abnormalAt)
   return ms != null ? formatLocalDateTime(ms) : '-'
+})
+const cancelledReasonText = computed(() => {
+  const raw = session.value?.failReason?.trim()
+  if (raw) return raw
+  return '支付未完成或支付超时，请核实支付状态后重新充值。'
 })
 const submittedAtText = computed(() => {
   try {
@@ -3654,6 +3731,152 @@ onBeforeUnmount(() => {
 
 .page-abnormal .expire-recreate:disabled {
   opacity: 0.7;
+}
+
+.cashier-shell.is-cancelled {
+  background: #eaf6ff;
+}
+
+.page-cancelled {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 16px 18px;
+  background: url('/cashier/cancelled-bg.jpg') no-repeat center / cover;
+}
+
+.page-cancelled .native-nav {
+  margin: 0 -16px 0;
+  padding: max(4px, env(safe-area-inset-top, 0px)) 10px 0;
+  background: transparent;
+}
+
+.page-cancelled .native-nav-cs {
+  cursor: pointer;
+}
+
+.page-cancelled .native-nav-cs svg {
+  display: block;
+}
+
+.cancelled-hero,
+.page-cancelled .expire-card,
+.cancelled-tips,
+.page-cancelled .expire-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.cancelled-hero {
+  flex-shrink: 0;
+  padding: 2px 0 0;
+  text-align: center;
+}
+
+.cancelled-hero img {
+  width: 148px;
+  height: 96px;
+  margin: 0 auto 2px;
+  display: block;
+  object-fit: contain;
+}
+
+.cancelled-hero h2 {
+  margin: 2px 0 6px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #ff3b30;
+}
+
+.cancelled-hero > p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.cancelled-reason {
+  margin: 0 auto;
+  padding: 10px 14px;
+  background: #ffe9ea;
+  border-radius: 10px;
+  color: #ff3b30;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.page-cancelled .expire-card {
+  margin-top: 12px;
+  padding: 12px 14px 6px;
+}
+
+.page-cancelled .expire-card-title {
+  font-size: 14px;
+  color: #262626;
+}
+
+.page-cancelled .expire-card-title img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.cancelled-status {
+  font-style: normal;
+  color: #ff3b30;
+  font-weight: 800;
+}
+
+.cancelled-tips {
+  position: relative;
+  flex-shrink: 0;
+  margin-top: 10px;
+  padding: 12px 14px 10px;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.cancelled-tips h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1677ff;
+}
+
+.cancelled-tips h3 img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.cancelled-tips ul {
+  margin: 0;
+  padding: 0 64px 0 16px;
+  color: #595959;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.cancelled-tips-cs {
+  position: absolute;
+  right: 6px;
+  top: 18px;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.page-cancelled .expire-actions {
+  margin-top: 14px;
 }
 
 .wait-hero {
