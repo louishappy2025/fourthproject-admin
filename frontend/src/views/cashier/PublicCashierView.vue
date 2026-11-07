@@ -897,7 +897,7 @@
                 <button type="button" class="expire-warn-ghost" :disabled="extending" @click="extendPayTime">
                   {{ extending ? '延长中…' : '延长5分钟' }}
                 </button>
-                <button type="button" class="expire-warn-go" @click="uploadFromExpireWarn">我已转账！上传截图</button>
+                <button type="button" class="expire-warn-go" @click="uploadFromExpireWarn">立即上传凭证</button>
               </div>
             </div>
           </div>
