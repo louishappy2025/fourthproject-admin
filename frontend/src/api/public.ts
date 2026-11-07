@@ -34,7 +34,7 @@ export const publicApi = {
   uploadCashierProof: (token: string, file: File) => {
     const data = new FormData()
     data.append('file', file)
-    return http.post<{ phase: string }, { phase: string }>(
+    return http.post<PublicCashierSession, PublicCashierSession>(
       `/api/public/cashier/${token}/proof`,
       data,
       { ...publicOpts, headers: { 'Content-Type': 'multipart/form-data' } },
