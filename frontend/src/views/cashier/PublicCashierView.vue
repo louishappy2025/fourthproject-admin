@@ -404,10 +404,76 @@
           <p>请稍候，不要关闭页面</p>
         </section>
 
-        <section v-else-if="session.phase === 'success'" class="page-body state-block">
-          <div class="state-icon is-ok"><el-icon :size="36"><CircleCheck /></el-icon></div>
-          <h2>支付成功</h2>
-          <p>感谢您的付款，可返回商户或关闭本页</p>
+        <section v-else-if="session.phase === 'success'" class="page-body page-success">
+          <header class="native-nav">
+            <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
+            <h1>订单支付</h1>
+            <span class="native-nav-side native-nav-cs" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M5 14v-1a7 7 0 0 1 14 0v1" />
+                <rect x="3.5" y="13" width="4.5" height="6.5" rx="1.4" />
+                <rect x="16" y="13" width="4.5" height="6.5" rx="1.4" />
+                <path d="M8 19h8" />
+              </svg>
+            </span>
+          </header>
+
+          <div class="success-hero">
+            <img src="/cashier/success-ok.svg" alt="">
+            <h2>充值成功</h2>
+            <p>{{ formatCnyYuan(payAmount) }} 已到账</p>
+          </div>
+
+          <div class="success-card">
+            <div class="success-row">
+              <span><img src="/cashier/icon-bill.svg" alt="">订单号</span>
+              <strong>
+                {{ displayOrderNo || '-' }}
+                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo)">复制</button>
+              </strong>
+            </div>
+            <div class="success-row">
+              <span><img src="/cashier/icon-wallet.svg" alt="">支付方式</span>
+              <strong class="pay-method">
+                <img src="/cashier/icon-ali.svg" class="ali-logo" alt="">
+                {{ payMethodLabel }}
+              </strong>
+            </div>
+            <div class="success-row">
+              <span><img src="/cashier/icon-card.svg" alt="">充值金额</span>
+              <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong>
+            </div>
+            <div class="success-row">
+              <span><img src="/cashier/icon-clock.svg" alt="">到账时间</span>
+              <strong>{{ successAtText }}</strong>
+            </div>
+            <div class="success-row">
+              <span><img src="/cashier/icon-bill.svg" alt="">订单状态</span>
+              <em class="success-status">充值成功</em>
+            </div>
+            <button type="button" class="success-detail">查看订单详情</button>
+          </div>
+
+          <div class="success-trust">
+            <h3>
+              <img src="/cashier/success-safe.svg" alt="">
+              安全充值 · 快速到账
+            </h3>
+            <div class="success-trust-list">
+              <div>
+                <img src="/cashier/success-safe.svg" alt="">
+                <span>资金安全</span>
+              </div>
+              <div>
+                <img src="/cashier/success-fast.svg" alt="">
+                <span>极速审核</span>
+              </div>
+              <div>
+                <img src="/cashier/success-cs.svg" alt="">
+                <span>24小时服务</span>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section v-else-if="session.phase === 'failed'" class="page-body state-block">
@@ -505,7 +571,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { CircleCheck, CircleClose, Loading, WarningFilled } from '@element-plus/icons-vue'
+import { CircleClose, Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { CashierPhase, PublicCashierSession } from '@/types'
@@ -570,7 +636,7 @@ const matchPayMethodLabel = computed(() => (isAlipayMatch.value ? '支付宝' : 
 const payMethodLabel = computed(() => {
   const s = session.value
   if (!s) return '-'
-  if (s.phase === 'matched' || s.phase === 'pending_review') return matchPayMethodLabel.value
+  if (s.phase === 'matched' || s.phase === 'pending_review' || s.phase === 'success') return matchPayMethodLabel.value
   const url = (s.payUrl || '').toLowerCase()
   if (url.includes('alipay') || url.includes('alipays')) return '支付宝'
   return '在线支付'
@@ -607,6 +673,7 @@ const canUpload = computed(() => {
   return session.value?.phase === 'matched' && !matchTimedOut.value
 })
 const nowMs = ref(Date.now())
+const successAtText = ref('-')
 let pollTimer: ReturnType<typeof setInterval> | null = null
 let tickTimer: ReturnType<typeof setInterval> | null = null
 let remindTimer: ReturnType<typeof setInterval> | null = null
@@ -838,6 +905,37 @@ watch(
     if (phase === 'matched' && !intro) startRemind()
     else stopRemind()
   },
+)
+
+function formatLocalDateTime(ms: number) {
+  const d = new Date(ms)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+
+watch(
+  () => session.value?.phase,
+  (phase) => {
+    if (phase !== 'success' || !token.value) return
+    const key = `cashier-success-at-${token.value}`
+    try {
+      const saved = sessionStorage.getItem(key)
+      if (saved) {
+        successAtText.value = saved
+        return
+      }
+    } catch {
+      /* ignore */
+    }
+    const text = formatLocalDateTime(Date.now())
+    successAtText.value = text
+    try {
+      sessionStorage.setItem(key, text)
+    } catch {
+      /* ignore */
+    }
+  },
+  { immediate: true },
 )
 
 watch(
@@ -2569,6 +2667,158 @@ onBeforeUnmount(() => {
   display: block;
 }
 
+.page-success {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 12px 12px;
+  background: linear-gradient(180deg, #f4f6fb 0%, #eaf4ff 52%, #d4ebff 100%);
+}
+
+.success-hero {
+  flex-shrink: 0;
+  padding: 22px 12px 28px;
+  border-radius: 16px;
+  color: #fff;
+  text-align: center;
+  background: linear-gradient(180deg, #0e6aff 0%, #1877ff 48%, #2f8fff 100%);
+}
+
+.success-hero img {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto;
+  display: block;
+}
+
+.success-hero h2 {
+  margin: 6px 0 4px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.success-hero p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.success-card {
+  flex-shrink: 0;
+  margin-top: -10px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 6px 14px 14px;
+}
+
+.success-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 42px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.success-row:last-of-type {
+  border-bottom: 0;
+}
+
+.success-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.success-row span img {
+  width: 16px;
+  height: 16px;
+}
+
+.success-row strong {
+  color: #262626;
+  font-weight: 700;
+  text-align: right;
+  word-break: break-all;
+}
+
+.success-row strong button {
+  margin-left: 6px;
+  border: 0;
+  background: transparent;
+  color: #1677ff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.success-status {
+  font-style: normal;
+  color: #22c55e;
+  font-weight: 800;
+}
+
+.success-detail {
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 22px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.success-trust {
+  flex-shrink: 0;
+  margin-top: 12px;
+  padding: 16px 12px 8px;
+  background: #fff;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.success-trust h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #1677ff;
+}
+
+.success-trust h3 img {
+  width: 22px;
+  height: 22px;
+}
+
+.success-trust-list {
+  display: flex;
+  justify-content: space-around;
+}
+
+.success-trust-list div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #1677ff;
+  font-weight: 700;
+}
+
+.success-trust-list img {
+  width: 48px;
+  height: 48px;
+}
+
 .file-input { display: none; }
 
 .state-block {
@@ -2606,7 +2856,8 @@ onBeforeUnmount(() => {
     linear-gradient(180deg, #f4f6fb 0%, #eaf4ff 48%, #d4ebff 100%);
 }
 
-.page-wait .native-nav {
+.page-wait .native-nav,
+.page-success .native-nav {
   background: transparent;
 }
 
