@@ -701,10 +701,14 @@ function startRemind() {
 }
 
 function pollIntervalMs(phase: CashierPhase): number | null {
-  if (phase === 'waiting_match') return 1000
+  if (phase === 'waiting_match' || phase === 'processing') return 1000
   if (phase === 'pending_review') return 5000
-  if (phase === 'processing' || phase === 'iframe' || phase === 'pay_link') return 3000
+  if (phase === 'iframe' || phase === 'pay_link') return 3000
   return null
+}
+
+function isFastPollPhase(phase?: CashierPhase | null): boolean {
+  return phase === 'waiting_match' || phase === 'processing'
 }
 
 function startNowTick(onTick?: () => void) {
@@ -736,8 +740,9 @@ function applySession(next: PublicCashierSession) {
   }
   maybeShowIntro()
   if (next.phase !== 'matched') showRemind.value = false
-  if (prevPhase === next.phase && next.phase === 'waiting_match') {
-    ensureTick()
+  if (isFastPollPhase(prevPhase) && isFastPollPhase(next.phase)) {
+    if (next.phase === 'waiting_match') ensureTick()
+    else stopTick()
     ensurePoll(1000)
     return
   }
@@ -752,8 +757,8 @@ function applySession(next: PublicCashierSession) {
     startPoll(3000)
     return
   }
-  if (next.phase === 'waiting_match') {
-    startNowTick()
+  if (isFastPollPhase(next.phase)) {
+    if (next.phase === 'waiting_match') startNowTick()
     startPoll(1000)
     return
   }
@@ -1032,8 +1037,9 @@ async function submitProof(file: File) {
 
 function resumeWaitPoll() {
   if (document.visibilityState === 'hidden') return
-  if (session.value?.phase !== 'waiting_match') return
-  ensureTick()
+  const phase = session.value?.phase
+  if (!isFastPollPhase(phase)) return
+  if (phase === 'waiting_match') ensureTick()
   ensurePoll(1000)
   void refresh()
 }
