@@ -46,6 +46,15 @@ export const publicApi = {
       ),
     ),
 
+  extendCashier: (token: string) =>
+    withServerClock(() =>
+      http.post<{ expireAt: string; serverNow?: string | null }, { expireAt: string; serverNow?: string | null }>(
+        `/api/public/cashier/${token}/extend`,
+        {},
+        publicOpts,
+      ),
+    ),
+
   rematchCashier: (token: string) =>
     withServerClock(() =>
       http.post<PublicCashierSession, PublicCashierSession>(

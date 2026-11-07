@@ -882,6 +882,26 @@
             </div>
           </div>
         </div>
+
+        <div v-if="showExpireWarn" class="overlay overlay-remind">
+          <div class="expire-warn-card">
+            <button type="button" class="expire-warn-close" aria-label="关闭" @click="dismissExpireWarn"></button>
+            <div class="expire-warn-body">
+              <h3>【即将超时】</h3>
+              <div class="expire-warn-box">
+                <span class="cancel-warn-ico">!</span>
+                <p>充值订单倒计时仅剩 <em>1 分钟</em>，请立即处理！</p>
+              </div>
+              <div class="expire-warn-actions">
+                <button type="button" class="expire-warn-ghost" @click="dismissExpireWarn">我已知晓</button>
+                <button type="button" class="expire-warn-ghost" :disabled="extending" @click="extendPayTime">
+                  {{ extending ? '延长中…' : '延长5分钟' }}
+                </button>
+                <button type="button" class="expire-warn-go" @click="uploadFromExpireWarn">我已转账！上传截图</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </template>
   </div>
@@ -917,6 +937,9 @@ const cancelling = ref(false)
 const showIntro = ref(false)
 const showRemind = ref(false)
 const showCancelConfirm = ref(false)
+const showExpireWarn = ref(false)
+const extending = ref(false)
+const warnedDeadline = ref<number | null>(null)
 const albumInputRef = ref<HTMLInputElement | null>(null)
 const proofPreviewUrl = ref('')
 const pendingProofFile = ref<File | null>(null)
@@ -1168,9 +1191,62 @@ function ensurePoll(intervalMs: number) {
 function startRemind() {
   stopRemind()
   remindTimer = setInterval(() => {
-    if (session.value?.phase !== 'matched' || showIntro.value || matchTimedOut.value || uploading.value) return
+    if (session.value?.phase !== 'matched' || showIntro.value || matchTimedOut.value || uploading.value || showExpireWarn.value) return
     showRemind.value = true
   }, 60_000)
+}
+
+const EXTEND_PHASES: CashierPhase[] = ['matched', 'iframe', 'pay_link']
+
+function dismissExpireWarn() {
+  showExpireWarn.value = false
+}
+
+function maybeOpenExpireWarn() {
+  const phase = session.value?.phase
+  const deadline = payDeadlineMs.value
+  if (!phase || !EXTEND_PHASES.includes(phase) || showIntro.value || deadline == null) {
+    showExpireWarn.value = false
+    return
+  }
+  const remain = payRemainMs.value
+  if (remain <= 0 || remain > 60_000) {
+    if (remain <= 0) showExpireWarn.value = false
+    return
+  }
+  if (warnedDeadline.value === deadline) return
+  warnedDeadline.value = deadline
+  showRemind.value = false
+  showExpireWarn.value = true
+}
+
+async function extendPayTime() {
+  if (extending.value || !token.value) return
+  extending.value = true
+  try {
+    const res = await publicApi.extendCashier(token.value)
+    const at = res?.expireAt
+    const cur = session.value
+    if (cur && at) {
+      applySession({
+        ...cur,
+        expireAt: at,
+        matchExpireAt: cur.phase === 'matched' ? at : cur.matchExpireAt,
+      })
+    }
+    showExpireWarn.value = false
+    ElMessage.success('已延长 5 分钟')
+  } catch (err) {
+    ElMessage.error(axiosMessage(err, '延长失败，请刷新页面'))
+    refresh().catch(() => {})
+  } finally {
+    extending.value = false
+  }
+}
+
+function uploadFromExpireWarn() {
+  showExpireWarn.value = false
+  pickAlbum()
 }
 
 function pollIntervalMs(phase: CashierPhase): number | null {
@@ -1296,6 +1372,10 @@ watch(matchTimedOut, (timedOut) => {
   if (phase !== 'matched' && phase !== 'pay_link' && phase !== 'iframe') return
   startPoll(3000)
   void refresh()
+})
+
+watch([payRemainMs, () => session.value?.phase, showIntro], () => {
+  maybeOpenExpireWarn()
 })
 
 watch(matchWaitRemainSec, (sec, prev) => {
@@ -3106,12 +3186,114 @@ onBeforeUnmount(() => {
   opacity: 0.7;
 }
 
+.expire-warn-card {
+  position: relative;
+  width: min(360px, 100%);
+  aspect-ratio: 1024 / 682;
+  background: url('/cashier/expire-warn-bg.png') no-repeat center / 100% 100%;
+}
+
+.expire-warn-close {
+  position: absolute;
+  top: 18%;
+  right: 3%;
+  width: 12%;
+  height: 14%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.expire-warn-body {
+  position: absolute;
+  top: 36%;
+  left: 5%;
+  right: 5%;
+  bottom: 7%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.expire-warn-body h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  color: #1236c8;
+  letter-spacing: 1px;
+}
+
+.expire-warn-box {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 14px;
+  background: #fdf1d8;
+}
+
+.expire-warn-box p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.55;
+  color: #10243f;
+}
+
+.expire-warn-box em {
+  font-style: normal;
+  color: #e11d2e;
+  font-weight: 900;
+}
+
+.expire-warn-actions {
+  width: 100%;
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+}
+
+.expire-warn-ghost,
+.expire-warn-go {
+  height: 40px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0 6px;
+}
+
+.expire-warn-ghost {
+  flex: 0.92;
+  border: 1.5px solid #8fbdf7;
+  background: #fff;
+  color: #10243f;
+}
+
+.expire-warn-go {
+  flex: 1.35;
+  border: 0;
+  background: linear-gradient(90deg, #1677ff 0%, #1250e8 100%);
+  color: #fff;
+}
+
+.expire-warn-ghost:disabled {
+  opacity: 0.7;
+}
+
 @media (max-width: 360px) {
   .cancel-body h3 { font-size: 20px; }
   .cancel-warn { margin-top: 8px; padding: 8px 10px; }
   .cancel-warn p { font-size: 13px; }
   .cancel-keep,
   .cancel-sure { height: 38px; font-size: 15px; }
+  .expire-warn-body h3 { font-size: 18px; }
+  .expire-warn-box { margin-top: 6px; padding: 8px; }
+  .expire-warn-box p { font-size: 12px; }
+  .expire-warn-ghost,
+  .expire-warn-go { height: 34px; font-size: 12px; }
 }
 
 .intro-dialog {
