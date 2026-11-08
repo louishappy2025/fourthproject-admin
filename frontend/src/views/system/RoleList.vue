@@ -305,6 +305,7 @@ const MODULE_LABELS: Record<string, string> = {
   realtime: '实时监控',
   merchant: '商户门户',
   blacklist: '风控',
+  cashier: '收银台',
 }
 
 const GROUP_LABELS: Record<string, string> = {
@@ -337,6 +338,7 @@ const GROUP_LABELS: Record<string, string> = {
   'log': 'API 日志',
   'realtime': '实时监控',
   'blacklist': '账号黑名单',
+  'cashier.blacklist': '付款方黑名单',
 }
 
 function moduleLabel(module: string) {
@@ -542,6 +544,14 @@ function toggleCode(code: string, checked: boolean) {
     }
     if (code === 'blacklist.manage') {
       const viewCode = 'blacklist.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（黑名单列表依赖此权限）`)
+      }
+    }
+    if (code === 'cashier.blacklist.manage') {
+      const viewCode = 'cashier.blacklist.view'
       if (!next.has(viewCode)) {
         next.add(viewCode)
         const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)

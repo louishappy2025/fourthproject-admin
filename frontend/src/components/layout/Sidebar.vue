@@ -47,6 +47,7 @@
           </template>
           <el-menu-item index="/pay/orders">支付订单</el-menu-item>
           <el-menu-item index="/pay/cashier-orders">收银台订单</el-menu-item>
+          <el-menu-item index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
           <el-menu-item index="/pay/merchants">支付商户</el-menu-item>
           <el-menu-item index="/pay/suppliers">支付供应商</el-menu-item>
           <el-menu-item index="/pay/channels">支付通道</el-menu-item>
@@ -150,6 +151,7 @@
           </template>
           <el-menu-item v-if="showPayOrders"    index="/pay/orders">支付订单</el-menu-item>
           <el-menu-item v-if="showPayOrders"    index="/pay/cashier-orders">收银台订单</el-menu-item>
+          <el-menu-item v-if="showCashierBlacklist" index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
           <el-menu-item v-if="showPayMerchants" index="/pay/merchants">支付商户</el-menu-item>
           <el-menu-item v-if="showPaySuppliers" index="/pay/suppliers">支付供应商</el-menu-item>
           <el-menu-item v-if="showPayChannels"  index="/pay/channels">支付通道</el-menu-item>
@@ -282,9 +284,14 @@ const showPayMerchants = computed(() => authStore.hasPermission('pay.merchant.vi
 const showPaySuppliers = computed(() => authStore.hasPermission('pay.supplier.view'))
 const showPayChannels  = computed(() => authStore.hasPermission('pay.channel.view'))
 const showPayProducts  = computed(() => authStore.hasPermission('pay.product.view'))
+const showCashierBlacklist = computed(() =>
+  authStore.hasPermission('cashier.blacklist.view') ||
+  authStore.hasPermission('cashier.blacklist.manage'),
+)
 const showPayMenu = computed(() =>
   showPayOrders.value || showPayCashier.value || showPayMerchants.value ||
-  showPaySuppliers.value || showPayChannels.value || showPayProducts.value,
+  showPaySuppliers.value || showPayChannels.value || showPayProducts.value ||
+  showCashierBlacklist.value,
 )
 
 // 代付管理

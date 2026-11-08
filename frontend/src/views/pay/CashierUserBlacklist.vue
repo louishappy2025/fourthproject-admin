@@ -1,0 +1,190 @@
+<template>
+  <div class="page-container">
+    <div class="page-title-bar">
+      <h2>付款方黑名单</h2>
+      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm">新增黑名单</el-button>
+    </div>
+
+    <p class="page-desc">拉黑后，该付款方在收银台确认支付时会被拒绝，并提示联系客服。</p>
+
+    <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
+      <el-form-item label="商户">
+        <el-select v-model="query.merchantId" placeholder="全部" clearable filterable style="width: 200px">
+          <el-option v-for="m in merchantOptions" :key="m.id" :label="m.merchantName" :value="m.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="付款方">
+        <el-input v-model="query.userName" placeholder="付款方标识" clearable style="width: 200px" />
+      </el-form-item>
+    </SearchBar>
+
+    <div class="table-card">
+      <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
+        <el-table-column label="ID" prop="id" width="70" />
+        <el-table-column label="范围" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ scopeLabel(row) }}</template>
+        </el-table-column>
+        <el-table-column label="付款方标识" prop="userName" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }"><span class="mono-text">{{ row.userName }}</span></template>
+        </el-table-column>
+        <el-table-column label="原因" prop="reason" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }"><span class="text-muted">{{ row.reason || '-' }}</span></template>
+        </el-table-column>
+        <el-table-column label="操作人" min-width="110">
+          <template #default="{ row }">{{ operatorLabel(row.createdBy) }}</template>
+        </el-table-column>
+        <el-table-column label="创建时间" prop="createdAt" min-width="160" />
+        <el-table-column v-if="canManage" label="操作" width="90" fixed="right" align="center">
+          <template #default="{ row }">
+            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </PageTable>
+    </div>
+
+    <el-dialog v-model="dialogVisible" title="新增黑名单" width="460px" :close-on-click-modal="false">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="96px">
+        <el-form-item label="商户">
+          <el-select v-model="form.merchantId" placeholder="全部商户" clearable filterable style="width: 100%">
+            <el-option v-for="m in merchantOptions" :key="m.id" :label="m.merchantName" :value="m.id" />
+          </el-select>
+          <p class="form-hint">不选则对全部商户生效</p>
+        </el-form-item>
+        <el-form-item label="付款方标识" prop="userName">
+          <el-input v-model="form.userName" placeholder="商户传入的付款方标识" />
+        </el-form-item>
+        <el-form-item label="原因">
+          <el-input v-model="form.reason" type="textarea" :rows="2" maxlength="200" placeholder="拉黑原因（可选）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted } from 'vue'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
+import SearchBar from '@/components/common/SearchBar.vue'
+import PageTable from '@/components/common/PageTable.vue'
+import { cashierBlacklistApi } from '@/api/cashierBlacklist'
+import { payMerchantApi } from '@/api/merchant'
+import { useAuthStore } from '@/stores/auth'
+import type { CashierUserBlacklist, CashierUserBlacklistQuery, MerchantOption } from '@/types'
+
+const authStore = useAuthStore()
+const canManage = computed(() => authStore.hasPermission('cashier.blacklist.manage'))
+
+const list = ref<CashierUserBlacklist[]>([])
+const total = ref(0)
+const loading = ref(false)
+const merchantOptions = ref<MerchantOption[]>([])
+const query = reactive<CashierUserBlacklistQuery>({ pageNumber: 1, pageSize: 20, userName: '' })
+
+const dialogVisible = ref(false)
+const saving = ref(false)
+const formRef = ref<FormInstance>()
+const form = reactive<{ merchantId?: number; userName: string; reason: string }>({
+  merchantId: undefined,
+  userName: '',
+  reason: '',
+})
+const rules: FormRules = {
+  userName: [{ required: true, message: '请输入付款方标识', trigger: 'blur' }],
+}
+
+function scopeLabel(row: CashierUserBlacklist) {
+  if (row.merchantId == null) return '全部商户'
+  const merchant = merchantOptions.value.find(item => item.id === row.merchantId)
+  return merchant?.merchantName || String(row.merchantId)
+}
+
+function operatorLabel(createdBy?: string | null) {
+  if (!createdBy) return '-'
+  if (createdBy === 'tenant') return '后台'
+  return createdBy
+}
+
+async function loadMerchants() {
+  try {
+    merchantOptions.value = await payMerchantApi.getOptions() || []
+  } catch {
+    merchantOptions.value = []
+  }
+}
+
+async function loadData() {
+  loading.value = true
+  try {
+    const userName = query.userName?.trim()
+    const res = await cashierBlacklistApi.getList({
+      pageNumber: query.pageNumber,
+      pageSize: query.pageSize,
+      merchantId: query.merchantId || undefined,
+      userName: userName || undefined,
+    })
+    list.value = res.records ?? []
+    total.value = res.totalRow ?? res.total ?? 0
+  } finally {
+    loading.value = false
+  }
+}
+
+function onSearch() { query.pageNumber = 1; loadData() }
+function onReset() {
+  query.pageNumber = 1
+  query.pageSize = 20
+  query.merchantId = undefined
+  query.userName = ''
+  loadData()
+}
+function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
+
+function openForm() {
+  form.merchantId = undefined
+  form.userName = ''
+  form.reason = ''
+  dialogVisible.value = true
+}
+
+async function handleSave() {
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (!valid) return
+  saving.value = true
+  try {
+    await cashierBlacklistApi.create({
+      merchantId: form.merchantId || undefined,
+      userName: form.userName.trim(),
+      reason: form.reason.trim() || undefined,
+    })
+    ElMessage.success('已加入黑名单')
+    dialogVisible.value = false
+    loadData()
+  } finally {
+    saving.value = false
+  }
+}
+
+async function handleDelete(row: CashierUserBlacklist) {
+  await ElMessageBox.confirm(`确认将付款方「${row.userName}」移出黑名单？`, '删除确认', { type: 'warning' })
+  await cashierBlacklistApi.delete(row.id)
+  ElMessage.success('已删除')
+  loadData()
+}
+
+onMounted(() => {
+  void loadMerchants()
+  void loadData()
+})
+</script>
+
+<style scoped>
+.page-desc { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
+.text-muted { color: #6b7280; }
+</style>

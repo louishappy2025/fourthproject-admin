@@ -14,7 +14,7 @@
         <div class="state-icon is-warn">
           <el-icon :size="32"><WarningFilled /></el-icon>
         </div>
-        <h2>链接无效</h2>
+        <h2>{{ loadErrorTitle }}</h2>
         <p>{{ loadError }}</p>
       </div>
     </div>
@@ -944,6 +944,7 @@ const token = computed(() => String(route.params.token || ''))
 
 const bootLoading = ref(true)
 const loadError = ref('')
+const loadErrorTitle = computed(() => (loadError.value.includes('支付受限') ? '支付受限' : '链接无效'))
 const session = ref<PublicCashierSession | null>(null)
 const realName = ref('')
 const submitting = ref(false)
@@ -1534,7 +1535,7 @@ async function handleStartError(err: unknown) {
     await refresh().catch(() => {})
     return
   }
-  if (status === 400 && (msg.includes('已过期') || msg.includes('无效'))) {
+  if (status === 400 && (msg.includes('已过期') || msg.includes('无效') || msg.includes('支付受限'))) {
     loadError.value = msg
     return
   }

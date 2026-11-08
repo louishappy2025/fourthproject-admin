@@ -2324,6 +2324,37 @@ export interface BlacklistAccountPageResp {
   records: BlacklistAccount[]
 }
 
+/** 收银台付款方黑名单 GET /api/cashier/user-blacklist */
+export interface CashierUserBlacklist {
+  id: number
+  merchantId?: number | null
+  userName: string
+  reason?: string | null
+  createdBy?: string | null
+  createdAt?: string
+}
+
+export interface CashierUserBlacklistQuery {
+  pageNumber?: number
+  pageSize?: number
+  merchantId?: number
+  userName?: string
+}
+
+export interface CashierUserBlacklistForm {
+  merchantId?: number
+  userName: string
+  reason?: string
+}
+
+export interface CashierUserBlacklistPageResp {
+  pageNumber: number
+  pageSize: number
+  total?: number
+  totalRow?: number
+  records: CashierUserBlacklist[]
+}
+
 // ===== 系统监控 =====
 export interface LoginLog {
   id: number
