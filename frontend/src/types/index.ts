@@ -284,6 +284,8 @@ export interface PayOrder {
   matchExpireAt?: string | null
   matchAbnormalRemark?: string | null
   matchAbnormalAt?: string | null
+  /** 审核驳回内部备注，仅后台可见 */
+  matchRejectRemark?: string | null
   withdrawOrderNo?: string | null
   createdAt: string
   updatedAt?: string

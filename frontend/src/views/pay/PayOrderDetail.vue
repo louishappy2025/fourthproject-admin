@@ -148,7 +148,7 @@
           </div>
         </div>
 
-        <div v-if="order.payerUserName || order.payerRealName || order.payerStats || order.matchStatus || order.withdrawOrderNo" class="detail-card">
+        <div v-if="order.payerUserName || order.payerRealName || order.payerStats || order.matchStatus || order.withdrawOrderNo || order.matchRejectRemark" class="detail-card">
           <div class="detail-card-title">收银台撮合</div>
           <div class="detail-rows">
             <div class="detail-row"><span class="label">会员 ID</span><span class="value mono">{{ order.payerUserName || '-' }}</span></div>
@@ -167,6 +167,7 @@
             <div v-if="order.matchExpireAt" class="detail-row"><span class="label">凭证时限</span><span class="value">{{ order.matchExpireAt }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
             <div v-if="order.matchAbnormalAt" class="detail-row"><span class="label">标记异常时间</span><span class="value">{{ order.matchAbnormalAt }}</span></div>
+            <div v-if="order.matchRejectRemark" class="detail-row"><span class="label">驳回内部备注</span><span class="value">{{ order.matchRejectRemark }}</span></div>
             <div v-if="order.matchProofPath" class="detail-row col">
               <span class="label">转账凭证</span>
               <div v-if="proofUrls.length" class="proof-grid">
@@ -329,6 +330,7 @@
 
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
   <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
+  <CashierRejectDialog ref="rejectDialogRef" />
 
   <el-dialog
     v-model="adjustDialogVisible"
@@ -378,6 +380,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from './components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
+import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import { payApi, proofFileNames } from '@/api/pay'
 import { withdrawApi } from '@/api/withdraw'
 import { useAuthStore } from '@/stores/auth'
@@ -419,6 +422,7 @@ const remarkSaving = ref(false)
 
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
+const rejectDialogRef = ref<InstanceType<typeof CashierRejectDialog> | null>(null)
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
 const forwardChannels = ref<AvailableChannel[]>([])
@@ -581,26 +585,11 @@ async function handleMatchAbnormal() {
 }
 
 async function handleMatchReject() {
-  let reason = ''
-  try {
-    const { value } = await ElMessageBox.prompt(
-      '请输入驳回原因。代收单将失败，对应代付单会恢复为可撮合。',
-      '审核驳回',
-      {
-        inputPlaceholder: '请输入驳回原因',
-        confirmButtonText: '确认驳回',
-        cancelButtonText: '取消',
-        type: 'warning',
-        inputValidator: (v) => (v?.trim() ? true : '驳回原因不能为空'),
-      },
-    )
-    reason = value?.trim() ?? ''
-  } catch {
-    return
-  }
+  const input = await rejectDialogRef.value?.prompt()
+  if (!input?.reason) return
   reviewing.value = 'reject'
   try {
-    await payApi.matchReject(platformOrderNo.value, reason, order.value?.status)
+    await payApi.matchReject(platformOrderNo.value, input.reason, order.value?.status, input.remark)
     ElMessage.success('已驳回')
     reload()
   } catch (err) {

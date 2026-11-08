@@ -51,6 +51,7 @@
     </template>
   </el-dialog>
   <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
+  <CashierRejectDialog ref="rejectDialogRef" />
 </template>
 
 <script setup lang="ts">
@@ -61,6 +62,7 @@ import { withdrawApi } from '@/api/withdraw'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { isOrderConcurrentConflict } from '@/utils/order'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
+import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import type { PayOrder, WithdrawOrder } from '@/types'
 
 const emit = defineEmits<{ success: [] }>()
@@ -72,6 +74,7 @@ const order = ref<PayOrder | null>(null)
 const withdrawOrder = ref<WithdrawOrder | null>(null)
 const proofUrls = ref<string[]>([])
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
+const rejectDialogRef = ref<InstanceType<typeof CashierRejectDialog> | null>(null)
 
 function revokeProof() {
   for (const url of proofUrls.value) URL.revokeObjectURL(url)
@@ -156,26 +159,11 @@ async function approve() {
 
 async function reject() {
   if (!order.value) return
-  let reason = ''
-  try {
-    const { value } = await ElMessageBox.prompt(
-      '请输入驳回原因。代收单将失败，对应代付单会恢复可撮合。',
-      '审核驳回',
-      {
-        inputPlaceholder: '请输入驳回原因',
-        confirmButtonText: '确认驳回',
-        cancelButtonText: '取消',
-        type: 'warning',
-        inputValidator: (v) => (v?.trim() ? true : '驳回原因不能为空'),
-      },
-    )
-    reason = value?.trim() ?? ''
-  } catch {
-    return
-  }
+  const input = await rejectDialogRef.value?.prompt()
+  if (!input?.reason) return
   acting.value = 'reject'
   try {
-    await payApi.matchReject(order.value.platformOrderNo, reason, order.value.status)
+    await payApi.matchReject(order.value.platformOrderNo, input.reason, order.value.status, input.remark)
     ElMessage.success('已驳回')
     visible.value = false
     emit('success')
