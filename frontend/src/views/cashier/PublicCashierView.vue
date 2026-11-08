@@ -41,6 +41,11 @@
             <p>系统检测到订单存在异常，正在加急处理</p>
           </div>
 
+          <div v-if="session.abnormalRemark" class="abnormal-remark">
+            <strong>异常说明</strong>
+            <p>{{ session.abnormalRemark }}</p>
+          </div>
+
           <div class="abnormal-steps">
             <div class="abnormal-step is-done">
               <span class="abnormal-step-dot">✓</span>
@@ -98,8 +103,30 @@
             </ul>
           </div>
 
+          <div v-if="resubmitOpen" class="resubmit-box">
+            <p class="resubmit-count">请在 <em>{{ resubmitCountdown }}</em> 内重新上传凭证</p>
+            <div v-if="proofItems.length" class="proof-picks">
+              <div v-for="item in proofItems" :key="item.id" class="proof-pick">
+                <img :src="item.url" alt="付款截图">
+                <button type="button" class="proof-pick-x" aria-label="删除" @click="removeProof(item.id)">×</button>
+              </div>
+              <button v-if="proofItems.length < PROOF_MAX_COUNT" type="button" class="proof-pick-add" @click="pickAlbum">+</button>
+            </div>
+            <button v-else class="upload-shot" type="button" @click="pickAlbum">
+              <img src="/cashier/icon-photo-plus.svg" class="upload-illus-img" alt="">
+              <strong>点击上传付款截图</strong>
+              <em>最多 5 张，超时需重新申请</em>
+            </button>
+            <button type="button" class="expire-recreate resubmit-submit" :disabled="!canUpload" @click="onPaidUpload">
+              {{ uploading ? '上传中…' : '提交凭证' }}
+            </button>
+          </div>
+
           <div class="expire-actions">
-            <button type="button" class="expire-recreate" :disabled="refreshingAbnormal" @click="refreshAbnormal">
+            <button v-if="!resubmitOpen" type="button" class="expire-recreate" :disabled="requestingResubmit" @click="requestResubmit">
+              {{ requestingResubmit ? '申请中…' : '重新上传凭证' }}
+            </button>
+            <button type="button" class="expire-cs" :disabled="refreshingAbnormal" @click="refreshAbnormal">
               <span class="abnormal-refresh-ico" aria-hidden="true">↻</span>
               {{ refreshingAbnormal ? '刷新中…' : '刷新订单状态' }}
             </button>
@@ -1087,6 +1114,7 @@ const canCancel = computed(() => {
 const canCancelWait = computed(() => !cancelling.value && session.value?.phase === 'waiting_match')
 const canUpload = computed(() => {
   if (uploading.value || proofSubmitted.value || !proofItems.value.length) return false
+  if (session.value?.phase === 'abnormal') return resubmitWindowOpen()
   if (showPayLink.value || showIframePay.value) return true
   return session.value?.phase === 'matched' && !matchTimedOut.value
 })
@@ -1382,6 +1410,7 @@ function applySession(next: PublicCashierSession) {
     mchOrderNo: next.mchOrderNo || prev?.mchOrderNo || '',
     platformOrderNo: next.platformOrderNo || prev?.platformOrderNo,
     orderNo: next.orderNo || prev?.orderNo,
+    resubmitDeadline: next.phase === 'abnormal' ? (next.resubmitDeadline ?? null) : null,
   }
   maybeShowIntro()
   if (!next.phase || !REMIND_PHASES.includes(next.phase)) showRemind.value = false
@@ -1389,6 +1418,7 @@ function applySession(next: PublicCashierSession) {
     stopPoll()
     stopTick()
     startPoll(5000)
+    if (next.phase === 'abnormal' && resubmitWindowOpen()) startNowTick()
     return
   }
   if (isFastPollPhase(prevPhase) && isFastPollPhase(next.phase)) {
@@ -1485,6 +1515,23 @@ const submittedAtText = computed(() => {
   return createdAtText.value
 })
 const refreshingAbnormal = ref(false)
+const requestingResubmit = ref(false)
+
+function resubmitWindowOpen() {
+  if (session.value?.phase !== 'abnormal') return false
+  const deadline = parseDateMs(session.value.resubmitDeadline)
+  return deadline != null && deadline > nowMs.value
+}
+
+const resubmitOpen = computed(() => resubmitWindowOpen())
+const resubmitCountdown = computed(() => {
+  const deadline = parseDateMs(session.value?.resubmitDeadline)
+  const remain = deadline == null ? 0 : Math.max(0, deadline - nowMs.value)
+  const totalSec = Math.ceil(remain / 1000)
+  const minutes = Math.floor(totalSec / 60)
+  const seconds = totalSec % 60
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+})
 
 function rememberCreatedAt(next: PublicCashierSession) {
   if (!token.value) return
@@ -1682,6 +1729,23 @@ async function refreshAbnormal() {
     await refresh({ force: true })
   } finally {
     refreshingAbnormal.value = false
+  }
+}
+
+async function requestResubmit() {
+  if (requestingResubmit.value || session.value?.phase !== 'abnormal' || !token.value) return
+  requestingResubmit.value = true
+  try {
+    const res = await publicApi.requestResubmit(token.value)
+    applySession({
+      ...(session.value as PublicCashierSession),
+      phase: 'abnormal',
+      resubmitDeadline: res.resubmitDeadline,
+    })
+  } catch (err) {
+    ElMessage.error(axiosMessage(err, '暂时无法重新上传，请稍后重试'))
+  } finally {
+    requestingResubmit.value = false
   }
 }
 
@@ -4264,6 +4328,60 @@ onBeforeUnmount(() => {
   margin: 0;
   font-size: 12px;
   color: #8c8c8c;
+}
+
+.abnormal-remark {
+  position: relative;
+  z-index: 1;
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff7e6;
+  color: #d46b08;
+}
+
+.abnormal-remark strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.abnormal-remark p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.resubmit-box {
+  position: relative;
+  z-index: 1;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.resubmit-count {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 14px;
+  color: #333;
+}
+
+.resubmit-count em {
+  font-style: normal;
+  color: #ff4d4f;
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.resubmit-submit {
+  margin-top: 12px;
+}
+
+.resubmit-submit:disabled {
+  opacity: 0.45;
 }
 
 .abnormal-steps {

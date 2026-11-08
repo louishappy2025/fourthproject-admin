@@ -55,6 +55,15 @@ export const publicApi = {
       ),
     ),
 
+  requestResubmit: (token: string) =>
+    withServerClock(() =>
+      http.post<{ resubmitDeadline: string; serverNow?: string | null }, { resubmitDeadline: string; serverNow?: string | null }>(
+        `/api/public/cashier/${token}/request-resubmit`,
+        {},
+        publicOpts,
+      ),
+    ),
+
   rematchCashier: (token: string) =>
     withServerClock(() =>
       http.post<PublicCashierSession, PublicCashierSession>(

@@ -102,6 +102,8 @@ export interface PublicCashierSession {
   abnormalRemark?: string | null
   /** 仅 phase=abnormal：标记异常时间 */
   abnormalAt?: string | null
+  /** 仅 phase=abnormal：重新上传截止时间；null 表示尚未申请或已超时 */
+  resubmitDeadline?: string | null
   transferAmount?: number | null
   payUrl?: string | null
   /** 仅 iframe / pay_link：third_party 嵌页，native 跳转 */
