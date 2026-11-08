@@ -138,25 +138,10 @@
               <el-button
                 v-if="canMatchReview && canShowPayMatchReview(row)"
                 text
-                type="success"
+                type="primary"
                 size="small"
                 @click="openMatchReview(row.platformOrderNo)"
-              >审核通过</el-button>
-              <el-button
-                v-if="canMatchReview && canShowPayMatchReview(row)"
-                text
-                type="warning"
-                size="small"
-                :loading="abnormalId === row.platformOrderNo"
-                @click="handleAbnormal(row)"
-              >异常</el-button>
-              <el-button
-                v-if="canMatchReview && canShowPayMatchReview(row)"
-                text
-                type="danger"
-                size="small"
-                @click="openMatchReview(row.platformOrderNo)"
-              >审核驳回</el-button>
+              >审核</el-button>
               <el-button
                 v-if="canReverse && canShowPayReverse(row)"
                 text
@@ -182,7 +167,6 @@
   <PayOrderDetail ref="detailDialogRef" @refreshList="loadData" />
   <PayMatchReviewDialog ref="matchReviewRef" @success="loadData" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
-  <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
 </template>
 
 <script setup lang="ts">
@@ -197,7 +181,6 @@ import StatusTag from './components/StatusTag.vue'
 import PayOrderDetail from './PayOrderDetail.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
-import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
@@ -222,9 +205,7 @@ const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(null)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
-const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const reversingId = ref<string | null>(null)
-const abnormalId = ref<string | null>(null)
 
 const list = ref<PayOrder[]>([])
 const total = ref(0)
@@ -308,21 +289,6 @@ function openOpLogs(platformOrderNo: string) {
 
 function openMatchReview(platformOrderNo: string) {
   matchReviewRef.value?.open(platformOrderNo)
-}
-
-async function handleAbnormal(row: PayOrder) {
-  const remark = (await abnormalReasonDialogRef.value?.prompt(row.matchAbnormalRemark || ''))?.trim() ?? ''
-  if (!remark) return
-  abnormalId.value = row.platformOrderNo
-  try {
-    await payApi.matchAbnormal(row.platformOrderNo, remark, row.status)
-    ElMessage.success('已标记异常')
-    loadData()
-  } catch (err) {
-    if (isOrderConcurrentConflict(err)) loadData()
-  } finally {
-    abnormalId.value = null
-  }
 }
 
 function matchStatusTag(status: string): 'success' | 'warning' | 'danger' | 'info' {
