@@ -151,7 +151,7 @@
             <div class="review-proof">
               <div class="review-receipt">
                 <span class="review-receipt-ok">✓</span>
-                <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="review-receipt-img" alt="付款截图">
+                <img v-if="proofItems.length" :src="proofItems[0].url" class="review-receipt-img" alt="付款截图">
                 <template v-else>
                   <img src="/cashier/icon-ali.svg" class="review-receipt-ali" alt="">
                   <strong>付款成功</strong>
@@ -326,13 +326,17 @@
 
           <div class="match-card upload-card">
             <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
-            <button class="upload-shot" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" :disabled="matchTimedOut" @click="pickAlbum">
-              <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="upload-preview" alt="付款截图">
-              <template v-else>
-                <img src="/cashier/icon-photo-plus.svg" class="upload-illus-img" alt="">
-                <strong>点击上传付款截图</strong>
-                <em>不上传截图无法到账</em>
-              </template>
+            <div v-if="proofItems.length" class="proof-picks">
+              <div v-for="item in proofItems" :key="item.id" class="proof-pick">
+                <img :src="item.url" alt="付款截图">
+                <button type="button" class="proof-pick-x" aria-label="删除" @click="removeProof(item.id)">×</button>
+              </div>
+              <button v-if="proofItems.length < PROOF_MAX_COUNT" type="button" class="proof-pick-add" :disabled="matchTimedOut" @click="pickAlbum">+</button>
+            </div>
+            <button v-else class="upload-shot" type="button" :disabled="matchTimedOut" @click="pickAlbum">
+              <img src="/cashier/icon-photo-plus.svg" class="upload-illus-img" alt="">
+              <strong>点击上传付款截图</strong>
+              <em>不上传截图无法到账，最多 5 张</em>
             </button>
           </div>
         </section>
@@ -415,13 +419,17 @@
 
           <div class="match-card upload-card">
             <div class="step-title"><span class="step-no">2</span>上传付款截图</div>
-            <button class="upload-shot" :class="{ 'has-preview': !!proofPreviewUrl }" type="button" @click="pickAlbum">
-              <img v-if="proofPreviewUrl" :src="proofPreviewUrl" class="upload-preview" alt="付款截图">
-              <template v-else>
-                <img src="/cashier/icon-photo-plus.svg" class="upload-illus-img" alt="">
-                <strong>点击上传付款截图</strong>
-                <em>不上传截图无法到账</em>
-              </template>
+            <div v-if="proofItems.length" class="proof-picks">
+              <div v-for="item in proofItems" :key="item.id" class="proof-pick">
+                <img :src="item.url" alt="付款截图">
+                <button type="button" class="proof-pick-x" aria-label="删除" @click="removeProof(item.id)">×</button>
+              </div>
+              <button v-if="proofItems.length < PROOF_MAX_COUNT" type="button" class="proof-pick-add" @click="pickAlbum">+</button>
+            </div>
+            <button v-else class="upload-shot" type="button" @click="pickAlbum">
+              <img src="/cashier/icon-photo-plus.svg" class="upload-illus-img" alt="">
+              <strong>点击上传付款截图</strong>
+              <em>不上传截图无法到账，最多 5 张</em>
             </button>
           </div>
         </section>
@@ -801,9 +809,15 @@
         </section>
 
         <div v-if="showFooter" class="pay-dock">
-          <div v-if="showIframePay && proofPreviewUrl" class="proof-strip" @click="pickAlbum">
-            <img :src="proofPreviewUrl" class="proof-echo-sm" alt="已选付款截图">
-            <p>已选择付款截图，点击可更换；确认后点右下角提交</p>
+          <div v-if="showIframePay && proofItems.length" class="proof-strip">
+            <div class="proof-picks">
+              <div v-for="item in proofItems" :key="item.id" class="proof-pick">
+                <img :src="item.url" alt="已选付款截图">
+                <button type="button" class="proof-pick-x" aria-label="删除" @click="removeProof(item.id)">×</button>
+              </div>
+              <button v-if="proofItems.length < PROOF_MAX_COUNT" type="button" class="proof-pick-add" @click="pickAlbum">+</button>
+            </div>
+            <p>已选择 {{ proofItems.length }} 张付款截图，确认后点右下角提交</p>
           </div>
           <div v-if="session.phase === 'matched' || showIframePay || showPayLink" class="fast-bar">
             <img :src="session.phase === 'matched' ? '/cashier/icon-upload-arrow.svg' : '/cashier/icon-upload.svg'" class="fast-badge-img" alt="">
@@ -832,6 +846,8 @@
           ref="albumInputRef"
           class="file-input"
           type="file"
+          name="files"
+          multiple
           accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
           @change="onFileChange"
         >
@@ -935,6 +951,7 @@ import { nowMsWithSkew } from '@/utils/serverClock'
 import type { CashierPhase, PublicCashierSession } from '@/types'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
+const PROOF_MAX_COUNT = 5
 const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const PAY_PHASES: CashierPhase[] = ['input_name', 'matched', 'pay_link', 'iframe']
 const INTRO_PHASES: CashierPhase[] = ['matched', 'pay_link', 'iframe']
@@ -959,8 +976,9 @@ const showExpireWarn = ref(false)
 const extending = ref(false)
 const warnedDeadline = ref<number | null>(null)
 const albumInputRef = ref<HTMLInputElement | null>(null)
-const proofPreviewUrl = ref('')
-const pendingProofFile = ref<File | null>(null)
+interface ProofPick { id: number; file: File; url: string }
+let proofSeq = 0
+const proofItems = ref<ProofPick[]>([])
 const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
 const pendingOrderTip = computed(() => {
   const pending = session.value?.pendingOrder
@@ -1068,7 +1086,7 @@ const canCancel = computed(() => {
 })
 const canCancelWait = computed(() => !cancelling.value && session.value?.phase === 'waiting_match')
 const canUpload = computed(() => {
-  if (uploading.value || proofSubmitted.value || !pendingProofFile.value) return false
+  if (uploading.value || proofSubmitted.value || !proofItems.value.length) return false
   if (showPayLink.value || showIframePay.value) return true
   return session.value?.phase === 'matched' && !matchTimedOut.value
 })
@@ -1615,8 +1633,8 @@ function contactCashierCs() {
 }
 
 function onPaidUpload() {
-  if (!canUpload.value || !pendingProofFile.value) return
-  void submitProof(pendingProofFile.value)
+  if (!canUpload.value || !proofItems.value.length) return
+  void submitProof(proofItems.value.map(item => item.file))
 }
 
 function confirmPaidUpload() {
@@ -1758,33 +1776,49 @@ function pickAlbum() {
   albumInputRef.value?.click()
 }
 
-function setProofPreview(file: File) {
-  if (proofPreviewUrl.value) URL.revokeObjectURL(proofPreviewUrl.value)
-  proofPreviewUrl.value = URL.createObjectURL(file)
-  pendingProofFile.value = file
+function isProofImage(file: File) {
+  return PROOF_TYPES.has(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name)
+}
+
+function removeProof(id: number) {
+  const index = proofItems.value.findIndex(item => item.id === id)
+  if (index < 0) return
+  URL.revokeObjectURL(proofItems.value[index].url)
+  proofItems.value.splice(index, 1)
 }
 
 function clearProofPreview() {
-  if (proofPreviewUrl.value) URL.revokeObjectURL(proofPreviewUrl.value)
-  proofPreviewUrl.value = ''
-  pendingProofFile.value = null
+  for (const item of proofItems.value) URL.revokeObjectURL(item.url)
+  proofItems.value = []
 }
 
 function onFileChange(ev: Event) {
   const input = ev.target as HTMLInputElement
-  const file = input.files?.[0]
+  const picked = Array.from(input.files || [])
   input.value = ''
-  if (!file) return
-  if (!PROOF_TYPES.has(file.type) && !/\.(jpe?g|png|webp)$/i.test(file.name)) {
-    ElMessage.warning('仅支持 jpg、png、webp 格式的图片')
+  if (!picked.length) return
+  const room = PROOF_MAX_COUNT - proofItems.value.length
+  if (room <= 0) {
+    ElMessage.warning('最多上传5张凭证图片')
     return
   }
-  if (file.size > PROOF_MAX_BYTES) {
-    ElMessage.warning('凭证图片大小不能超过 5MB')
-    return
+  const batch = picked.slice(0, room)
+  if (picked.length > room) ElMessage.warning('最多上传5张凭证图片')
+  let added = 0
+  for (const file of batch) {
+    if (!isProofImage(file)) {
+      ElMessage.warning('仅支持 jpg、png、webp 格式的图片')
+      continue
+    }
+    if (file.size > PROOF_MAX_BYTES) {
+      ElMessage.warning('凭证图片大小不能超过 5MB')
+      continue
+    }
+    proofItems.value.push({ id: ++proofSeq, file, url: URL.createObjectURL(file) })
+    added += 1
   }
+  if (!added) return
   showRemind.value = false
-  setProofPreview(file)
   try {
     sessionStorage.setItem(`cashier-proof-at-${token.value}`, formatLocalDateTime(Date.now()))
   } catch {
@@ -1792,11 +1826,11 @@ function onFileChange(ev: Event) {
   }
 }
 
-async function submitProof(file: File) {
+async function submitProof(files: File[]) {
   uploading.value = true
   showRemind.value = false
   try {
-    const res = await publicApi.uploadCashierProof(token.value, file)
+    const res = await publicApi.uploadCashierProof(token.value, files)
     if (res?.phase) {
       applySession({
         ...(session.value as PublicCashierSession),
@@ -2955,16 +2989,76 @@ onBeforeUnmount(() => {
   color: #8a8f99;
 }
 
+.proof-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.proof-pick {
+  position: relative;
+  width: 76px;
+  height: 76px;
+}
+
+.proof-pick img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #d6e8ff;
+  display: block;
+  background: #fff;
+}
+
+.proof-pick-x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.proof-pick-add {
+  width: 76px;
+  height: 76px;
+  border: 1px dashed #91caff;
+  border-radius: 10px;
+  background: #f4f9ff;
+  color: #1677ff;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.proof-pick-add:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .proof-strip {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 8px;
   margin-bottom: 8px;
   padding: 8px;
   background: #f6ffed;
   border: 1px solid #b7eb8f;
   border-radius: 10px;
-  cursor: pointer;
+}
+
+.proof-strip .proof-picks {
+  margin-top: 0;
 }
 
 .proof-echo-sm {

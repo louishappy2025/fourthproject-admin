@@ -11,6 +11,10 @@ import type {
   OpLog,
 } from '@/types'
 
+export function proofFileNames(path?: string | null): string[] {
+  return (path || '').split(',').map(name => name.trim()).filter(Boolean)
+}
+
 export const payApi = {
   cashier: (data: PayCashierCreateRequest) =>
     http.post<CashierCreateResponse, CashierCreateResponse>('/api/pay/cashier', data),
@@ -24,8 +28,11 @@ export const payApi = {
   getOrderDetail: (platformOrderNo: string) =>
     http.get<PayOrder, PayOrder>(`/api/pay/orders/${platformOrderNo}`),
 
-  getProofImage: (platformOrderNo: string) =>
-    http.get<Blob, Blob>(`/api/pay/orders/${platformOrderNo}/proof-image`, { responseType: 'blob' }),
+  getProofImage: (platformOrderNo: string, file?: string) =>
+    http.get<Blob, Blob>(`/api/pay/orders/${platformOrderNo}/proof-image`, {
+      params: file ? { file } : undefined,
+      responseType: 'blob',
+    }),
 
   notifyRetry: (platformOrderNo: string) =>
     http.post(`/api/pay/orders/${platformOrderNo}/notify-retry`),

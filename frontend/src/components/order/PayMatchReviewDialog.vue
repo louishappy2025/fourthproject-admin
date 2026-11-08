@@ -36,7 +36,9 @@
         </div>
         <div class="proof-box">
           <p class="proof-label">转账凭证</p>
-          <img v-if="proofUrl" :src="proofUrl" alt="转账凭证" class="proof-img" @click="preview">
+          <div v-if="proofUrls.length" class="proof-grid">
+            <img v-for="url in proofUrls" :key="url" :src="url" alt="转账凭证" class="proof-img" @click="preview(url)">
+          </div>
           <p v-else class="proof-empty">{{ order.matchProofPath ? '凭证加载失败' : '尚未上传凭证' }}</p>
         </div>
       </template>
@@ -54,7 +56,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { payApi } from '@/api/pay'
+import { payApi, proofFileNames } from '@/api/pay'
 import { withdrawApi } from '@/api/withdraw'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { isOrderConcurrentConflict } from '@/utils/order'
@@ -68,12 +70,12 @@ const loading = ref(false)
 const acting = ref<'approve' | 'reject' | 'abnormal' | null>(null)
 const order = ref<PayOrder | null>(null)
 const withdrawOrder = ref<WithdrawOrder | null>(null)
-const proofUrl = ref('')
+const proofUrls = ref<string[]>([])
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 
 function revokeProof() {
-  if (proofUrl.value) URL.revokeObjectURL(proofUrl.value)
-  proofUrl.value = ''
+  for (const url of proofUrls.value) URL.revokeObjectURL(url)
+  proofUrls.value = []
 }
 
 function reset() {
@@ -82,14 +84,22 @@ function reset() {
   revokeProof()
 }
 
-async function loadProof(platformOrderNo: string) {
+function isImageBlob(blob: unknown): blob is Blob {
+  return blob instanceof Blob && blob.size > 0 && blob.type !== 'application/json'
+}
+
+async function loadProof(platformOrderNo: string, proofPath?: string | null) {
   revokeProof()
-  try {
-    const blob = await payApi.getProofImage(platformOrderNo)
-    if (blob instanceof Blob && blob.size > 0 && blob.type !== 'application/json') {
-      proofUrl.value = URL.createObjectURL(blob)
-    }
-  } catch { /* 404 时详情仍可审核说明 */ }
+  const names = proofFileNames(proofPath)
+  const targets = names.length ? names : [undefined]
+  const loaded = await Promise.all(targets.map(async (file) => {
+    try {
+      const blob = await payApi.getProofImage(platformOrderNo, file)
+      if (isImageBlob(blob)) return URL.createObjectURL(blob)
+    } catch { /* 单张 404 时继续展示其余凭证 */ }
+    return ''
+  }))
+  proofUrls.value = loaded.filter(Boolean)
 }
 
 async function open(platformOrderNo: string) {
@@ -104,7 +114,7 @@ async function open(platformOrderNo: string) {
         withdrawOrder.value = await withdrawApi.getOrderDetail(detail.withdrawOrderNo)
       } catch { /* 无代付查看权限时只展示单号 */ }
     }
-    if (detail.matchProofPath) await loadProof(platformOrderNo)
+    if (detail.matchProofPath) await loadProof(platformOrderNo, detail.matchProofPath)
   } catch (err) {
     ElMessage.error((err as { response?: { data?: { message?: string } } })?.response?.data?.message || '加载审核信息失败')
     visible.value = false
@@ -113,8 +123,8 @@ async function open(platformOrderNo: string) {
   }
 }
 
-function preview() {
-  if (proofUrl.value) window.open(proofUrl.value, '_blank')
+function preview(url: string) {
+  if (url) window.open(url, '_blank')
 }
 
 async function approve() {
@@ -209,7 +219,8 @@ defineExpose({ open })
 .mono { font-family: 'Courier New', monospace; }
 .proof-box { margin-top: 8px; }
 .proof-label { margin: 0 0 8px; font-size: 13px; color: #64748b; }
-.proof-img { display: block; width: 100%; max-height: 420px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: zoom-in; }
+.proof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.proof-img { display: block; width: 100%; height: 180px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: zoom-in; }
 .proof-empty { margin: 0; padding: 24px; text-align: center; color: #94a3b8; background: #f8fafc; border-radius: 8px; }
 .abnormal-box {
   padding: 10px 12px;

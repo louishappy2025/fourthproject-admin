@@ -167,9 +167,12 @@
             <div v-if="order.matchExpireAt" class="detail-row"><span class="label">凭证时限</span><span class="value">{{ order.matchExpireAt }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
             <div v-if="order.matchAbnormalAt" class="detail-row"><span class="label">标记异常时间</span><span class="value">{{ order.matchAbnormalAt }}</span></div>
-            <div v-if="proofUrl" class="detail-row col">
+            <div v-if="order.matchProofPath" class="detail-row col">
               <span class="label">转账凭证</span>
-              <img :src="proofUrl" alt="转账凭证" class="proof-img" @click="openProof">
+              <div v-if="proofUrls.length" class="proof-grid">
+                <img v-for="url in proofUrls" :key="url" :src="url" alt="转账凭证" class="proof-img" @click="openProof(url)">
+              </div>
+              <p v-else class="proof-empty">凭证加载失败</p>
             </div>
           </div>
         </div>
@@ -375,7 +378,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from './components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
-import { payApi } from '@/api/pay'
+import { payApi, proofFileNames } from '@/api/pay'
 import { withdrawApi } from '@/api/withdraw'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
@@ -444,11 +447,11 @@ async function syncForwardBalance() {
 const forwardChannelsLoading = ref(false)
 const forwarding = ref(false)
 const withdrawMatchOrder = ref<WithdrawOrder | null>(null)
-const proofUrl = ref('')
+const proofUrls = ref<string[]>([])
 
 function revokeProof() {
-  if (proofUrl.value) URL.revokeObjectURL(proofUrl.value)
-  proofUrl.value = ''
+  for (const url of proofUrls.value) URL.revokeObjectURL(url)
+  proofUrls.value = []
 }
 
 async function loadMatchExtras(detail: PayOrder) {
@@ -459,18 +462,22 @@ async function loadMatchExtras(detail: PayOrder) {
       withdrawMatchOrder.value = await withdrawApi.getOrderDetail(detail.withdrawOrderNo)
     } catch { /* 无代付查看权限时只展示单号 */ }
   }
-  if (detail.matchProofPath) {
+  const names = proofFileNames(detail.matchProofPath)
+  if (!names.length) return
+  const loaded = await Promise.all(names.map(async (file) => {
     try {
-      const blob = await payApi.getProofImage(detail.platformOrderNo)
+      const blob = await payApi.getProofImage(detail.platformOrderNo, file)
       if (blob instanceof Blob && blob.size > 0 && blob.type !== 'application/json') {
-        proofUrl.value = URL.createObjectURL(blob)
+        return URL.createObjectURL(blob)
       }
-    } catch { /* 凭证尚未上传或 404 */ }
-  }
+    } catch { /* 单张 404 时继续展示其余凭证 */ }
+    return ''
+  }))
+  proofUrls.value = loaded.filter(Boolean)
 }
 
-function openProof() {
-  if (proofUrl.value) window.open(proofUrl.value, '_blank')
+function openProof(url: string) {
+  if (url) window.open(url, '_blank')
 }
 
 function openOpLogs() {
@@ -891,5 +898,7 @@ defineExpose({ open })
 .ch-meta { font-size: 11px; color: #94a3b8; }
 .ch-ok { color: #16a34a; font-weight: 600; }
 .ch-low { color: #dc2626; font-weight: 600; }
-.proof-img { display: block; width: 100%; max-height: 360px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: zoom-in; }
+.proof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; width: 100%; }
+.proof-img { display: block; width: 100%; height: 180px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: zoom-in; }
+.proof-empty { margin: 0; color: #94a3b8; font-size: 13px; }
 </style>

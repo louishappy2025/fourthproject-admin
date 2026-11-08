@@ -64,9 +64,9 @@ export const publicApi = {
       ),
     ),
 
-  uploadCashierProof: (token: string, file: File) => {
+  uploadCashierProof: (token: string, files: File[]) => {
     const data = new FormData()
-    data.append('file', file)
+    for (const file of files) data.append('files', file)
     return withServerClock(() =>
       http.post<PublicCashierSession, PublicCashierSession>(
         `/api/public/cashier/${token}/proof`,
