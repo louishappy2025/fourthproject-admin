@@ -1348,6 +1348,7 @@ function applySession(next: PublicCashierSession) {
       ? { expireAt: null, matchExpireAt: null, matchWaitUntil: null }
       : {}),
     ...next,
+    pendingOrder: next.pendingOrder ?? null,
     mchOrderNo: next.mchOrderNo || prev?.mchOrderNo || '',
     platformOrderNo: next.platformOrderNo || prev?.platformOrderNo,
     orderNo: next.orderNo || prev?.orderNo,
@@ -1698,9 +1699,10 @@ async function cancelPendingOrder() {
   cancellingPending.value = true
   try {
     await publicApi.cancelCashier(pendingToken)
+    if (session.value) applySession({ ...session.value, pendingOrder: null })
     await refresh()
     if (session.value?.phase === 'input_name' && knownRealName.value && !session.value.pendingOrder?.token) {
-      void autoStartKnownName()
+      await autoStartKnownName()
     }
   } catch (err) {
     ElMessage.error(axiosMessage(err, '取消失败，请刷新页面'))
