@@ -3250,7 +3250,6 @@ onBeforeUnmount(() => {
   width: min(360px, 100%);
   flex: 0 0 auto;
   align-self: center;
-  overflow: hidden;
 }
 
 .expire-warn-bg {
@@ -3274,22 +3273,21 @@ onBeforeUnmount(() => {
 
 .expire-warn-body {
   position: absolute;
-  top: 36%;
+  top: 33%;
   left: 11%;
   right: 11%;
-  bottom: 13%;
+  bottom: 11%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  overflow: hidden;
 }
 
 .expire-warn-body h3 {
   margin: 0;
   flex-shrink: 0;
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 900;
-  line-height: 1.15;
+  line-height: 1.1;
   color: #1636d6;
   letter-spacing: 0;
 }
@@ -3299,8 +3297,8 @@ onBeforeUnmount(() => {
   max-width: 100%;
   box-sizing: border-box;
   flex-shrink: 0;
-  margin-top: 10px;
-  padding: 10px 12px;
+  margin-top: 6px;
+  padding: 6px 8px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3318,9 +3316,9 @@ onBeforeUnmount(() => {
 
 .expire-warn-box p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
-  line-height: 1.4;
+  line-height: 1.35;
   color: #10243f;
 }
 
@@ -3333,6 +3331,8 @@ onBeforeUnmount(() => {
 .expire-warn-actions {
   width: 100%;
   margin-top: auto;
+  padding-bottom: 2px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -3340,10 +3340,10 @@ onBeforeUnmount(() => {
 
 .expire-warn-ghost,
 .expire-warn-go {
-  height: 36px;
+  height: 32px;
   flex: 1 1 0;
   min-width: 0;
-  border-radius: 18px;
+  border-radius: 16px;
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
@@ -3461,9 +3461,7 @@ onBeforeUnmount(() => {
   .cancel-keep,
   .cancel-sure { height: 38px; font-size: 15px; }
   .expire-warn-card { width: min(332px, 100%); }
-  .expire-warn-body { top: 35%; left: 10%; right: 10%; bottom: 12%; }
-  .expire-warn-body h3 { font-size: 17px; }
-  .expire-warn-box { margin-top: 6px; padding: 6px 8px; }
+  .expire-warn-body h3 { font-size: 16px; }
   .expire-warn-box p { font-size: 12px; }
   .expire-warn-ghost,
   .expire-warn-go { height: 30px; font-size: 12px; }
