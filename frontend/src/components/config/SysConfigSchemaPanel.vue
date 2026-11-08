@@ -150,17 +150,23 @@ function parseJson<T>(raw: string | null | undefined, fallback: T): T {
 
 function titleOf(item: SysConfig) {
   if (item.configKey === 'cashier.match_timeout_minutes') return '收银台订单过期时间'
+  if (item.configKey === 'cashier.match.max_cancel_count') return '收银台换号次数上限'
   return item.configName || item.configKey
 }
 
 function descOf(item: SysConfig) {
-  if (item.configKey === 'cashier.session_expire_minutes' || item.configKey === 'cashier.match_timeout_minutes') {
+  if (
+    item.configKey === 'cashier.session_expire_minutes'
+    || item.configKey === 'cashier.match_timeout_minutes'
+    || item.configKey === 'cashier.match.max_cancel_count'
+  ) {
     return templateHintOf(item)
   }
   return item.description || ''
 }
 
 function widgetOf(item: SysConfig) {
+  if (item.configKey === 'cashier.match.max_cancel_count') return 'number'
   return item.uiWidget || 'text'
 }
 
@@ -174,8 +180,9 @@ function propsOf(item: SysConfig): Record<string, unknown> {
 
 function numberProps(item: SysConfig) {
   const p = propsOf(item)
+  const fallbackMin = item.configKey === 'cashier.match.max_cancel_count' ? 1 : undefined
   return {
-    min: typeof p.min === 'number' ? p.min : undefined,
+    min: typeof p.min === 'number' ? p.min : fallbackMin,
     max: typeof p.max === 'number' ? p.max : undefined,
     step: typeof p.step === 'number' ? p.step : 1,
   }
@@ -233,6 +240,9 @@ function templateHintOf(item: SysConfig): string {
   }
   if (item.configKey === 'cashier.match_timeout_minutes') {
     return '收银台订单过期时间（分钟）。撮合与转通道统一使用：撮合从撮合成功起算，到期释放代付、代收过期；转通道从下单成功起算，到期未支付则代收过期。不受链接有效期截断'
+  }
+  if (item.configKey === 'cashier.match.max_cancel_count') {
+    return '代付单被收银台换号取消的最大次数。超过后不再参与收银台撮合，仍可手动转发。数值设得很大时等于不限制，默认 3'
   }
   if (item.configKey === 'cashier.forward_wait_seconds') {
     return '老用户未撮合到内部单时，延迟向通道下单的秒数；窗口内每秒重试撮合。0 表示立即转发，最大 300'

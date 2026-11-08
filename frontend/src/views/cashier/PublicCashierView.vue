@@ -1608,7 +1608,20 @@ async function rematchAccount() {
   rematching.value = true
   try {
     const data = await publicApi.rematchCashier(token.value)
-    applySession(data)
+    const expireAt = data.expireAt ?? null
+    const amount = Number(data.amount)
+    const nextAmount = Number.isFinite(amount) ? amount : session.value?.amount ?? 0
+    applySession({
+      ...(session.value as PublicCashierSession),
+      ...data,
+      phase: data.phase || 'matched',
+      amount: nextAmount,
+      transferAmount: nextAmount,
+      expireAt,
+      matchExpireAt: expireAt,
+    })
+    showExpireWarn.value = false
+    warnedDeadline.value = null
     ElMessage.success('已重新获取账号')
   } catch (err) {
     ElMessage.error(axiosMessage(err, '暂时无法更换账号，请稍后再试'))
