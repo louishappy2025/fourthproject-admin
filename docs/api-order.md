@@ -2016,6 +2016,59 @@ Content-Type: `multipart/form-data`。
 - 转三方路径：在 `iframe`/`pay_link` 阶段始终提供「取消订单」按钮。
 - 等待匹配：在 `waiting_match` 阶段提供「取消」按钮。
 
+---
+
+#### POST /{token}/rematch - 换号（无法转账，重新获取收款账号）
+
+仅限 **内部撮合路径的 `matched` 阶段**（凭证上传前）可调用。付款方发现无法向当前收款卡转账时使用。
+
+**无请求体**
+
+**响应**
+
+```json
+{
+  "phase": "matched",
+  "bankName": "工商银行",
+  "accountName": "张三",
+  "accountNo": "6222021234567890",
+  "amount": "100.00",
+  "expireAt": "2026-11-08T18:30:00",
+  "serverNow": "2026-11-08T18:15:00"
+}
+```
+
+| 字段 | 说明 |
+|------|------|
+| `bankName` | 新收款卡银行名称 |
+| `accountName` | 新收款方户名 |
+| `accountNo` | 新收款卡号 |
+| `amount` | 转账金额（元，同原订单） |
+| `expireAt` | **重置后的**新超时时间（前端用此更新倒计时） |
+
+**换号后发生的事情**（对前端透明）：
+
+| 对象 | 变化 |
+|------|------|
+| 旧代付单 | 还原为撮合前状态（`created`/`forward_failed`），`cashier_cancel_count +1` |
+| 旧撮合记录（order_match） | `locked` → `released` |
+| 新代付单 | 锁定为 `matched` |
+| 新撮合记录（order_match） | 新建 `locked` 记录 |
+| 代收单（pay_order） | 状态不变（仍为 `matched`），关联的代付单换新 |
+| 超时队列 | 旧队列移除，新队列以新 `expireAt` 投递 |
+
+**代付单取消次数阈值**：每次换号后旧代付单的 `cashier_cancel_count +1`；该值超过租户配置 `cashier.match.max_cancel_count`（默认 3）后，该代付单不再参与收银台撮合。
+
+**常见错误**
+
+| HTTP | message |
+|------|---------|
+| 400 | 当前支付状态不支持此操作，请刷新页面（非 matched 阶段） |
+| 400 | 暂无可用收款账号，请稍后重试或联系客服（库存耗尽或全部超过取消次数阈值） |
+| 404 | 收银台链接无效或已过期 |
+
+**前端建议**：在 `matched` 阶段收款卡信息下方提供「🔄 无法转账，重新获取账号」按钮；换号成功后用响应字段更新页面显示的卡号和倒计时，不需要整页刷新。
+
 ### 7.5 运营审核接口
 
 所需权限：`pay.order.match_review`
@@ -2312,6 +2365,7 @@ GET /{token} → phase
 | `cashier.forward_wait_seconds` | 15 | 未撮合到内部单时延迟转三方的秒数（0=立即转三方，最大 300） |
 | `cashier.base_url` | （系统默认） | 收银台 H5 地址前缀 |
 | `cashier.split_enabled` | false | 租户级拆单开关 |
+| `cashier.match.max_cancel_count` | 3 | 代付单被收银台「换号」取消的最大次数；超过此阈值后该代付单不再参与收银台撮合（但仍可三方转发）。设为较大值可禁用阈值效果 |
 | `withdraw.order.share_enabled` | false | 是否开放代付单给其他租户撮合 |
 
 代收商户还有一个专属开关：`pay_merchant.split_enabled`（只有租户+商户双开才触发拆单）。
