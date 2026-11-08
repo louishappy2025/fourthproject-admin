@@ -3250,6 +3250,7 @@ onBeforeUnmount(() => {
   width: min(360px, 100%);
   flex: 0 0 auto;
   align-self: center;
+  overflow: hidden;
 }
 
 .expire-warn-bg {
@@ -3273,13 +3274,14 @@ onBeforeUnmount(() => {
 
 .expire-warn-body {
   position: absolute;
-  top: 32%;
-  left: 5%;
-  right: 5%;
-  bottom: 6.5%;
+  top: 36%;
+  left: 11%;
+  right: 11%;
+  bottom: 13%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  overflow: hidden;
 }
 
 .expire-warn-body h3 {
@@ -3294,9 +3296,11 @@ onBeforeUnmount(() => {
 
 .expire-warn-box {
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   flex-shrink: 0;
-  margin-top: 8px;
-  padding: 8px 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3314,9 +3318,9 @@ onBeforeUnmount(() => {
 
 .expire-warn-box p {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.4;
   color: #10243f;
 }
 
@@ -3457,11 +3461,12 @@ onBeforeUnmount(() => {
   .cancel-keep,
   .cancel-sure { height: 38px; font-size: 15px; }
   .expire-warn-card { width: min(332px, 100%); }
-  .expire-warn-body h3 { font-size: 18px; }
+  .expire-warn-body { top: 35%; left: 10%; right: 10%; bottom: 12%; }
+  .expire-warn-body h3 { font-size: 17px; }
   .expire-warn-box { margin-top: 6px; padding: 6px 8px; }
   .expire-warn-box p { font-size: 12px; }
   .expire-warn-ghost,
-  .expire-warn-go { height: 32px; font-size: 12px; }
+  .expire-warn-go { height: 30px; font-size: 12px; }
   .pending-order-card { padding: 44px 14px 14px; }
   .pending-order-body h3 { font-size: 22px; }
   .pending-order-body p { margin-top: 10px; font-size: 14px; }
