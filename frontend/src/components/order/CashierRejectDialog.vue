@@ -10,13 +10,14 @@
     <p class="hint">驳回后代收单失败，对应代付单恢复为可撮合。驳回原因会展示给付款方，内部备注只在后台订单详情中可见。</p>
     <el-form label-position="top">
       <el-form-item label="驳回原因" required>
-        <el-input
+        <el-autocomplete
           v-model="reason"
-          type="textarea"
-          :rows="3"
-          maxlength="200"
-          show-word-limit
-          placeholder="展示给付款方"
+          :fetch-suggestions="queryReasons"
+          placeholder="请选择或输入驳回原因，展示给付款方"
+          style="width: 100%"
+          trigger-on-focus
+          clearable
+          :maxlength="200"
         />
       </el-form-item>
       <el-form-item label="内部备注">
@@ -46,11 +47,23 @@ export interface CashierRejectInput {
   remark?: string
 }
 
+const REJECT_REASON_OPTIONS = [
+  '回单涉嫌P图',
+  '收款人未收到款项',
+  '乱上传回单',
+  '收款账号或收款人与收款信息不符',
+] as const
+
 const visible = ref(false)
 const reason = ref('')
 const remark = ref('')
 let resolveFn: ((value: CashierRejectInput | null) => void) | null = null
 let settled = false
+
+function queryReasons(query: string, cb: (items: { value: string }[]) => void) {
+  const q = query.trim()
+  cb(REJECT_REASON_OPTIONS.filter(item => !q || item.includes(q)).map(value => ({ value })))
+}
 
 function prompt(): Promise<CashierRejectInput | null> {
   reason.value = ''
@@ -72,7 +85,11 @@ function settle(value: CashierRejectInput | null) {
 function confirm() {
   const nextReason = reason.value.trim()
   if (!nextReason) {
-    ElMessage.warning('请输入驳回原因')
+    ElMessage.warning('请选择或输入驳回原因')
+    return
+  }
+  if (nextReason.length > 200) {
+    ElMessage.warning('驳回原因不能超过200个字')
     return
   }
   const nextRemark = remark.value.trim()
