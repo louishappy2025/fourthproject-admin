@@ -1884,23 +1884,30 @@ POST /open/pay/createOrder   （传收银台产品编码 productId）
 `matched` 阶段（内部撮合）和 `iframe`/`pay_link` 阶段（转三方）均可调用。
 Content-Type: `multipart/form-data`。
 
+**支持同时上传多张图片（1-5 张），前端用相同字段名 `files` 追加多个文件项。**
+
 | 字段 | 说明 |
 |------|------|
-| `file` | 图片文件（jpg/png/webp，≤ 5MB） |
+| `files` | 图片文件，可重复传（1-5 张），每张 jpg/png/webp，单张 ≤ 5MB |
 
-**响应（两条路径不同）**
+> **前端实现要点**
+> - `<input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp">` 开启多选。
+> - 用户选图后展示缩略图列表，列表右上角提供「×」删除按钮，让用户在提交前删减。
+> - 点确认后将所有未删除的文件以同名字段 `files` 组装到 `FormData`，一次性 POST。
+> - 转三方路径支持重复上传（覆盖上一批截图）。
+
+**响应**
 
 | 路径 | 响应示例 | 前端行为 |
 |------|----------|----------|
 | 任意路径（撮合 / iframe / pay_link） | `{"phase":"pending_review"}` | 统一切换到「审核中」页面，停止轮询支付页 |
 
-> 转三方路径支持重复上传（覆盖上一张截图）。
-
 **常见错误**
 
 | HTTP | message |
 |------|---------|
-| 400 | 请输入您的真实姓名 |
+| 400 | 请上传支付凭证 |
+| 400 | 最多上传5张凭证图片 |
 | 400 | 仅支持 jpg、png、webp 格式的图片 |
 | 400 | 凭证图片大小不能超过 5MB |
 | 400 | 当前支付状态不支持此操作，请刷新页面 |
@@ -2026,7 +2033,7 @@ Content-Type: `multipart/form-data`。
 | `payerUserName` | string | 商户透传的付款方唯一标识（会员 ID），即下单时传入的 `userId` |
 | `payerRealName` | string | 付款方真实姓名（用户在收银台输入） |
 | `matchStatus` | string | 撮合记录状态：`locked` / `proof_submitted` / `success` / `failed` / `released` |
-| `matchProofPath` | string | 凭证文件名（非 null 时表示已上传，可通过下方接口获取图片） |
+| `matchProofPath` | string | 凭证文件名，多张以英文逗号分隔（非 null 时表示已上传，可通过下方接口逐一获取图片） |
 | `matchExpireAt` | datetime | 撮合超时时间（用户须在此时间前上传凭证） |
 | `matchAbnormalRemark` | string | 审核异常说明（标记异常后有值，未标记为 `null`） |
 | `matchAbnormalAt` | datetime | 标记异常时间（未标记为 `null`） |
@@ -2043,7 +2050,7 @@ Content-Type: `multipart/form-data`。
 **前端审核页推荐布局**：
 1. 调用详情接口取得 `payerRealName`、`matchProofPath`、`withdrawOrderNo`
 2. 展示付款人姓名、对应代付卡号（可通过 `withdrawOrderNo` 查代付单详情获取）
-3. 用 `<img src="/api/pay/orders/{platformOrderNo}/proof-image">` 展示转账截图
+3. `matchProofPath` 按英文逗号拆分为多个文件名，逐个拼接 `/api/pay/orders/{platformOrderNo}/proof-image?file={filename}` 展示；不传 `file` 参数时默认返回第一张（向下兼容单图旧数据）
 4. `matchProofResubmittedAt` 不为 null 时，在审核页顶部展示黄色提示条"已重新提交凭证（{matchProofResubmittedAt}）"
 5. 提供「审核通过」「审核驳回」「异常」三个按钮；已标记异常（`matchAbnormalRemark` 有值）时在审核页展示异常说明
 
