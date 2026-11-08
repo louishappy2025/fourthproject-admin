@@ -848,22 +848,6 @@
           </div>
         </div>
 
-        <div v-if="showRemind" class="overlay overlay-remind">
-          <div class="remind-card">
-            <button type="button" class="remind-close" aria-label="关闭" @click="showRemind = false">×</button>
-            <h3>付款完成了吗？</h3>
-            <p class="remind-lead">请上传付款截图核实到账</p>
-            <p class="remind-desc">已付款请立即上传付款截图，<br>未上传可能无法到账。</p>
-            <div class="remind-actions">
-              <button type="button" class="remind-no" @click="showRemind = false">还未付款</button>
-              <button type="button" class="remind-yes" @click="confirmPaidUpload">
-                <img src="/cashier/icon-upload-white.svg" class="remind-yes-ico" alt="">
-                上传付款截图
-              </button>
-            </div>
-          </div>
-        </div>
-
         <div v-if="showCancelConfirm" class="overlay overlay-remind">
           <div class="cancel-card">
             <button type="button" class="cancel-close" aria-label="关闭" @click="showCancelConfirm = false"></button>
@@ -900,6 +884,22 @@
                 </button>
                 <button type="button" class="expire-warn-go" @click="uploadFromExpireWarn">立即上传凭证</button>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="showRemind" class="overlay overlay-remind overlay-pay-remind">
+          <div class="remind-card">
+            <button type="button" class="remind-close" aria-label="关闭" @click="showRemind = false">×</button>
+            <h3>付款完成了吗？</h3>
+            <p class="remind-lead">请上传付款截图核实到账</p>
+            <p class="remind-desc">已付款请立即上传付款截图，<br>未上传可能无法到账。</p>
+            <div class="remind-actions">
+              <button type="button" class="remind-no" @click="showRemind = false">还未付款</button>
+              <button type="button" class="remind-yes" @click="confirmPaidUpload">
+                <img src="/cashier/icon-upload-white.svg" class="remind-yes-ico" alt="">
+                上传付款截图
+              </button>
             </div>
           </div>
         </div>
@@ -1075,7 +1075,7 @@ const nowMs = ref(nowMsWithSkew())
 const successAtText = ref('-')
 let pollTimer: ReturnType<typeof setInterval> | null = null
 let tickTimer: ReturnType<typeof setInterval> | null = null
-let remindTimer: ReturnType<typeof setInterval> | null = null
+let remindNextAt = 0
 
 function introStorageKey() {
   return `cashier-intro-${token.value}`
@@ -1193,10 +1193,7 @@ function stopTick() {
 }
 
 function stopRemind() {
-  if (remindTimer) {
-    clearInterval(remindTimer)
-    remindTimer = null
-  }
+  remindNextAt = 0
 }
 
 function startPoll(intervalMs: number) {
@@ -1216,12 +1213,26 @@ function ensurePoll(intervalMs: number) {
   startPoll(intervalMs)
 }
 
+const REMIND_PHASES: CashierPhase[] = ['matched', 'iframe', 'pay_link']
+
+function payRemindActive() {
+  const phase = session.value?.phase
+  if (!phase || !REMIND_PHASES.includes(phase) || showIntro.value || uploading.value || showCancelConfirm.value) return false
+  if (phase === 'matched' && matchTimedOut.value) return false
+  if (payDeadlineMs.value != null && payRemainMs.value <= 0) return false
+  return true
+}
+
 function startRemind() {
-  stopRemind()
-  remindTimer = setInterval(() => {
-    if (session.value?.phase !== 'matched' || showIntro.value || matchTimedOut.value || uploading.value || showExpireWarn.value) return
-    showRemind.value = true
-  }, 60_000)
+  if (remindNextAt) return
+  remindNextAt = Date.now() + 30_000
+}
+
+function tickPayRemind() {
+  if (!remindNextAt || Date.now() < remindNextAt) return
+  remindNextAt = Date.now() + 60_000
+  if (!payRemindActive()) return
+  showRemind.value = true
 }
 
 const EXTEND_PHASES: CashierPhase[] = ['matched', 'iframe', 'pay_link']
@@ -1244,7 +1255,6 @@ function maybeOpenExpireWarn() {
   }
   if (warnedDeadline.value === deadline) return
   warnedDeadline.value = deadline
-  showRemind.value = false
   showExpireWarn.value = true
 }
 
@@ -1295,6 +1305,7 @@ function startNowTick(onTick?: () => void) {
   tickTimer = setInterval(() => {
     nowMs.value = nowMsWithSkew()
     onTick?.()
+    tickPayRemind()
   }, 250)
 }
 
@@ -1354,7 +1365,7 @@ function applySession(next: PublicCashierSession) {
     orderNo: next.orderNo || prev?.orderNo,
   }
   maybeShowIntro()
-  if (next.phase !== 'matched') showRemind.value = false
+  if (!next.phase || !REMIND_PHASES.includes(next.phase)) showRemind.value = false
   if (next.phase === 'pending_review' || next.phase === 'abnormal') {
     stopPoll()
     stopTick()
@@ -1390,7 +1401,7 @@ function applySession(next: PublicCashierSession) {
 watch(
   () => [session.value?.phase, showIntro.value] as const,
   ([phase, intro]) => {
-    if (phase === 'matched' && !intro) startRemind()
+    if (phase && REMIND_PHASES.includes(phase) && !intro) startRemind()
     else stopRemind()
   },
 )
@@ -3137,6 +3148,10 @@ onBeforeUnmount(() => {
   padding: 24px 16px;
   align-items: center;
   background: rgba(0, 0, 0, 0.62);
+}
+
+.overlay-pay-remind {
+  z-index: 46;
 }
 
 .cancel-card {
