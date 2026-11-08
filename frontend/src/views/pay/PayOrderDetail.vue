@@ -284,6 +284,22 @@
             plain
             @click="openOpLogs"
           >操作记录</el-button>
+          <el-tooltip
+            v-if="cashierOrder && canBlacklistUser && order"
+            :disabled="!!order.payerUserName"
+            content="该订单没有付款方标识，无法拉黑"
+            placement="top"
+          >
+            <span class="action-tip">
+              <el-button
+                type="danger"
+                plain
+                :disabled="!order.payerUserName"
+                :loading="blacklisting"
+                @click="handleBlacklistUser"
+              >拉黑付款方</el-button>
+            </span>
+          </el-tooltip>
         </div>
         <el-button @click="visible = false">关闭</el-button>
       </div>
@@ -384,6 +400,7 @@ import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReaso
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { payApi, proofFileNames } from '@/api/pay'
+import { cashierBlacklistApi } from '@/api/cashierBlacklist'
 import { withdrawApi } from '@/api/withdraw'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
@@ -403,6 +420,7 @@ const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
 const reviewing = ref<'approve' | 'reject' | 'abnormal' | null>(null)
 const reversing = ref(false)
+const blacklisting = ref(false)
 
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
 const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
@@ -413,6 +431,7 @@ const canReverse = computed(() => authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canManage = computed(() => authStore.hasPermission('pay.order.manage'))
 const canMatchReview = computed(() => authStore.hasPermission('pay.order.match_review'))
+const canBlacklistUser = computed(() => authStore.hasPermission('cashier.blacklist.manage'))
 
 const adjustDialogVisible = ref(false)
 const adjustAmountValue = ref(0)
@@ -706,6 +725,35 @@ async function handleReverse() {
   }
 }
 
+async function handleBlacklistUser() {
+  const payer = order.value?.payerUserName?.trim()
+  if (!payer || blacklisting.value || !cashierOrder.value) return
+  let reason = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      `确认将付款方「${payer}」加入黑名单？之后该付款方在此商户下无法继续支付。`,
+      '拉黑付款方',
+      {
+        inputPlaceholder: '拉黑原因（可选）',
+        confirmButtonText: '确认拉黑',
+        cancelButtonText: '取消',
+        type: 'warning',
+        inputValidator: () => true,
+      },
+    )
+    reason = value?.trim() ?? ''
+  } catch {
+    return
+  }
+  blacklisting.value = true
+  try {
+    await cashierBlacklistApi.blacklistFromOrder(platformOrderNo.value, reason || undefined)
+    ElMessage.success(`已将 ${payer} 加入黑名单`)
+  } finally {
+    blacklisting.value = false
+  }
+}
+
 function openRemarkDialog() {
   remarkText.value = order.value?.remark ?? ''
   remarkDialogVisible.value = true
@@ -861,6 +909,11 @@ defineExpose({ open })
 .action-btns {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action-tip {
+  display: inline-flex;
 }
 
 @media (max-width: 768px) {

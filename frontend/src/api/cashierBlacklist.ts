@@ -15,4 +15,10 @@ export const cashierBlacklistApi = {
 
   delete: (id: number) =>
     http.delete(`/api/cashier/user-blacklist/${id}`),
+
+  blacklistFromOrder: (platformOrderNo: string, reason?: string) =>
+    http.post<CashierUserBlacklist, CashierUserBlacklist>(
+      `/api/pay/cashier-orders/${platformOrderNo}/blacklist-user`,
+      reason ? { reason } : {},
+    ),
 }
