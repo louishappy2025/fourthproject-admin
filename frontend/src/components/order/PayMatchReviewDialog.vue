@@ -37,7 +37,7 @@
         <div class="proof-box">
           <p class="proof-label">转账凭证</p>
           <div v-if="proofUrls.length" class="proof-grid">
-            <img v-for="url in proofUrls" :key="url" :src="url" alt="转账凭证" class="proof-img" @click="preview(url)">
+            <img v-for="url in proofUrls" :key="url" :src="url" alt="转账凭证" class="proof-img" @click="proofViewerRef?.open(proofUrls, url)">
           </div>
           <p v-else class="proof-empty">{{ order.matchProofPath ? '凭证加载失败' : '尚未上传凭证' }}</p>
         </div>
@@ -52,6 +52,7 @@
   </el-dialog>
   <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
   <CashierRejectDialog ref="rejectDialogRef" />
+  <ProofImageViewer ref="proofViewerRef" />
 </template>
 
 <script setup lang="ts">
@@ -63,6 +64,7 @@ import { formatCnyYuan } from '@/utils/amountFormat'
 import { isOrderConcurrentConflict } from '@/utils/order'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
+import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import type { PayOrder, WithdrawOrder } from '@/types'
 
 const emit = defineEmits<{ success: [] }>()
@@ -75,8 +77,10 @@ const withdrawOrder = ref<WithdrawOrder | null>(null)
 const proofUrls = ref<string[]>([])
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const rejectDialogRef = ref<InstanceType<typeof CashierRejectDialog> | null>(null)
+const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
 
 function revokeProof() {
+  proofViewerRef.value?.close()
   for (const url of proofUrls.value) URL.revokeObjectURL(url)
   proofUrls.value = []
 }
@@ -124,10 +128,6 @@ async function open(platformOrderNo: string) {
   } finally {
     loading.value = false
   }
-}
-
-function preview(url: string) {
-  if (url) window.open(url, '_blank')
 }
 
 async function approve() {

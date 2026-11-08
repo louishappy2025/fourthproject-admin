@@ -171,7 +171,7 @@
             <div v-if="order.matchProofPath" class="detail-row col">
               <span class="label">转账凭证</span>
               <div v-if="proofUrls.length" class="proof-grid">
-                <img v-for="url in proofUrls" :key="url" :src="url" alt="转账凭证" class="proof-img" @click="openProof(url)">
+                <img v-for="url in proofUrls" :key="url" :src="url" alt="转账凭证" class="proof-img" @click="proofViewerRef?.open(proofUrls, url)">
               </div>
               <p v-else class="proof-empty">凭证加载失败</p>
             </div>
@@ -331,6 +331,7 @@
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
   <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
   <CashierRejectDialog ref="rejectDialogRef" />
+  <ProofImageViewer ref="proofViewerRef" />
 
   <el-dialog
     v-model="adjustDialogVisible"
@@ -381,6 +382,7 @@ import StatusTag from './components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
+import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { payApi, proofFileNames } from '@/api/pay'
 import { withdrawApi } from '@/api/withdraw'
 import { useAuthStore } from '@/stores/auth'
@@ -423,6 +425,7 @@ const remarkSaving = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const rejectDialogRef = ref<InstanceType<typeof CashierRejectDialog> | null>(null)
+const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
 const forwardChannels = ref<AvailableChannel[]>([])
@@ -454,6 +457,7 @@ const withdrawMatchOrder = ref<WithdrawOrder | null>(null)
 const proofUrls = ref<string[]>([])
 
 function revokeProof() {
+  proofViewerRef.value?.close()
   for (const url of proofUrls.value) URL.revokeObjectURL(url)
   proofUrls.value = []
 }
@@ -478,10 +482,6 @@ async function loadMatchExtras(detail: PayOrder) {
     return ''
   }))
   proofUrls.value = loaded.filter(Boolean)
-}
-
-function openProof(url: string) {
-  if (url) window.open(url, '_blank')
 }
 
 function openOpLogs() {
