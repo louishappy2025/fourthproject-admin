@@ -2240,7 +2240,53 @@ GET /{token} → phase
 - 图片上传使用 `<input type="file" accept="image/*" capture="environment">` 支持直接拍照
 - 转账金额、卡号请使用大字号展示，确保用户可清晰核对
 
-### 7.6 相关租户配置
+### 7.6 收银台付款方黑名单
+
+运营可将骗单的付款方 userId 拉黑，拉黑后该 userId 在任何收银台链接执行 `POST /{token}/start` 时将被拒绝，返回 `{"code":"BAD_REQUEST","message":"支付受限，请联系客服"}`。
+
+**所需权限**
+
+| 操作 | 权限码 |
+|------|--------|
+| 查看列表 | `cashier.blacklist.view` |
+| 新增 / 删除 | `cashier.blacklist.manage` |
+
+#### GET /api/cashier/user-blacklist — 分页查询
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `pageNumber` | number | 否 | 默认 1 |
+| `pageSize` | number | 否 | 默认 20 |
+| `merchantId` | number | 否 | 按商户 ID 过滤 |
+| `userName` | string | 否 | 按 userId 关键词模糊搜索 |
+
+响应：标准分页结构，记录包含 `id`、`merchantId`（null=租户级）、`userName`、`reason`、`createdBy`、`createdAt`。
+
+#### POST /api/cashier/user-blacklist — 新增
+
+```json
+{
+  "merchantId": 1,
+  "userName": "user_abc_123",
+  "reason": "多次骗单，拒绝支付"
+}
+```
+
+| 字段 | 必填 | 说明 |
+|------|------|------|
+| `merchantId` | 否 | 不填则为**租户级黑名单**（对该租户所有商户生效） |
+| `userName` | 是 | 商户透传的付款方唯一标识（userId） |
+| `reason` | 否 | 拉黑原因，可选备注 |
+
+响应：新建的黑名单实体；重复添加时返回 400。
+
+#### DELETE /api/cashier/user-blacklist/{id} — 删除
+
+按 ID 删除，只能操作本租户内记录，跨租户返回 403。
+
+---
+
+### 7.7 相关租户配置
 
 | 配置键 | 默认值 | 含义 |
 |--------|--------|------|
