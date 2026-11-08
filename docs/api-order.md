@@ -2037,6 +2037,7 @@ Content-Type: `multipart/form-data`。
 | `matchExpireAt` | datetime | 撮合超时时间（用户须在此时间前上传凭证） |
 | `matchAbnormalRemark` | string | 审核异常说明（标记异常后有值，未标记为 `null`） |
 | `matchAbnormalAt` | datetime | 标记异常时间（未标记为 `null`） |
+| `matchRejectRemark` | string | 驳回内部备注（驳回时填写，仅运营可见；未填写为 `null`） |
 | `matchProofResubmittedAt` | datetime | 付款方重新提交凭证时间（null = 未重提）；**有值时在审核页展示"已重新提交凭证"提示** |
 | `withdrawOrderNo` | string | 对应代付平台单号（点击可跳到代付列表查看） |
 
@@ -2083,12 +2084,19 @@ Content-Type: `multipart/form-data`。
 **请求体**
 
 ```json
-{ "reason": "凭证图片模糊，无法核实" }
+{ "reason": "转账金额与订单不符", "remark": "用户已联系客服，确认退款" }
 ```
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| reason | string | ✅ | 驳回原因（必填） |
+| `reason` | string | ✅ | 驳回原因（**展示给付款方**，收银台 `failReason` 字段） |
+| `remark` | string | ❌ | 内部备注（**仅运营可见**，不展示给付款方；管理后台订单详情 `matchRejectRemark` 字段） |
+
+**管理后台订单详情新增字段**
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `matchRejectRemark` | string \| null | 驳回时填写的内部备注；未填写时为 `null` |
 
 #### POST /api/pay/orders/{platformOrderNo}/match-abnormal - 标记异常
 
