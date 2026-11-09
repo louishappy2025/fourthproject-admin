@@ -903,21 +903,37 @@
 
         <div v-if="showCancelConfirm" class="overlay overlay-remind">
           <div class="cancel-card">
+            <img class="cancel-bg" src="/cashier/cancel-dialog-bg.png" alt="">
             <button type="button" class="cancel-close" aria-label="关闭" @click="showCancelConfirm = false"></button>
             <div class="cancel-body">
               <h3>取消订单</h3>
-              <div class="cancel-warn">
-                <span class="cancel-warn-ico">!</span>
-                <p>确认取消本次支付？<br>取消后需返回商户重新发起。</p>
+              <p class="cancel-lead">请选择取消原因：</p>
+              <div class="cancel-reasons">
+                <button
+                  v-for="(item, index) in CANCEL_REASONS"
+                  :key="item"
+                  type="button"
+                  class="cancel-reason-item"
+                  :class="{ 'is-on': cancelPick === item }"
+                  @click="pickCancelReason(item)"
+                >
+                  <span>{{ index + 1 }}. {{ item }}</span>
+                  <i class="cancel-radio"></i>
+                </button>
               </div>
               <input
                 v-model="cancelReason"
                 class="cancel-reason"
                 maxlength="255"
-                placeholder="取消原因（选填）"
+                placeholder="也可自行输入"
+                @input="cancelPick = ''"
               >
+              <div class="cancel-warn">
+                <span class="cancel-warn-ico">!</span>
+                <p>确认取消本次支付？取消后需返回商户重新发起。</p>
+              </div>
               <div class="cancel-actions">
-                <button type="button" class="cancel-keep" @click="showCancelConfirm = false">继续支付</button>
+                <button type="button" class="cancel-keep" @click="showCancelConfirm = false">返回</button>
                 <button type="button" class="cancel-sure" :disabled="cancelling" @click="confirmCancelPay">
                   {{ cancelling ? '取消中…' : '确认取消' }}
                 </button>
@@ -994,6 +1010,14 @@ import { formatCnyYuan } from '@/utils/amountFormat'
 import { nowMsWithSkew } from '@/utils/serverClock'
 import type { CashierPhase, CashierResubmitResult, PublicCashierSession } from '@/types'
 
+const CANCEL_REASONS = [
+  '收款账号限制收款',
+  '账号或户名错误',
+  '收款账号设置隐私，查不到账号',
+  '银行卡状态异常',
+  '支付宝反诈风险',
+  '我想更换账号',
+]
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const PROOF_MAX_COUNT = 5
 const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -1017,6 +1041,7 @@ const showIntro = ref(false)
 const showRemind = ref(false)
 const showCancelConfirm = ref(false)
 const cancelReason = ref('')
+const cancelPick = ref('')
 const showExpireWarn = ref(false)
 const extending = ref(false)
 const warnedDeadline = ref<number | null>(null)
@@ -1894,7 +1919,13 @@ function submitName() {
   void startWithName(name)
 }
 
+function pickCancelReason(item: string) {
+  cancelPick.value = item
+  cancelReason.value = ''
+}
+
 function cancelPay() {
+  cancelPick.value = ''
   cancelReason.value = ''
   showRemind.value = false
   showCancelConfirm.value = true
@@ -1904,7 +1935,7 @@ async function confirmCancelPay() {
   if (cancelling.value) return
   cancelling.value = true
   try {
-    const reason = cancelReason.value.trim().slice(0, 255)
+    const reason = (cancelReason.value.trim() || cancelPick.value).slice(0, 255)
     const res = await publicApi.cancelCashier(token.value, reason || undefined)
     const phase = (res?.phase || 'cancelled') as CashierPhase
     showCancelConfirm.value = false
@@ -3396,17 +3427,23 @@ onBeforeUnmount(() => {
 
 .cancel-card {
   position: relative;
-  width: min(340px, 100%);
-  aspect-ratio: 819 / 820;
-  background: url('/cashier/cancel-dialog-bg.png') no-repeat center / 100% 100%;
+  width: min(400px, 100%);
+}
+
+.cancel-bg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
 }
 
 .cancel-close {
   position: absolute;
-  top: 16%;
-  right: 5%;
+  top: 8%;
+  right: 3%;
   width: 14%;
-  height: 12%;
+  height: 8%;
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -3414,32 +3451,90 @@ onBeforeUnmount(() => {
 
 .cancel-body {
   position: absolute;
-  top: 28%;
-  left: 5.5%;
-  right: 5.5%;
-  bottom: 9%;
+  top: 15%;
+  left: 7%;
+  right: 7%;
+  bottom: 5%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  overflow: visible;
+}
+
+.cancel-body > * {
+  flex-shrink: 0;
 }
 
 .cancel-body h3 {
   margin: 0;
-  font-size: 24px;
+  font-size: 18px;
+  line-height: 1.2;
   font-weight: 800;
   color: #10243f;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
+}
+
+.cancel-lead {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: #10243f;
+}
+
+.cancel-reasons {
+  width: 100%;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cancel-reason-item {
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cancel-reason-item.is-on {
+  background: #d7ebff;
+}
+
+.cancel-radio {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid #c5d4e8;
+  background: #fff;
+}
+
+.cancel-reason-item.is-on .cancel-radio {
+  border-color: #1677ff;
+  background: #1677ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.2l3 3 6-6.5'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
 }
 
 .cancel-warn {
   width: 100%;
-  margin-top: 12px;
-  padding: 12px 14px;
+  margin-top: 6px;
+  padding: 5px 8px;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  border-radius: 14px;
-  background: #fdf1d8;
+  gap: 8px;
+  border-radius: 12px;
+  background: #fff6df;
 }
 
 .cancel-warn-ico {
@@ -3458,22 +3553,22 @@ onBeforeUnmount(() => {
 
 .cancel-warn p {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.6;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
   color: #10243f;
 }
 
 .cancel-reason {
   width: 100%;
-  margin-top: 10px;
-  height: 36px;
-  padding: 0 12px;
+  margin-top: 6px;
+  height: 28px;
+  padding: 0 10px;
   border: 1px solid #d6e4f5;
   border-radius: 10px;
   background: #fff;
   color: #1e293b;
-  font-size: 14px;
+  font-size: 13px;
   outline: none;
 }
 
@@ -3483,7 +3578,7 @@ onBeforeUnmount(() => {
 
 .cancel-actions {
   width: 100%;
-  margin-top: auto;
+  margin-top: 6px;
   display: flex;
   gap: 12px;
 }
@@ -3491,9 +3586,9 @@ onBeforeUnmount(() => {
 .cancel-keep,
 .cancel-sure {
   flex: 1;
-  height: 44px;
+  height: 34px;
   border-radius: 22px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -3733,11 +3828,10 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 360px) {
-  .cancel-body h3 { font-size: 20px; }
-  .cancel-warn { margin-top: 8px; padding: 8px 10px; }
-  .cancel-warn p { font-size: 13px; }
+  .cancel-body h3 { font-size: 17px; }
+  .cancel-reason-item { font-size: 12px; }
   .cancel-keep,
-  .cancel-sure { height: 38px; font-size: 15px; }
+  .cancel-sure { height: 32px; font-size: 15px; }
   .expire-warn-card { width: min(332px, 100%); }
   .expire-warn-body h3 { font-size: 16px; }
   .expire-warn-box p { font-size: 12px; }
