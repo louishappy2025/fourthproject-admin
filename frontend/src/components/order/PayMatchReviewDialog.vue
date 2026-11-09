@@ -44,10 +44,30 @@
       </template>
     </div>
     <template #footer>
-      <el-button @click="visible = false">取消</el-button>
-      <el-button type="warning" :loading="acting === 'abnormal'" :disabled="!order" @click="markAbnormal">异常</el-button>
-      <el-button type="danger" :loading="acting === 'reject'" :disabled="!order" @click="reject">审核驳回</el-button>
-      <el-button type="success" :loading="acting === 'approve'" :disabled="!order" @click="approve">审核通过</el-button>
+      <div class="review-footer">
+        <el-tooltip
+          v-if="canBlacklistUser && order"
+          :disabled="!!order.payerUserName"
+          content="该订单没有付款方标识，无法拉黑"
+          placement="top"
+        >
+          <span class="review-tip">
+            <el-button
+              type="danger"
+              plain
+              :disabled="!order.payerUserName"
+              :loading="blacklisting"
+              @click="blacklistPayer"
+            >拉黑付款方</el-button>
+          </span>
+        </el-tooltip>
+        <div class="review-footer-actions">
+          <el-button @click="visible = false">取消</el-button>
+          <el-button type="warning" :loading="acting === 'abnormal'" :disabled="!order" @click="markAbnormal">异常</el-button>
+          <el-button type="danger" :loading="acting === 'reject'" :disabled="!order" @click="reject">审核驳回</el-button>
+          <el-button type="success" :loading="acting === 'approve'" :disabled="!order" @click="approve">审核通过</el-button>
+        </div>
+      </div>
     </template>
   </el-dialog>
   <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
@@ -56,9 +76,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { payApi, proofFileNames } from '@/api/pay'
+import { cashierBlacklistApi } from '@/api/cashierBlacklist'
+import { useAuthStore } from '@/stores/auth'
 import { withdrawApi } from '@/api/withdraw'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { isOrderConcurrentConflict } from '@/utils/order'
@@ -69,8 +91,12 @@ import type { PayOrder, WithdrawOrder } from '@/types'
 
 const emit = defineEmits<{ success: [] }>()
 
+const authStore = useAuthStore()
+const canBlacklistUser = computed(() => authStore.hasPermission('cashier.blacklist.manage'))
+
 const visible = ref(false)
 const loading = ref(false)
+const blacklisting = ref(false)
 const acting = ref<'approve' | 'reject' | 'abnormal' | null>(null)
 const order = ref<PayOrder | null>(null)
 const withdrawOrder = ref<WithdrawOrder | null>(null)
@@ -177,6 +203,36 @@ async function reject() {
   }
 }
 
+async function blacklistPayer() {
+  const payer = order.value?.payerUserName?.trim()
+  const platformOrderNo = order.value?.platformOrderNo
+  if (!payer || !platformOrderNo || blacklisting.value) return
+  let reason = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      `确认将付款方「${payer}」加入黑名单？之后该付款方在此商户下无法继续支付。`,
+      '拉黑付款方',
+      {
+        inputPlaceholder: '拉黑原因（可选）',
+        confirmButtonText: '确认拉黑',
+        cancelButtonText: '取消',
+        type: 'warning',
+        inputValidator: () => true,
+      },
+    )
+    reason = value?.trim() ?? ''
+  } catch {
+    return
+  }
+  blacklisting.value = true
+  try {
+    await cashierBlacklistApi.blacklistFromOrder(platformOrderNo, reason || undefined)
+    ElMessage.success(`已将 ${payer} 加入黑名单`)
+  } finally {
+    blacklisting.value = false
+  }
+}
+
 async function markAbnormal() {
   if (!order.value) return
   const remark = (await abnormalReasonDialogRef.value?.prompt(order.value.matchAbnormalRemark || ''))?.trim() ?? ''
@@ -216,6 +272,19 @@ defineExpose({ open })
   background: #fff7e6;
   color: #d46b08;
 }
+.review-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.review-footer-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.review-tip { display: inline-flex; }
 .abnormal-box p { margin: 0 0 4px; font-size: 12px; }
 .abnormal-box strong { font-size: 13px; word-break: break-all; }
 </style>
