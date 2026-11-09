@@ -118,6 +118,16 @@ export interface PublicCashierSession {
   createdAt?: string | null
 }
 
+/** POST /{token}/request-resubmit：收款信息未返回时字段不存在 */
+export interface CashierResubmitResult {
+  resubmitDeadline: string
+  serverNow?: string | null
+  bankName?: string
+  accountName?: string
+  accountNo?: string
+  transferAmount?: number
+}
+
 export interface GoogleBindReq {
   bindToken: string
   googleCode: string
@@ -333,6 +343,25 @@ export interface WithdrawOrderQuery extends PayOrderQuery {
   finishedStartAt?: string
   finishedEndAt?: string
 }
+
+/** 收银台订单统计 GET /api/pay/cashier-orders/stats */
+export interface CashierOrderStatsGroup {
+  count: number
+  totalAmount: number
+  totalFee: number
+}
+
+export interface CashierOrderStats {
+  matched: CashierOrderStatsGroup
+  pendingReview: CashierOrderStatsGroup
+  abnormal: CashierOrderStatsGroup
+  success: CashierOrderStatsGroup
+  failed: CashierOrderStatsGroup
+  /** 收款成功订单平均处理时长（秒）；无成功订单时为 null */
+  avgSuccessSeconds?: number | null
+}
+
+export type CashierOrderStatsQuery = Omit<PayOrderQuery, 'pageNumber' | 'pageSize'>
 
 /** 代付订单统计分组 GET /api/withdraw/orders/stats */
 export interface WithdrawOrderStatsGroup {

@@ -68,6 +68,23 @@
       </el-form-item>
     </SearchBar>
 
+    <div v-loading="statsLoading" class="order-stats order-stats--cols-5">
+      <div
+        v-for="card in statCards"
+        :key="card.key"
+        class="order-stat-card"
+        :class="`order-stat-card--${card.key}`"
+      >
+        <div class="order-stat-title">{{ card.title }}</div>
+        <div class="order-stat-metrics">
+          <span><strong>{{ card.group.count }}</strong> 笔</span>
+          <span>金额 <em class="amount-text">¥{{ formatMoney(card.group.totalAmount) }}</em></span>
+          <span>手续费 <em class="fee-text">¥{{ formatMoney(card.group.totalFee) }}</em></span>
+          <span v-if="card.key === 'success'">平均速度 <em>{{ formatAvgSuccessSeconds(stats.avgSuccessSeconds) }}</em></span>
+        </div>
+      </div>
+    </div>
+
     <div class="table-card">
       <PageTable
         :data="list"
@@ -200,17 +217,18 @@ import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
-import type { PayOrder, PayOrderQuery, MerchantOption, AgentOption } from '@/types'
-import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
+import type { CashierOrderStats, CashierOrderStatsQuery, PayOrder, PayOrderQuery, MerchantOption, AgentOption } from '@/types'
+import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, todayDateRange } from '@/utils/date'
 import {
   canShowPayMatchReview,
   canShowPayReverse,
+  formatAvgSuccessSeconds,
   isPayTestOrder,
   isOrderConcurrentConflict,
   matchStatusLabel,
   confirmPayReverseDeductMerchant,
 } from '@/utils/order'
-import { formatCnyYuan } from '@/utils/amountFormat'
+import { formatBackendCny, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
 const canMatchReview = computed(() => authStore.hasPermission('pay.order.match_review'))
@@ -222,12 +240,41 @@ const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(nul
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const reversingId = ref<string | null>(null)
 
+const EMPTY_GROUP = { count: 0, totalAmount: 0, totalFee: 0 }
+const EMPTY_STATS: CashierOrderStats = {
+  matched: { ...EMPTY_GROUP },
+  pendingReview: { ...EMPTY_GROUP },
+  abnormal: { ...EMPTY_GROUP },
+  success: { ...EMPTY_GROUP },
+  failed: { ...EMPTY_GROUP },
+}
+
 const list = ref<PayOrder[]>([])
 const total = ref(0)
 const loading = ref(false)
-const dateRange = ref<[string, string] | null>(null)
+const statsLoading = ref(false)
+const stats = ref<CashierOrderStats>({ ...EMPTY_STATS })
+const initialCreatedRange = todayDateRange()
+const dateRange = ref<[string, string] | null>(initialCreatedRange)
 const merchantOptions = ref<MerchantOption[]>([])
 const agentOptions = ref<AgentOption[]>([])
+
+const statCards = computed(() => [
+  { key: 'matched', title: '待付款', group: stats.value.matched ?? EMPTY_GROUP },
+  { key: 'pendingReview', title: '待审核', group: stats.value.pendingReview ?? EMPTY_GROUP },
+  { key: 'abnormal', title: '审核异常', group: stats.value.abnormal ?? EMPTY_GROUP },
+  { key: 'success', title: '收款成功', group: stats.value.success ?? EMPTY_GROUP },
+  { key: 'failed', title: '收款失败', group: stats.value.failed ?? EMPTY_GROUP },
+])
+
+function formatMoney(n: number) {
+  return formatBackendCny(Number(n ?? 0))
+}
+
+function buildStatsParams(): CashierOrderStatsQuery {
+  const { pageNumber: _page, pageSize: _size, ...filters } = query
+  return { ...filters }
+}
 
 const query = reactive<PayOrderQuery>({
   pageNumber: 1,
@@ -239,6 +286,8 @@ const query = reactive<PayOrderQuery>({
   amountMin: undefined,
   amountMax: undefined,
   payerUserName: '',
+  startAt: normalizeRangeStart(initialCreatedRange[0]),
+  endAt: normalizeRangeEnd(initialCreatedRange[1]),
 })
 
 watch(dateRange, (v) => {
@@ -248,13 +297,23 @@ watch(dateRange, (v) => {
 
 async function loadData(opts?: { silent?: boolean }) {
   const silent = !!opts?.silent
-  if (!silent) loading.value = true
+  if (!silent) {
+    loading.value = true
+    statsLoading.value = true
+  }
   try {
-    const res = await payApi.getCashierOrders(query, silent)
+    const [res, s] = await Promise.all([
+      payApi.getCashierOrders(query, silent),
+      payApi.getCashierOrdersStats(buildStatsParams(), silent),
+    ])
     list.value = res.records
     total.value = res.totalRow
+    stats.value = s
   } finally {
-    if (!silent) loading.value = false
+    if (!silent) {
+      loading.value = false
+      statsLoading.value = false
+    }
   }
 }
 
@@ -269,6 +328,7 @@ function onSearch() {
 }
 
 function onReset() {
+  const today = todayDateRange()
   Object.assign(query, {
     pageNumber: 1,
     pageSize: 20,
@@ -281,10 +341,10 @@ function onReset() {
     merchantId: undefined,
     agentId: undefined,
     payerUserName: '',
-    startAt: undefined,
-    endAt: undefined,
+    startAt: normalizeRangeStart(today[0]),
+    endAt: normalizeRangeEnd(today[1]),
   })
-  dateRange.value = null
+  dateRange.value = today
   loadData()
 }
 

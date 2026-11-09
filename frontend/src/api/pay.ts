@@ -5,6 +5,8 @@ import type {
   PageResp,
   PayOrder,
   PayOrderQuery,
+  CashierOrderStats,
+  CashierOrderStatsQuery,
   PayCashierCreateRequest,
   CashierCreateResponse,
   AvailableChannel,
@@ -24,6 +26,9 @@ export const payApi = {
 
   getCashierOrders: (params: PayOrderQuery, skipErrorToast = false) =>
     http.get<PageResp<PayOrder>, PageResp<PayOrder>>('/api/pay/cashier-orders', { params, skipErrorToast }),
+
+  getCashierOrdersStats: (params: CashierOrderStatsQuery, skipErrorToast = false) =>
+    http.get<CashierOrderStats, CashierOrderStats>('/api/pay/cashier-orders/stats', { params, skipErrorToast }),
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<PayOrder, PayOrder>(`/api/pay/orders/${platformOrderNo}`),

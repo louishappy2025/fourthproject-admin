@@ -104,6 +104,16 @@
           </div>
 
           <div v-if="resubmitOpen" class="resubmit-box">
+            <div v-if="resubmitPayeeVisible" class="resubmit-payee">
+              <p>请确认是否转账到以下账户</p>
+              <div v-if="resubmitPayee?.bankName">{{ resubmitPayee.bankName }}</div>
+              <div v-if="resubmitPayee?.accountName">{{ resubmitPayee.accountName }}</div>
+              <div v-if="resubmitPayee?.accountNo" class="resubmit-payee-no">
+                <strong>{{ resubmitPayee.accountNo }}</strong>
+                <button type="button" @click="copyText(resubmitPayee.accountNo)">复制</button>
+              </div>
+              <div v-if="resubmitPayee?.transferAmount != null">应转 {{ formatCnyYuan(resubmitPayee.transferAmount) }}</div>
+            </div>
             <p class="resubmit-count">请在 <em>{{ resubmitCountdown }}</em> 内重新上传凭证</p>
             <div v-if="proofItems.length" class="proof-picks">
               <div v-for="item in proofItems" :key="item.id" class="proof-pick">
@@ -976,7 +986,7 @@ import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { nowMsWithSkew } from '@/utils/serverClock'
-import type { CashierPhase, PublicCashierSession } from '@/types'
+import type { CashierPhase, CashierResubmitResult, PublicCashierSession } from '@/types'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const PROOF_MAX_COUNT = 5
@@ -1413,6 +1423,8 @@ function applySession(next: PublicCashierSession) {
     orderNo: next.orderNo || prev?.orderNo,
     resubmitDeadline: next.phase === 'abnormal' ? (next.resubmitDeadline ?? null) : null,
   }
+  if (next.phase === 'abnormal') restoreResubmitPayee()
+  else rememberResubmitPayee(null)
   maybeShowIntro()
   if (!next.phase || !REMIND_PHASES.includes(next.phase)) showRemind.value = false
   if (next.phase === 'pending_review' || next.phase === 'abnormal') {
@@ -1517,6 +1529,28 @@ const submittedAtText = computed(() => {
 })
 const refreshingAbnormal = ref(false)
 const requestingResubmit = ref(false)
+const resubmitPayee = ref<Pick<CashierResubmitResult, 'bankName' | 'accountName' | 'accountNo' | 'transferAmount'> | null>(null)
+
+function resubmitPayeeKey() {
+  return `cashier-resubmit-payee:${token.value}`
+}
+
+function rememberResubmitPayee(payee: typeof resubmitPayee.value) {
+  resubmitPayee.value = payee
+  try {
+    if (!token.value) return
+    if (!payee) sessionStorage.removeItem(resubmitPayeeKey())
+    else sessionStorage.setItem(resubmitPayeeKey(), JSON.stringify(payee))
+  } catch { /* 隐私模式写入失败时仅保留本次内存 */ }
+}
+
+function restoreResubmitPayee() {
+  if (resubmitPayee.value || !token.value) return
+  try {
+    const raw = sessionStorage.getItem(resubmitPayeeKey())
+    if (raw) resubmitPayee.value = JSON.parse(raw)
+  } catch { /* ignore */ }
+}
 
 function resubmitWindowOpen() {
   if (session.value?.phase !== 'abnormal') return false
@@ -1525,6 +1559,11 @@ function resubmitWindowOpen() {
 }
 
 const resubmitOpen = computed(() => resubmitWindowOpen())
+const resubmitPayeeVisible = computed(() => {
+  const payee = resubmitPayee.value
+  if (!resubmitOpen.value || !payee) return false
+  return !!(payee.bankName || payee.accountName || payee.accountNo || payee.transferAmount != null)
+})
 const resubmitCountdown = computed(() => {
   const deadline = parseDateMs(session.value?.resubmitDeadline)
   const remain = deadline == null ? 0 : Math.max(0, deadline - nowMs.value)
@@ -1738,6 +1777,12 @@ async function requestResubmit() {
   requestingResubmit.value = true
   try {
     const res = await publicApi.requestResubmit(token.value)
+    rememberResubmitPayee({
+      bankName: res.bankName,
+      accountName: res.accountName,
+      accountNo: res.accountNo,
+      transferAmount: res.transferAmount,
+    })
     applySession({
       ...(session.value as PublicCashierSession),
       phase: 'abnormal',
@@ -4363,6 +4408,43 @@ onBeforeUnmount(() => {
   padding: 14px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.94);
+}
+
+.resubmit-payee {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.resubmit-payee p {
+  margin: 0 0 6px;
+  font-weight: 800;
+}
+
+.resubmit-payee-no {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.resubmit-payee-no strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.3px;
+  word-break: break-all;
+}
+
+.resubmit-payee-no button {
+  border: 0;
+  background: transparent;
+  color: #1677ff;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .resubmit-count {

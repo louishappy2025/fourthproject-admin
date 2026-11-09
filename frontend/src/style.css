@@ -394,6 +394,18 @@ html, body {
   border-left-color: #3b82f6;
 }
 
+.order-stat-card--matched {
+  border-left-color: #8b5cf6;
+}
+
+.order-stat-card--pendingReview {
+  border-left-color: #f59e0b;
+}
+
+.order-stat-card--abnormal {
+  border-left-color: #f97316;
+}
+
 .order-stat-card--success {
   border-left-color: #10b981;
 }
