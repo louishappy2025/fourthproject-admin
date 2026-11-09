@@ -367,7 +367,7 @@ onMounted(() => { loadData(); loadOptions() })
 .payer-stats {
   font-size: 12px;
   line-height: 1.45;
-  color: #cbd5e1;
+  color: #1e293b;
 }
 
 :deep(td.cashier-ops-col) {

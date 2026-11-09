@@ -12,13 +12,12 @@
       <template v-if="order">
         <div class="review-row"><span>会员 ID</span><strong class="mono">{{ order.payerUserName || '-' }}</strong></div>
         <div class="review-row"><span>付款人</span><strong>{{ order.payerRealName || '-' }}</strong></div>
-        <template v-if="order.payerStats">
-          <div class="review-row"><span>充值次数</span><strong>{{ order.payerStats.totalBuyCount }}</strong></div>
-          <div class="review-row"><span>近一个月买币次数</span><strong>{{ order.payerStats.monthBuyCount }}</strong></div>
-          <div class="review-row"><span>今日买币次数</span><strong>{{ order.payerStats.todayBuyCount }}</strong></div>
-          <div v-if="order.payerStats.maxBuyAmount != null" class="review-row"><span>历史最高金额</span><strong>{{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</strong></div>
-          <div v-if="order.payerStats.avgBuyAmount != null" class="review-row"><span>平均金额</span><strong>{{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</strong></div>
-        </template>
+        <div v-if="order.payerStats" class="payer-stats">
+          <div>充值次数 {{ order.payerStats.totalBuyCount }}</div>
+          <div>近一个月 {{ order.payerStats.monthBuyCount }} / 今日 {{ order.payerStats.todayBuyCount }}</div>
+          <div v-if="order.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</div>
+          <div v-if="order.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</div>
+        </div>
         <div class="review-row"><span>支付金额</span><strong>¥ {{ formatCnyYuan(order.amount) }}</strong></div>
         <div class="review-row">
           <span>代付单号</span>
@@ -258,6 +257,14 @@ defineExpose({ open })
 
 <style scoped>
 .review-body { min-height: 180px; display: flex; flex-direction: column; gap: 10px; }
+.payer-stats {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #1e293b;
+}
 .review-row { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; color: #64748b; }
 .review-row strong { color: #0f172a; text-align: right; word-break: break-all; }
 .mono { font-family: 'Courier New', monospace; }

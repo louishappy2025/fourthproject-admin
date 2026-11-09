@@ -808,14 +808,16 @@ html, body {
 .el-table__body tr > td.el-table__cell:has(.order-nos),
 .el-table__body tr > td.el-table__cell:has(.supplier-channel),
 .el-table__body tr > td.el-table__cell:has(.payee-info),
-.el-table__body tr > td.el-table__cell:has(.time-col) {
+.el-table__body tr > td.el-table__cell:has(.time-col),
+.el-table__body tr > td.el-table__cell:has(.payer-stats) {
   height: auto !important;
   vertical-align: middle !important;
 }
 .el-table__cell:has(.order-nos) .cell,
 .el-table__cell:has(.supplier-channel) .cell,
 .el-table__cell:has(.payee-info) .cell,
-.el-table__cell:has(.time-col) .cell {
+.el-table__cell:has(.time-col) .cell,
+.el-table__cell:has(.payer-stats) .cell {
   display: flex !important;
   align-items: center !important;
   white-space: normal !important;
@@ -826,7 +828,8 @@ html, body {
 .el-table__cell:has(.order-nos) .order-nos,
 .el-table__cell:has(.supplier-channel) .supplier-channel,
 .el-table__cell:has(.payee-info) .payee-info,
-.el-table__cell:has(.time-col) .time-col {
+.el-table__cell:has(.time-col) .time-col,
+.el-table__cell:has(.payer-stats) .payer-stats {
   padding: 4px 0;
 }
 
