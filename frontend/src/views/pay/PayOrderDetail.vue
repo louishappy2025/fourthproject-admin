@@ -83,6 +83,10 @@
               <span class="label">失败原因</span>
               <span class="value" style="color:#f87171">{{ order.failReason }}</span>
             </div>
+            <div v-if="order.cancelReason" class="detail-row">
+              <span class="label">取消原因</span>
+              <span class="value">{{ order.cancelReason }}</span>
+            </div>
             <div v-if="order.remark" class="detail-row">
               <span class="label">备注</span>
               <span class="value">{{ order.remark }}</span>

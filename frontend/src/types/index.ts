@@ -275,6 +275,8 @@ export interface PayOrder {
   notifyStatusName?: string | null
   isTest: number
   failReason?: string | null
+  /** 收银台付款方取消时填写的原因；未填写为 null */
+  cancelReason?: string | null
   remark?: string | null
   callbackAt?: string | null
   forwardedAt?: string | null

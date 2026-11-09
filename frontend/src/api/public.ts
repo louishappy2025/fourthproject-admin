@@ -38,11 +38,11 @@ export const publicApi = {
       ),
     ),
 
-  cancelCashier: (token: string) =>
+  cancelCashier: (token: string, reason?: string) =>
     withServerClock(() =>
       http.delete<{ phase: string; serverNow?: string | null }, { phase: string; serverNow?: string | null }>(
         `/api/public/cashier/${token}`,
-        publicOpts,
+        { ...publicOpts, data: reason ? { reason } : {} },
       ),
     ),
 

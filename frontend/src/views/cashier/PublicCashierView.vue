@@ -910,6 +910,12 @@
                 <span class="cancel-warn-ico">!</span>
                 <p>确认取消本次支付？<br>取消后需返回商户重新发起。</p>
               </div>
+              <input
+                v-model="cancelReason"
+                class="cancel-reason"
+                maxlength="255"
+                placeholder="取消原因（选填）"
+              >
               <div class="cancel-actions">
                 <button type="button" class="cancel-keep" @click="showCancelConfirm = false">继续支付</button>
                 <button type="button" class="cancel-sure" :disabled="cancelling" @click="confirmCancelPay">
@@ -1010,6 +1016,7 @@ const cancelling = ref(false)
 const showIntro = ref(false)
 const showRemind = ref(false)
 const showCancelConfirm = ref(false)
+const cancelReason = ref('')
 const showExpireWarn = ref(false)
 const extending = ref(false)
 const warnedDeadline = ref<number | null>(null)
@@ -1888,6 +1895,7 @@ function submitName() {
 }
 
 function cancelPay() {
+  cancelReason.value = ''
   showRemind.value = false
   showCancelConfirm.value = true
 }
@@ -1896,7 +1904,8 @@ async function confirmCancelPay() {
   if (cancelling.value) return
   cancelling.value = true
   try {
-    const res = await publicApi.cancelCashier(token.value)
+    const reason = cancelReason.value.trim().slice(0, 255)
+    const res = await publicApi.cancelCashier(token.value, reason || undefined)
     const phase = (res?.phase || 'cancelled') as CashierPhase
     showCancelConfirm.value = false
     applySession({ ...(session.value as PublicCashierSession), phase })
@@ -3388,7 +3397,7 @@ onBeforeUnmount(() => {
 .cancel-card {
   position: relative;
   width: min(340px, 100%);
-  aspect-ratio: 819 / 696;
+  aspect-ratio: 819 / 820;
   background: url('/cashier/cancel-dialog-bg.png') no-repeat center / 100% 100%;
 }
 
@@ -3453,6 +3462,23 @@ onBeforeUnmount(() => {
   font-weight: 600;
   line-height: 1.6;
   color: #10243f;
+}
+
+.cancel-reason {
+  width: 100%;
+  margin-top: 10px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #d6e4f5;
+  border-radius: 10px;
+  background: #fff;
+  color: #1e293b;
+  font-size: 14px;
+  outline: none;
+}
+
+.cancel-reason::placeholder {
+  color: #94a3b8;
 }
 
 .cancel-actions {
