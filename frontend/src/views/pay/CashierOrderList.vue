@@ -140,7 +140,7 @@
                 text
                 type="primary"
                 size="small"
-                @click="openMatchReview(row.platformOrderNo)"
+                @click="openMatchReview(row)"
               >审核</el-button>
               <el-button
                 v-if="canReverse && canShowPayReverse(row)"
@@ -287,8 +287,8 @@ function openOpLogs(platformOrderNo: string) {
   opLogsDialogRef.value?.open(platformOrderNo)
 }
 
-function openMatchReview(platformOrderNo: string) {
-  matchReviewRef.value?.open(platformOrderNo)
+function openMatchReview(row: PayOrder) {
+  matchReviewRef.value?.open(row.platformOrderNo, row.payerStats)
 }
 
 function matchStatusTag(status: string): 'success' | 'warning' | 'danger' | 'info' {

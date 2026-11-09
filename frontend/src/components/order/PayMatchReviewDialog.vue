@@ -86,7 +86,7 @@ import { isOrderConcurrentConflict } from '@/utils/order'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
-import type { PayOrder, WithdrawOrder } from '@/types'
+import type { CashierUserStats, PayOrder, WithdrawOrder } from '@/types'
 
 const emit = defineEmits<{ success: [] }>()
 
@@ -134,13 +134,13 @@ async function loadProof(platformOrderNo: string, proofPath?: string | null) {
   proofUrls.value = loaded.filter(Boolean)
 }
 
-async function open(platformOrderNo: string) {
+async function open(platformOrderNo: string, payerStats?: CashierUserStats | null) {
   visible.value = true
   loading.value = true
   reset()
   try {
     const detail = await payApi.getOrderDetail(platformOrderNo)
-    order.value = detail
+    order.value = { ...detail, payerStats: detail.payerStats ?? payerStats ?? null }
     if (detail.withdrawOrderNo) {
       try {
         withdrawOrder.value = await withdrawApi.getOrderDetail(detail.withdrawOrderNo)
