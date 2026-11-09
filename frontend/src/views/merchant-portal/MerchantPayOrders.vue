@@ -21,6 +21,7 @@
           <el-option label="处理中" value="forward_failed" />
           <el-option label="付款中" value="matched" />
           <el-option label="审核中" value="pending_review" />
+          <el-option label="审核异常" value="abnormal" />
           <el-option label="支付成功" value="success" />
           <el-option label="支付失败" value="failed" />
           <el-option label="已过期" value="expired" />
@@ -160,6 +161,7 @@ const statusMap: Record<string, { label: string; type: string }> = {
   forward_failed: { label: '处理中', type: 'warning' },
   matched: { label: '付款中', type: 'warning' },
   pending_review: { label: '审核中', type: 'warning' },
+  abnormal: { label: '审核异常', type: 'danger' },
   success: { label: '支付成功', type: 'success' },
   failed: { label: '支付失败', type: 'danger' },
   expired: { label: '已过期', type: 'info' },

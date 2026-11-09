@@ -951,11 +951,12 @@
           <div class="pending-order-card">
             <img class="pending-order-badge" src="/cashier/pending-order-badge.png" alt="">
             <div class="pending-order-body">
-              <h3>操作提示</h3>
-              <p>您有一笔金额为 <em>{{ pendingAmountText }}</em> 的订单尚未完成支付，<br>请先完成或取消后再继续下单。</p>
+              <h3>{{ pendingOrderTip.isAbnormal ? '您有一笔异常订单需要处理' : '操作提示' }}</h3>
+              <p v-if="pendingOrderTip.isAbnormal">您有一笔金额为 <em>{{ pendingAmountText }}</em> 的订单处于审核异常状态，<br>请先前往处理后再发起新订单。</p>
+              <p v-else>您有一笔金额为 <em>{{ pendingAmountText }}</em> 的订单尚未完成支付，<br>请先完成或取消后再继续下单。</p>
               <div class="pending-order-actions">
-                <button type="button" class="pending-order-go" @click="goPendingOrder">前往完成</button>
-                <button type="button" class="pending-order-cancel" :disabled="cancellingPending" @click="cancelPendingOrder">
+                <button type="button" class="pending-order-go" :class="{ 'is-only': pendingOrderTip.isAbnormal }" @click="goPendingOrder">前往完成</button>
+                <button v-if="!pendingOrderTip.isAbnormal" type="button" class="pending-order-cancel" :disabled="cancellingPending" @click="cancelPendingOrder">
                   {{ cancellingPending ? '取消中…' : '取消订单' }}
                 </button>
               </div>
@@ -1802,7 +1803,7 @@ function goPendingOrder() {
 
 async function cancelPendingOrder() {
   const pendingToken = pendingOrderTip.value?.token
-  if (!pendingToken || cancellingPending.value) return
+  if (!pendingToken || cancellingPending.value || pendingOrderTip.value?.isAbnormal) return
   cancellingPending.value = true
   try {
     await publicApi.cancelCashier(pendingToken)
@@ -3631,6 +3632,12 @@ onBeforeUnmount(() => {
   border: 1.5px solid #3b82f6;
   background: #fff;
   color: #1677ff;
+}
+
+.pending-order-go.is-only {
+  border: 0;
+  background: #1677ff;
+  color: #fff;
 }
 
 .pending-order-cancel {

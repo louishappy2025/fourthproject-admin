@@ -22,6 +22,7 @@
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 130px">
           <el-option label="已撮合-待付款" value="matched" />
           <el-option label="待审核" value="pending_review" />
+          <el-option label="异常" value="abnormal" />
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failed" />
           <el-option label="已过期" value="expired" />

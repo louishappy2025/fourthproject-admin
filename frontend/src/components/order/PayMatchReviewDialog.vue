@@ -10,6 +10,9 @@
   >
     <div v-loading="loading" class="review-body">
       <template v-if="order">
+        <div v-if="order.matchProofResubmittedAt" class="resubmit-tip">
+          已重新提交凭证（{{ order.matchProofResubmittedAt }}）
+        </div>
         <div class="review-row"><span>会员 ID</span><strong class="mono">{{ order.payerUserName || '-' }}</strong></div>
         <div class="review-row"><span>付款人</span><strong>{{ order.payerRealName || '-' }}</strong></div>
         <div v-if="order.payerStats" class="payer-stats">
@@ -62,9 +65,9 @@
         </el-tooltip>
         <div class="review-footer-actions">
           <el-button @click="visible = false">取消</el-button>
-          <el-button type="warning" :loading="acting === 'abnormal'" :disabled="!order" @click="markAbnormal">异常</el-button>
-          <el-button type="danger" :loading="acting === 'reject'" :disabled="!order" @click="reject">审核驳回</el-button>
-          <el-button type="success" :loading="acting === 'approve'" :disabled="!order" @click="approve">审核通过</el-button>
+          <el-button v-if="canMarkAbnormal" type="warning" :loading="acting === 'abnormal'" @click="markAbnormal">异常</el-button>
+          <el-button v-if="canReject" type="danger" :loading="acting === 'reject'" @click="reject">审核驳回</el-button>
+          <el-button v-if="canApprove" type="success" :loading="acting === 'approve'" @click="approve">审核通过</el-button>
         </div>
       </div>
     </template>
@@ -82,7 +85,7 @@ import { cashierBlacklistApi } from '@/api/cashierBlacklist'
 import { useAuthStore } from '@/stores/auth'
 import { withdrawApi } from '@/api/withdraw'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { isOrderConcurrentConflict } from '@/utils/order'
+import { hasMatchReviewAction, isOrderConcurrentConflict } from '@/utils/order'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
@@ -92,6 +95,9 @@ const emit = defineEmits<{ success: [] }>()
 
 const authStore = useAuthStore()
 const canBlacklistUser = computed(() => authStore.hasPermission('cashier.blacklist.manage'))
+const canApprove = computed(() => !!order.value && hasMatchReviewAction(order.value, 'approve'))
+const canReject = computed(() => !!order.value && hasMatchReviewAction(order.value, 'reject'))
+const canMarkAbnormal = computed(() => !!order.value && hasMatchReviewAction(order.value, 'mark-abnormal'))
 
 const visible = ref(false)
 const loading = ref(false)
@@ -257,6 +263,14 @@ defineExpose({ open })
 
 <style scoped>
 .review-body { min-height: 180px; display: flex; flex-direction: column; gap: 10px; }
+.resubmit-tip {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #ad6800;
+  font-size: 13px;
+  font-weight: 600;
+}
 .payer-stats {
   padding: 8px 10px;
   border-radius: 8px;

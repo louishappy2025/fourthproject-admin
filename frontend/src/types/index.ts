@@ -87,7 +87,7 @@ export interface PublicCashierSession {
   /** 仅 phase=input_name 且该用户曾输入过真实姓名时有值；H5 自动 start，不再让用户确认 */
   knownRealName?: string | null
   /** 仅 phase=input_name：同一商户下未完成订单，需先完成或取消 */
-  pendingOrder?: { token: string; amount: number } | null
+  pendingOrder?: { token: string; amount: number; isAbnormal?: boolean } | null
   /** 仅 phase=waiting_match：延迟转支付截止时间 */
   matchWaitUntil?: string | null
   bankName?: string | null
@@ -223,7 +223,7 @@ export interface TenantQuery {
 }
 
 // ===== 支付订单 =====
-export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'matched' | 'pending_review' | 'success' | 'failed' | 'expired' | 'cancelled' | 'reversed' | 'split'
+export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'matched' | 'pending_review' | 'abnormal' | 'success' | 'failed' | 'expired' | 'cancelled' | 'reversed' | 'split'
 
 export interface AvailableChannel {
   id: number
@@ -288,6 +288,10 @@ export interface PayOrder {
   matchAbnormalAt?: string | null
   /** 审核驳回内部备注，仅后台可见 */
   matchRejectRemark?: string | null
+  /** 付款方重新提交凭证时间；有值时审核页提示已重新提交 */
+  matchProofResubmittedAt?: string | null
+  /** 当前可执行的审核动作；null 表示不可审核。未下发时前端按 status 兜底 */
+  matchAvailableActions?: Array<'approve' | 'reject' | 'mark-abnormal'> | null
   withdrawOrderNo?: string | null
   createdAt: string
   updatedAt?: string

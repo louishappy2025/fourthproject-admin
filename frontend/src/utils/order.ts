@@ -167,9 +167,35 @@ export function canShowPayMarkFailed(row: { status: string }): boolean {
     || row.status === 'expired'
 }
 
-/** 收银台凭证审核（docs 7.5）：pending_review 显示通过/驳回/异常；权限 pay.order.match_review */
-export function canShowPayMatchReview(row: { status?: string | null }): boolean {
-  return String(row.status || '').trim() === 'pending_review'
+export type MatchReviewAction = 'approve' | 'reject' | 'mark-abnormal'
+
+type MatchReviewRow = {
+  status?: string | null
+  matchAvailableActions?: readonly string[] | null
+}
+
+/** 优先用详情里的 matchAvailableActions；字段未下发时按 status 兜底 */
+export function matchReviewActions(row: MatchReviewRow): MatchReviewAction[] {
+  if (Array.isArray(row.matchAvailableActions)) {
+    return row.matchAvailableActions.filter(
+      (action): action is MatchReviewAction =>
+        action === 'approve' || action === 'reject' || action === 'mark-abnormal',
+    )
+  }
+  if (row.matchAvailableActions === null) return []
+  const status = String(row.status || '').trim()
+  if (status === 'pending_review') return ['approve', 'reject', 'mark-abnormal']
+  if (status === 'abnormal') return ['approve', 'reject']
+  return []
+}
+
+/** 收银台凭证审核入口：待审核或异常，且仍有可执行动作 */
+export function canShowPayMatchReview(row: MatchReviewRow): boolean {
+  return matchReviewActions(row).length > 0
+}
+
+export function hasMatchReviewAction(row: MatchReviewRow, action: MatchReviewAction): boolean {
+  return matchReviewActions(row).includes(action)
 }
 
 /** 代收调额入账（docs 3.7）：created / waiting_callback / forward_failed */

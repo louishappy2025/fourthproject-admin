@@ -150,6 +150,9 @@
 
         <div v-if="order.payerUserName || order.payerRealName || order.payerStats || order.matchStatus || order.withdrawOrderNo || order.matchRejectRemark" class="detail-card">
           <div class="detail-card-title">收银台撮合</div>
+          <div v-if="order.matchProofResubmittedAt" class="resubmit-tip">
+            已重新提交凭证（{{ order.matchProofResubmittedAt }}）
+          </div>
           <div class="detail-rows">
             <div class="detail-row"><span class="label">会员 ID</span><span class="value mono">{{ order.payerUserName || '-' }}</span></div>
             <div class="detail-row"><span class="label">付款人</span><span class="value">{{ order.payerRealName || '-' }}</span></div>
@@ -225,19 +228,19 @@
             @click="openForwardSubDialog"
           >转发</el-button>
           <el-button
-            v-if="canMatchReview && order && canShowPayMatchReview(order)"
+            v-if="canMatchReview && order && hasMatchReviewAction(order, 'approve')"
             type="success"
             :loading="reviewing === 'approve'"
             @click="handleMatchApprove"
           >审核通过</el-button>
           <el-button
-            v-if="canMatchReview && order && canShowPayMatchReview(order)"
+            v-if="canMatchReview && order && hasMatchReviewAction(order, 'mark-abnormal')"
             type="warning"
             :loading="reviewing === 'abnormal'"
             @click="handleMatchAbnormal"
           >异常</el-button>
           <el-button
-            v-if="canMatchReview && order && canShowPayMatchReview(order)"
+            v-if="canMatchReview && order && hasMatchReviewAction(order, 'reject')"
             type="danger"
             :loading="reviewing === 'reject'"
             @click="handleMatchReject"
@@ -388,7 +391,7 @@ import { withdrawApi } from '@/api/withdraw'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, WithdrawOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchReview, isPayTestOrder, isOrderConcurrentConflict, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, hasMatchReviewAction, isPayTestOrder, isOrderConcurrentConflict, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()
@@ -890,4 +893,13 @@ defineExpose({ open })
 .proof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; width: 100%; }
 .proof-img { display: block; width: 100%; height: 180px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: zoom-in; }
 .proof-empty { margin: 0; color: #94a3b8; font-size: 13px; }
+.resubmit-tip {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #ad6800;
+  font-size: 13px;
+  font-weight: 600;
+}
 </style>
