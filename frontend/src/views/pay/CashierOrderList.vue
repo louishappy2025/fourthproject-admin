@@ -77,8 +77,25 @@
         :size="query.pageSize"
         @page-change="onPageChange"
       >
-        <el-table-column label="平台订单号" prop="platformOrderNo" min-width="180" show-overflow-tooltip />
-        <el-table-column label="商户订单号" prop="merchantOrderNo" min-width="160" show-overflow-tooltip />
+        <el-table-column label="订单号" min-width="220">
+          <template #default="{ row }">
+            <div class="order-nos cashier-order-nos">
+              <span class="order-no-platform">{{ row.platformOrderNo }}</span>
+              <span class="order-no-sub">商户 {{ row.merchantOrderNo || '-' }}</span>
+              <span class="order-no-sub">代付 {{ row.withdrawOrderNo || '-' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="收款信息" min-width="180">
+          <template #default="{ row }">
+            <div v-if="hasPayee(row)" class="payee-info cashier-payee">
+              <span v-if="row.accountName" class="payee-name">{{ row.accountName }}</span>
+              <span v-if="row.bankName" class="payee-bank">{{ row.bankName }}</span>
+              <span v-if="row.accountNo" class="payee-account">{{ row.accountNo }}</span>
+            </div>
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="商户" prop="merchantName" min-width="120" show-overflow-tooltip />
         <el-table-column label="订单金额" prop="amount" min-width="100" align="right">
           <template #default="{ row }">
@@ -114,9 +131,6 @@
             </el-tag>
             <span v-else class="text-muted">-</span>
           </template>
-        </el-table-column>
-        <el-table-column label="关联代付单" prop="withdrawOrderNo" min-width="180" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.withdrawOrderNo || '-' }}</template>
         </el-table-column>
         <el-table-column label="撮合超时" prop="matchExpireAt" min-width="160">
           <template #default="{ row }">{{ row.matchExpireAt || '-' }}</template>
@@ -288,6 +302,10 @@ function openOpLogs(platformOrderNo: string) {
   opLogsDialogRef.value?.open(platformOrderNo)
 }
 
+function hasPayee(row: PayOrder) {
+  return !!(row.accountName?.trim() || row.bankName?.trim() || row.accountNo?.trim())
+}
+
 function openMatchReview(row: PayOrder) {
   matchReviewRef.value?.open(row.platformOrderNo, row.payerStats)
 }
@@ -368,6 +386,14 @@ onMounted(() => { loadData(); loadOptions() })
 .payer-stats {
   font-size: 12px;
   line-height: 1.45;
+  color: #1e293b;
+}
+
+.cashier-order-nos .order-no-platform,
+.cashier-order-nos .order-no-sub,
+.cashier-payee .payee-name,
+.cashier-payee .payee-bank,
+.cashier-payee .payee-account {
   color: #1e293b;
 }
 

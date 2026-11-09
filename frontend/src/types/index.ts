@@ -293,6 +293,10 @@ export interface PayOrder {
   /** 当前可执行的审核动作；null 表示不可审核。未下发时前端按 status 兜底 */
   matchAvailableActions?: Array<'approve' | 'reject' | 'mark-abnormal'> | null
   withdrawOrderNo?: string | null
+  /** 收银台列表：关联代付收款信息，未返回时为空 */
+  bankName?: string | null
+  accountName?: string | null
+  accountNo?: string | null
   createdAt: string
   updatedAt?: string
 }
