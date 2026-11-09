@@ -1377,6 +1377,16 @@ function syncMatchedTimers() {
 }
 
 const TERMINAL_PHASES: CashierPhase[] = ['success', 'failed', 'cancelled', 'order_expired', 'expired']
+/** 已经离开填姓名后，轮询不应再把页面打回 input_name，否则会反复自动 start */
+const PAST_INPUT_PHASES: CashierPhase[] = [
+  'waiting_match',
+  'matched',
+  'iframe',
+  'pay_link',
+  'processing',
+  'pending_review',
+  'abnormal',
+]
 
 function restartLiveTimers() {
   const phase = session.value?.phase
@@ -1406,9 +1416,10 @@ function restartLiveTimers() {
 }
 
 function applySession(next: PublicCashierSession) {
+  const prev = session.value
+  if (prev && next.phase === 'input_name' && PAST_INPUT_PHASES.includes(prev.phase)) return
   rememberCreatedAt(next)
   nowMs.value = nowMsWithSkew()
-  const prev = session.value
   const prevPhase = prev?.phase
   const phaseChanged = !!prevPhase && prevPhase !== next.phase
   session.value = {
@@ -1529,6 +1540,7 @@ const submittedAtText = computed(() => {
 })
 const refreshingAbnormal = ref(false)
 const requestingResubmit = ref(false)
+const knownNameStarted = ref(false)
 const resubmitPayee = ref<Pick<CashierResubmitResult, 'bankName' | 'accountName' | 'accountNo' | 'transferAmount'> | null>(null)
 
 function resubmitPayeeKey() {
@@ -1828,11 +1840,12 @@ async function startWithName(name?: string): Promise<boolean> {
 }
 
 async function autoStartKnownName() {
-  if (submitting.value || session.value?.phase !== 'input_name' || !knownRealName.value) return
+  if (knownNameStarted.value || submitting.value || session.value?.phase !== 'input_name' || !knownRealName.value) return
   if (session.value.pendingOrder?.token) return
   autoStartFailed.value = false
   const ok = await startWithName()
-  if (!ok && session.value?.phase === 'input_name') autoStartFailed.value = true
+  if (ok && session.value?.phase && session.value.phase !== 'input_name') knownNameStarted.value = true
+  else if (!ok && session.value?.phase === 'input_name') autoStartFailed.value = true
 }
 
 function retryKnownNameStart() {
