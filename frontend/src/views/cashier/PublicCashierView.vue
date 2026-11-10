@@ -3470,7 +3470,7 @@ onBeforeUnmount(() => {
 .cancel-body {
   position: relative;
   z-index: 1;
-  padding: 13.5% 7.5% 7%;
+  padding: 13.5% 7.5% calc(7% + 36px);
   display: flex;
   flex-direction: column;
   align-items: center;
