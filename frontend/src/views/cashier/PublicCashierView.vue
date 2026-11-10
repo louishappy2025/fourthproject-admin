@@ -921,22 +921,15 @@
                   type="button"
                   class="cancel-reason-item"
                   :class="{ 'is-on': cancelPick === item }"
-                  @click="pickCancelReason(item)"
+                  @click="cancelPick = item"
                 >
                   <span>{{ index + 1 }}. {{ item }}</span>
                   <i class="cancel-radio"></i>
                 </button>
               </div>
-              <input
-                v-model="cancelReason"
-                class="cancel-reason"
-                maxlength="255"
-                placeholder="也可自行输入"
-                @input="cancelPick = ''"
-              >
               <div class="cancel-warn">
                 <span class="cancel-warn-ico">!</span>
-                <p>确认取消本次支付？取消后需返回商户重新发起。</p>
+                <p>确认取消本次支付？<br>取消后需返回商户重新发起。</p>
               </div>
               <div class="cancel-actions">
                 <button type="button" class="cancel-keep" @click="showCancelConfirm = false">返回</button>
@@ -1046,7 +1039,6 @@ const cancelling = ref(false)
 const showIntro = ref(false)
 const showRemind = ref(false)
 const showCancelConfirm = ref(false)
-const cancelReason = ref('')
 const cancelPick = ref('')
 const showExpireWarn = ref(false)
 const extending = ref(false)
@@ -1925,14 +1917,8 @@ function submitName() {
   void startWithName(name)
 }
 
-function pickCancelReason(item: string) {
-  cancelPick.value = item
-  cancelReason.value = ''
-}
-
 function cancelPay() {
-  cancelPick.value = ''
-  cancelReason.value = ''
+  cancelPick.value = CANCEL_REASONS[CANCEL_REASONS.length - 1]
   showRemind.value = false
   showCancelConfirm.value = true
 }
@@ -1941,7 +1927,7 @@ async function confirmCancelPay() {
   if (cancelling.value) return
   cancelling.value = true
   try {
-    const reason = (cancelReason.value.trim() || cancelPick.value).slice(0, 255)
+    const reason = cancelPick.value
     const res = await publicApi.cancelCashier(token.value, reason || undefined)
     const phase = (res?.phase || 'cancelled') as CashierPhase
     showCancelConfirm.value = false
@@ -3433,7 +3419,7 @@ onBeforeUnmount(() => {
 
 .cancel-card {
   position: relative;
-  width: min(420px, 100%);
+  width: min(340px, 88%);
   max-height: 100%;
 }
 
@@ -3496,7 +3482,7 @@ onBeforeUnmount(() => {
 
 .cancel-body h3 {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1.15;
   font-weight: 800;
   color: #10243f;
@@ -3505,7 +3491,7 @@ onBeforeUnmount(() => {
 
 .cancel-lead {
   margin: 1px 0 0;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.2;
   font-weight: 700;
   color: #10243f;
@@ -3521,8 +3507,8 @@ onBeforeUnmount(() => {
 
 .cancel-reason-item {
   width: 100%;
-  min-height: 26px;
-  padding: 3px 12px;
+  min-height: 24px;
+  padding: 2px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3531,7 +3517,7 @@ onBeforeUnmount(() => {
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.96);
   color: #1e293b;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -3543,8 +3529,8 @@ onBeforeUnmount(() => {
 
 .cancel-radio {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   border: 1.5px solid #c5d4e8;
   background: #fff;
@@ -3558,7 +3544,7 @@ onBeforeUnmount(() => {
 .cancel-warn {
   width: 100%;
   margin-top: 6px;
-  padding: 7px 8px;
+  padding: 6px 8px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -3580,29 +3566,20 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
+.cancel-warn .cancel-warn-ico {
+  width: 18px;
+  height: 18px;
+  margin-top: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .cancel-warn p {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.45;
   color: #10243f;
-}
-
-.cancel-reason {
-  width: 100%;
-  margin-top: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid #d6e4f5;
-  border-radius: 10px;
-  background: #fff;
-  color: #1e293b;
-  font-size: 13px;
-  outline: none;
-}
-
-.cancel-reason::placeholder {
-  color: #94a3b8;
 }
 
 .cancel-actions {
@@ -3615,9 +3592,9 @@ onBeforeUnmount(() => {
 .cancel-keep,
 .cancel-sure {
   flex: 1;
-  height: 36px;
+  height: 32px;
   border-radius: 22px;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -3857,10 +3834,7 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 360px) {
-  .cancel-body h3 { font-size: 18px; }
-  .cancel-reason-item { min-height: 26px; font-size: 12px; }
-  .cancel-keep,
-  .cancel-sure { height: 36px; font-size: 15px; }
+  .cancel-card { width: min(320px, 92%); }
   .expire-warn-card { width: min(332px, 100%); }
   .expire-warn-body h3 { font-size: 16px; }
   .expire-warn-box p { font-size: 12px; }
