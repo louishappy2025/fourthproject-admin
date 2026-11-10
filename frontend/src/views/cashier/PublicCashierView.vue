@@ -3451,10 +3451,10 @@ onBeforeUnmount(() => {
 
 .cancel-body {
   position: absolute;
-  top: 15%;
-  left: 7%;
-  right: 7%;
-  bottom: 5%;
+  top: 8.6%;
+  left: 6%;
+  right: 6%;
+  bottom: 6.2%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3467,16 +3467,16 @@ onBeforeUnmount(() => {
 
 .cancel-body h3 {
   margin: 0;
-  font-size: 18px;
-  line-height: 1.2;
+  font-size: 20px;
+  line-height: 1.15;
   font-weight: 800;
   color: #10243f;
   letter-spacing: 1px;
 }
 
 .cancel-lead {
-  margin: 2px 0 0;
-  font-size: 13px;
+  margin: 1px 0 0;
+  font-size: 14px;
   line-height: 1.2;
   font-weight: 700;
   color: #10243f;
@@ -3487,22 +3487,22 @@ onBeforeUnmount(() => {
   margin-top: 6px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .cancel-reason-item {
   width: 100%;
-  min-height: 24px;
-  padding: 2px 10px;
+  min-height: 26px;
+  padding: 3px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   border: 0;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.72);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.96);
   color: #1e293b;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -3529,7 +3529,7 @@ onBeforeUnmount(() => {
 .cancel-warn {
   width: 100%;
   margin-top: 6px;
-  padding: 5px 8px;
+  padding: 6px 10px;
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -3562,7 +3562,7 @@ onBeforeUnmount(() => {
 .cancel-reason {
   width: 100%;
   margin-top: 6px;
-  height: 28px;
+  height: 32px;
   padding: 0 10px;
   border: 1px solid #d6e4f5;
   border-radius: 10px;
@@ -3586,7 +3586,7 @@ onBeforeUnmount(() => {
 .cancel-keep,
 .cancel-sure {
   flex: 1;
-  height: 34px;
+  height: 36px;
   border-radius: 22px;
   font-size: 16px;
   font-weight: 800;
@@ -3596,7 +3596,7 @@ onBeforeUnmount(() => {
 .cancel-keep {
   border: 1.5px solid #8fbdf7;
   background: linear-gradient(180deg, #ffffff 0%, #eef5ff 100%);
-  color: #10243f;
+  color: #1677ff;
 }
 
 .cancel-sure {
@@ -3828,10 +3828,10 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 360px) {
-  .cancel-body h3 { font-size: 17px; }
-  .cancel-reason-item { font-size: 12px; }
+  .cancel-body h3 { font-size: 18px; }
+  .cancel-reason-item { min-height: 26px; font-size: 12px; }
   .cancel-keep,
-  .cancel-sure { height: 32px; font-size: 15px; }
+  .cancel-sure { height: 36px; font-size: 15px; }
   .expire-warn-card { width: min(332px, 100%); }
   .expire-warn-body h3 { font-size: 16px; }
   .expire-warn-box p { font-size: 12px; }
