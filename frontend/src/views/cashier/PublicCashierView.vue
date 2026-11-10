@@ -903,8 +903,14 @@
 
         <div v-if="showCancelConfirm" class="overlay overlay-remind">
           <div class="cancel-card">
-            <img class="cancel-bg" src="/cashier/cancel-dialog-bg.png" alt="">
-            <button type="button" class="cancel-close" aria-label="关闭" @click="showCancelConfirm = false"></button>
+            <div class="cancel-frame" aria-hidden="true">
+              <img src="/cashier/cancel-dialog-top.png" alt="">
+              <i class="cancel-frame-mid"></i>
+              <img src="/cashier/cancel-dialog-bottom.png" alt="">
+            </div>
+            <div class="cancel-close-wrap">
+              <button type="button" class="cancel-close" aria-label="关闭" @click="showCancelConfirm = false"></button>
+            </div>
             <div class="cancel-body">
               <h3>取消订单</h3>
               <p class="cancel-lead">请选择取消原因：</p>
@@ -3427,38 +3433,61 @@ onBeforeUnmount(() => {
 
 .cancel-card {
   position: relative;
-  width: min(400px, 100%);
+  width: min(420px, 100%);
+  max-height: 100%;
 }
 
-.cancel-bg {
-  display: block;
-  width: 100%;
-  height: auto;
+.cancel-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
   pointer-events: none;
   user-select: none;
 }
 
+.cancel-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.cancel-frame-mid {
+  flex: 1;
+  margin: -1px 0;
+  background: url('/cashier/cancel-dialog-mid.png') center / 100% 100% no-repeat;
+}
+
+.cancel-close-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  aspect-ratio: 765 / 320;
+  pointer-events: none;
+}
+
 .cancel-close {
   position: absolute;
-  top: 8%;
-  right: 3%;
-  width: 14%;
-  height: 8%;
+  top: 28%;
+  right: 4%;
+  width: 11%;
+  height: 24%;
   border: 0;
   background: transparent;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .cancel-body {
-  position: absolute;
-  top: 8.6%;
-  left: 6%;
-  right: 6%;
-  bottom: 6.2%;
+  position: relative;
+  z-index: 1;
+  padding: 13.5% 7.5% 7%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  overflow: visible;
 }
 
 .cancel-body > * {
@@ -3529,10 +3558,10 @@ onBeforeUnmount(() => {
 .cancel-warn {
   width: 100%;
   margin-top: 6px;
-  padding: 6px 10px;
+  padding: 7px 8px;
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   border-radius: 12px;
   background: #fff6df;
 }
@@ -3553,7 +3582,7 @@ onBeforeUnmount(() => {
 
 .cancel-warn p {
   margin: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1.45;
   color: #10243f;
