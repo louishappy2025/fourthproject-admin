@@ -151,6 +151,7 @@ function parseJson<T>(raw: string | null | undefined, fallback: T): T {
 function titleOf(item: SysConfig) {
   if (item.configKey === 'cashier.match_timeout_minutes') return '收银台订单过期时间'
   if (item.configKey === 'cashier.match.max_cancel_count') return '收银台换号次数上限'
+  if (item.configKey === 'cashier.old_member_success_count') return '老会员成功次数'
   return item.configName || item.configKey
 }
 
@@ -158,7 +159,8 @@ function descOf(item: SysConfig) {
   if (
     item.configKey === 'cashier.session_expire_minutes'
     || item.configKey === 'cashier.match_timeout_minutes'
-    || item.configKey === 'cashier.match.max_cancel_count'
+    ||     item.configKey === 'cashier.match.max_cancel_count'
+    || item.configKey === 'cashier.old_member_success_count'
   ) {
     return templateHintOf(item)
   }
@@ -166,7 +168,7 @@ function descOf(item: SysConfig) {
 }
 
 function widgetOf(item: SysConfig) {
-  if (item.configKey === 'cashier.match.max_cancel_count') return 'number'
+  if (item.configKey === 'cashier.match.max_cancel_count' || item.configKey === 'cashier.old_member_success_count') return 'number'
   return item.uiWidget || 'text'
 }
 
@@ -180,7 +182,7 @@ function propsOf(item: SysConfig): Record<string, unknown> {
 
 function numberProps(item: SysConfig) {
   const p = propsOf(item)
-  const fallbackMin = item.configKey === 'cashier.match.max_cancel_count' ? 1 : undefined
+  const fallbackMin = item.configKey === 'cashier.match.max_cancel_count' || item.configKey === 'cashier.old_member_success_count' ? 1 : undefined
   return {
     min: typeof p.min === 'number' ? p.min : fallbackMin,
     max: typeof p.max === 'number' ? p.max : undefined,
@@ -243,6 +245,9 @@ function templateHintOf(item: SysConfig): string {
   }
   if (item.configKey === 'cashier.match.max_cancel_count') {
     return '代付单被收银台换号取消的最大次数。超过后不再参与收银台撮合，仍可手动转发。数值设得很大时等于不限制，默认 3'
+  }
+  if (item.configKey === 'cashier.old_member_success_count') {
+    return '收银台外层模式：累计代收成功次数达到该值视为老会员，先内部撮合，等待到期后再下单；未达到的新会员直接下单。最小为 1'
   }
   if (item.configKey === 'cashier.forward_wait_seconds') {
     return '老用户未撮合到内部单时，延迟向通道下单的秒数；窗口内每秒重试撮合。0 表示立即转发，最大 300'

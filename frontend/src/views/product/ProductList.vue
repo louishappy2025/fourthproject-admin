@@ -13,9 +13,8 @@
         <el-input v-model="query.productIdentifier" placeholder="请输入" clearable style="width: 160px" />
       </el-form-item>
       <el-form-item label="下单模式">
-        <el-select v-model="query.payMode" placeholder="全部" clearable style="width: 130px">
-          <el-option label="普通代收" value="direct" />
-          <el-option label="收银台" value="cashier" />
+        <el-select v-model="query.payMode" placeholder="全部" clearable style="width: 160px">
+          <el-option v-for="opt in PAY_MODE_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="状态">
@@ -36,10 +35,10 @@
         <el-table-column label="支付方式" prop="paymentMethodName" min-width="100" align="center">
           <template #default="{ row }">{{ row.paymentMethodName || '—' }}</template>
         </el-table-column>
-        <el-table-column label="下单模式" min-width="100" align="center">
+        <el-table-column label="下单模式" min-width="140" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.payMode === 'cashier' ? 'warning' : 'info'" size="small">
-              {{ row.payMode === 'cashier' ? '收银台' : '普通代收' }}
+            <el-tag :type="isCashierPayMode(row.payMode) ? 'warning' : 'info'" size="small">
+              {{ payModeLabel(row.payMode) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -89,15 +88,15 @@
         </el-form-item>
         <el-form-item label="支付方式">
           <el-select v-model="form.paymentMethod" placeholder="可选" clearable style="width: 100%">
-            <el-option v-for="opt in PAYMENT_METHOD_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+            <el-option v-for="opt in paymentMethodOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
+          <p v-if="cashierPayMode" class="form-hint">收银台产品只能选支付宝或银行卡</p>
         </el-form-item>
         <el-form-item label="下单模式">
           <el-select v-model="form.payMode" style="width: 100%">
-            <el-option label="普通代收" value="direct" />
-            <el-option label="收银台" value="cashier" />
+            <el-option v-for="opt in PAY_MODE_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
-          <p class="form-hint">收银台：商户用此产品编码下单将进入撮合流程，须同时传 userId</p>
+          <p class="form-hint">{{ payModeHint }}</p>
         </el-form-item>
         <el-form-item label="最低限额">
           <el-input v-model="form.minAmount" placeholder="如: 100.00（留空不限）" />
@@ -165,7 +164,7 @@ import PageTable from '@/components/common/PageTable.vue'
 import PayProductMerchantRateDialog from '@/components/product/PayProductMerchantRateDialog.vue'
 import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import { PAYMENT_METHOD_OPTIONS } from '@/utils/product'
+import { isCashierPayMode, PAY_MODE_OPTIONS, PAYMENT_METHOD_OPTIONS, payModeLabel } from '@/utils/product'
 import type { Product, ProductForm, ProductQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { normalizePayMerchantRate, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
@@ -191,6 +190,14 @@ const form = reactive<ProductForm>({
 const formLimitRules = ref('')
 const formOpenTimeRules = ref('')
 
+const cashierPayMode = computed(() => isCashierPayMode(form.payMode))
+const paymentMethodOptions = computed(() =>
+  cashierPayMode.value
+    ? PAYMENT_METHOD_OPTIONS.filter(item => item.value === 'alipay' || item.value === 'bank_card')
+    : PAYMENT_METHOD_OPTIONS,
+)
+const payModeHint = computed(() => PAY_MODE_OPTIONS.find(item => item.value === form.payMode)?.hint ?? '')
+
 const defaultMerchantRatePct = computed({
   get: () => rateToPctInput(form.defaultMerchantRate),
   set: (v: number | undefined | null) => {
@@ -215,7 +222,7 @@ function assignFormFromDetail(detail: Product) {
     productName: detail.productName,
     productIdentifier: detail.productIdentifier,
     paymentMethod: detail.paymentMethod ?? null,
-    payMode: detail.payMode === 'cashier' ? 'cashier' : 'direct',
+    payMode: isCashierPayMode(detail.payMode) || detail.payMode === 'direct' ? detail.payMode : 'direct',
     minAmount: detail.minAmount ?? null,
     maxAmount: detail.maxAmount ?? null,
     iconCodes: detail.iconCodes ?? '',
@@ -277,6 +284,10 @@ function openRateDialog(row: Product) {
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
+  if (cashierPayMode.value && form.paymentMethod && form.paymentMethod !== 'alipay' && form.paymentMethod !== 'bank_card') {
+    ElMessage.warning('收银台产品的支付方式只能是支付宝或银行卡')
+    return
+  }
   form.limitRules = textToJson(formLimitRules.value)
   form.openTimeRules = textToJson(formOpenTimeRules.value)
   if (!form.iconCodes) form.iconCodes = null

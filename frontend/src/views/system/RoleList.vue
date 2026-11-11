@@ -339,6 +339,7 @@ const GROUP_LABELS: Record<string, string> = {
   'realtime': '实时监控',
   'blacklist': '账号黑名单',
   'cashier.blacklist': '付款方黑名单',
+  'cashier.member': '收银台会员',
 }
 
 function moduleLabel(module: string) {
@@ -556,6 +557,14 @@ function toggleCode(code: string, checked: boolean) {
         next.add(viewCode)
         const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
         ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（黑名单列表依赖此权限）`)
+      }
+    }
+    if (code === 'cashier.member.manage') {
+      const viewCode = 'cashier.member.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（会员列表依赖此权限）`)
       }
     }
   } else {

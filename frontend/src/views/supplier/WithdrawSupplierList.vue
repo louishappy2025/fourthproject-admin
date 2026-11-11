@@ -120,6 +120,22 @@
           </ul>
         </el-alert>
         <el-alert
+          v-if="isJingyingDf"
+          type="info"
+          :closable="false"
+          show-icon
+          class="adapter-alert"
+          title="精英代付（jingying_df）配置"
+        >
+          <ul class="adapter-hints">
+            <li>与众赢、新支付宝代付同为通用 DfApi 协议：POST form，MD5 大写，金额单位元，<code>cardtype</code>/<code>success_time</code> 不参与签名</li>
+            <li><strong>商户标识</strong>填 mchid，<strong>密钥</strong>填 apikey</li>
+            <li>下单/查单/余额地址分别为 <code>https://shapi.jingying6688.top/v1/dfapi/add</code>、<code>/v1/dfapi/query_order</code>、<code>/v1/dfapi/query_balance</code>（余额单位：元）</li>
+            <li>通道三方产品编号优先作为 cardtype，留空时<strong>默认 0（人民币银行卡）</strong>。bankname/subbranch 缺省按卡类型推断</li>
+            <li>回调地址填 <code>/api/thirdparty/withdraw/jingying_df/callback</code>，成功应答小写 <code>success</code></li>
+          </ul>
+        </el-alert>
+        <el-alert
           v-if="isV9Withdraw"
           type="info"
           :closable="false"
@@ -200,6 +216,7 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   huiying_df: 'huiying_df（汇盈代付）',
   zhongying_df: 'zhongying_df（众赢代付）',
   dfapi_df: 'dfapi_df（新支付宝代付）',
+  jingying_df: 'jingying_df（精英代付）',
   xinhe_df: 'xinhe_df（信合汇通代付）',
   xinyinlian_df_v2: 'xinyinlian_df_v2（新银联代付V2）',
   g88_df: 'g88_df（G88代付）',
@@ -228,6 +245,7 @@ const EMPTY_FORM: WithdrawSupplierForm = {
 const form = reactive<WithdrawSupplierForm>({ ...EMPTY_FORM })
 const isZhongyingDf = computed(() => form.callbackType === 'zhongying_df')
 const isDfapiDf = computed(() => form.callbackType === 'dfapi_df')
+const isJingyingDf = computed(() => form.callbackType === 'jingying_df')
 const isV9Withdraw = computed(() => form.callbackType === 'xinyinlian_df_v2' || form.callbackType === 'g88_df')
 const v9WithdrawTitle = computed(() =>
   form.callbackType === 'g88_df' ? 'G88代付（g88_df）配置' : '新银联代付V2（xinyinlian_df_v2）配置',

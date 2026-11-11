@@ -1,6 +1,21 @@
 import type { PaymentMethod } from '@/types'
 
 /** 产品支付方式枚举（docs/api-supply-chain.md） */
+export const PAY_MODE_OPTIONS: { value: string; label: string; hint: string }[] = [
+  { value: 'direct', label: '普通代收', hint: '直接按通道下单' },
+  { value: 'cashier', label: '收银台（标准）', hint: '新用户直接下单，老用户先内部撮合，未命中则等待后下单' },
+  { value: 'cashier_inner', label: '收银台（内层）', hint: '所有用户都先内部撮合，等待到期仍未命中则订单失败' },
+  { value: 'cashier_outer', label: '收银台（外层）', hint: '新会员直接下单，老会员先内部撮合，等待到期后下单。老会员按累计成功次数判断' },
+]
+
+export function isCashierPayMode(mode?: string | null) {
+  return mode === 'cashier' || mode === 'cashier_inner' || mode === 'cashier_outer'
+}
+
+export function payModeLabel(mode?: string | null) {
+  return PAY_MODE_OPTIONS.find(item => item.value === mode)?.label ?? '普通代收'
+}
+
 export const PAYMENT_METHOD_OPTIONS: { value: PaymentMethod; label: string }[] = [
   { value: 'alipay', label: '支付宝' },
   { value: 'bank_card', label: '银行卡' },

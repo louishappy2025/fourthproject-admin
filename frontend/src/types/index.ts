@@ -2398,6 +2398,33 @@ export interface CashierUserBlacklistPageResp {
   records: CashierUserBlacklist[]
 }
 
+/** 收银台会员 GET /api/cashier/member */
+export interface CashierMember {
+  id: number
+  merchantId?: number | null
+  userName: string
+  lastRealName?: string | null
+  orderCount?: number | null
+  successCount?: number | null
+  lastOrderAt?: string | null
+  lastSuccessAt?: string | null
+}
+
+export interface CashierMemberQuery {
+  pageNumber?: number
+  pageSize?: number
+  merchantId?: number
+  userName?: string
+}
+
+export interface CashierMemberPageResp {
+  pageNumber: number
+  pageSize: number
+  total?: number
+  totalRow?: number
+  records: CashierMember[]
+}
+
 // ===== 系统监控 =====
 export interface LoginLog {
   id: number

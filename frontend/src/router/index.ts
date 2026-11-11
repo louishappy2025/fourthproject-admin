@@ -56,6 +56,12 @@ const router = createRouter({
           meta: { title: '付款方黑名单', icon: 'Warning', group: '支付管理' },
         },
         {
+          path: 'pay/cashier-members',
+          name: 'CashierMemberList',
+          component: () => import('@/views/pay/CashierMemberList.vue'),
+          meta: { title: '收银台会员', icon: 'User', group: '支付管理' },
+        },
+        {
           path: 'pay/cashier',
           name: 'PayCashier',
           component: () => import('@/views/cashier/PayCashierView.vue'),
