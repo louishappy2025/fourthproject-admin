@@ -643,6 +643,14 @@ export interface Merchant {
   cancelTimeoutMinutes?: number
   usdtMarkup?: number | string | null
   remark?: string | null
+  /** 代付商户：订单反查，1=开启 0=关闭 */
+  reverseQueryEnabled?: number
+  reverseQueryUrl?: string | null
+  reverseQueryMerchantNo?: string | null
+  reverseQueryRemitId?: string | null
+  /** 详情/列表为脱敏值（前4后4，中间 ****），编辑不改时原样回传 */
+  reverseQueryAesKey?: string | null
+  reverseQueryMd5Key?: string | null
 }
 
 // ===== 下拉 Options 精简类型 =====
@@ -793,6 +801,13 @@ export interface MerchantForm {
   loginPassword?: string | null
   /** 新增时可选：同步创建 merchant_user；填写时必须同时提供 loginPassword */
   loginUsername?: string | null
+  /** 代付商户：订单反查，1=开启 0=关闭 */
+  reverseQueryEnabled?: number
+  reverseQueryUrl?: string | null
+  reverseQueryMerchantNo?: string | null
+  reverseQueryRemitId?: string | null
+  reverseQueryAesKey?: string | null
+  reverseQueryMd5Key?: string | null
 }
 
 /** PUT /merchants/{id}/login-account/password */

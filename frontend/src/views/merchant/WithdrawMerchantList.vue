@@ -69,6 +69,11 @@
             <el-tag :type="row.manualSubmitEnabled ? 'success' : 'info'" size="small">{{ row.manualSubmitEnabled ? '开' : '关' }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="订单反查" min-width="80" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.reverseQueryEnabled ? 'success' : 'info'" size="small">{{ row.reverseQueryEnabled ? '开' : '关' }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="余额" prop="balance" min-width="100" align="right">
           <template #default="{ row }">{{ formatCnyYuan(row.balance) }}</template>
         </el-table-column>
@@ -214,9 +219,10 @@
     <el-dialog
       v-model="dialogVisible"
       :title="isEdit ? '编辑代付商户' : '新增代付商户'"
-      width="560px"
+      width="640px"
       :close-on-click-modal="false"
     >
+      <div class="merchant-form-scroll">
       <el-form ref="formRef" v-loading="formLoading" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="账号" prop="account">
           <el-input v-model="form.account" placeholder="请输入账号" :disabled="isEdit" />
@@ -255,6 +261,28 @@
         <el-form-item label="撤单超时(分)">
           <el-input-number v-model="form.cancelTimeoutMinutes" :min="0" :precision="0" style="width: 100%" placeholder="0 表示不启用自动撤单" />
         </el-form-item>
+        <el-form-item label="订单反查">
+          <el-switch v-model="form.reverseQueryEnabled" :active-value="1" :inactive-value="0" />
+          <div class="form-hint">开启后，商户下单前会先向反查接口核验订单，核验不通过则拒单。开启时下面 5 项必须齐全，缺任意一项会拒绝该商户的全部下单。</div>
+        </el-form-item>
+        <template v-if="form.reverseQueryEnabled === 1">
+          <el-form-item label="反查地址" prop="reverseQueryUrl">
+            <el-input v-model="form.reverseQueryUrl" placeholder="https://example.com/checkOrderNo" />
+          </el-form-item>
+          <el-form-item label="反查商户号" prop="reverseQueryMerchantNo">
+            <el-input v-model="form.reverseQueryMerchantNo" placeholder="请求头 merchantNo" />
+          </el-form-item>
+          <el-form-item label="汇款方 ID" prop="reverseQueryRemitId">
+            <el-input v-model="form.reverseQueryRemitId" placeholder="请求头 remitId" />
+          </el-form-item>
+          <el-form-item label="AES 密钥" prop="reverseQueryAesKey">
+            <el-input v-model="form.reverseQueryAesKey" placeholder="32 位字符" />
+            <div class="form-hint">已保存的密钥只显示脱敏值。不修改请保持原样，修改请整段覆盖。</div>
+          </el-form-item>
+          <el-form-item label="MD5 密钥" prop="reverseQueryMd5Key">
+            <el-input v-model="form.reverseQueryMd5Key" placeholder="签名密钥" />
+          </el-form-item>
+        </template>
         <el-form-item label="备注">
           <el-input v-model="form.remark" placeholder="选填" />
         </el-form-item>
@@ -291,6 +319,7 @@
           </el-col>
         </el-row>
       </el-form>
+      </div>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
@@ -360,6 +389,9 @@ const EMPTY_FORM: MerchantForm = {
   status: 1, orderEnabled: 1, realtimeEnabled: 1, manualSubmitEnabled: 1,
   cancelTimeoutMinutes: 0, remark: '',
   loginUsername: '', loginPassword: '',
+  reverseQueryEnabled: 0,
+  reverseQueryUrl: '', reverseQueryMerchantNo: '', reverseQueryRemitId: '',
+  reverseQueryAesKey: '', reverseQueryMd5Key: '',
 }
 
 const form = reactive<MerchantForm>({ ...EMPTY_FORM })
@@ -386,7 +418,17 @@ function assignFormFromDetail(detail: Merchant) {
     remark: detail.remark ?? '',
     loginUsername: '',
     loginPassword: '',
+    reverseQueryEnabled: detail.reverseQueryEnabled ?? 0,
+    reverseQueryUrl: detail.reverseQueryUrl ?? '',
+    reverseQueryMerchantNo: detail.reverseQueryMerchantNo ?? '',
+    reverseQueryRemitId: detail.reverseQueryRemitId ?? '',
+    reverseQueryAesKey: detail.reverseQueryAesKey ?? '',
+    reverseQueryMd5Key: detail.reverseQueryMd5Key ?? '',
   })
+}
+
+function isMaskedSecret(value?: string | null) {
+  return (value ?? '').includes('****')
 }
 
 function buildSavePayload(): MerchantForm {
@@ -404,6 +446,12 @@ function buildSavePayload(): MerchantForm {
     else delete payload.loginPassword
   }
   payload.groupId = payload.groupId ?? null
+  payload.reverseQueryEnabled = payload.reverseQueryEnabled ?? 0
+  payload.reverseQueryUrl = payload.reverseQueryUrl?.trim() ?? ''
+  payload.reverseQueryMerchantNo = payload.reverseQueryMerchantNo?.trim() ?? ''
+  payload.reverseQueryRemitId = payload.reverseQueryRemitId?.trim() ?? ''
+  payload.reverseQueryAesKey = payload.reverseQueryAesKey?.trim() ?? ''
+  payload.reverseQueryMd5Key = payload.reverseQueryMd5Key?.trim() ?? ''
   return payload
 }
 
@@ -419,6 +467,32 @@ const rules: FormRules = {
       callback()
     },
   }],
+  reverseQueryUrl: [{ validator: (_rule, value, callback) => requireReverseField(value, '请填写反查地址', callback) }],
+  reverseQueryMerchantNo: [{ validator: (_rule, value, callback) => requireReverseField(value, '请填写反查商户号', callback) }],
+  reverseQueryRemitId: [{ validator: (_rule, value, callback) => requireReverseField(value, '请填写汇款方 ID', callback) }],
+  reverseQueryAesKey: [{
+    validator: (_rule, value, callback) => {
+      const text = String(value ?? '').trim()
+      if (form.reverseQueryEnabled === 1 && !text) {
+        callback(new Error('请填写 AES 密钥'))
+        return
+      }
+      if (form.reverseQueryEnabled === 1 && text && !isMaskedSecret(text) && text.length !== 32) {
+        callback(new Error('AES 密钥须为 32 位字符'))
+        return
+      }
+      callback()
+    },
+  }],
+  reverseQueryMd5Key: [{ validator: (_rule, value, callback) => requireReverseField(value, '请填写 MD5 密钥', callback) }],
+}
+
+function requireReverseField(value: unknown, message: string, callback: (error?: Error) => void) {
+  if (form.reverseQueryEnabled === 1 && !String(value ?? '').trim()) {
+    callback(new Error(message))
+    return
+  }
+  callback()
 }
 
 async function loadStats() {
@@ -642,6 +716,7 @@ onMounted(() => { loadData(); loadAgentOptions(); loadGroupOptions() })
 .api-info-value.mono { font-family: 'Courier New', monospace; font-size: 12px; }
 .api-info-value.secret { color: #b45309; }
 .api-info-hint { margin: 16px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+.merchant-form-scroll { max-height: 70vh; overflow-y: auto; }
 </style>
 
 <style>
