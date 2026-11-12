@@ -131,7 +131,7 @@
             <li>与众赢、新支付宝代付同为通用 DfApi 协议：POST form，MD5 大写，金额单位元，<code>cardtype</code>/<code>success_time</code> 不参与签名</li>
             <li><strong>商户标识</strong>填 mchid，<strong>密钥</strong>填 apikey</li>
             <li>下单/查单/余额地址分别为 <code>https://shapi.jingying6688.top/v1/dfapi/add</code>、<code>/v1/dfapi/query_order</code>、<code>/v1/dfapi/query_balance</code>（余额单位：元）</li>
-            <li>通道三方产品编号优先作为 cardtype，留空时<strong>默认 0（人民币银行卡）</strong>。bankname/subbranch 缺省按卡类型推断</li>
+            <li>通道三方产品编号优先作为 cardtype，留空时<strong>默认 0（人民币银行卡）</strong>。bankname/subbranch 缺省按卡类型推断，银行卡类型填「银行」</li>
             <li>回调地址填 <code>/api/thirdparty/withdraw/jingying_df/callback</code>，成功应答小写 <code>success</code></li>
           </ul>
         </el-alert>

@@ -27,7 +27,7 @@
         <el-table-column label="产品编码" prop="productIdentifier" min-width="160">
           <template #default="{ row }"><span class="mono-text">{{ row.productIdentifier }}</span></template>
         </el-table-column>
-        <el-table-column label="支付方式" prop="paymentMethodName" min-width="100" align="center">
+        <el-table-column label="支付方式" prop="paymentMethodName" min-width="120" align="center">
           <template #default="{ row }">{{ row.paymentMethodName || '—' }}</template>
         </el-table-column>
         <el-table-column label="限额（元）" min-width="140" align="center">
@@ -75,8 +75,9 @@
         </el-form-item>
         <el-form-item label="支付方式">
           <el-select v-model="form.paymentMethod" placeholder="可选" clearable style="width: 100%">
-            <el-option v-for="opt in PAYMENT_METHOD_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+            <el-option v-for="opt in WITHDRAW_PAYMENT_METHOD_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
+          <div v-if="form.paymentMethod === 'alipay_qr'" class="form-hint">商户下单时把付款码链接填在开户支行，银行名称可省略。请绑定三方产品编号为 12 的通道。</div>
         </el-form-item>
         <el-form-item label="最低限额">
           <el-input v-model="form.minAmount" placeholder="如: 100.00（留空不限）" />
@@ -113,7 +114,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { withdrawProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import { PAYMENT_METHOD_OPTIONS } from '@/utils/product'
+import { WITHDRAW_PAYMENT_METHOD_OPTIONS } from '@/utils/product'
 import type { Product, ProductForm, ProductQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
 
@@ -242,4 +243,5 @@ onMounted(loadData)
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
 .text-muted { color: #6b7280; font-size: 13px; }
 .amount-text { color: #10b981; font-weight: 600; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #64748b; line-height: 1.4; }
 </style>

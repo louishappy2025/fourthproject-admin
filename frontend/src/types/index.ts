@@ -1171,7 +1171,7 @@ export interface ChannelAutoCutConfig {
 }
 
 // ===== 产品（代收/代付共用结构，路径不同）=====
-export type PaymentMethod = 'alipay' | 'bank_card' | 'reserve' | 'wechat' | 'digital_rmb' | 'usdt'
+export type PaymentMethod = 'alipay' | 'alipay_qr' | 'bank_card' | 'reserve' | 'wechat' | 'digital_rmb' | 'usdt'
 
 export interface Product {
   id: number

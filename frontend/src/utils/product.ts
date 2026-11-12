@@ -24,3 +24,10 @@ export const PAYMENT_METHOD_OPTIONS: { value: PaymentMethod; label: string }[] =
   { value: 'digital_rmb', label: '数字人民币' },
   { value: 'usdt', label: 'USDT' },
 ]
+
+/** 代付产品另支持支付宝付款码；代收产品不要使用 */
+export const WITHDRAW_PAYMENT_METHOD_OPTIONS: { value: PaymentMethod; label: string }[] = [
+  { value: 'alipay', label: '支付宝' },
+  { value: 'alipay_qr', label: '支付宝付款码' },
+  ...PAYMENT_METHOD_OPTIONS.filter(item => item.value !== 'alipay'),
+]

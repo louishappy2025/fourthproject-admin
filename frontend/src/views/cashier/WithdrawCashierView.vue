@@ -47,10 +47,10 @@
           <el-table-column label="#" width="48" align="center" fixed="left">
             <template #default="{ $index }">{{ $index + 1 }}</template>
           </el-table-column>
-          <el-table-column label="收款方式" width="120" fixed="left">
+          <el-table-column label="收款方式" width="148" fixed="left">
             <template #default="{ row }">
               <el-select v-model="row.paymentMethod" @change="onRowMethodChange(row)">
-                <el-option v-for="opt in PAYMENT_METHOD_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+                <el-option v-for="opt in WITHDRAW_PAYMENT_METHOD_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
               </el-select>
             </template>
           </el-table-column>
@@ -93,16 +93,21 @@
             <template #default="{ row }">
               <el-input
                 v-model="row.accountNo"
-                :placeholder="row.paymentMethod === 'alipay' ? '支付宝账号' : '银行卡号'"
+                :placeholder="row.paymentMethod === 'alipay' || row.paymentMethod === 'alipay_qr' ? '支付宝账号' : '银行卡号'"
               />
             </template>
           </el-table-column>
-          <el-table-column label="开户支行" min-width="150">
+          <el-table-column label="支行/付款码" min-width="180">
             <template #default="{ row }">
               <el-input
                 v-if="row.paymentMethod === 'bank_card'"
                 v-model="row.subbranch"
                 placeholder="选填"
+              />
+              <el-input
+                v-else-if="row.paymentMethod === 'alipay_qr'"
+                v-model="row.subbranch"
+                placeholder="支付宝付款码链接"
               />
               <span v-else class="text-muted">—</span>
             </template>
@@ -192,7 +197,7 @@ import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { withdrawApi } from '@/api/withdraw'
 import { withdrawMerchantApi } from '@/api/merchant'
-import { PAYMENT_METHOD_OPTIONS } from '@/utils/product'
+import { WITHDRAW_PAYMENT_METHOD_OPTIONS } from '@/utils/product'
 import { formatCalcCnyYuanOrDash } from '@/utils/amountFormat'
 import type {
   MerchantOption,
@@ -232,6 +237,7 @@ const totalAmount = computed(() =>
 
 function defaultCardType(method: PaymentMethod): string {
   if (method === 'bank_card') return '0'
+  if (method === 'alipay_qr') return '12'
   return method
 }
 
@@ -270,6 +276,10 @@ function removeRow(index: number) {
 
 function onRowMethodChange(row: OrderRow) {
   row.cardType = defaultCardType(row.paymentMethod)
+  if (row.paymentMethod === 'alipay_qr') {
+    row.bankName = ''
+    return
+  }
   if (row.paymentMethod !== 'bank_card') {
     row.bankName = ''
     row.subbranch = ''
@@ -295,6 +305,9 @@ function validateRow(row: OrderRow, index: number): string | null {
   }
   if (row.paymentMethod === 'bank_card' && !row.bankName.trim()) {
     return `第 ${index + 1} 行：银行卡出款须填写银行名称`
+  }
+  if (row.paymentMethod === 'alipay_qr' && !row.subbranch.trim()) {
+    return `第 ${index + 1} 行：请填写支付宝付款码链接`
   }
   if (!row.accountName.trim()) {
     return `第 ${index + 1} 行：收款人不能为空`
