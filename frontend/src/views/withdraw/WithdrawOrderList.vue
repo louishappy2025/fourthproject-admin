@@ -35,6 +35,11 @@
           <el-option label="排除冲正" :value="false" />
         </el-select>
       </el-form-item>
+      <el-form-item label="拆单过滤">
+        <el-select v-model="query.isSplitParent" placeholder="全部" clearable style="width: 140px">
+          <el-option label="仅已拆分父单" :value="true" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="是否测试">
         <el-select v-model="query.isTest" placeholder="全部" clearable style="width: 100px">
           <el-option label="正式" :value="0" />
@@ -780,6 +785,7 @@ function onReset() {
     bankName: undefined,
     parentOrderNo: undefined,
     isReversed: undefined,
+    isSplitParent: undefined,
   })
   dateRange.value = today
   finishedDateRange.value = null

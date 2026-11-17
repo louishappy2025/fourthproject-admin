@@ -238,7 +238,7 @@ export function canShowWithdrawReject(row: { status: string }): boolean {
 
 /**
  * 代付拆单（docs 3.16）
- * (created 且无产品) / forward_failed；历史兼容 waiting_callback 且无产品
+ * created、forward_failed 不论是否已分配通道均可拆；waiting_callback 仅无产品时可拆。子单不可再拆。
  */
 export function canShowWithdrawSplit(row: {
   status: string
@@ -246,8 +246,7 @@ export function canShowWithdrawSplit(row: {
   parentOrderNo?: string | null
 }): boolean {
   if (row.parentOrderNo != null) return false
-  if (row.status === 'forward_failed') return true
-  if (row.status === 'created' && row.productId == null) return true
+  if (row.status === 'created' || row.status === 'forward_failed') return true
   return row.status === 'waiting_callback' && row.productId == null
 }
 

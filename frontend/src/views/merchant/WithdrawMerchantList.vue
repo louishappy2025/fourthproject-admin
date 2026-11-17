@@ -3,6 +3,7 @@
     <div class="page-title-bar">
       <h2>代付商户</h2>
       <div class="page-title-bar-actions">
+        <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
         <el-button v-if="canCreateMerchantUser" type="success" :icon="Plus" @click="merchantUserDialogRef?.open()">新增商户账号</el-button>
         <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增代付商户</el-button>
       </div>
@@ -357,6 +358,8 @@ const canCreate = computed(() => canWrite.value && hasPermission('withdraw.merch
 const canUpdate = computed(() => canWrite.value && hasPermission('withdraw.merchant.update'))
 const canDelete = computed(() => canWrite.value && hasPermission('withdraw.merchant.delete'))
 const canViewApiInfo = computed(() => hasPermission('withdraw.merchant.view_api_info'))
+const canExport = computed(() => hasPermission('withdraw.merchant.export'))
+const exporting = ref(false)
 const canCreateMerchantUser = computed(() => hasPermission('system.user.create'))
 const merchantUserDialogRef = ref<InstanceType<typeof CreateMerchantUserDialog> | null>(null)
 const loginAccountRef = ref<InstanceType<typeof MerchantLoginAccountActions> | null>(null)
@@ -531,6 +534,15 @@ async function loadGroupOptions() {
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
+
+async function onExport() {
+  exporting.value = true
+  try {
+    await withdrawMerchantApi.exportList(query)
+  } finally {
+    exporting.value = false
+  }
+}
 function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, account: '', agentId: undefined, status: undefined }); loadData() }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
 

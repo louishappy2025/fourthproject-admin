@@ -342,6 +342,8 @@ export interface WithdrawOrderQuery extends PayOrderQuery {
   bankName?: string
   parentOrderNo?: string
   isReversed?: boolean
+  /** true 仅返回已拆分父单（status=split） */
+  isSplitParent?: boolean
   finishedStartAt?: string
   finishedEndAt?: string
 }
@@ -517,6 +519,8 @@ export interface WithdrawOrder {
   isTest: number
   isReversed?: boolean
   failReason?: string | null
+  /** 付款方在收银台取消时填写的原因 */
+  cancelReason?: string | null
   remark?: string | null
   callbackAt?: string | null
   forwardedAt?: string | null

@@ -142,6 +142,9 @@ export const withdrawMerchantApi = {
   getStats: (params?: Pick<MerchantQuery, 'account' | 'agentId' | 'status'>) =>
     http.get<WithdrawMerchantStats, WithdrawMerchantStats>('/api/withdraw/merchants/stats', { params }),
 
+  exportList: (params: MerchantQuery) =>
+    downloadExcelExport('/api/withdraw/merchants/export', toExportParams(params), '代付商户.xlsx'),
+
   getDetail: (id: number) =>
     http.get<Merchant, Merchant>(`/api/withdraw/merchants/${id}`),
 
