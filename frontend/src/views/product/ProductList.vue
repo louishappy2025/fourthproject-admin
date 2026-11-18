@@ -42,10 +42,9 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="限额（元）" min-width="140" align="center">
+        <el-table-column label="限额（元）" min-width="160" align="center" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row.minAmount || row.maxAmount">{{ row.minAmount ?? '—' }} ~ {{ row.maxAmount ?? '—' }}</span>
-            <span v-else class="text-muted">不限</span>
+            <span :class="{ 'text-muted': isOpenAmountLimit(row) }">{{ formatAmountLimit(row) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="今日成功" min-width="90" align="center">
@@ -98,12 +97,13 @@
           </el-select>
           <p class="form-hint">{{ payModeHint }}</p>
         </el-form-item>
-        <el-form-item label="最低限额">
-          <el-input v-model="form.minAmount" placeholder="如: 100.00（留空不限）" />
-        </el-form-item>
-        <el-form-item label="最高限额">
-          <el-input v-model="form.maxAmount" placeholder="如: 50000.00（留空不限）" />
-        </el-form-item>
+        <AmountLimitFields
+          v-model:amount-type="form.amountType"
+          v-model:min-amount="form.minAmount"
+          v-model:max-amount="form.maxAmount"
+          v-model:fixed-text="formFixedAmounts"
+          kind="product"
+        />
         <el-form-item label="默认费率">
           <div class="rate-input">
             <el-input-number
@@ -161,12 +161,14 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import AmountLimitFields from '@/components/common/AmountLimitFields.vue'
 import PayProductMerchantRateDialog from '@/components/product/PayProductMerchantRateDialog.vue'
 import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { isCashierPayMode, PAY_MODE_OPTIONS, PAYMENT_METHOD_OPTIONS, payModeLabel } from '@/utils/product'
 import type { Product, ProductForm, ProductQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import { applyAmountLimit, fixedAmountsToText, formatAmountLimit, isOpenAmountLimit, normalizeAmountType } from '@/utils/amountLimit'
 import { normalizePayMerchantRate, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -183,12 +185,14 @@ const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<ProductQuery>({ pageNumber: 1, pageSize: 20 })
 const form = reactive<ProductForm>({
-  productName: '', productIdentifier: '', paymentMethod: null, payMode: 'direct', minAmount: null, maxAmount: null,
+  productName: '', productIdentifier: '', paymentMethod: null, payMode: 'direct',
+  amountType: 'range', minAmount: null, maxAmount: null, fixedAmounts: null,
   iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
   defaultMerchantRate: null, defaultSingleFee: null,
 })
 const formLimitRules = ref('')
 const formOpenTimeRules = ref('')
+const formFixedAmounts = ref('')
 
 const cashierPayMode = computed(() => isCashierPayMode(form.payMode))
 const paymentMethodOptions = computed(() =>
@@ -223,8 +227,10 @@ function assignFormFromDetail(detail: Product) {
     productIdentifier: detail.productIdentifier,
     paymentMethod: detail.paymentMethod ?? null,
     payMode: isCashierPayMode(detail.payMode) || detail.payMode === 'direct' ? detail.payMode : 'direct',
+    amountType: normalizeAmountType(detail.amountType),
     minAmount: detail.minAmount ?? null,
     maxAmount: detail.maxAmount ?? null,
+    fixedAmounts: detail.fixedAmounts ?? null,
     iconCodes: detail.iconCodes ?? '',
     limitRules: detail.limitRules ?? null,
     openTimeRules: detail.openTimeRules ?? null,
@@ -234,16 +240,19 @@ function assignFormFromDetail(detail: Product) {
   })
   formLimitRules.value = jsonToText(detail.limitRules)
   formOpenTimeRules.value = jsonToText(detail.openTimeRules)
+  formFixedAmounts.value = fixedAmountsToText(detail.fixedAmounts)
 }
 
 function resetForm() {
   Object.assign(form, {
-    id: null, productName: '', productIdentifier: '', paymentMethod: null, payMode: 'direct', minAmount: null, maxAmount: null,
+    id: null, productName: '', productIdentifier: '', paymentMethod: null, payMode: 'direct',
+    amountType: 'range', minAmount: null, maxAmount: null, fixedAmounts: null,
     iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
     defaultMerchantRate: null, defaultSingleFee: null,
   })
   formLimitRules.value = ''
   formOpenTimeRules.value = ''
+  formFixedAmounts.value = ''
 }
 const rules: FormRules = {
   productName: [{ required: true, message: '请输入产品名称' }],
@@ -284,6 +293,12 @@ function openRateDialog(row: Product) {
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
+  try {
+    applyAmountLimit(form, formFixedAmounts.value)
+  } catch (error) {
+    ElMessage.warning(error instanceof Error ? error.message : '固定额度格式不正确')
+    return
+  }
   if (cashierPayMode.value && form.paymentMethod && form.paymentMethod !== 'alipay' && form.paymentMethod !== 'bank_card') {
     ElMessage.warning('收银台产品的支付方式只能是支付宝或银行卡')
     return

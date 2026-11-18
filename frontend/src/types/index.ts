@@ -1090,10 +1090,14 @@ export interface Channel {
   priorityStatus: number
   priorityStatusName?: string
   singleFee: number
-  /** 单笔最低限额（元），null 不限 */
+  /** range=区间，fixed=固定额度 */
+  amountType?: string | null
+  /** 单笔最低限额（元），区间模式，null 不限 */
   minAmount?: string | null
-  /** 单笔最高限额（元），null 不限 */
+  /** 单笔最高限额（元），区间模式，null 不限 */
   maxAmount?: string | null
+  /** 固定额度 JSON 数组字符串，如 [100,200,500] */
+  fixedAmounts?: string | null
   limitRules?: unknown | null
   openTimeRules?: unknown | null
   testAmount?: number | null
@@ -1116,8 +1120,10 @@ export interface ChannelForm {
   weight: number
   priorityStatus: number
   singleFee: number
+  amountType?: string | null
   minAmount?: string | null
   maxAmount?: string | null
+  fixedAmounts?: string | null
   limitRules?: unknown | null
   openTimeRules?: unknown | null
   testAmount?: number | null
@@ -1187,10 +1193,14 @@ export interface Product {
   paymentMethodName?: string | null
   /** 下单模式：direct=普通代收（默认），cashier=收银台撮合 */
   payMode?: string | null
-  /** 最低限额（元），null 表示不限制 */
+  /** range=区间，fixed=固定额度 */
+  amountType?: string | null
+  /** 最低限额（元），区间模式，null 表示不限制 */
   minAmount?: string | null
-  /** 最高限额（元），null 表示不限制 */
+  /** 最高限额（元），区间模式，null 表示不限制 */
   maxAmount?: string | null
+  /** 固定额度 JSON 数组字符串，如 [100,200,500] */
+  fixedAmounts?: string | null
   iconCodes?: string | null
   limitRules?: unknown | null
   openTimeRules?: unknown | null
@@ -1213,10 +1223,10 @@ export interface ProductForm {
   productIdentifier: string
   paymentMethod?: PaymentMethod | null
   payMode?: string | null
-  /** 最低限额（元），null 表示不限制 */
+  amountType?: string | null
   minAmount?: string | null
-  /** 最高限额（元），null 表示不限制 */
   maxAmount?: string | null
+  fixedAmounts?: string | null
   iconCodes?: string | null
   limitRules?: unknown | null
   openTimeRules?: unknown | null

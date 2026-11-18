@@ -46,10 +46,9 @@
         <el-table-column label="单笔费" prop="singleFee" min-width="80" align="right">
           <template #default="{ row }">{{ row.singleFee > 0 ? formatBackendCnyYuan(row.singleFee) : '-' }}</template>
         </el-table-column>
-        <el-table-column label="单笔限额" min-width="120" align="right">
+        <el-table-column label="单笔限额" min-width="160" align="right" show-overflow-tooltip>
           <template #default="{ row }">
-            <span v-if="row.minAmount || row.maxAmount">{{ row.minAmount ?? '—' }} ~ {{ row.maxAmount ?? '—' }}</span>
-            <span v-else class="text-muted">不限</span>
+            <span :class="{ 'text-muted': isOpenAmountLimit(row) }">{{ formatAmountLimit(row) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="优先" min-width="70" align="center">
@@ -111,12 +110,13 @@
         <el-form-item label="单笔费">
           <el-input-number v-model="form.singleFee" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="最低限额">
-          <el-input v-model="form.minAmount" placeholder="如: 100.00（留空不限）" />
-        </el-form-item>
-        <el-form-item label="最高限额">
-          <el-input v-model="form.maxAmount" placeholder="如: 50000.00（留空不限）" />
-        </el-form-item>
+        <AmountLimitFields
+          v-model:amount-type="form.amountType"
+          v-model:min-amount="form.minAmount"
+          v-model:max-amount="form.maxAmount"
+          v-model:fixed-text="formFixedAmounts"
+          kind="channel"
+        />
         <el-form-item label="限额规则">
           <el-input v-model="formLimitRules" type="textarea" :rows="2" placeholder="JSON（可选）" />
         </el-form-item>
@@ -184,12 +184,14 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import AmountLimitFields from '@/components/common/AmountLimitFields.vue'
 import { withdrawChannelApi } from '@/api/channel'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { withdrawProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, SupplierOption, ProductOption } from '@/types'
 import { formatBackendCnyYuan } from '@/utils/amountFormat'
+import { applyAmountLimit, fixedAmountsToText, formatAmountLimit, isOpenAmountLimit, normalizeAmountType } from '@/utils/amountLimit'
 import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
 const { canWrite } = useTenantBusinessWrite()
@@ -211,11 +213,12 @@ function productNameById(id: number): string {
 
 const form = reactive<ChannelForm>({
   supplierId: undefined, channelName: '', supplierProductId: '', rate: 0, weight: 100,
-  priorityStatus: 0, singleFee: 0, minAmount: null, maxAmount: null,
+  priorityStatus: 0, singleFee: 0, amountType: 'range', minAmount: null, maxAmount: null, fixedAmounts: null,
   limitRules: null, openTimeRules: null, testAmount: null, status: 1,
 })
 const formLimitRules = ref('')
 const formOpenTimeRules = ref('')
+const formFixedAmounts = ref('')
 
 const channelRatePct = computed({
   get: () => rateToPctInput(form.rate) ?? 0,
@@ -245,8 +248,10 @@ function assignChannelForm(detail: Channel) {
     weight: detail.weight,
     priorityStatus: detail.priorityStatus,
     singleFee: detail.singleFee,
+    amountType: normalizeAmountType(detail.amountType),
     minAmount: detail.minAmount ?? null,
     maxAmount: detail.maxAmount ?? null,
+    fixedAmounts: detail.fixedAmounts ?? null,
     limitRules: detail.limitRules ?? null,
     openTimeRules: detail.openTimeRules ?? null,
     testAmount: detail.testAmount ?? null,
@@ -254,16 +259,18 @@ function assignChannelForm(detail: Channel) {
   })
   formLimitRules.value = jsonToText(detail.limitRules)
   formOpenTimeRules.value = jsonToText(detail.openTimeRules)
+  formFixedAmounts.value = fixedAmountsToText(detail.fixedAmounts)
 }
 
 function resetChannelForm() {
   Object.assign(form, {
     id: null, supplierId: undefined, channelName: '', supplierProductId: '', rate: 0, weight: 100,
-    priorityStatus: 0, singleFee: 0, minAmount: null, maxAmount: null,
+    priorityStatus: 0, singleFee: 0, amountType: 'range', minAmount: null, maxAmount: null, fixedAmounts: null,
     limitRules: null, openTimeRules: null, testAmount: null, status: 1,
   })
   formLimitRules.value = ''
   formOpenTimeRules.value = ''
+  formFixedAmounts.value = ''
 }
 
 const rules: FormRules = {
@@ -351,10 +358,14 @@ async function handleUnlink(cp: ChannelProduct) {
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
+  try {
+    applyAmountLimit(form, formFixedAmounts.value)
+  } catch (error) {
+    ElMessage.warning(error instanceof Error ? error.message : '固定额度格式不正确')
+    return
+  }
   form.limitRules = textToJson(formLimitRules.value)
   form.openTimeRules = textToJson(formOpenTimeRules.value)
-  if (!form.minAmount) form.minAmount = null
-  if (!form.maxAmount) form.maxAmount = null
   saving.value = true
   try {
     if (isEdit.value && form.id) {
