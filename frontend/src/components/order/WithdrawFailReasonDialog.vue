@@ -7,7 +7,7 @@
     append-to-body
     @closed="onClosed"
   >
-    <p class="hint">将通知商户并退还余额，操作不可逆。刚转发至三方的订单，5 分钟内不可强制标记失败。</p>
+    <p class="hint">{{ hint }}</p>
     <el-form label-position="top">
       <el-form-item label="失败原因" required>
         <el-autocomplete
@@ -28,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
 const FAIL_REASON_OPTIONS = [
@@ -41,8 +41,13 @@ const FAIL_REASON_OPTIONS = [
 
 const visible = ref(false)
 const reason = ref('')
+const childOrder = ref(false)
 let resolveFn: ((value: string | null) => void) | null = null
 let settled = false
+
+const hint = computed(() => childOrder.value
+  ? '将退还余额，不会通知商户。商户通知由父单统一负责。操作不可逆。刚转发至三方的订单，5 分钟内不可强制标记失败。'
+  : '将通知商户并退还余额，操作不可逆。刚转发至三方的订单，5 分钟内不可强制标记失败。')
 
 function queryReasons(query: string, cb: (items: { value: string }[]) => void) {
   const q = query.trim()
@@ -52,8 +57,9 @@ function queryReasons(query: string, cb: (items: { value: string }[]) => void) {
   cb(list)
 }
 
-function prompt(): Promise<string | null> {
+function prompt(options?: { child?: boolean }): Promise<string | null> {
   reason.value = ''
+  childOrder.value = !!options?.child
   settled = false
   visible.value = true
   return new Promise((resolve) => {

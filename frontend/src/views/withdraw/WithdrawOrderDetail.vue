@@ -206,7 +206,7 @@
           :loading="forwardChannelsLoading"
             @click="openForwardSubDialog"
           >转发</el-button>
-          <!-- 强制标记（非子单，waiting_callback / forward_failed） -->
+          <!-- 强制标记：created / waiting_callback / forward_failed，含子单 -->
           <el-button
             v-if="canMarkSuccess && order && canShowWithdrawMarkSuccess(order)"
             type="success"
@@ -413,6 +413,7 @@ import {
   canShowWithdrawUrgeUrgent,
   canShowWithdrawMarkSuccess,
   canShowWithdrawMarkFailed,
+  withdrawMarkSuccessConfirm,
   canShowWithdrawSplit,
   canShowWithdrawCompensateRefund,
   isOrderConcurrentConflict,
@@ -635,7 +636,7 @@ async function confirmForward() {
 
 async function handleMarkSuccess() {
   try {
-    await ElMessageBox.confirm('确认将此订单标记为成功？此操作不可逆，商户将收到代付成功回调。', '标记成功', {
+    await ElMessageBox.confirm(withdrawMarkSuccessConfirm(order.value ?? {}), '标记成功', {
       type: 'warning',
       confirmButtonText: '确认标记',
       cancelButtonText: '取消',
@@ -657,7 +658,7 @@ async function handleMarkSuccess() {
 }
 
 async function handleMarkFailed() {
-  const reason = await failReasonDialogRef.value?.prompt()
+  const reason = await failReasonDialogRef.value?.prompt({ child: order.value?.parentOrderNo != null })
   if (!reason) return
   marking.value = 'failed'
   try {

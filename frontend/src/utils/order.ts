@@ -213,27 +213,30 @@ export function canShowPayReverse(row: { status: string }): boolean {
   return row.status === 'success'
 }
 
-/** 代付强制标记成功（docs 3.12）：非子单 + waiting_callback / forward_failed */
-export function canShowWithdrawMarkSuccess(row: {
-  status: string
-  parentOrderNo?: string | null
-}): boolean {
-  if (row.parentOrderNo != null) return false
-  return row.status === 'waiting_callback' || row.status === 'forward_failed'
-}
-
-/** 代付强制标记失败（docs 3.13）：非子单 + created / waiting_callback / forward_failed */
-export function canShowWithdrawMarkFailed(row: {
-  status: string
-  parentOrderNo?: string | null
-}): boolean {
-  if (row.parentOrderNo != null) return false
+/** 代付强制标记成功（docs 3.12）：created / waiting_callback / forward_failed，含子单 */
+export function canShowWithdrawMarkSuccess(row: { status: string }): boolean {
   return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'
 }
 
-/** 代付驳回（docs 3.13.1）：created / forward_failed */
-export function canShowWithdrawReject(row: { status: string }): boolean {
+/** 代付强制标记失败（docs 3.13）：created / waiting_callback / forward_failed，含子单 */
+export function canShowWithdrawMarkFailed(row: { status: string }): boolean {
+  return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'
+}
+
+/** 代付驳回（docs 3.13.1）：普通单 created / forward_failed。子单不通知商户，不显示驳回 */
+export function canShowWithdrawReject(row: {
+  status: string
+  parentOrderNo?: string | null
+}): boolean {
+  if (row.parentOrderNo != null) return false
   return row.status === 'created' || row.status === 'forward_failed'
+}
+
+export function withdrawMarkSuccessConfirm(row: { parentOrderNo?: string | null }): string {
+  if (row.parentOrderNo != null) {
+    return '确认将此子单标记为成功？此操作不可逆，不会通知商户。商户通知由父单统一负责。'
+  }
+  return '确认将此订单标记为成功？此操作不可逆，商户将收到代付成功回调。'
 }
 
 /**

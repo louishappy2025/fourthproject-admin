@@ -518,6 +518,7 @@ import {
   canShowWithdrawUrgeUrgent,
   canShowWithdrawMarkSuccess,
   canShowWithdrawMarkFailed,
+  withdrawMarkSuccessConfirm,
   canShowWithdrawReject,
   canShowWithdrawSplit,
   canShowWithdrawCompensateRefund,
@@ -903,8 +904,9 @@ async function confirmForward(platformOrderNo: string, channelId?: number) {
 }
 
 async function handleMarkSuccess(platformOrderNo: string) {
+  const row = list.value.find(item => item.platformOrderNo === platformOrderNo)
   try {
-    await ElMessageBox.confirm('确认将此订单标记为成功？此操作不可逆，商户将收到代付成功回调。', '标记成功', {
+    await ElMessageBox.confirm(withdrawMarkSuccessConfirm(row ?? {}), '标记成功', {
       type: 'warning',
       confirmButtonText: '确认标记',
       cancelButtonText: '取消',
@@ -926,7 +928,8 @@ async function handleMarkSuccess(platformOrderNo: string) {
 }
 
 async function handleMarkFailed(platformOrderNo: string) {
-  const reason = await failReasonDialogRef.value?.prompt()
+  const row = list.value.find(item => item.platformOrderNo === platformOrderNo)
+  const reason = await failReasonDialogRef.value?.prompt({ child: row?.parentOrderNo != null })
   if (!reason) return
   markingId.value = platformOrderNo + '_failed'
   try {
