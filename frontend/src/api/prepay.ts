@@ -41,6 +41,9 @@ export const prepayApi = {
   cancel: (platformOrderNo: string, data?: PrepayCancelReq) =>
     http.put<PrepayOrder, PrepayOrder>(`/api/prepay/orders/${platformOrderNo}/cancel`, data ?? {}),
 
+  cancelCompleted: (platformOrderNo: string, data?: PrepayCancelReq) =>
+    http.put<PrepayOrder, PrepayOrder>(`/api/prepay/orders/${platformOrderNo}/cancel-completed`, data ?? {}),
+
   getSupplierList: (params: SupplierPrepayQuery) =>
     http.get<SupplierPrepayPageResp, SupplierPrepayPageResp>('/api/prepay/supplier-orders', { params })
       .then((res): PageResp<SupplierPrepayOrder> => ({

@@ -21,7 +21,9 @@
           <el-option label="代付退款" value="withdraw_refund" />
           <el-option label="人工调账" value="manual_adjust" />
           <el-option label="预付借款" value="prepay_borrow" />
+          <el-option label="借款冲正" value="prepay_borrow_reversal" />
           <el-option label="预付还款" value="prepay_repay" />
+          <el-option label="还CNY冲正" value="prepay_repay_cny_reversal" />
           <el-option label="U充值上分" value="usdt_recharge" />
         </el-select>
       </el-form-item>
@@ -143,7 +145,9 @@ const bizTypeMap: Record<string, string> = {
   withdraw_refund: '代付退款',
   manual_adjust: '人工调账',
   prepay_borrow: '预付借款',
+  prepay_borrow_reversal: '借款冲正',
   prepay_repay: '预付还款',
+  prepay_repay_cny_reversal: '还CNY冲正',
   usdt_recharge: 'U充值上分',
   usdt_recharge_reverse: 'U充值取消冲正',
 }

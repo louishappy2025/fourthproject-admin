@@ -22,6 +22,7 @@
         />
       </el-form-item>
     </SearchBar>
+    <p class="report-hint">统计成功订单。一笔出款分成多笔时，按每笔成功金额统计，不重复计算。</p>
 
     <div class="table-card">
       <FinanceReportTable :data="list" :loading="loading" />
@@ -97,3 +98,7 @@ function onReset() {
 
 onMounted(loadData)
 </script>
+
+<style scoped>
+.report-hint { margin: 0 0 12px; font-size: 12px; color: #64748b; line-height: 1.4; }
+</style>

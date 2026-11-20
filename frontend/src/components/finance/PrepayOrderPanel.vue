@@ -109,6 +109,7 @@
           <el-button v-if="canSubmitPrepayTransfer(row)" text type="primary" size="small" @click="openTransfer(row)">完成转账</el-button>
           <el-button v-if="canConfirmPrepay(row)" text type="success" size="small" @click="handleConfirm(row)">{{ prepayConfirmLabel(row) }}</el-button>
           <el-button v-if="canCancelPrepayOrder(row.status)" text type="danger" size="small" @click="handleCancel(row)">取消</el-button>
+          <el-button v-if="canCancelCompletedPrepay(row.status)" text type="danger" size="small" @click="handleCancelCompleted(row)">取消冲正</el-button>
         </template>
       </el-table-column>
     </PageTable>
@@ -302,6 +303,7 @@ import {
   prepayRepayMethodLabel,
   prepayStatusLabel,
   canCancelPrepayOrder,
+  canCancelCompletedPrepay,
   canSetPrepayRate,
   canSubmitPrepayTransfer,
   canConfirmPrepay,
@@ -530,6 +532,27 @@ async function handleCancel(row: PrepayOrder) {
   if (value === null) return
   await prepayApi.cancel(row.platformOrderNo, value ? { note: String(value) } : undefined)
   ElMessage.success('已取消')
+  loadData()
+}
+
+function cancelCompletedHint(row: PrepayOrder) {
+  if (row.orderType !== 'repay') {
+    return '将扣回已放款余额，并减少对应欠款。余额不足或欠款已部分还清时无法冲正。'
+  }
+  if (row.repayMethod === 'cny') return '将退回已扣余额，并恢复对应欠款。'
+  return '将恢复对应欠款，商户余额不变。'
+}
+
+async function handleCancelCompleted(row: PrepayOrder) {
+  if (!canCancelCompletedPrepay(row.status)) return
+  const { value } = await ElMessageBox.prompt(cancelCompletedHint(row), '取消已完成订单', {
+    inputPlaceholder: '冲正原因（可选）',
+    confirmButtonText: '确认冲正',
+    cancelButtonText: '返回',
+  }).catch(() => ({ value: null }))
+  if (value === null) return
+  await prepayApi.cancelCompleted(row.platformOrderNo, value ? { note: String(value) } : undefined)
+  ElMessage.success('已冲正')
   loadData()
 }
 

@@ -176,6 +176,10 @@ export function canCancelPrepayOrder(status: string) {
   return status === 'pending_rate' || status === 'pending_transfer' || status === 'pending_confirm'
 }
 
+export function canCancelCompletedPrepay(status: string) {
+  return status === 'completed'
+}
+
 export function canSetPrepayRate(row: { orderType?: string; status: string }) {
   return row.status === 'pending_rate'
 }

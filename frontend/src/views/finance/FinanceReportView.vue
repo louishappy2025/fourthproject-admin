@@ -22,6 +22,7 @@
         />
       </el-form-item>
     </SearchBar>
+    <p class="report-hint">统计成功订单。代付已拆出子单的父单不计入，只统计成功的子单和未拆单订单。</p>
 
     <div class="table-card">
       <el-tabs v-model="activeTab" @tab-change="onTabChange">
@@ -149,3 +150,7 @@ onMounted(() => {
   loadData()
 })
 </script>
+
+<style scoped>
+.report-hint { margin: 0 0 12px; font-size: 12px; color: #64748b; line-height: 1.4; }
+</style>
