@@ -26,8 +26,8 @@
 import { computed } from 'vue'
 
 const amountType = defineModel<string | null | undefined>('amountType', { default: 'range' })
-const minAmount = defineModel<string | null | undefined>('minAmount')
-const maxAmount = defineModel<string | null | undefined>('maxAmount')
+const minAmount = defineModel<number | string | null | undefined>('minAmount')
+const maxAmount = defineModel<number | string | null | undefined>('maxAmount')
 const fixedText = defineModel<string>('fixedText', { default: '' })
 
 const props = defineProps<{

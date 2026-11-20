@@ -46,29 +46,49 @@ export function textToFixedAmounts(text: string): string {
 
 export function formatAmountLimit(row: {
   amountType?: string | null
-  minAmount?: string | null
-  maxAmount?: string | null
+  minAmount?: number | string | null
+  maxAmount?: number | string | null
   fixedAmounts?: string | null
 }): string {
   if (normalizeAmountType(row.amountType) === 'fixed') {
     return fixedAmountsToText(row.fixedAmounts) || '未设置'
   }
-  if (row.minAmount || row.maxAmount) return `${row.minAmount ?? '—'} ~ ${row.maxAmount ?? '—'}`
-  return '不限'
+  const minBlank = isBlankLimitAmount(row.minAmount)
+  const maxBlank = isBlankLimitAmount(row.maxAmount)
+  if (minBlank && maxBlank) return '不限'
+  return `${minBlank ? '—' : row.minAmount} ~ ${maxBlank ? '—' : row.maxAmount}`
 }
 
 export function isOpenAmountLimit(row: {
   amountType?: string | null
-  minAmount?: string | null
-  maxAmount?: string | null
+  minAmount?: number | string | null
+  maxAmount?: number | string | null
 }): boolean {
-  return normalizeAmountType(row.amountType) === 'range' && !row.minAmount && !row.maxAmount
+  return normalizeAmountType(row.amountType) === 'range'
+    && isBlankLimitAmount(row.minAmount)
+    && isBlankLimitAmount(row.maxAmount)
+}
+
+function isBlankLimitAmount(value: unknown): boolean {
+  return value == null || value === ''
+}
+
+/** 区间限额提交为 JSON 数字；空值表示不限。数字不能调用 trim。 */
+export function toLimitAmount(value: unknown): number | null {
+  if (isBlankLimitAmount(value)) return null
+  const text = typeof value === 'number' ? String(value) : String(value).trim()
+  if (text === '') return null
+  const amount = Number(text)
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new Error('限额须为大于或等于 0 的数字')
+  }
+  return amount
 }
 
 export function applyAmountLimit<T extends {
   amountType?: string | null
-  minAmount?: string | null
-  maxAmount?: string | null
+  minAmount?: number | string | null
+  maxAmount?: number | string | null
   fixedAmounts?: string | null
 }>(target: T, fixedText: string) {
   if (normalizeAmountType(target.amountType) === 'fixed') {
@@ -80,6 +100,6 @@ export function applyAmountLimit<T extends {
   }
   target.amountType = 'range'
   target.fixedAmounts = null
-  target.minAmount = target.minAmount?.trim() ? target.minAmount.trim() : null
-  target.maxAmount = target.maxAmount?.trim() ? target.maxAmount.trim() : null
+  target.minAmount = toLimitAmount(target.minAmount)
+  target.maxAmount = toLimitAmount(target.maxAmount)
 }
