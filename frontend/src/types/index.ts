@@ -645,6 +645,14 @@ export interface Merchant {
   monitorAmount?: number
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
   cancelTimeoutMinutes?: number
+  /** 代付商户：已建单未提交时的自动驳回超时（秒），null 或 0 不启用 */
+  autoRejectSeconds?: number | null
+  /** 延迟转发金额下限（元），JSON 数字，null 不限 */
+  autoForwardAmountMin?: number | string | null
+  /** 延迟转发金额上限（元），JSON 数字，null 不限 */
+  autoForwardAmountMax?: number | string | null
+  /** 延迟转发固定额度，JSON 数字数组字符串，null 或空表示不过滤 */
+  autoForwardFixedAmounts?: string | null
   usdtMarkup?: number | string | null
   remark?: string | null
   /** 代付商户：订单反查，1=开启 0=关闭 */
@@ -799,6 +807,14 @@ export interface MerchantForm {
   monitorAmount?: number | null
   /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
   cancelTimeoutMinutes?: number | null
+  /** 代付商户：已建单未提交时的自动驳回超时（秒），0 不启用 */
+  autoRejectSeconds?: number | null
+  /** 延迟转发金额下限（元），JSON 数字，空值提交 null */
+  autoForwardAmountMin?: number | string | null
+  /** 延迟转发金额上限（元），JSON 数字，空值提交 null */
+  autoForwardAmountMax?: number | string | null
+  /** 延迟转发固定额度，JSON 数字数组字符串 */
+  autoForwardFixedAmounts?: string | null
   usdtMarkup?: number | string | null
   remark?: string | null
   /** 新增时可选：开户密码，写入对接信息 */

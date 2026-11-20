@@ -261,6 +261,21 @@
         </el-form-item>
         <el-form-item label="撤单超时(分)">
           <el-input-number v-model="form.cancelTimeoutMinutes" :min="0" :precision="0" style="width: 100%" placeholder="0 表示不启用自动撤单" />
+          <div class="form-hint">订单已提交后，超过该分钟数仍未完成则自动撤单。0 表示不启用。</div>
+        </el-form-item>
+        <el-form-item label="驳回超时(秒)">
+          <el-input-number v-model="form.autoRejectSeconds" :min="0" :precision="0" style="width: 100%" />
+          <div class="form-hint">已建单、尚未提交的订单超过该秒数无进展时自动驳回，退回余额并通知商户。0 表示不启用。</div>
+        </el-form-item>
+        <el-form-item label="延迟下限">
+          <el-input v-model="form.autoForwardAmountMin" placeholder="留空不限，单位元" />
+        </el-form-item>
+        <el-form-item label="延迟上限">
+          <el-input v-model="form.autoForwardAmountMax" placeholder="留空不限，单位元" />
+        </el-form-item>
+        <el-form-item label="延迟额度">
+          <el-input v-model="autoForwardFixedText" placeholder="如 100, 200, 500，留空不过滤" />
+          <div class="form-hint">与系统配置的延迟转发秒数配合。三项都留空时，全部订单按系统延迟。填写后，金额落在区间内，或与某一固定额度完全一致，才会延迟；其余立即转发。系统延迟秒数为 0 时，这些条件不生效。</div>
         </el-form-item>
         <el-form-item label="订单反查">
           <el-switch v-model="form.reverseQueryEnabled" :active-value="1" :inactive-value="0" />
@@ -345,6 +360,7 @@ import { withdrawMerchantApi } from '@/api/merchant'
 import { agentApi, merchantGroupApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendUsdt, formatCnyYuan } from '@/utils/amountFormat'
+import { fixedAmountsToText, textToFixedAmounts, toLimitAmount } from '@/utils/amountLimit'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantGroup, WithdrawMerchantApiInfo, WithdrawMerchantStats } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -390,7 +406,9 @@ const EMPTY_FORM: MerchantForm = {
   account: '', merchantName: '', agentId: null, groupId: null, orderIpWhitelist: '',
   airplaneGroupIds: '', notifyPersons: '', remindAmount: null, usdtMarkup: '',
   status: 1, orderEnabled: 1, realtimeEnabled: 1, manualSubmitEnabled: 1,
-  cancelTimeoutMinutes: 0, remark: '',
+  cancelTimeoutMinutes: 0, autoRejectSeconds: 0,
+  autoForwardAmountMin: null, autoForwardAmountMax: null, autoForwardFixedAmounts: null,
+  remark: '',
   loginUsername: '', loginPassword: '',
   reverseQueryEnabled: 0,
   reverseQueryUrl: '', reverseQueryMerchantNo: '', reverseQueryRemitId: '',
@@ -398,6 +416,7 @@ const EMPTY_FORM: MerchantForm = {
 }
 
 const form = reactive<MerchantForm>({ ...EMPTY_FORM })
+const autoForwardFixedText = ref('')
 
 function assignFormFromDetail(detail: Merchant) {
   Object.assign(form, {
@@ -416,6 +435,10 @@ function assignFormFromDetail(detail: Merchant) {
     realtimeEnabled: detail.realtimeEnabled,
     manualSubmitEnabled: detail.manualSubmitEnabled ?? 1,
     cancelTimeoutMinutes: detail.cancelTimeoutMinutes ?? 0,
+    autoRejectSeconds: detail.autoRejectSeconds ?? 0,
+    autoForwardAmountMin: detail.autoForwardAmountMin ?? null,
+    autoForwardAmountMax: detail.autoForwardAmountMax ?? null,
+    autoForwardFixedAmounts: detail.autoForwardFixedAmounts ?? null,
     extendMode: detail.extendMode,
     monitorAmount: detail.monitorAmount ?? null,
     remark: detail.remark ?? '',
@@ -428,6 +451,7 @@ function assignFormFromDetail(detail: Merchant) {
     reverseQueryAesKey: detail.reverseQueryAesKey ?? '',
     reverseQueryMd5Key: detail.reverseQueryMd5Key ?? '',
   })
+  autoForwardFixedText.value = fixedAmountsToText(detail.autoForwardFixedAmounts)
 }
 
 function isMaskedSecret(value?: string | null) {
@@ -455,6 +479,18 @@ function buildSavePayload(): MerchantForm {
   payload.reverseQueryRemitId = payload.reverseQueryRemitId?.trim() ?? ''
   payload.reverseQueryAesKey = payload.reverseQueryAesKey?.trim() ?? ''
   payload.reverseQueryMd5Key = payload.reverseQueryMd5Key?.trim() ?? ''
+  payload.autoRejectSeconds = payload.autoRejectSeconds ?? 0
+  payload.autoForwardAmountMin = toLimitAmount(payload.autoForwardAmountMin)
+  payload.autoForwardAmountMax = toLimitAmount(payload.autoForwardAmountMax)
+  if (
+    payload.autoForwardAmountMin != null
+    && payload.autoForwardAmountMax != null
+    && payload.autoForwardAmountMin > payload.autoForwardAmountMax
+  ) {
+    throw new Error('延迟转发金额下限不能大于上限')
+  }
+  const fixedText = autoForwardFixedText.value.trim()
+  payload.autoForwardFixedAmounts = fixedText ? textToFixedAmounts(fixedText) : null
   return payload
 }
 
@@ -559,15 +595,22 @@ async function openForm(row: Merchant | null) {
     }
   } else {
     Object.assign(form, { ...EMPTY_FORM, id: null })
+    autoForwardFixedText.value = ''
   }
 }
 
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
+  let payload: MerchantForm
+  try {
+    payload = buildSavePayload()
+  } catch (error) {
+    ElMessage.warning(error instanceof Error ? error.message : '延迟转发额度格式不正确')
+    return
+  }
   saving.value = true
   try {
-    const payload = buildSavePayload()
     if (isEdit.value && form.id) {
       await withdrawMerchantApi.update(form.id, payload)
     } else {

@@ -34,6 +34,8 @@
             <div class="detail-row"><span class="label">飞机群ID</span><span class="value mono">{{ merchant.airplaneGroupIds || '-' }}</span></div>
             <div class="detail-row"><span class="label">IP 白名单</span><span class="value small">{{ merchant.orderIpWhitelist || '-' }}</span></div>
             <div class="detail-row"><span class="label">自动撤单</span><span class="value">{{ merchant.cancelTimeoutMinutes != null && merchant.cancelTimeoutMinutes > 0 ? `超时 ${merchant.cancelTimeoutMinutes} 分钟` : '未启用' }}</span></div>
+            <div class="detail-row"><span class="label">自动驳回</span><span class="value">{{ merchant.autoRejectSeconds != null && merchant.autoRejectSeconds > 0 ? `超时 ${merchant.autoRejectSeconds} 秒` : '未启用' }}</span></div>
+            <div class="detail-row"><span class="label">延迟转发</span><span class="value">{{ formatAutoForward(merchant) }}</span></div>
             <div class="detail-row"><span class="label">订单反查</span><el-tag :type="merchant.reverseQueryEnabled ? 'success' : 'info'" size="small">{{ merchant.reverseQueryEnabled ? '开启' : '关闭' }}</el-tag></div>
             <template v-if="merchant.reverseQueryEnabled">
               <div class="detail-row"><span class="label">反查地址</span><span class="value small">{{ merchant.reverseQueryUrl || '-' }}</span></div>
@@ -179,6 +181,7 @@ import { withdrawProductApi } from '@/api/product'
 import { withdrawChannelApi } from '@/api/channel'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
+import { fixedAmountsToText } from '@/utils/amountLimit'
 import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 import type {
   Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq,
@@ -196,6 +199,19 @@ const merchantId = Number(route.params.id)
 
 const loading = ref(false)
 const merchant = ref<Merchant | null>(null)
+
+function formatAutoForward(row: Merchant) {
+  const minBlank = row.autoForwardAmountMin == null || row.autoForwardAmountMin === ''
+  const maxBlank = row.autoForwardAmountMax == null || row.autoForwardAmountMax === ''
+  const fixed = fixedAmountsToText(row.autoForwardFixedAmounts)
+  if (minBlank && maxBlank && !fixed) return '不限'
+  const parts: string[] = []
+  if (!minBlank || !maxBlank) {
+    parts.push(`区间 ${minBlank ? '不限' : row.autoForwardAmountMin} ~ ${maxBlank ? '不限' : row.autoForwardAmountMax}`)
+  }
+  if (fixed) parts.push(`固定额度 ${fixed}`)
+  return parts.join('；')
+}
 const rates = ref<MerchantRate[]>([])
 const productOptions = ref<ProductOption[]>([])
 const channelOptions = ref<ChannelOption[]>([])
