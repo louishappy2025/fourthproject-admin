@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
+import { trimOrderSearchParams } from '@/utils/query'
 declare module 'axios' {
   interface AxiosRequestConfig {
     /** 为 true 时拦截器不弹全局错误提示（如公开接口 404） */
@@ -34,6 +35,7 @@ const http: AxiosInstance = axios.create({
 })
 
 http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  if (config.params) config.params = trimOrderSearchParams(config.params)
   if (!config.skipAuth) {
     const token = localStorage.getItem('token')
     if (token) {

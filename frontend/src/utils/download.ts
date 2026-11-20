@@ -1,11 +1,12 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { trimOrderSearchParams } from '@/utils/query'
 
 /** 导出请求参数：去掉分页与空值 */
 export function toExportParams<T extends object>(query: T): Record<string, unknown> {
   const { pageNumber, pageSize, ...rest } = query as T & { pageNumber?: number; pageSize?: number }
   const out: Record<string, unknown> = {}
-  for (const [k, v] of Object.entries(rest)) {
+  for (const [k, v] of Object.entries(trimOrderSearchParams(rest))) {
     if (v === '' || v === undefined || v === null) continue
     out[k] = v
   }
