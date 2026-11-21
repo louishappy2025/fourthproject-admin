@@ -175,6 +175,14 @@
                 @click="openMatchReview(row)"
               >审核</el-button>
               <el-button
+                v-if="canMatchReview && canShowPayMatchFail(row)"
+                text
+                type="danger"
+                size="small"
+                :loading="failingId === row.platformOrderNo"
+                @click="handleMatchFail(row)"
+              >失败</el-button>
+              <el-button
                 v-if="canReverse && canShowPayReverse(row)"
                 text
                 type="danger"
@@ -203,7 +211,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
@@ -221,6 +229,7 @@ import type { CashierOrderStats, CashierOrderStatsQuery, PayOrder, PayOrderQuery
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, todayDateRange } from '@/utils/date'
 import {
   canShowPayMatchReview,
+  canShowPayMatchFail,
   canShowPayReverse,
   formatAvgSuccessSeconds,
   isPayTestOrder,
@@ -239,6 +248,7 @@ const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(null)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const reversingId = ref<string | null>(null)
+const failingId = ref<string | null>(null)
 
 const EMPTY_GROUP = { count: 0, totalAmount: 0, totalFee: 0 }
 const EMPTY_STATS: CashierOrderStats = {
@@ -368,6 +378,38 @@ function hasPayee(row: PayOrder) {
 
 function openMatchReview(row: PayOrder) {
   matchReviewRef.value?.open(row.platformOrderNo, row.payerStats)
+}
+
+async function handleMatchFail(row: PayOrder) {
+  if (!canShowPayMatchFail(row)) return
+  let reason = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '付款方尚未上传凭证。确认后代收订单变为失败并通知商户，对应代付订单恢复为可再次撮合。原因只作内部记录。',
+      '强制失败',
+      {
+        inputPlaceholder: '请填写失败原因',
+        inputValidator: (v) => (v?.trim() ? true : '请填写失败原因'),
+        confirmButtonText: '确认失败',
+        cancelButtonText: '取消',
+        type: 'warning',
+      },
+    )
+    reason = String(value ?? '').trim()
+  } catch {
+    return
+  }
+  if (!reason) return
+  failingId.value = row.platformOrderNo
+  try {
+    await payApi.matchFail(row.platformOrderNo, reason, row.status)
+    ElMessage.success('已标记失败')
+    loadData()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+  } finally {
+    failingId.value = null
+  }
 }
 
 function matchStatusTag(status: string): 'success' | 'warning' | 'danger' | 'info' {

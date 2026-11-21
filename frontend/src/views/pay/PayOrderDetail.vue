@@ -232,6 +232,12 @@
             @click="openForwardSubDialog"
           >转发</el-button>
           <el-button
+            v-if="canMatchReview && order && canShowPayMatchFail(order)"
+            type="danger"
+            :loading="reviewing === 'fail'"
+            @click="handleMatchFail"
+          >失败</el-button>
+          <el-button
             v-if="canMatchReview && order && hasMatchReviewAction(order, 'approve')"
             type="success"
             :loading="reviewing === 'approve'"
@@ -395,7 +401,7 @@ import { withdrawApi } from '@/api/withdraw'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, WithdrawOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, hasMatchReviewAction, isPayTestOrder, isOrderConcurrentConflict, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, hasMatchReviewAction, isPayTestOrder, isOrderConcurrentConflict, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()
@@ -408,7 +414,7 @@ const order = ref<PayOrder | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
-const reviewing = ref<'approve' | 'reject' | 'abnormal' | null>(null)
+const reviewing = ref<'approve' | 'reject' | 'abnormal' | 'fail' | null>(null)
 const reversing = ref(false)
 
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
@@ -551,6 +557,38 @@ async function confirmForward() {
     else ElMessage.error('转发失败，请稍后重试')
   } finally {
     forwarding.value = false
+  }
+}
+
+async function handleMatchFail() {
+  if (!order.value || !canShowPayMatchFail(order.value)) return
+  let reason = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '付款方尚未上传凭证。确认后代收订单变为失败并通知商户，对应代付订单恢复为可再次撮合。原因只作内部记录。',
+      '强制失败',
+      {
+        inputPlaceholder: '请填写失败原因',
+        inputValidator: (v) => (v?.trim() ? true : '请填写失败原因'),
+        confirmButtonText: '确认失败',
+        cancelButtonText: '取消',
+        type: 'warning',
+      },
+    )
+    reason = String(value ?? '').trim()
+  } catch {
+    return
+  }
+  if (!reason) return
+  reviewing.value = 'fail'
+  try {
+    await payApi.matchFail(platformOrderNo.value, reason, order.value.status)
+    ElMessage.success('已标记失败')
+    reload()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+  } finally {
+    reviewing.value = null
   }
 }
 

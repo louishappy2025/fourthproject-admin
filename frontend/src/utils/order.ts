@@ -223,6 +223,11 @@ export function canShowWithdrawMarkFailed(row: { status: string }): boolean {
   return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'
 }
 
+/** 收银台已撮合、付款方尚未上传凭证时，运营可强制失败 */
+export function canShowPayMatchFail(row: { status: string }): boolean {
+  return row.status === 'matched'
+}
+
 /** 代付驳回（docs 3.13.1）：普通单 created / forward_failed。子单不通知商户，不显示驳回 */
 export function canShowWithdrawReject(row: {
   status: string

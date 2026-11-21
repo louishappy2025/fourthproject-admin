@@ -675,7 +675,7 @@ async function handleMarkFailed() {
 async function handleSplitMarkSuccess() {
   try {
     await ElMessageBox.confirm(
-      '确认父单标记成功？系统将向商户发送代付成功回调（所有子单须已终态）。',
+      '子单结果不一致时，确认按成功通知商户？全成功或全失败由系统自动处理，无需手动标记。',
       '父单标记成功',
       { type: 'warning', confirmButtonText: '确认', cancelButtonText: '取消' },
     )
@@ -696,7 +696,7 @@ async function handleSplitMarkSuccess() {
 async function handleSplitMarkFailed() {
   try {
     await ElMessageBox.confirm(
-      '确认父单标记失败？系统将向商户发送代付失败回调，商户余额将退还。',
+      '子单结果不一致时，确认按失败通知商户并退回余额？全成功或全失败由系统自动处理，无需手动标记。',
       '父单标记失败',
       { type: 'error', confirmButtonText: '确认', cancelButtonText: '取消' },
     )
