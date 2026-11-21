@@ -83,7 +83,6 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { payApi, proofFileNames } from '@/api/pay'
 import { cashierBlacklistApi } from '@/api/cashierBlacklist'
 import { useAuthStore } from '@/stores/auth'
-import { withdrawApi } from '@/api/withdraw'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { hasMatchReviewAction, isOrderConcurrentConflict } from '@/utils/order'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
@@ -149,8 +148,8 @@ async function open(platformOrderNo: string, payerStats?: CashierUserStats | nul
     order.value = { ...detail, payerStats: detail.payerStats ?? payerStats ?? null }
     if (detail.withdrawOrderNo) {
       try {
-        withdrawOrder.value = await withdrawApi.getOrderDetail(detail.withdrawOrderNo)
-      } catch { /* 无代付查看权限时只展示单号 */ }
+        withdrawOrder.value = await payApi.getMatchedWithdrawOrder(detail.platformOrderNo)
+      } catch { /* 无撮合记录时只展示单号 */ }
     }
     if (detail.matchProofPath) await loadProof(platformOrderNo, detail.matchProofPath)
   } catch (err) {

@@ -122,6 +122,7 @@
         </div>
       </div>
     </div>
+    <p class="order-stats-hint">拆出子单后，统计只计入子单，父单不重复计算。</p>
 
     <div class="table-card">
       <PageTable class="table-op-grid-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
@@ -1161,6 +1162,7 @@ onMounted(() => { loadData(); loadOptions() })
 </script>
 
 <style scoped>
+.order-stats-hint { margin: -8px 0 16px; color: #6b7280; font-size: 12px; }
 .range-sep { padding: 0 6px; color: #6b7280; }
 .income-text { color: #10b981; font-weight: 600; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }

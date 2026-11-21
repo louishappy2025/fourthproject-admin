@@ -397,7 +397,6 @@ import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReaso
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { payApi, proofFileNames } from '@/api/pay'
-import { withdrawApi } from '@/api/withdraw'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, WithdrawOrder, AvailableChannel } from '@/types'
@@ -480,8 +479,8 @@ async function loadMatchExtras(detail: PayOrder) {
   revokeProof()
   if (detail.withdrawOrderNo) {
     try {
-      withdrawMatchOrder.value = await withdrawApi.getOrderDetail(detail.withdrawOrderNo)
-    } catch { /* 无代付查看权限时只展示单号 */ }
+      withdrawMatchOrder.value = await payApi.getMatchedWithdrawOrder(detail.platformOrderNo)
+    } catch { /* 无撮合记录时只展示单号 */ }
   }
   const names = proofFileNames(detail.matchProofPath)
   if (!names.length) return
