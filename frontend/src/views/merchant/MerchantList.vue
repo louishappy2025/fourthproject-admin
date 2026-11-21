@@ -161,6 +161,10 @@
         <el-form-item label="IP 白名单">
           <el-input v-model="form.orderIpWhitelist" placeholder="多个IP用逗号分隔" />
         </el-form-item>
+        <el-form-item label="校验 IP">
+          <el-switch v-model="form.ipWhitelistEnabled" :active-value="1" :inactive-value="0" />
+          <div class="form-hint">开启后未配置白名单会拒绝下单，配置后只允许名单内 IP。关闭后不校验来源 IP。</div>
+        </el-form-item>
         <el-form-item label="提醒金额">
           <el-input-number v-model="form.remindAmount" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
@@ -341,6 +345,7 @@ const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 
 const EMPTY_FORM: MerchantForm = {
   account: '', merchantName: '', agentId: null, groupId: null, orderIpWhitelist: '',
+  ipWhitelistEnabled: 1,
   airplaneGroupIds: '', notifyPersons: '', remindAmount: null, usdtMarkup: '',
   status: 1, orderEnabled: 1, realtimeEnabled: 1, remark: '',
   loginUsername: '', loginPassword: '',
@@ -356,6 +361,7 @@ function assignFormFromDetail(detail: Merchant) {
     agentId: detail.agentId ?? null,
     groupId: detail.groupId ?? null,
     orderIpWhitelist: detail.orderIpWhitelist || '',
+    ipWhitelistEnabled: detail.ipWhitelistEnabled === 0 ? 0 : 1,
     airplaneGroupIds: detail.airplaneGroupIds ?? '',
     notifyPersons: detail.notifyPersons ?? '',
     remindAmount: detail.remindAmount ?? null,
@@ -384,6 +390,7 @@ function buildSavePayload(): MerchantForm {
     else delete payload.loginPassword
   }
   payload.groupId = payload.groupId ?? null
+  payload.ipWhitelistEnabled = payload.ipWhitelistEnabled === 0 ? 0 : 1
   return payload
 }
 

@@ -612,6 +612,8 @@ export interface Merchant {
   groupId?: number | null
   groupName?: string | null
   orderIpWhitelist?: string
+  /** 代收下单 IP 白名单校验：1=开启（默认），0=关闭 */
+  ipWhitelistEnabled?: number | null
   /** 逗号分隔多个飞机群 ID（字符串，与供应商 airplaneGroupId 不同） */
   airplaneGroupIds?: string | null
   notifyPersons?: string | null
@@ -793,6 +795,8 @@ export interface MerchantForm {
   agentId?: number | null
   groupId?: number | null
   orderIpWhitelist?: string
+  /** 代收下单 IP 白名单校验：1=开启（默认），0=关闭 */
+  ipWhitelistEnabled?: number | null
   /** 逗号分隔多个飞机群 ID（字符串） */
   airplaneGroupIds?: string | null
   notifyPersons?: string | null
