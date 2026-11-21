@@ -106,9 +106,18 @@
         <el-table-column label="收款信息" min-width="180">
           <template #default="{ row }">
             <div v-if="hasPayee(row)" class="payee-info cashier-payee">
-              <span v-if="row.accountName" class="payee-name">{{ row.accountName }}</span>
-              <span v-if="row.bankName" class="payee-bank">{{ row.bankName }}</span>
-              <span v-if="row.accountNo" class="payee-account">{{ row.accountNo }}</span>
+              <span v-if="withdrawPayMethodLabel(row.withdrawPaymentMethod)" class="payee-bank">{{ withdrawPayMethodLabel(row.withdrawPaymentMethod) }}</span>
+              <span v-if="row.withdrawAccountName" class="payee-name">{{ row.withdrawAccountName }}</span>
+              <span v-if="row.withdrawBankName" class="payee-bank">{{ row.withdrawBankName }}</span>
+              <span v-if="row.withdrawAccountNo" class="payee-account">{{ row.withdrawAccountNo }}</span>
+              <a
+                v-if="isHttpLink(row.withdrawSubbranch)"
+                class="payee-link"
+                :href="row.withdrawSubbranch"
+                target="_blank"
+                rel="noopener noreferrer"
+              >付款码</a>
+              <span v-else-if="row.withdrawSubbranch" class="payee-bank">{{ row.withdrawSubbranch }}</span>
             </div>
             <span v-else class="text-muted">-</span>
           </template>
@@ -234,9 +243,11 @@ import {
   formatAvgSuccessSeconds,
   isPayTestOrder,
   isOrderConcurrentConflict,
+  isHttpLink,
   matchStatusLabel,
   confirmPayReverseDeductMerchant,
 } from '@/utils/order'
+import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCny, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
@@ -373,7 +384,13 @@ function openOpLogs(platformOrderNo: string) {
 }
 
 function hasPayee(row: PayOrder) {
-  return !!(row.accountName?.trim() || row.bankName?.trim() || row.accountNo?.trim())
+  return !!(
+    row.withdrawAccountName?.trim()
+    || row.withdrawBankName?.trim()
+    || row.withdrawAccountNo?.trim()
+    || row.withdrawSubbranch?.trim()
+    || row.withdrawPaymentMethod?.trim()
+  )
 }
 
 function openMatchReview(row: PayOrder) {

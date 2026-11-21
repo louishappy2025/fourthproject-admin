@@ -305,10 +305,16 @@ export interface PayOrder {
   /** 当前可执行的审核动作；null 表示不可审核。未下发时前端按 status 兜底 */
   matchAvailableActions?: Array<'approve' | 'reject' | 'mark-abnormal'> | null
   withdrawOrderNo?: string | null
-  /** 收银台列表：关联代付收款信息，未返回时为空 */
-  bankName?: string | null
-  accountName?: string | null
-  accountNo?: string | null
+  /** 撮合代付单收款账户名 */
+  withdrawAccountName?: string | null
+  /** 撮合代付单收款账号 */
+  withdrawAccountNo?: string | null
+  /** 撮合代付单收款银行 */
+  withdrawBankName?: string | null
+  /** 支行名称；支付宝付款码时为链接 */
+  withdrawSubbranch?: string | null
+  /** bank_card / alipay / alipay_qr 等 */
+  withdrawPaymentMethod?: string | null
   createdAt: string
   updatedAt?: string
 }

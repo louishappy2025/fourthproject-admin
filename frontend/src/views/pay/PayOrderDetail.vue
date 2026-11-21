@@ -168,9 +168,21 @@
               <div v-if="order.payerStats.avgBuyAmount != null" class="detail-row"><span class="label">平均金额</span><span class="value">{{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</span></div>
             </template>
             <div class="detail-row"><span class="label">代付单号</span><span class="value mono">{{ order.withdrawOrderNo || '-' }}</span></div>
-            <div v-if="withdrawMatchOrder" class="detail-row"><span class="label">收款银行</span><span class="value">{{ withdrawMatchOrder.bankName || '-' }}</span></div>
-            <div v-if="withdrawMatchOrder" class="detail-row"><span class="label">收款户名</span><span class="value">{{ withdrawMatchOrder.accountName || '-' }}</span></div>
-            <div v-if="withdrawMatchOrder" class="detail-row"><span class="label">收款卡号</span><span class="value mono">{{ withdrawMatchOrder.accountNo || '-' }}</span></div>
+            <div v-if="order.withdrawPaymentMethod" class="detail-row"><span class="label">收款方式</span><span class="value">{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</span></div>
+            <div v-if="order.withdrawAccountName" class="detail-row"><span class="label">收款户名</span><span class="value">{{ order.withdrawAccountName }}</span></div>
+            <div v-if="order.withdrawBankName" class="detail-row"><span class="label">收款银行</span><span class="value">{{ order.withdrawBankName }}</span></div>
+            <div v-if="order.withdrawAccountNo" class="detail-row"><span class="label">收款账号</span><span class="value mono">{{ order.withdrawAccountNo }}</span></div>
+            <div v-if="order.withdrawSubbranch" class="detail-row">
+              <span class="label">{{ isHttpLink(order.withdrawSubbranch) ? '付款码' : '开户支行' }}</span>
+              <a
+                v-if="isHttpLink(order.withdrawSubbranch)"
+                class="value payee-link"
+                :href="order.withdrawSubbranch"
+                target="_blank"
+                rel="noopener noreferrer"
+              >{{ order.withdrawSubbranch }}</a>
+              <span v-else class="value">{{ order.withdrawSubbranch }}</span>
+            </div>
             <div v-if="order.matchExpireAt" class="detail-row"><span class="label">凭证时限</span><span class="value">{{ order.matchExpireAt }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
             <div v-if="order.matchAbnormalAt" class="detail-row"><span class="label">标记异常时间</span><span class="value">{{ order.matchAbnormalAt }}</span></div>
@@ -399,8 +411,9 @@ import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
-import type { PayOrder, WithdrawOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, hasMatchReviewAction, isPayTestOrder, isOrderConcurrentConflict, confirmPayReverseDeductMerchant } from '@/utils/order'
+import type { PayOrder, AvailableChannel } from '@/types'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, hasMatchReviewAction, isPayTestOrder, isOrderConcurrentConflict, isHttpLink, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const emit = defineEmits<{ refreshList: [] }>()
@@ -465,7 +478,6 @@ async function syncForwardBalance() {
 }
 const forwardChannelsLoading = ref(false)
 const forwarding = ref(false)
-const withdrawMatchOrder = ref<WithdrawOrder | null>(null)
 const proofUrls = ref<string[]>([])
 
 function revokeProof() {
@@ -475,13 +487,7 @@ function revokeProof() {
 }
 
 async function loadMatchExtras(detail: PayOrder) {
-  withdrawMatchOrder.value = null
   revokeProof()
-  if (detail.withdrawOrderNo) {
-    try {
-      withdrawMatchOrder.value = await payApi.getMatchedWithdrawOrder(detail.platformOrderNo)
-    } catch { /* 无撮合记录时只展示单号 */ }
-  }
   const names = proofFileNames(detail.matchProofPath)
   if (!names.length) return
   const loaded = await Promise.all(names.map(async (file) => {

@@ -1,5 +1,10 @@
 import { ElMessageBox } from 'element-plus'
 
+/** 支行字段在支付宝付款码时是链接 */
+export function isHttpLink(value?: string | null) {
+  return /^https?:\/\//i.test((value ?? '').trim())
+}
+
 /** 订单写操作查询参数：expectedStatus = 页面当前展示的 status（docs/api-order.md 3.0） */
 export function orderWriteConfig(
   expectedStatus?: string | null,

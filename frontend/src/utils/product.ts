@@ -31,3 +31,8 @@ export const WITHDRAW_PAYMENT_METHOD_OPTIONS: { value: PaymentMethod; label: str
   { value: 'alipay_qr', label: '支付宝付款码' },
   ...PAYMENT_METHOD_OPTIONS.filter(item => item.value !== 'alipay'),
 ]
+
+export function withdrawPayMethodLabel(method?: string | null) {
+  if (!method) return ''
+  return WITHDRAW_PAYMENT_METHOD_OPTIONS.find(item => item.value === method)?.label ?? method
+}

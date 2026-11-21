@@ -26,11 +26,21 @@
           <span>代付单号</span>
           <strong class="mono">{{ order.withdrawOrderNo || '-' }}</strong>
         </div>
-        <template v-if="withdrawOrder">
-          <div class="review-row"><span>收款银行</span><strong>{{ withdrawOrder.bankName || '-' }}</strong></div>
-          <div class="review-row"><span>收款户名</span><strong>{{ withdrawOrder.accountName || '-' }}</strong></div>
-          <div class="review-row"><span>收款卡号</span><strong class="mono">{{ withdrawOrder.accountNo || '-' }}</strong></div>
-        </template>
+        <div v-if="order.withdrawPaymentMethod" class="review-row"><span>收款方式</span><strong>{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</strong></div>
+        <div v-if="order.withdrawAccountName" class="review-row"><span>收款户名</span><strong>{{ order.withdrawAccountName }}</strong></div>
+        <div v-if="order.withdrawBankName" class="review-row"><span>收款银行</span><strong>{{ order.withdrawBankName }}</strong></div>
+        <div v-if="order.withdrawAccountNo" class="review-row"><span>收款账号</span><strong class="mono">{{ order.withdrawAccountNo }}</strong></div>
+        <div v-if="order.withdrawSubbranch" class="review-row">
+          <span>{{ isHttpLink(order.withdrawSubbranch) ? '付款码' : '开户支行' }}</span>
+          <a
+            v-if="isHttpLink(order.withdrawSubbranch)"
+            class="payee-link"
+            :href="order.withdrawSubbranch"
+            target="_blank"
+            rel="noopener noreferrer"
+          >{{ order.withdrawSubbranch }}</a>
+          <strong v-else>{{ order.withdrawSubbranch }}</strong>
+        </div>
         <div v-if="order.matchExpireAt" class="review-row"><span>凭证时限</span><strong>{{ order.matchExpireAt }}</strong></div>
         <div v-if="order.matchAbnormalRemark" class="abnormal-box">
           <p>已标记异常{{ order.matchAbnormalAt ? `（${order.matchAbnormalAt}）` : '' }}</p>
@@ -84,11 +94,12 @@ import { payApi, proofFileNames } from '@/api/pay'
 import { cashierBlacklistApi } from '@/api/cashierBlacklist'
 import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { hasMatchReviewAction, isOrderConcurrentConflict } from '@/utils/order'
+import { hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink } from '@/utils/order'
+import { withdrawPayMethodLabel } from '@/utils/product'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
-import type { CashierUserStats, PayOrder, WithdrawOrder } from '@/types'
+import type { CashierUserStats, PayOrder } from '@/types'
 
 const emit = defineEmits<{ success: [] }>()
 
@@ -103,7 +114,6 @@ const loading = ref(false)
 const blacklisting = ref(false)
 const acting = ref<'approve' | 'reject' | 'abnormal' | null>(null)
 const order = ref<PayOrder | null>(null)
-const withdrawOrder = ref<WithdrawOrder | null>(null)
 const proofUrls = ref<string[]>([])
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const rejectDialogRef = ref<InstanceType<typeof CashierRejectDialog> | null>(null)
@@ -117,7 +127,6 @@ function revokeProof() {
 
 function reset() {
   order.value = null
-  withdrawOrder.value = null
   revokeProof()
 }
 
@@ -146,11 +155,6 @@ async function open(platformOrderNo: string, payerStats?: CashierUserStats | nul
   try {
     const detail = await payApi.getOrderDetail(platformOrderNo)
     order.value = { ...detail, payerStats: detail.payerStats ?? payerStats ?? null }
-    if (detail.withdrawOrderNo) {
-      try {
-        withdrawOrder.value = await payApi.getMatchedWithdrawOrder(detail.platformOrderNo)
-      } catch { /* 无撮合记录时只展示单号 */ }
-    }
     if (detail.matchProofPath) await loadProof(platformOrderNo, detail.matchProofPath)
   } catch (err) {
     ElMessage.error((err as { response?: { data?: { message?: string } } })?.response?.data?.message || '加载审核信息失败')

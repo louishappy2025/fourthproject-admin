@@ -11,7 +11,6 @@ import type {
   CashierCreateResponse,
   AvailableChannel,
   OpLog,
-  WithdrawOrder,
 } from '@/types'
 
 export function proofFileNames(path?: string | null): string[] {
@@ -30,13 +29,6 @@ export const payApi = {
 
   getCashierOrdersStats: (params: CashierOrderStatsQuery, skipErrorToast = false) =>
     http.get<CashierOrderStats, CashierOrderStats>('/api/pay/cashier-orders/stats', { params, skipErrorToast }),
-
-  /** 收银台订单的撮合代付单。无撮合记录时 404，调用方自行忽略。 */
-  getMatchedWithdrawOrder: (payOrderNo: string) =>
-    http.get<WithdrawOrder, WithdrawOrder>(
-      `/api/pay/cashier-orders/${payOrderNo}/matched-withdraw-order`,
-      { skipErrorToast: true },
-    ),
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<PayOrder, PayOrder>(`/api/pay/orders/${platformOrderNo}`),
