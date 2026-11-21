@@ -20,7 +20,7 @@
     </div>
 
     <template v-else-if="session">
-      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched', 'is-expire': session.phase === 'order_expired', 'is-abnormal': session.phase === 'abnormal', 'is-cancelled': session.phase === 'cancelled' }">
+      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched', 'is-expire': session.phase === 'order_expired', 'is-abnormal': session.phase === 'abnormal', 'is-cancelled': session.phase === 'cancelled', 'is-name': session.phase === 'input_name' && !knownRealName }">
         <section v-if="session.phase === 'abnormal'" class="page-body page-abnormal">
           <header class="native-nav">
             <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
@@ -253,23 +253,24 @@
           </button>
         </section>
 
-        <section v-else-if="session.phase === 'input_name'" class="page-body">
+        <section v-else-if="session.phase === 'input_name'" class="page-body page-name">
           <p class="amount">{{ formatCnyYuan(session.amount) }}</p>
           <p v-if="displayOrderNo" class="order-line">
             订单号 {{ displayOrderNo }}
             <button type="button" class="copy-link" @click="copyText(displayOrderNo)">复制</button>
           </p>
           <div class="name-panel">
-            <label class="field-label" for="cashier-real-name">请输入真实姓名</label>
+            <label class="field-label" for="cashier-real-name">首次充值，请输入您的真实姓名</label>
             <input
               id="cashier-real-name"
               v-model="realName"
               class="name-input"
               maxlength="32"
-              placeholder="请输入您的真实姓名"
+              placeholder="请输入真实姓名"
               autocomplete="name"
               @keyup.enter="submitName"
             >
+            <p class="name-hint">输入姓名后无法更改，请联系客服。</p>
             <button class="cta" type="button" :disabled="submitting" @click="submitName">
               {{ submitting ? '提交中…' : '确认' }}
             </button>
@@ -1144,7 +1145,7 @@ const showFooter = computed(() => {
   if (proofSubmitted.value || session.value?.phase === 'abnormal') return false
   if (session.value?.phase === 'waiting_match') return false
   if (showPayLink.value || showIframePay.value) return true
-  if (session.value?.phase === 'input_name' && knownRealName.value) return false
+  if (session.value?.phase === 'input_name') return false
   return !!session.value && PAY_PHASES.includes(session.value.phase)
 })
 const canCancel = computed(() => {
@@ -2066,11 +2067,53 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
+.cashier-shell.is-name {
+  background: #d4ecff url('/cashier/name-bg.jpg') no-repeat center top / 100% 100%;
+}
+
 .page-body {
   flex: 1;
   min-height: 0;
   overflow: auto;
   padding: calc(6px + env(safe-area-inset-top)) 12px 8px;
+}
+
+.page-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 42% 22px calc(24px + env(safe-area-inset-bottom));
+  background: transparent;
+}
+
+.page-name .amount {
+  color: #123a66;
+}
+
+.page-name .order-line,
+.page-name .copy-link {
+  color: #4d6d90;
+}
+
+.page-name .name-panel {
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 10px 28px rgba(22, 90, 180, 0.08);
+}
+
+.page-name .field-label {
+  color: #1b3d66;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.name-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #d46b08;
+  text-align: center;
 }
 
 .page-pay {
