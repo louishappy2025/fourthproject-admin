@@ -277,7 +277,7 @@
           </div>
         </section>
 
-        <section v-else-if="session.phase === 'matched'" class="page-body page-matched">
+        <section v-else-if="session.phase === 'matched'" class="page-body page-matched" :class="{ 'has-payee-qr': payeeQrUrl }">
           <header class="native-nav">
             <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
             <h1>订单支付</h1>
@@ -333,7 +333,7 @@
                 <strong>{{ session.accountName || '-' }}</strong><em>复制</em>
               </button>
             </div>
-            <div class="pay-row">
+            <div v-if="!payeeQrUrl" class="pay-row">
               <span class="pay-row-l"><img src="/cashier/icon-card.svg" class="row-ico" alt="">{{ isAlipayMatch ? '支付宝账号' : '收款账户' }}</span>
               <button type="button" class="pay-row-r copy-val" @click="copyText(session.accountNo || '')">
                 <strong class="card-no">{{ session.accountNo || '-' }}</strong><em>复制</em>
@@ -362,8 +362,25 @@
             </button>
           </div>
 
+          <div v-if="payeeQrUrl" class="match-card payee-qr-card">
+            <div class="step-title"><span class="step-no">2</span>支付宝收款码</div>
+            <div class="payee-qr-frame">
+              <span class="payee-qr-corner is-tl"></span>
+              <span class="payee-qr-corner is-tr"></span>
+              <span class="payee-qr-corner is-bl"></span>
+              <span class="payee-qr-corner is-br"></span>
+              <img v-if="payeeQrDataUrl" class="payee-qr-img" :src="payeeQrDataUrl" alt="支付宝收款码">
+              <img class="payee-qr-logo" src="/cashier/icon-ali.svg" alt="">
+            </div>
+            <p class="payee-qr-hint">使用支付宝扫码付款</p>
+            <p class="payee-qr-expire">
+              <img src="/cashier/icon-clock.svg" class="remain-clock-ico" alt="">
+              请在 <em>{{ matchCountdown }}</em> 内完成付款，超时订单将自动取消
+            </p>
+          </div>
+
           <div class="match-card upload-card">
-            <div class="step-title"><span class="step-no">2</span>付款成功后，截图明细，点击上传截图</div>
+            <div class="step-title"><span class="step-no">{{ payeeQrUrl ? 3 : 2 }}</span>付款成功后，截图明细，点击上传截图</div>
             <div v-if="proofItems.length" class="proof-picks">
               <div v-for="item in proofItems" :key="item.id" class="proof-pick">
                 <img :src="item.url" alt="付款截图">
@@ -1003,10 +1020,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import QRCode from 'qrcode'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import { isHttpLink } from '@/utils/order'
 import { nowMsWithSkew } from '@/utils/serverClock'
 import type { CashierPhase, CashierResubmitResult, PublicCashierSession } from '@/types'
 
@@ -1116,6 +1135,26 @@ const displayPayerName = computed(() => {
   }
 })
 const isAlipayMatch = computed(() => detectAlipayPayee(session.value))
+const payeeQrUrl = computed(() => {
+  const no = session.value?.accountNo?.trim() || ''
+  return isHttpLink(no) ? no : ''
+})
+const payeeQrDataUrl = ref('')
+watch(payeeQrUrl, async (url) => {
+  if (!url) {
+    payeeQrDataUrl.value = ''
+    return
+  }
+  try {
+    payeeQrDataUrl.value = await QRCode.toDataURL(url, {
+      width: 280,
+      margin: 1,
+      errorCorrectionLevel: 'H',
+    })
+  } catch {
+    payeeQrDataUrl.value = ''
+  }
+}, { immediate: true })
 const matchPayMethodLabel = computed(() => (isAlipayMatch.value ? '支付宝' : '支付宝转卡'))
 const payMethodLabel = computed(() => {
   const s = session.value
@@ -1730,7 +1769,7 @@ function openNativePay() {
 
 function openAlipayApp() {
   const acc = session.value?.accountNo?.trim()
-  if (acc) void copyText(acc)
+  if (acc && !isHttpLink(acc)) void copyText(acc)
   window.location.href = 'alipays://platformapi/startapp'
 }
 
@@ -2426,6 +2465,75 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   padding: 4px 12px 6px;
   margin-bottom: 4px;
+}
+
+.page-matched.has-payee-qr {
+  overflow: auto;
+}
+
+.page-matched.has-payee-qr .upload-card {
+  flex: 0 0 auto;
+  min-height: 160px;
+}
+
+.payee-qr-frame {
+  position: relative;
+  width: 168px;
+  height: 168px;
+  margin: 10px auto 6px;
+}
+
+.payee-qr-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #7ec8ff;
+  pointer-events: none;
+}
+
+.payee-qr-corner.is-tl { top: -6px; left: -6px; border-right: 0; border-bottom: 0; }
+.payee-qr-corner.is-tr { top: -6px; right: -6px; border-left: 0; border-bottom: 0; }
+.payee-qr-corner.is-bl { bottom: -6px; left: -6px; border-right: 0; border-top: 0; }
+.payee-qr-corner.is-br { bottom: -6px; right: -6px; border-left: 0; border-top: 0; }
+
+.payee-qr-img {
+  width: 168px;
+  height: 168px;
+  display: block;
+}
+
+.payee-qr-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  border-radius: 6px;
+  padding: 2px;
+}
+
+.payee-qr-hint {
+  margin: 0;
+  text-align: center;
+  color: #1677ff;
+  font-size: 13px;
+}
+
+.payee-qr-expire {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 6px 0 0;
+  color: #f5222d;
+  font-size: 12px;
+}
+
+.payee-qr-expire em {
+  font-style: normal;
+  font-weight: 700;
 }
 
 .page-matched .upload-card {
