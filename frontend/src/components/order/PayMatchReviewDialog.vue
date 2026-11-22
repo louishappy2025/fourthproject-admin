@@ -26,6 +26,10 @@
           <span>代付单号</span>
           <strong class="mono">{{ order.withdrawOrderNo || '-' }}</strong>
         </div>
+        <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="review-row">
+          <span>代付来源</span>
+          <strong>{{ withdrawSourceLabel(order, authStore.tenantId) }}</strong>
+        </div>
         <div v-if="order.withdrawPaymentMethod" class="review-row"><span>收款方式</span><strong>{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</strong></div>
         <div v-if="order.withdrawAccountName" class="review-row"><span>收款户名</span><strong>{{ order.withdrawAccountName }}</strong></div>
         <div v-if="order.withdrawBankName" class="review-row"><span>收款银行</span><strong>{{ order.withdrawBankName }}</strong></div>
@@ -94,7 +98,7 @@ import { payApi, proofFileNames } from '@/api/pay'
 import { cashierBlacklistApi } from '@/api/cashierBlacklist'
 import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink } from '@/utils/order'
+import { hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, withdrawSourceLabel } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'

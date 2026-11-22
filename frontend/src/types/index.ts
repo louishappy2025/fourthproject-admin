@@ -305,6 +305,9 @@ export interface PayOrder {
   /** 当前可执行的审核动作；null 表示不可审核。未下发时前端按 status 兜底 */
   matchAvailableActions?: Array<'approve' | 'reject' | 'mark-abnormal' | 'upload-proof' | 'direct-success' | 'fail'> | null
   withdrawOrderNo?: string | null
+  /** 撮合代付单所属系统；与当前系统相同时前端展示为本系统 */
+  withdrawTenantId?: number | null
+  withdrawTenantName?: string | null
   /** 撮合代付单收款账户名 */
   withdrawAccountName?: string | null
   /** 撮合代付单收款账号 */
@@ -337,6 +340,12 @@ export interface PayOrderQuery {
   endAt?: string
   /** 收银台订单：会员 ID 精确匹配 */
   payerUserName?: string
+  /** 收银台订单：付款人姓名，模糊匹配 */
+  payerRealName?: string
+  /** 收银台订单：收款人姓名，模糊匹配 */
+  withdrawAccountName?: string
+  /** 收银台订单：代付来源，精确匹配 */
+  withdrawTenantId?: number
 }
 
 /** 代付订单列表查询（含代付专有筛选字段） */

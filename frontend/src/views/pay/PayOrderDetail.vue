@@ -168,6 +168,7 @@
               <div v-if="order.payerStats.avgBuyAmount != null" class="detail-row"><span class="label">平均金额</span><span class="value">{{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</span></div>
             </template>
             <div class="detail-row"><span class="label">代付单号</span><span class="value mono">{{ order.withdrawOrderNo || '-' }}</span></div>
+            <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="detail-row"><span class="label">代付来源</span><span class="value">{{ withdrawSourceLabel(order, authStore.tenantId) }}</span></div>
             <div v-if="order.withdrawPaymentMethod" class="detail-row"><span class="label">收款方式</span><span class="value">{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</span></div>
             <div v-if="order.withdrawAccountName" class="detail-row"><span class="label">收款户名</span><span class="value">{{ order.withdrawAccountName }}</span></div>
             <div v-if="order.withdrawBankName" class="detail-row"><span class="label">收款银行</span><span class="value">{{ order.withdrawBankName }}</span></div>
@@ -426,7 +427,7 @@ import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, hasMatchReviewAction, hasMatchAction, isPayTestOrder, isOrderConcurrentConflict, isHttpLink, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, hasMatchReviewAction, hasMatchAction, isPayTestOrder, isOrderConcurrentConflict, isHttpLink, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 

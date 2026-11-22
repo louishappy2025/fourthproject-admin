@@ -5,6 +5,22 @@ export function isHttpLink(value?: string | null) {
   return /^https?:\/\//i.test((value ?? '').trim())
 }
 
+/** 代付来源：与当前系统相同显示本系统，否则显示返回的名称 */
+export function withdrawSourceLabel(
+  row: { withdrawTenantId?: number | null; withdrawTenantName?: string | null },
+  currentTenantId?: number | null,
+) {
+  if (row.withdrawTenantId == null && !row.withdrawTenantName?.trim()) return ''
+  if (
+    currentTenantId != null
+    && row.withdrawTenantId != null
+    && Number(row.withdrawTenantId) === Number(currentTenantId)
+  ) {
+    return '本系统'
+  }
+  return row.withdrawTenantName?.trim() || ''
+}
+
 /** 订单写操作查询参数：expectedStatus = 页面当前展示的 status（docs/api-order.md 3.0） */
 export function orderWriteConfig(
   expectedStatus?: string | null,

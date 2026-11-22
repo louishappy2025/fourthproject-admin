@@ -66,6 +66,17 @@
       <el-form-item label="会员 ID">
         <el-input v-model="query.payerUserName" placeholder="精确匹配" clearable style="width: 180px" />
       </el-form-item>
+      <el-form-item label="付款人">
+        <el-input v-model="query.payerRealName" placeholder="模糊搜索" clearable style="width: 140px" />
+      </el-form-item>
+      <el-form-item label="收款人">
+        <el-input v-model="query.withdrawAccountName" placeholder="模糊搜索" clearable style="width: 140px" />
+      </el-form-item>
+      <el-form-item label="代付来源">
+        <el-select v-model="query.withdrawTenantId" placeholder="全部" clearable filterable style="width: 160px">
+          <el-option v-for="item in sourceOptions" :key="item.id" :label="item.label" :value="item.id" />
+        </el-select>
+      </el-form-item>
     </SearchBar>
 
     <div v-loading="statsLoading" class="order-stats order-stats--cols-5">
@@ -121,6 +132,9 @@
             </div>
             <span v-else class="text-muted">-</span>
           </template>
+        </el-table-column>
+        <el-table-column label="代付来源" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">{{ withdrawSourceLabel(row, authStore.tenantId) || '-' }}</template>
         </el-table-column>
         <el-table-column label="商户" prop="merchantName" min-width="120" show-overflow-tooltip />
         <el-table-column label="订单金额" prop="amount" min-width="100" align="right">
@@ -251,6 +265,7 @@ import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
+import { platformApi } from '@/api/platform'
 import { useAuthStore } from '@/stores/auth'
 import type { CashierOrderStats, CashierOrderStatsQuery, PayOrder, PayOrderQuery, MerchantOption, AgentOption } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, todayDateRange } from '@/utils/date'
@@ -264,6 +279,7 @@ import {
   isOrderConcurrentConflict,
   isHttpLink,
   matchStatusLabel,
+  withdrawSourceLabel,
   confirmPayReverseDeductMerchant,
 } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
@@ -301,6 +317,7 @@ const initialCreatedRange = todayDateRange()
 const dateRange = ref<[string, string] | null>(initialCreatedRange)
 const merchantOptions = ref<MerchantOption[]>([])
 const agentOptions = ref<AgentOption[]>([])
+const sourceOptions = ref<{ id: number; label: string }[]>([])
 
 const statCards = computed(() => [
   { key: 'matched', title: '待付款', group: stats.value.matched ?? EMPTY_GROUP },
@@ -329,6 +346,9 @@ const query = reactive<PayOrderQuery>({
   amountMin: undefined,
   amountMax: undefined,
   payerUserName: '',
+  payerRealName: '',
+  withdrawAccountName: '',
+  withdrawTenantId: undefined,
   startAt: normalizeRangeStart(initialCreatedRange[0]),
   endAt: normalizeRangeEnd(initialCreatedRange[1]),
 })
@@ -352,6 +372,7 @@ async function loadData(opts?: { silent?: boolean }) {
     list.value = res.records
     total.value = res.totalRow
     stats.value = s
+    rememberSources(res.records)
   } finally {
     if (!silent) {
       loading.value = false
@@ -384,6 +405,9 @@ function onReset() {
     merchantId: undefined,
     agentId: undefined,
     payerUserName: '',
+    payerRealName: '',
+    withdrawAccountName: '',
+    withdrawTenantId: undefined,
     startAt: normalizeRangeStart(today[0]),
     endAt: normalizeRangeEnd(today[1]),
   })
@@ -522,14 +546,38 @@ async function handleReverse(platformOrderNo: string) {
   }
 }
 
+function rememberSources(rows: PayOrder[]) {
+  for (const row of rows) {
+    const id = row.withdrawTenantId
+    if (id == null || sourceOptions.value.some(item => item.id === id)) continue
+    const label = withdrawSourceLabel(row, authStore.tenantId)
+    if (label) sourceOptions.value.push({ id, label })
+  }
+}
+
 async function loadOptions() {
   const opts = { includeDisabled: true }
-  const results = await Promise.allSettled([
+  const tasks: Promise<unknown>[] = [
     payMerchantApi.getOptions(opts),
     agentApi.getOptions(opts),
-  ])
-  if (results[0].status === 'fulfilled') merchantOptions.value = results[0].value || []
-  if (results[1].status === 'fulfilled') agentOptions.value = results[1].value || []
+  ]
+  if (authStore.isSuperAdmin) {
+    tasks.push(platformApi.getTenants({ pageNumber: 1, pageSize: 500 }))
+  }
+  const results = await Promise.allSettled(tasks)
+  if (results[0].status === 'fulfilled') merchantOptions.value = (results[0].value as MerchantOption[]) || []
+  if (results[1].status === 'fulfilled') agentOptions.value = (results[1].value as AgentOption[]) || []
+  const sources: { id: number; label: string }[] = []
+  if (authStore.tenantId != null) sources.push({ id: authStore.tenantId, label: '本系统' })
+  if (results[2]?.status === 'fulfilled') {
+    const page = results[2].value as { records?: { id: number; tenantName?: string; systemName?: string }[] }
+    for (const item of page.records || []) {
+      if (sources.some(option => option.id === item.id)) continue
+      const label = item.systemName?.trim() || item.tenantName?.trim()
+      if (label) sources.push({ id: item.id, label })
+    }
+  }
+  sourceOptions.value = sources
 }
 
 onMounted(() => { loadData(); loadOptions() })
