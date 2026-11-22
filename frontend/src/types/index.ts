@@ -365,7 +365,7 @@ export interface WithdrawOrderQuery extends PayOrderQuery {
   isReversed?: boolean
   /** true 仅返回已拆分父单（status=split） */
   isSplitParent?: boolean
-  /** 代付单曾被该系统的收银台撮合过 */
+  /** 与该系统仍有效或已成功的收银台撮合（locked / proof_submitted / success），已释放或失败不计入 */
   sharedToTenantId?: number
   finishedStartAt?: string
   finishedEndAt?: string
