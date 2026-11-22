@@ -67,8 +67,8 @@
           </div>
         </div>
 
-        <!-- 三方信息 -->
-        <div class="detail-card">
+        <!-- 三方信息；收银台订单没有供应商和通道，这块改为撮合信息 -->
+        <div v-if="!cashierOrder" class="detail-card">
           <div class="detail-card-title">三方信息</div>
           <div class="detail-rows">
             <div class="detail-row">
@@ -90,6 +90,57 @@
             <div v-if="order.remark" class="detail-row">
               <span class="label">备注</span>
               <span class="value">{{ order.remark }}</span>
+            </div>
+          </div>
+        </div>
+        <div v-else class="detail-card">
+          <div class="detail-card-title">收银台撮合</div>
+          <div v-if="order.matchProofResubmittedAt" class="resubmit-tip">
+            已重新提交凭证（{{ order.matchProofResubmittedAt }}）
+          </div>
+          <div class="detail-rows">
+            <div class="detail-row"><span class="label">会员 ID</span><span class="value mono">{{ order.payerUserName || '-' }}</span></div>
+            <div class="detail-row"><span class="label">付款人</span><span class="value">{{ order.payerRealName || '-' }}</span></div>
+            <template v-if="order.payerStats">
+              <div class="detail-row"><span class="label">充值次数</span><span class="value">{{ order.payerStats.totalBuyCount }}</span></div>
+              <div class="detail-row"><span class="label">近一个月买币次数</span><span class="value">{{ order.payerStats.monthBuyCount }}</span></div>
+              <div class="detail-row"><span class="label">今日买币次数</span><span class="value">{{ order.payerStats.todayBuyCount }}</span></div>
+              <div v-if="order.payerStats.maxBuyAmount != null" class="detail-row"><span class="label">历史最高金额</span><span class="value">{{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</span></div>
+              <div v-if="order.payerStats.avgBuyAmount != null" class="detail-row"><span class="label">平均金额</span><span class="value">{{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</span></div>
+            </template>
+            <div class="detail-row"><span class="label">代付单号</span><span class="value mono">{{ order.withdrawOrderNo || '-' }}</span></div>
+            <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="detail-row"><span class="label">代付来源</span><span class="value">{{ withdrawSourceLabel(order, authStore.tenantId) }}</span></div>
+            <div v-if="order.withdrawPaymentMethod" class="detail-row"><span class="label">收款方式</span><span class="value">{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</span></div>
+            <div v-if="order.withdrawAccountName" class="detail-row"><span class="label">收款户名</span><span class="value">{{ order.withdrawAccountName }}</span></div>
+            <div v-if="order.withdrawBankName" class="detail-row"><span class="label">收款银行</span><span class="value">{{ order.withdrawBankName }}</span></div>
+            <div v-if="order.withdrawAccountNo" class="detail-row"><span class="label">收款账号</span><span class="value mono">{{ order.withdrawAccountNo }}</span></div>
+            <div v-if="order.withdrawSubbranch" class="detail-row">
+              <span class="label">{{ isHttpLink(order.withdrawSubbranch) ? '付款码' : '开户支行' }}</span>
+              <a
+                v-if="isHttpLink(order.withdrawSubbranch)"
+                class="value payee-link"
+                :href="order.withdrawSubbranch"
+                target="_blank"
+                rel="noopener noreferrer"
+              >{{ order.withdrawSubbranch }}</a>
+              <span v-else class="value">{{ order.withdrawSubbranch }}</span>
+            </div>
+            <div v-if="order.matchExpireAt" class="detail-row"><span class="label">凭证时限</span><span class="value">{{ order.matchExpireAt }}</span></div>
+            <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
+            <div v-if="order.matchAbnormalAt" class="detail-row"><span class="label">标记异常时间</span><span class="value">{{ order.matchAbnormalAt }}</span></div>
+            <div v-if="order.matchRejectRemark" class="detail-row"><span class="label">驳回内部备注</span><span class="value">{{ order.matchRejectRemark }}</span></div>
+            <div v-if="order.failReason && order.status !== 'forward_failed'" class="detail-row">
+              <span class="label">失败原因</span>
+              <span class="value" style="color:#f87171">{{ order.failReason }}</span>
+            </div>
+            <div v-if="order.cancelReason" class="detail-row"><span class="label">取消原因</span><span class="value">{{ order.cancelReason }}</span></div>
+            <div v-if="order.remark" class="detail-row"><span class="label">备注</span><span class="value">{{ order.remark }}</span></div>
+            <div v-if="order.matchProofPath" class="detail-row col">
+              <span class="label">转账凭证</span>
+              <div v-if="proofUrls.length" class="proof-grid">
+                <img v-for="url in proofUrls" :key="url" :src="url" alt="转账凭证" class="proof-img" @click="proofViewerRef?.open(proofUrls, url)">
+              </div>
+              <p v-else class="proof-empty">凭证加载失败</p>
             </div>
           </div>
         </div>
@@ -148,52 +199,6 @@
             <div class="detail-row">
               <span class="label">平台净收益</span>
               <span class="value income">{{ formatCnyYuan(order.income) }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="order.payerUserName || order.payerRealName || order.payerStats || order.matchStatus || order.withdrawOrderNo || order.matchRejectRemark" class="detail-card">
-          <div class="detail-card-title">收银台撮合</div>
-          <div v-if="order.matchProofResubmittedAt" class="resubmit-tip">
-            已重新提交凭证（{{ order.matchProofResubmittedAt }}）
-          </div>
-          <div class="detail-rows">
-            <div class="detail-row"><span class="label">会员 ID</span><span class="value mono">{{ order.payerUserName || '-' }}</span></div>
-            <div class="detail-row"><span class="label">付款人</span><span class="value">{{ order.payerRealName || '-' }}</span></div>
-            <template v-if="order.payerStats">
-              <div class="detail-row"><span class="label">充值次数</span><span class="value">{{ order.payerStats.totalBuyCount }}</span></div>
-              <div class="detail-row"><span class="label">近一个月买币次数</span><span class="value">{{ order.payerStats.monthBuyCount }}</span></div>
-              <div class="detail-row"><span class="label">今日买币次数</span><span class="value">{{ order.payerStats.todayBuyCount }}</span></div>
-              <div v-if="order.payerStats.maxBuyAmount != null" class="detail-row"><span class="label">历史最高金额</span><span class="value">{{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</span></div>
-              <div v-if="order.payerStats.avgBuyAmount != null" class="detail-row"><span class="label">平均金额</span><span class="value">{{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</span></div>
-            </template>
-            <div class="detail-row"><span class="label">代付单号</span><span class="value mono">{{ order.withdrawOrderNo || '-' }}</span></div>
-            <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="detail-row"><span class="label">代付来源</span><span class="value">{{ withdrawSourceLabel(order, authStore.tenantId) }}</span></div>
-            <div v-if="order.withdrawPaymentMethod" class="detail-row"><span class="label">收款方式</span><span class="value">{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</span></div>
-            <div v-if="order.withdrawAccountName" class="detail-row"><span class="label">收款户名</span><span class="value">{{ order.withdrawAccountName }}</span></div>
-            <div v-if="order.withdrawBankName" class="detail-row"><span class="label">收款银行</span><span class="value">{{ order.withdrawBankName }}</span></div>
-            <div v-if="order.withdrawAccountNo" class="detail-row"><span class="label">收款账号</span><span class="value mono">{{ order.withdrawAccountNo }}</span></div>
-            <div v-if="order.withdrawSubbranch" class="detail-row">
-              <span class="label">{{ isHttpLink(order.withdrawSubbranch) ? '付款码' : '开户支行' }}</span>
-              <a
-                v-if="isHttpLink(order.withdrawSubbranch)"
-                class="value payee-link"
-                :href="order.withdrawSubbranch"
-                target="_blank"
-                rel="noopener noreferrer"
-              >{{ order.withdrawSubbranch }}</a>
-              <span v-else class="value">{{ order.withdrawSubbranch }}</span>
-            </div>
-            <div v-if="order.matchExpireAt" class="detail-row"><span class="label">凭证时限</span><span class="value">{{ order.matchExpireAt }}</span></div>
-            <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
-            <div v-if="order.matchAbnormalAt" class="detail-row"><span class="label">标记异常时间</span><span class="value">{{ order.matchAbnormalAt }}</span></div>
-            <div v-if="order.matchRejectRemark" class="detail-row"><span class="label">驳回内部备注</span><span class="value">{{ order.matchRejectRemark }}</span></div>
-            <div v-if="order.matchProofPath" class="detail-row col">
-              <span class="label">转账凭证</span>
-              <div v-if="proofUrls.length" class="proof-grid">
-                <img v-for="url in proofUrls" :key="url" :src="url" alt="转账凭证" class="proof-img" @click="proofViewerRef?.open(proofUrls, url)">
-              </div>
-              <p v-else class="proof-empty">凭证加载失败</p>
             </div>
           </div>
         </div>
