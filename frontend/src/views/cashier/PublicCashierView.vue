@@ -356,9 +356,9 @@
               打开支付宝
               <span class="open-ali-arrow">›</span>
             </button>
-            <button type="button" class="rematch-btn" :disabled="rematching || matchTimedOut" @click="rematchAccount">
+            <button type="button" class="rematch-btn" :disabled="rematching || matchTimedOut || rematchExhausted" @click="rematchAccount">
               <img src="/cashier/icon-refresh.svg" class="refresh-ico" alt="">
-              {{ rematching ? '正在获取…' : '无法转账，重新获取账号' }}
+              {{ rematchButtonLabel }}
             </button>
           </div>
 
@@ -1140,6 +1140,12 @@ const payeeQrUrl = computed(() => {
   return isHttpLink(no) ? no : ''
 })
 const payeeQrDataUrl = ref('')
+const rematchExhausted = computed(() => session.value?.rematchRemaining === 0)
+const rematchButtonLabel = computed(() => {
+  if (rematching.value) return '正在获取…'
+  if (rematchExhausted.value) return '更换次数已用完'
+  return '无法转账，重新获取账号'
+})
 watch(payeeQrUrl, async (url) => {
   if (!url) {
     payeeQrDataUrl.value = ''
@@ -1774,18 +1780,27 @@ function openAlipayApp() {
 }
 
 async function rematchAccount() {
+  if (rematchExhausted.value || matchTimedOut.value) return
+  let reason = ''
   try {
-    await ElMessageBox.confirm('将重新匹配收款账号，当前账号将释放。确认继续？', '重新获取账号', {
-      type: 'warning',
+    const { value } = await ElMessageBox.prompt('请填写无法转账的原因。确认后将更换收款账号。', '重新获取账号', {
       confirmButtonText: '确认',
       cancelButtonText: '取消',
+      inputPlaceholder: '请输入原因',
+      inputValidator: (val) => {
+        const text = (val || '').trim()
+        if (!text) return '请填写无法转账的原因'
+        if (text.length > 255) return '原因不能超过255个字符'
+        return true
+      },
     })
+    reason = (value || '').trim()
   } catch {
     return
   }
   rematching.value = true
   try {
-    const data = await publicApi.rematchCashier(token.value)
+    const data = await publicApi.rematchCashier(token.value, reason)
     const expireAt = data.expireAt ?? null
     const amount = Number(data.amount)
     const nextAmount = Number.isFinite(amount) ? amount : session.value?.amount ?? 0
@@ -1802,7 +1817,11 @@ async function rematchAccount() {
     warnedDeadline.value = null
     ElMessage.success('已重新获取账号')
   } catch (err) {
-    ElMessage.error(axiosMessage(err, '暂时无法更换账号，请稍后再试'))
+    const message = axiosMessage(err, '暂时无法更换账号，请稍后再试')
+    if (message.includes('次数已达上限') && session.value) {
+      session.value = { ...session.value, rematchRemaining: 0 }
+    }
+    ElMessage.error(message)
   } finally {
     rematching.value = false
   }

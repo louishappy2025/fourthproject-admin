@@ -98,6 +98,10 @@ export interface PublicCashierSession {
   cardType?: string | null
   /** 仅 phase=matched：与该阶段 expireAt 相同 */
   matchExpireAt?: string | null
+  /** 仅 phase=matched：当前订单已成功更换收款账号次数 */
+  rematchCount?: number | null
+  /** 仅 phase=matched：剩余可更换次数；0 时禁用换号 */
+  rematchRemaining?: number | null
   /** 仅 phase=abnormal：审核异常说明，原样展示 */
   abnormalRemark?: string | null
   /** 仅 phase=abnormal：标记异常时间 */

@@ -64,11 +64,11 @@ export const publicApi = {
       ),
     ),
 
-  rematchCashier: (token: string) =>
+  rematchCashier: (token: string, reason: string) =>
     withServerClock(() =>
       http.post<PublicCashierSession, PublicCashierSession>(
         `/api/public/cashier/${token}/rematch`,
-        {},
+        { reason },
         publicOpts,
       ),
     ),
