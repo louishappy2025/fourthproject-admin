@@ -173,25 +173,49 @@ export function canShowPayMarkFailed(row: { status: string }): boolean {
 }
 
 export type MatchReviewAction = 'approve' | 'reject' | 'mark-abnormal'
+export type MatchAction = MatchReviewAction | 'upload-proof' | 'direct-success' | 'fail'
+
+const MATCH_ACTIONS: readonly MatchAction[] = [
+  'approve',
+  'reject',
+  'mark-abnormal',
+  'upload-proof',
+  'direct-success',
+  'fail',
+]
 
 type MatchReviewRow = {
   status?: string | null
   matchAvailableActions?: readonly string[] | null
 }
 
-/** 优先用详情里的 matchAvailableActions；字段未下发时按 status 兜底 */
-export function matchReviewActions(row: MatchReviewRow): MatchReviewAction[] {
+function isMatchAction(action: string): action is MatchAction {
+  return (MATCH_ACTIONS as readonly string[]).includes(action)
+}
+
+/** 优先用订单上的 matchAvailableActions；字段未下发时按 status 兜底 */
+export function matchActions(row: MatchReviewRow): MatchAction[] {
   if (Array.isArray(row.matchAvailableActions)) {
-    return row.matchAvailableActions.filter(
-      (action): action is MatchReviewAction =>
-        action === 'approve' || action === 'reject' || action === 'mark-abnormal',
-    )
+    return row.matchAvailableActions.filter(isMatchAction)
   }
   if (row.matchAvailableActions === null) return []
   const status = String(row.status || '').trim()
   if (status === 'pending_review') return ['approve', 'reject', 'mark-abnormal']
   if (status === 'abnormal') return ['approve', 'reject']
+  if (status === 'matched') return ['upload-proof', 'direct-success', 'fail']
   return []
+}
+
+export function hasMatchAction(row: MatchReviewRow, action: MatchAction): boolean {
+  return matchActions(row).includes(action)
+}
+
+/** 优先用详情里的 matchAvailableActions；字段未下发时按 status 兜底 */
+export function matchReviewActions(row: MatchReviewRow): MatchReviewAction[] {
+  return matchActions(row).filter(
+    (action): action is MatchReviewAction =>
+      action === 'approve' || action === 'reject' || action === 'mark-abnormal',
+  )
 }
 
 /** 收银台凭证审核入口：待审核或异常，且仍有可执行动作 */
@@ -229,8 +253,8 @@ export function canShowWithdrawMarkFailed(row: { status: string }): boolean {
 }
 
 /** 收银台已撮合、付款方尚未上传凭证时，运营可强制失败 */
-export function canShowPayMatchFail(row: { status: string }): boolean {
-  return row.status === 'matched'
+export function canShowPayMatchFail(row: MatchReviewRow): boolean {
+  return hasMatchAction(row, 'fail')
 }
 
 /** 代付驳回（docs 3.13.1）：普通单 created / forward_failed。子单不通知商户，不显示驳回 */

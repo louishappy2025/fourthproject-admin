@@ -244,6 +244,18 @@
             @click="openForwardSubDialog"
           >转发</el-button>
           <el-button
+            v-if="canMatchReview && order && hasMatchAction(order, 'upload-proof')"
+            type="primary"
+            :loading="reviewing === 'upload'"
+            @click="handleUploadProof"
+          >上传凭证</el-button>
+          <el-button
+            v-if="canMatchReview && order && hasMatchAction(order, 'direct-success')"
+            type="success"
+            :loading="reviewing === 'direct'"
+            @click="handleDirectSuccess"
+          >直接成功</el-button>
+          <el-button
             v-if="canMatchReview && order && canShowPayMatchFail(order)"
             type="danger"
             :loading="reviewing === 'fail'"
@@ -356,6 +368,7 @@
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
   <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
   <CashierRejectDialog ref="rejectDialogRef" />
+  <CashierProofUploadDialog ref="proofUploadRef" />
   <ProofImageViewer ref="proofViewerRef" />
 
   <el-dialog
@@ -407,12 +420,13 @@ import StatusTag from './components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
+import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, hasMatchReviewAction, isPayTestOrder, isOrderConcurrentConflict, isHttpLink, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, hasMatchReviewAction, hasMatchAction, isPayTestOrder, isOrderConcurrentConflict, isHttpLink, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -426,7 +440,7 @@ const order = ref<PayOrder | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
-const reviewing = ref<'approve' | 'reject' | 'abnormal' | 'fail' | null>(null)
+const reviewing = ref<'approve' | 'reject' | 'abnormal' | 'fail' | 'upload' | 'direct' | null>(null)
 const reversing = ref(false)
 
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
@@ -450,6 +464,7 @@ const remarkSaving = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const rejectDialogRef = ref<InstanceType<typeof CashierRejectDialog> | null>(null)
+const proofUploadRef = ref<InstanceType<typeof CashierProofUploadDialog> | null>(null)
 const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
@@ -562,6 +577,45 @@ async function confirmForward() {
     else ElMessage.error('转发失败，请稍后重试')
   } finally {
     forwarding.value = false
+  }
+}
+
+async function handleUploadProof() {
+  if (!order.value || !hasMatchAction(order.value, 'upload-proof')) return
+  const files = await proofUploadRef.value?.prompt()
+  if (!files?.length) return
+  reviewing.value = 'upload'
+  try {
+    await payApi.matchUploadProof(platformOrderNo.value, files)
+    ElMessage.success('凭证已上传，订单进入待审核')
+    reload()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+  } finally {
+    reviewing.value = null
+  }
+}
+
+async function handleDirectSuccess() {
+  if (!order.value || !hasMatchAction(order.value, 'direct-success')) return
+  try {
+    await ElMessageBox.confirm(
+      '跳过凭证审核，代收订单和对应代付订单将直接标记成功，并通知双方商户。确认继续？',
+      '直接成功',
+      { type: 'warning', confirmButtonText: '确认成功', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  reviewing.value = 'direct'
+  try {
+    await payApi.matchDirectSuccess(platformOrderNo.value)
+    ElMessage.success('已直接标记成功')
+    reload()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+  } finally {
+    reviewing.value = null
   }
 }
 

@@ -172,7 +172,7 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="170" />
-        <el-table-column label="操作" min-width="280" fixed="right" align="center" class-name="cashier-ops-col">
+        <el-table-column label="操作" min-width="320" fixed="right" align="center" class-name="cashier-ops-col">
           <template #default="{ row }">
             <div class="table-actions table-actions--cols-3">
               <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
@@ -183,6 +183,22 @@
                 size="small"
                 @click="openMatchReview(row)"
               >审核</el-button>
+              <el-button
+                v-if="canMatchReview && hasMatchAction(row, 'upload-proof')"
+                text
+                type="primary"
+                size="small"
+                :loading="uploadingId === row.platformOrderNo"
+                @click="handleUploadProof(row)"
+              >上传凭证</el-button>
+              <el-button
+                v-if="canMatchReview && hasMatchAction(row, 'direct-success')"
+                text
+                type="success"
+                size="small"
+                :loading="directingId === row.platformOrderNo"
+                @click="handleDirectSuccess(row)"
+              >直接成功</el-button>
               <el-button
                 v-if="canMatchReview && canShowPayMatchFail(row)"
                 text
@@ -215,6 +231,7 @@
 
   <PayOrderDetail ref="detailDialogRef" @refreshList="loadData" />
   <PayMatchReviewDialog ref="matchReviewRef" @success="loadData" />
+  <CashierProofUploadDialog ref="proofUploadRef" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
 </template>
 
@@ -229,6 +246,7 @@ import { useListAutoRefresh } from '@/composables/useListAutoRefresh'
 import StatusTag from './components/StatusTag.vue'
 import PayOrderDetail from './PayOrderDetail.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
+import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
@@ -239,6 +257,7 @@ import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeS
 import {
   canShowPayMatchReview,
   canShowPayMatchFail,
+  hasMatchAction,
   canShowPayReverse,
   formatAvgSuccessSeconds,
   isPayTestOrder,
@@ -257,9 +276,12 @@ const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(null)
+const proofUploadRef = ref<InstanceType<typeof CashierProofUploadDialog> | null>(null)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const reversingId = ref<string | null>(null)
 const failingId = ref<string | null>(null)
+const uploadingId = ref<string | null>(null)
+const directingId = ref<string | null>(null)
 
 const EMPTY_GROUP = { count: 0, totalAmount: 0, totalFee: 0 }
 const EMPTY_STATS: CashierOrderStats = {
@@ -395,6 +417,45 @@ function hasPayee(row: PayOrder) {
 
 function openMatchReview(row: PayOrder) {
   matchReviewRef.value?.open(row.platformOrderNo, row.payerStats)
+}
+
+async function handleUploadProof(row: PayOrder) {
+  if (!hasMatchAction(row, 'upload-proof')) return
+  const files = await proofUploadRef.value?.prompt()
+  if (!files?.length) return
+  uploadingId.value = row.platformOrderNo
+  try {
+    await payApi.matchUploadProof(row.platformOrderNo, files)
+    ElMessage.success('凭证已上传，订单进入待审核')
+    loadData()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+  } finally {
+    uploadingId.value = null
+  }
+}
+
+async function handleDirectSuccess(row: PayOrder) {
+  if (!hasMatchAction(row, 'direct-success')) return
+  try {
+    await ElMessageBox.confirm(
+      '跳过凭证审核，代收订单和对应代付订单将直接标记成功，并通知双方商户。确认继续？',
+      '直接成功',
+      { type: 'warning', confirmButtonText: '确认成功', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  directingId.value = row.platformOrderNo
+  try {
+    await payApi.matchDirectSuccess(row.platformOrderNo)
+    ElMessage.success('已直接标记成功')
+    loadData()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+  } finally {
+    directingId.value = null
+  }
 }
 
 async function handleMatchFail(row: PayOrder) {
