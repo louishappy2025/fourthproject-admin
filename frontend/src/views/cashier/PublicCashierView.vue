@@ -959,6 +959,46 @@
           </div>
         </div>
 
+        <div v-if="showRematchConfirm" class="overlay overlay-remind">
+          <div class="cancel-card">
+            <div class="cancel-frame" aria-hidden="true">
+              <img src="/cashier/cancel-dialog-top.png" alt="">
+              <i class="cancel-frame-mid"></i>
+              <img src="/cashier/cancel-dialog-bottom.png" alt="">
+            </div>
+            <div class="cancel-close-wrap">
+              <button type="button" class="cancel-close" aria-label="关闭" @click="showRematchConfirm = false"></button>
+            </div>
+            <div class="cancel-body">
+              <h3>重新获取账号</h3>
+              <p class="cancel-lead">请选择无法转账的原因：</p>
+              <div class="cancel-reasons">
+                <button
+                  v-for="(item, index) in REMATCH_REASONS"
+                  :key="item"
+                  type="button"
+                  class="cancel-reason-item"
+                  :class="{ 'is-on': rematchPick === item }"
+                  @click="rematchPick = item"
+                >
+                  <span>{{ reasonLetter(index) }}. {{ item }}</span>
+                  <i class="cancel-radio"></i>
+                </button>
+              </div>
+              <div class="cancel-warn">
+                <span class="cancel-warn-ico">!</span>
+                <p>确认更换收款账号？<br>当前账号将被释放。</p>
+              </div>
+              <div class="cancel-actions">
+                <button type="button" class="cancel-keep" :disabled="rematching" @click="showRematchConfirm = false">返回</button>
+                <button type="button" class="cancel-sure" :disabled="rematching" @click="confirmRematch">
+                  {{ rematching ? '正在获取…' : '确认更换' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div v-if="showExpireWarn" class="overlay overlay-remind overlay-expire">
           <div class="expire-warn-card">
             <img class="expire-warn-bg" src="/cashier/expire-warn-bg.png" alt="">
@@ -1021,7 +1061,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import QRCode from 'qrcode'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { formatCnyYuan } from '@/utils/amountFormat'
@@ -1035,6 +1075,15 @@ const CANCEL_REASONS = [
   '收款账号设置隐私，查不到账号',
   '银行卡状态异常',
   '支付宝反诈风险',
+  '我想更换账号',
+]
+const REMATCH_REASONS = [
+  '收款账号限制收款',
+  '账号或户名错误',
+  '收款账号设置隐私，查不到账号',
+  '银行卡状态异常',
+  '支付宝反诈风险',
+  '银行名称有误',
   '我想更换账号',
 ]
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
@@ -1060,6 +1109,8 @@ const showIntro = ref(false)
 const showRemind = ref(false)
 const showCancelConfirm = ref(false)
 const cancelPick = ref('')
+const showRematchConfirm = ref(false)
+const rematchPick = ref('')
 const showExpireWarn = ref(false)
 const extending = ref(false)
 const warnedDeadline = ref<number | null>(null)
@@ -1351,7 +1402,7 @@ const REMIND_PHASES: CashierPhase[] = ['matched', 'iframe', 'pay_link']
 
 function payRemindActive() {
   const phase = session.value?.phase
-  if (!phase || !REMIND_PHASES.includes(phase) || showIntro.value || uploading.value || showCancelConfirm.value) return false
+  if (!phase || !REMIND_PHASES.includes(phase) || showIntro.value || uploading.value || showCancelConfirm.value || showRematchConfirm.value) return false
   if (phase === 'matched' && matchTimedOut.value) return false
   if (payDeadlineMs.value != null && payRemainMs.value <= 0) return false
   return true
@@ -1779,25 +1830,21 @@ function openAlipayApp() {
   window.location.href = 'alipays://platformapi/startapp'
 }
 
-async function rematchAccount() {
-  if (rematchExhausted.value || matchTimedOut.value) return
-  let reason = ''
-  try {
-    const { value } = await ElMessageBox.prompt('请填写无法转账的原因。确认后将更换收款账号。', '重新获取账号', {
-      confirmButtonText: '确认',
-      cancelButtonText: '取消',
-      inputPlaceholder: '请输入原因',
-      inputValidator: (val) => {
-        const text = (val || '').trim()
-        if (!text) return '请填写无法转账的原因'
-        if (text.length > 255) return '原因不能超过255个字符'
-        return true
-      },
-    })
-    reason = (value || '').trim()
-  } catch {
-    return
-  }
+function reasonLetter(index: number) {
+  return String.fromCharCode(97 + index)
+}
+
+function rematchAccount() {
+  if (rematchExhausted.value || matchTimedOut.value || rematching.value) return
+  rematchPick.value = REMATCH_REASONS[0]
+  showRemind.value = false
+  showRematchConfirm.value = true
+}
+
+async function confirmRematch() {
+  if (rematching.value || rematchExhausted.value) return
+  const reason = rematchPick.value.trim()
+  if (!reason) return
   rematching.value = true
   try {
     const data = await publicApi.rematchCashier(token.value, reason)
@@ -1815,11 +1862,13 @@ async function rematchAccount() {
     })
     showExpireWarn.value = false
     warnedDeadline.value = null
+    showRematchConfirm.value = false
     ElMessage.success('已重新获取账号')
   } catch (err) {
     const message = axiosMessage(err, '暂时无法更换账号，请稍后再试')
     if (message.includes('次数已达上限') && session.value) {
       session.value = { ...session.value, rematchRemaining: 0 }
+      showRematchConfirm.value = false
     }
     ElMessage.error(message)
   } finally {
