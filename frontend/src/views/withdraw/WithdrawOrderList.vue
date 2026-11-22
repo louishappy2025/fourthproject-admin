@@ -36,8 +36,8 @@
         </el-select>
       </el-form-item>
       <el-form-item label="拆单过滤">
-        <el-select v-model="query.isSplitParent" placeholder="全部" clearable style="width: 140px">
-          <el-option label="仅已拆分父单" :value="true" />
+        <el-select v-model="query.isSplitParent" placeholder="全部" clearable style="width: 160px">
+          <el-option label="存在子单的父单" :value="true" />
         </el-select>
       </el-form-item>
       <el-form-item label="共享给">

@@ -363,7 +363,7 @@ export interface WithdrawOrderQuery extends PayOrderQuery {
   bankName?: string
   parentOrderNo?: string
   isReversed?: boolean
-  /** true 仅返回已拆分父单（status=split） */
+  /** true 仅返回存在子单的父单，含处理中 split 及同步完成后的 success / failed */
   isSplitParent?: boolean
   /** 与该系统仍有效或已成功的收银台撮合（locked / proof_submitted / success），已释放或失败不计入 */
   sharedToTenantId?: number
