@@ -1706,8 +1706,17 @@ function goBack() {
 }
 
 function recreateOrder() {
-  ElMessage.info('请返回重新创建订单')
-  goBack()
+  if (window.history.length > 1) {
+    window.history.back()
+    return
+  }
+  window.close()
+  const referrer = document.referrer
+  window.setTimeout(() => {
+    if (document.visibilityState === 'visible' && referrer && referrer !== window.location.href) {
+      window.location.replace(referrer)
+    }
+  }, 200)
 }
 
 function openNativePay() {
