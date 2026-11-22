@@ -142,11 +142,13 @@
             <span class="amount-text">{{ formatCnyYuan(row.amount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="会员 ID" prop="payerUserName" min-width="140" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.payerUserName || '-' }}</template>
-        </el-table-column>
-        <el-table-column label="付款人" prop="payerRealName" min-width="100" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.payerRealName || '-' }}</template>
+        <el-table-column label="会员" min-width="160">
+          <template #default="{ row }">
+            <div class="order-nos">
+              <span class="order-no-platform">{{ row.payerUserName || '-' }}</span>
+              <span class="order-no-sub">付款人 {{ row.payerRealName || '-' }}</span>
+            </div>
+          </template>
         </el-table-column>
         <el-table-column label="会员统计" min-width="200" show-overflow-tooltip>
           <template #default="{ row }">
@@ -164,6 +166,16 @@
             <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" />
           </template>
         </el-table-column>
+        <el-table-column label="回调状态" prop="notifyStatus" min-width="90" align="center">
+          <template #default="{ row }">
+            <el-tag
+              v-if="row.notifyStatus"
+              :type="row.notifyStatus === 'success' ? 'success' : row.notifyStatus === 'failed' ? 'warning' : 'info'"
+              size="small"
+            >{{ row.notifyStatusName || row.notifyStatus }}</el-tag>
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="撮合状态" min-width="110" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.matchStatus" :type="matchStatusTag(row.matchStatus)" size="small">
@@ -171,9 +183,6 @@
             </el-tag>
             <span v-else class="text-muted">-</span>
           </template>
-        </el-table-column>
-        <el-table-column label="撮合超时" prop="matchExpireAt" min-width="160">
-          <template #default="{ row }">{{ row.matchExpireAt || '-' }}</template>
         </el-table-column>
         <el-table-column label="异常说明" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">{{ row.matchAbnormalRemark || '-' }}</template>
@@ -185,7 +194,16 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" prop="createdAt" min-width="170" />
+        <el-table-column label="时间" min-width="190">
+          <template #default="{ row }">
+            <div class="time-col">
+              <span class="time-item"><span class="time-label">创建</span>{{ row.createdAt }}</span>
+              <span v-if="row.matchExpireAt" class="time-item"><span class="time-label">超时</span>{{ row.matchExpireAt }}</span>
+              <span v-if="row.finishedAt" class="time-item"><span class="time-label">完成</span>{{ row.finishedAt }}</span>
+              <span v-if="row.callbackAt" class="time-item"><span class="time-label">回调</span>{{ row.callbackAt }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" min-width="320" fixed="right" align="center" class-name="cashier-ops-col">
           <template #default="{ row }">
             <div class="table-actions table-actions--cols-3">
