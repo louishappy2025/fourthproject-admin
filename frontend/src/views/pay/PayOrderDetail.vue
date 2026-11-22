@@ -255,7 +255,13 @@
             type="success"
             :loading="reviewing === 'direct'"
             @click="handleDirectSuccess"
-          >直接成功</el-button>
+          >强制成功</el-button>
+          <el-button
+            v-if="canMatchReview && order && hasMatchAction(order, 'supplement')"
+            type="warning"
+            :loading="reviewing === 'supplement'"
+            @click="handleSupplement"
+          >补单</el-button>
           <el-button
             v-if="canMatchReview && order && canShowPayMatchFail(order)"
             type="danger"
@@ -427,7 +433,7 @@ import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, hasMatchReviewAction, hasMatchAction, isPayTestOrder, isOrderConcurrentConflict, isHttpLink, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, hasMatchReviewAction, hasMatchAction, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -441,7 +447,7 @@ const order = ref<PayOrder | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
-const reviewing = ref<'approve' | 'reject' | 'abnormal' | 'fail' | 'upload' | 'direct' | null>(null)
+const reviewing = ref<'approve' | 'reject' | 'abnormal' | 'fail' | 'upload' | 'direct' | 'supplement' | null>(null)
 const reversing = ref(false)
 
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
@@ -601,8 +607,8 @@ async function handleDirectSuccess() {
   if (!order.value || !hasMatchAction(order.value, 'direct-success')) return
   try {
     await ElMessageBox.confirm(
-      '跳过凭证审核，代收订单和对应代付订单将直接标记成功，并通知双方商户。确认继续？',
-      '直接成功',
+      '跳过凭证审核，代收订单和对应代付订单将强制标记成功，并通知双方商户。确认继续？',
+      '强制成功',
       { type: 'warning', confirmButtonText: '确认成功', cancelButtonText: '取消' },
     )
   } catch {
@@ -611,10 +617,33 @@ async function handleDirectSuccess() {
   reviewing.value = 'direct'
   try {
     await payApi.matchDirectSuccess(platformOrderNo.value)
-    ElMessage.success('已直接标记成功')
+    ElMessage.success('已强制标记成功')
     reload()
   } catch (err) {
     if (isOrderConcurrentConflict(err)) reload()
+  } finally {
+    reviewing.value = null
+  }
+}
+
+async function handleSupplement() {
+  if (!order.value || !hasMatchAction(order.value, 'supplement')) return
+  try {
+    await ElMessageBox.confirm(
+      '订单已超时。确认会员已付款后，代收订单标记成功并入账，对应代付订单一并处理。',
+      '补单',
+      { type: 'warning', confirmButtonText: '确认补单', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  reviewing.value = 'supplement'
+  try {
+    await payApi.supplement(platformOrderNo.value)
+    ElMessage.success('补单成功')
+    reload()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err) || axiosErrorMessage(err).includes('并发冲突')) reload()
   } finally {
     reviewing.value = null
   }

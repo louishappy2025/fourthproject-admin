@@ -85,6 +85,9 @@ export const payApi = {
   matchDirectSuccess: (platformOrderNo: string) =>
     http.post(`/api/pay/orders/${platformOrderNo}/match-direct-success`),
 
+  supplement: (platformOrderNo: string) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/supplement`),
+
   matchUploadProof: (platformOrderNo: string, files: File[]) => {
     const data = new FormData()
     for (const file of files) data.append('files', file)

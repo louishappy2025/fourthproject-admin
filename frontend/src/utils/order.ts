@@ -189,7 +189,7 @@ export function canShowPayMarkFailed(row: { status: string }): boolean {
 }
 
 export type MatchReviewAction = 'approve' | 'reject' | 'mark-abnormal'
-export type MatchAction = MatchReviewAction | 'upload-proof' | 'direct-success' | 'fail'
+export type MatchAction = MatchReviewAction | 'upload-proof' | 'direct-success' | 'fail' | 'supplement'
 
 const MATCH_ACTIONS: readonly MatchAction[] = [
   'approve',
@@ -198,6 +198,7 @@ const MATCH_ACTIONS: readonly MatchAction[] = [
   'upload-proof',
   'direct-success',
   'fail',
+  'supplement',
 ]
 
 type MatchReviewRow = {
@@ -219,6 +220,7 @@ export function matchActions(row: MatchReviewRow): MatchAction[] {
   if (status === 'pending_review') return ['approve', 'reject', 'mark-abnormal']
   if (status === 'abnormal') return ['approve', 'reject']
   if (status === 'matched') return ['upload-proof', 'direct-success', 'fail']
+  if (status === 'expired') return ['supplement']
   return []
 }
 

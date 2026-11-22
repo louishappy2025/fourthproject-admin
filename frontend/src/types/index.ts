@@ -303,7 +303,7 @@ export interface PayOrder {
   /** 付款方重新提交凭证时间；有值时审核页提示已重新提交 */
   matchProofResubmittedAt?: string | null
   /** 当前可执行的审核动作；null 表示不可审核。未下发时前端按 status 兜底 */
-  matchAvailableActions?: Array<'approve' | 'reject' | 'mark-abnormal' | 'upload-proof' | 'direct-success' | 'fail'> | null
+  matchAvailableActions?: Array<'approve' | 'reject' | 'mark-abnormal' | 'upload-proof' | 'direct-success' | 'fail' | 'supplement'> | null
   withdrawOrderNo?: string | null
   /** 撮合代付单所属系统；与当前系统相同时前端展示为本系统 */
   withdrawTenantId?: number | null

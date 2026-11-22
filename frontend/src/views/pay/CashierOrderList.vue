@@ -212,7 +212,15 @@
                 size="small"
                 :loading="directingId === row.platformOrderNo"
                 @click="handleDirectSuccess(row)"
-              >直接成功</el-button>
+              >强制成功</el-button>
+              <el-button
+                v-if="canMatchReview && hasMatchAction(row, 'supplement')"
+                text
+                type="warning"
+                size="small"
+                :loading="supplementingId === row.platformOrderNo"
+                @click="handleSupplement(row)"
+              >补单</el-button>
               <el-button
                 v-if="canMatchReview && canShowPayMatchFail(row)"
                 text
@@ -277,6 +285,7 @@ import {
   formatAvgSuccessSeconds,
   isPayTestOrder,
   isOrderConcurrentConflict,
+  axiosErrorMessage,
   isHttpLink,
   matchStatusLabel,
   withdrawSourceLabel,
@@ -298,6 +307,7 @@ const reversingId = ref<string | null>(null)
 const failingId = ref<string | null>(null)
 const uploadingId = ref<string | null>(null)
 const directingId = ref<string | null>(null)
+const supplementingId = ref<string | null>(null)
 
 const EMPTY_GROUP = { count: 0, totalAmount: 0, totalFee: 0 }
 const EMPTY_STATS: CashierOrderStats = {
@@ -463,8 +473,8 @@ async function handleDirectSuccess(row: PayOrder) {
   if (!hasMatchAction(row, 'direct-success')) return
   try {
     await ElMessageBox.confirm(
-      '跳过凭证审核，代收订单和对应代付订单将直接标记成功，并通知双方商户。确认继续？',
-      '直接成功',
+      '跳过凭证审核，代收订单和对应代付订单将强制标记成功，并通知双方商户。确认继续？',
+      '强制成功',
       { type: 'warning', confirmButtonText: '确认成功', cancelButtonText: '取消' },
     )
   } catch {
@@ -473,12 +483,35 @@ async function handleDirectSuccess(row: PayOrder) {
   directingId.value = row.platformOrderNo
   try {
     await payApi.matchDirectSuccess(row.platformOrderNo)
-    ElMessage.success('已直接标记成功')
+    ElMessage.success('已强制标记成功')
     loadData()
   } catch (err) {
     if (isOrderConcurrentConflict(err)) loadData()
   } finally {
     directingId.value = null
+  }
+}
+
+async function handleSupplement(row: PayOrder) {
+  if (!hasMatchAction(row, 'supplement')) return
+  try {
+    await ElMessageBox.confirm(
+      '订单已超时。确认会员已付款后，代收订单标记成功并入账，对应代付订单一并处理。',
+      '补单',
+      { type: 'warning', confirmButtonText: '确认补单', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  supplementingId.value = row.platformOrderNo
+  try {
+    await payApi.supplement(row.platformOrderNo)
+    ElMessage.success('补单成功')
+    loadData()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err) || axiosErrorMessage(err).includes('并发冲突')) loadData()
+  } finally {
+    supplementingId.value = null
   }
 }
 
