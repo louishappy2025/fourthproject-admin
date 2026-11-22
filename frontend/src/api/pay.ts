@@ -11,6 +11,7 @@ import type {
   CashierCreateResponse,
   AvailableChannel,
   OpLog,
+  SourceSystemOption,
 } from '@/types'
 
 export function proofFileNames(path?: string | null): string[] {
@@ -29,6 +30,9 @@ export const payApi = {
 
   getCashierOrdersStats: (params: CashierOrderStatsQuery, skipErrorToast = false) =>
     http.get<CashierOrderStats, CashierOrderStats>('/api/pay/cashier-orders/stats', { params, skipErrorToast }),
+
+  listWithdrawSourceTenants: () =>
+    http.get<SourceSystemOption[], SourceSystemOption[]>('/api/pay/cashier-orders/withdraw-source-tenants'),
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<PayOrder, PayOrder>(`/api/pay/orders/${platformOrderNo}`),

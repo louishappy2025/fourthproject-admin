@@ -40,6 +40,11 @@
           <el-option label="仅已拆分父单" :value="true" />
         </el-select>
       </el-form-item>
+      <el-form-item label="共享给">
+        <el-select v-model="query.sharedToTenantId" placeholder="全部" clearable filterable style="width: 160px">
+          <el-option v-for="item in sharedToOptions" :key="item.id" :label="item.label" :value="item.id" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="是否测试">
         <el-select v-model="query.isTest" placeholder="全部" clearable style="width: 100px">
           <el-option label="正式" :value="0" />
@@ -526,6 +531,7 @@ import {
   isOrderConcurrentConflict,
   alertWithdrawUpstreamAcceptedIfNeeded,
   formatAvgSuccessSeconds,
+  sourceSystemLabel,
 } from '@/utils/order'
 import { formatBackendCny, formatBackendCnyYuan, formatCalcCnyYuanOrDash, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -702,6 +708,7 @@ const productOptions = ref<ProductOption[]>([])
 const supplierOptions = ref<SupplierOption[]>([])
 const channelOptions = ref<ChannelOption[]>([])
 const agentOptions = ref<AgentOption[]>([])
+const sharedToOptions = ref<{ id: number; label: string }[]>([])
 
 const query = reactive<WithdrawOrderQuery>({
   pageNumber: 1,
@@ -712,6 +719,7 @@ const query = reactive<WithdrawOrderQuery>({
   isTest: undefined,
   amountMin: undefined,
   amountMax: undefined,
+  sharedToTenantId: undefined,
   startAt: normalizeRangeStart(initialCreatedRange[0]),
   endAt: normalizeRangeEnd(initialCreatedRange[1]),
 })
@@ -788,6 +796,7 @@ function onReset() {
     parentOrderNo: undefined,
     isReversed: undefined,
     isSplitParent: undefined,
+    sharedToTenantId: undefined,
   })
   dateRange.value = today
   finishedDateRange.value = null
@@ -1150,12 +1159,21 @@ async function loadOptions() {
     withdrawSupplierApi.getOptions(opts),
     withdrawChannelApi.getOptions(opts),
     agentApi.getOptions(opts),
+    withdrawApi.listSharedToTenants(),
   ])
   if (results[0].status === 'fulfilled') merchantOptions.value = results[0].value || []
   if (results[1].status === 'fulfilled') productOptions.value = results[1].value || []
   if (results[2].status === 'fulfilled') supplierOptions.value = results[2].value || []
   if (results[3].status === 'fulfilled') channelOptions.value = results[3].value || []
   if (results[4].status === 'fulfilled') agentOptions.value = results[4].value || []
+  if (results[5].status === 'fulfilled') {
+    sharedToOptions.value = (results[5].value || [])
+      .map(item => ({
+        id: item.id,
+        label: sourceSystemLabel(item.id, item.tenantName, authStore.tenantId),
+      }))
+      .filter(item => item.label)
+  }
 }
 
 onMounted(() => { loadData(); loadOptions() })

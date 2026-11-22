@@ -21,6 +21,12 @@ export function withdrawSourceLabel(
   return row.withdrawTenantName?.trim() || ''
 }
 
+/** 下拉里与当前系统相同的项显示为本系统 */
+export function sourceSystemLabel(id: number, name?: string | null, currentTenantId?: number | null) {
+  if (currentTenantId != null && Number(id) === Number(currentTenantId)) return '本系统'
+  return name?.trim() || ''
+}
+
 /** 订单写操作查询参数：expectedStatus = 页面当前展示的 status（docs/api-order.md 3.0） */
 export function orderWriteConfig(
   expectedStatus?: string | null,

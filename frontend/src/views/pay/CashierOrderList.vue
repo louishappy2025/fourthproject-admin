@@ -273,7 +273,6 @@ import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
-import { platformApi } from '@/api/platform'
 import { useAuthStore } from '@/stores/auth'
 import type { CashierOrderStats, CashierOrderStatsQuery, PayOrder, PayOrderQuery, MerchantOption, AgentOption } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, todayDateRange } from '@/utils/date'
@@ -289,6 +288,7 @@ import {
   isHttpLink,
   matchStatusLabel,
   withdrawSourceLabel,
+  sourceSystemLabel,
   confirmPayReverseDeductMerchant,
 } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
@@ -382,7 +382,6 @@ async function loadData(opts?: { silent?: boolean }) {
     list.value = res.records
     total.value = res.totalRow
     stats.value = s
-    rememberSources(res.records)
   } finally {
     if (!silent) {
       loading.value = false
@@ -579,38 +578,23 @@ async function handleReverse(platformOrderNo: string) {
   }
 }
 
-function rememberSources(rows: PayOrder[]) {
-  for (const row of rows) {
-    const id = row.withdrawTenantId
-    if (id == null || sourceOptions.value.some(item => item.id === id)) continue
-    const label = withdrawSourceLabel(row, authStore.tenantId)
-    if (label) sourceOptions.value.push({ id, label })
-  }
-}
-
 async function loadOptions() {
   const opts = { includeDisabled: true }
-  const tasks: Promise<unknown>[] = [
+  const results = await Promise.allSettled([
     payMerchantApi.getOptions(opts),
     agentApi.getOptions(opts),
-  ]
-  if (authStore.isSuperAdmin) {
-    tasks.push(platformApi.getTenants({ pageNumber: 1, pageSize: 500 }))
-  }
-  const results = await Promise.allSettled(tasks)
+    payApi.listWithdrawSourceTenants(),
+  ])
   if (results[0].status === 'fulfilled') merchantOptions.value = (results[0].value as MerchantOption[]) || []
   if (results[1].status === 'fulfilled') agentOptions.value = (results[1].value as AgentOption[]) || []
-  const sources: { id: number; label: string }[] = []
-  if (authStore.tenantId != null) sources.push({ id: authStore.tenantId, label: '本系统' })
-  if (results[2]?.status === 'fulfilled') {
-    const page = results[2].value as { records?: { id: number; tenantName?: string; systemName?: string }[] }
-    for (const item of page.records || []) {
-      if (sources.some(option => option.id === item.id)) continue
-      const label = item.systemName?.trim() || item.tenantName?.trim()
-      if (label) sources.push({ id: item.id, label })
-    }
+  if (results[2].status === 'fulfilled') {
+    sourceOptions.value = (results[2].value || [])
+      .map(item => ({
+        id: item.id,
+        label: sourceSystemLabel(item.id, item.tenantName, authStore.tenantId),
+      }))
+      .filter(item => item.label)
   }
-  sourceOptions.value = sources
 }
 
 onMounted(() => { loadData(); loadOptions() })

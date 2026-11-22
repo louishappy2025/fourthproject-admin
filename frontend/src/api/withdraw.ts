@@ -15,6 +15,7 @@ import type {
   WithdrawDfAdminSaveReq,
   AvailableChannel,
   OpLog,
+  SourceSystemOption,
 } from '@/types'
 
 export const withdrawApi = {
@@ -27,6 +28,9 @@ export const withdrawApi = {
 
   getOrdersStats: (params?: WithdrawOrderStatsQuery, skipErrorToast = false) =>
     http.get<WithdrawOrderStats, WithdrawOrderStats>('/api/withdraw/orders/stats', { params, skipErrorToast }),
+
+  listSharedToTenants: () =>
+    http.get<SourceSystemOption[], SourceSystemOption[]>('/api/withdraw/orders/shared-to-tenants'),
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<WithdrawOrder, WithdrawOrder>(`/api/withdraw/orders/${platformOrderNo}`),

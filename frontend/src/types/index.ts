@@ -348,6 +348,12 @@ export interface PayOrderQuery {
   withdrawTenantId?: number
 }
 
+/** 代付来源 / 共享接收方下拉项 */
+export interface SourceSystemOption {
+  id: number
+  tenantName: string
+}
+
 /** 代付订单列表查询（含代付专有筛选字段） */
 export interface WithdrawOrderQuery extends PayOrderQuery {
   supplierOrderNo?: string
@@ -359,6 +365,8 @@ export interface WithdrawOrderQuery extends PayOrderQuery {
   isReversed?: boolean
   /** true 仅返回已拆分父单（status=split） */
   isSplitParent?: boolean
+  /** 代付单曾被该系统的收银台撮合过 */
+  sharedToTenantId?: number
   finishedStartAt?: string
   finishedEndAt?: string
 }
