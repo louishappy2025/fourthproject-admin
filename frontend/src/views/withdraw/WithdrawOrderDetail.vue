@@ -73,11 +73,11 @@
           <div class="detail-rows">
             <div class="detail-row">
               <span class="label">供应商</span>
-              <span class="value">{{ order.supplierName || order.supplierId }}</span>
+              <span class="value">{{ order.supplierName || order.supplierId || '-' }}</span>
             </div>
             <div class="detail-row">
               <span class="label">通道</span>
-              <span class="value">{{ order.channelName || order.channelId }}</span>
+              <span class="value">{{ order.channelName || order.channelId || '-' }}</span>
             </div>
             <div class="detail-row">
               <span class="label">三方流水号</span>
