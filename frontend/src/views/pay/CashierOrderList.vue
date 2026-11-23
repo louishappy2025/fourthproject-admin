@@ -136,29 +136,24 @@
         <el-table-column label="代付来源" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">{{ withdrawSourceLabel(row, authStore.tenantId) || '-' }}</template>
         </el-table-column>
-        <el-table-column label="商户" prop="merchantName" min-width="120" show-overflow-tooltip />
+        <el-table-column label="商户" prop="merchantName" min-width="96" show-overflow-tooltip />
         <el-table-column label="订单金额" prop="amount" min-width="100" align="right">
           <template #default="{ row }">
             <span class="amount-text">{{ formatCnyYuan(row.amount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="会员" min-width="160">
+        <el-table-column label="会员" min-width="220">
           <template #default="{ row }">
             <div class="order-nos">
               <span class="order-no-platform">{{ row.payerUserName || '-' }}</span>
               <span class="order-no-sub">付款人 {{ row.payerRealName || '-' }}</span>
+              <div v-if="row.payerStats" class="payer-stats">
+                <div>充值次数 {{ row.payerStats.totalBuyCount }}</div>
+                <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
+                <div v-if="row.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(row.payerStats.maxBuyAmount) }}</div>
+                <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
+              </div>
             </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="会员统计" min-width="200" show-overflow-tooltip>
-          <template #default="{ row }">
-            <div v-if="row.payerStats" class="payer-stats">
-              <div>充值次数 {{ row.payerStats.totalBuyCount }}</div>
-              <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
-              <div v-if="row.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(row.payerStats.maxBuyAmount) }}</div>
-              <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
-            </div>
-            <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
         <el-table-column label="状态" prop="status" min-width="96" align="center" class-name="order-status-col">
@@ -184,9 +179,6 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="异常说明" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.matchAbnormalRemark || '-' }}</template>
-        </el-table-column>
         <el-table-column label="类型" min-width="70" align="center">
           <template #default="{ row }">
             <el-tag :type="isPayTestOrder(row.isTest) ? 'warning' : 'success'" size="small">
@@ -199,6 +191,7 @@
             <div class="time-col">
               <span class="time-item"><span class="time-label">创建</span>{{ row.createdAt }}</span>
               <span v-if="row.matchExpireAt" class="time-item"><span class="time-label">超时</span>{{ row.matchExpireAt }}</span>
+              <span v-if="matchRemainLabel(row)" class="time-item time-remain"><span class="time-label">剩余</span>{{ matchRemainLabel(row) }}</span>
               <span v-if="row.finishedAt" class="time-item"><span class="time-label">完成</span>{{ row.finishedAt }}</span>
               <span v-if="row.callbackAt" class="time-item"><span class="time-label">回调</span>{{ row.callbackAt }}</span>
             </div>
@@ -276,7 +269,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted, computed } from 'vue'
+import { ref, reactive, watch, onMounted, onUnmounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -311,6 +304,7 @@ import {
 } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCny, formatCnyYuan } from '@/utils/amountFormat'
+import { parseCstMs } from '@/utils/serverClock'
 
 const authStore = useAuthStore()
 const canMatchReview = computed(() => authStore.hasPermission('pay.order.match_review'))
@@ -615,7 +609,33 @@ async function loadOptions() {
   }
 }
 
-onMounted(() => { loadData(); loadOptions() })
+const nowMs = ref(Date.now())
+let remainTimer: ReturnType<typeof setInterval> | null = null
+
+/** 待付款且未到撮合超时时间时，按秒展示剩余时间 */
+function matchRemainLabel(row: PayOrder): string | null {
+  if (row.status !== 'matched' || !row.matchExpireAt) return null
+  const end = parseCstMs(row.matchExpireAt)
+  if (end == null) return null
+  const remainMs = end - nowMs.value
+  if (remainMs <= 0) return null
+  const total = Math.ceil(remainMs / 1000)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  const p = (n: number) => String(n).padStart(2, '0')
+  return h > 0 ? `${p(h)}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`
+}
+
+onMounted(() => {
+  remainTimer = setInterval(() => { nowMs.value = Date.now() }, 1000)
+  loadData()
+  loadOptions()
+})
+
+onUnmounted(() => {
+  if (remainTimer) clearInterval(remainTimer)
+})
 </script>
 
 <style scoped>
@@ -650,6 +670,12 @@ onMounted(() => { loadData(); loadOptions() })
   font-size: 12px;
   line-height: 1.45;
   color: #1e293b;
+}
+
+.time-remain {
+  color: #dc2626;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .cashier-order-nos .order-no-platform,
