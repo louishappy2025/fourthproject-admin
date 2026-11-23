@@ -2,7 +2,8 @@
   <el-dialog
     v-model="visible"
     title="审核支付凭证"
-    width="640px"
+    width="min(1180px, 96vw)"
+    top="4vh"
     append-to-body
     :close-on-click-modal="false"
     destroy-on-close
@@ -10,52 +11,73 @@
   >
     <div v-loading="loading" class="review-body">
       <template v-if="order">
-        <div v-if="order.matchProofResubmittedAt" class="resubmit-tip">
-          已重新提交凭证（{{ order.matchProofResubmittedAt }}）
-        </div>
-        <div class="review-row"><span>会员 ID</span><strong class="mono">{{ order.payerUserName || '-' }}</strong></div>
-        <div class="review-row"><span>付款人</span><strong>{{ order.payerRealName || '-' }}</strong></div>
-        <div v-if="order.payerStats" class="payer-stats">
-          <div>充值次数 {{ order.payerStats.totalBuyCount }}</div>
-          <div>近一个月 {{ order.payerStats.monthBuyCount }} / 今日 {{ order.payerStats.todayBuyCount }}</div>
-          <div v-if="order.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</div>
-          <div v-if="order.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</div>
-        </div>
-        <div class="review-row"><span>支付金额</span><strong>¥ {{ formatCnyYuan(order.amount) }}</strong></div>
-        <div class="review-row">
-          <span>代付单号</span>
-          <strong class="mono">{{ order.withdrawOrderNo || '-' }}</strong>
-        </div>
-        <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="review-row">
-          <span>代付来源</span>
-          <strong>{{ withdrawSourceLabel(order, authStore.tenantId) }}</strong>
-        </div>
-        <div v-if="order.withdrawPaymentMethod" class="review-row"><span>收款方式</span><strong>{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</strong></div>
-        <div v-if="order.withdrawAccountName" class="review-row"><span>收款户名</span><strong>{{ order.withdrawAccountName }}</strong></div>
-        <div v-if="order.withdrawBankName" class="review-row"><span>收款银行</span><strong>{{ order.withdrawBankName }}</strong></div>
-        <div v-if="order.withdrawAccountNo" class="review-row"><span>收款账号</span><strong class="mono">{{ order.withdrawAccountNo }}</strong></div>
-        <div v-if="order.withdrawSubbranch" class="review-row">
-          <span>{{ isHttpLink(order.withdrawSubbranch) ? '付款码' : '开户支行' }}</span>
-          <a
-            v-if="isHttpLink(order.withdrawSubbranch)"
-            class="payee-link"
-            :href="order.withdrawSubbranch"
-            target="_blank"
-            rel="noopener noreferrer"
-          >{{ order.withdrawSubbranch }}</a>
-          <strong v-else>{{ order.withdrawSubbranch }}</strong>
-        </div>
-        <div v-if="order.matchExpireAt" class="review-row"><span>凭证时限</span><strong>{{ order.matchExpireAt }}</strong></div>
-        <div v-if="order.matchAbnormalRemark" class="abnormal-box">
-          <p>已标记异常{{ order.matchAbnormalAt ? `（${order.matchAbnormalAt}）` : '' }}</p>
-          <strong>{{ order.matchAbnormalRemark }}</strong>
-        </div>
-        <div class="proof-box">
-          <p class="proof-label">转账凭证</p>
-          <div v-if="proofUrls.length" class="proof-grid">
-            <img v-for="url in proofUrls" :key="url" :src="url" alt="转账凭证" class="proof-img" @click="proofViewerRef?.open(proofUrls, url)">
+        <div class="review-info">
+          <div v-if="order.matchProofResubmittedAt" class="resubmit-tip">
+            已重新提交凭证（{{ order.matchProofResubmittedAt }}）
           </div>
-          <p v-else class="proof-empty">{{ order.matchProofPath ? '凭证加载失败' : '尚未上传凭证' }}</p>
+          <div class="review-row amount-row"><span>支付金额</span><strong>{{ formatCnyYuan(order.amount) }}</strong></div>
+          <div class="review-row"><span>会员 ID</span><strong class="mono">{{ order.payerUserName || '-' }}</strong></div>
+          <div class="review-row"><span>付款人</span><strong class="emph">{{ order.payerRealName || '-' }}</strong></div>
+          <div v-if="order.payerStats" class="payer-stats">
+            <div>充值次数 {{ order.payerStats.totalBuyCount }}</div>
+            <div>近一个月 {{ order.payerStats.monthBuyCount }} / 今日 {{ order.payerStats.todayBuyCount }}</div>
+            <div v-if="order.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</div>
+            <div v-if="order.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</div>
+          </div>
+          <div class="review-row">
+            <span>代付单号</span>
+            <strong class="mono">{{ order.withdrawOrderNo || '-' }}</strong>
+          </div>
+          <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="review-row">
+            <span>代付来源</span>
+            <strong>{{ withdrawSourceLabel(order, authStore.tenantId) }}</strong>
+          </div>
+          <div v-if="order.withdrawPaymentMethod" class="review-row"><span>收款方式</span><strong>{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</strong></div>
+          <div v-if="order.withdrawAccountName" class="review-row"><span>收款户名</span><strong class="emph">{{ order.withdrawAccountName }}</strong></div>
+          <div v-if="order.withdrawBankName" class="review-row"><span>收款银行</span><strong>{{ order.withdrawBankName }}</strong></div>
+          <div v-if="order.withdrawAccountNo" class="review-row"><span>收款账号</span><strong class="mono emph">{{ order.withdrawAccountNo }}</strong></div>
+          <div v-if="order.withdrawSubbranch" class="review-row">
+            <span>{{ isHttpLink(order.withdrawSubbranch) ? '付款码' : '开户支行' }}</span>
+            <a
+              v-if="isHttpLink(order.withdrawSubbranch)"
+              class="payee-link"
+              :href="order.withdrawSubbranch"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ order.withdrawSubbranch }}</a>
+            <strong v-else>{{ order.withdrawSubbranch }}</strong>
+          </div>
+          <div v-if="order.matchExpireAt" class="review-row"><span>凭证时限</span><strong>{{ order.matchExpireAt }}</strong></div>
+          <div v-if="order.matchAbnormalRemark" class="abnormal-box">
+            <p>已标记异常{{ order.matchAbnormalAt ? `（${order.matchAbnormalAt}）` : '' }}</p>
+            <strong>{{ order.matchAbnormalRemark }}</strong>
+          </div>
+        </div>
+        <div class="review-proof">
+          <div class="proof-head">
+            <span>转账凭证</span>
+            <span v-if="proofUrls.length > 1">{{ activeIndex + 1 }} / {{ proofUrls.length }}</span>
+          </div>
+          <div class="proof-stage">
+            <template v-if="activeUrl">
+              <button v-if="proofUrls.length > 1" type="button" class="proof-arrow prev" aria-label="上一张" @click="showProof(-1)">‹</button>
+              <img :src="activeUrl" alt="转账凭证" class="proof-main" title="点击放大" @click="proofViewerRef?.open(proofUrls, activeUrl)">
+              <button v-if="proofUrls.length > 1" type="button" class="proof-arrow next" aria-label="下一张" @click="showProof(1)">›</button>
+            </template>
+            <p v-else class="proof-empty">{{ order.matchProofPath ? '凭证加载失败' : '尚未上传凭证' }}</p>
+          </div>
+          <div v-if="proofUrls.length > 1" class="proof-thumbs">
+            <button
+              v-for="(url, index) in proofUrls"
+              :key="url"
+              type="button"
+              class="proof-thumb"
+              :class="{ active: index === activeIndex }"
+              @click="activeIndex = index"
+            >
+              <img :src="url" alt="">
+            </button>
+          </div>
         </div>
       </template>
     </div>
@@ -92,7 +114,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { payApi, proofFileNames } from '@/api/pay'
 import { cashierBlacklistApi } from '@/api/cashierBlacklist'
@@ -119,6 +141,8 @@ const blacklisting = ref(false)
 const acting = ref<'approve' | 'reject' | 'abnormal' | null>(null)
 const order = ref<PayOrder | null>(null)
 const proofUrls = ref<string[]>([])
+const activeIndex = ref(0)
+const activeUrl = computed(() => proofUrls.value[activeIndex.value] || '')
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const rejectDialogRef = ref<InstanceType<typeof CashierRejectDialog> | null>(null)
 const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
@@ -127,7 +151,35 @@ function revokeProof() {
   proofViewerRef.value?.close()
   for (const url of proofUrls.value) URL.revokeObjectURL(url)
   proofUrls.value = []
+  activeIndex.value = 0
 }
+
+function showProof(step: number) {
+  const total = proofUrls.value.length
+  if (total <= 1) return
+  activeIndex.value = (activeIndex.value + step + total) % total
+}
+
+function onProofKey(event: KeyboardEvent) {
+  if (!visible.value || proofUrls.value.length < 2) return
+  if (document.querySelector('.el-message-box')) return
+  const tag = (event.target as HTMLElement | null)?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    showProof(-1)
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    showProof(1)
+  }
+}
+
+watch(visible, (open) => {
+  if (open) window.addEventListener('keydown', onProofKey)
+  else window.removeEventListener('keydown', onProofKey)
+})
+
+onUnmounted(() => window.removeEventListener('keydown', onProofKey))
 
 function reset() {
   order.value = null
@@ -269,31 +321,133 @@ defineExpose({ open })
 </script>
 
 <style scoped>
-.review-body { min-height: 180px; display: flex; flex-direction: column; gap: 10px; }
+.review-body {
+  height: calc(100vh - 4vh - 168px);
+  min-height: 320px;
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+.review-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 4px;
+}
 .resubmit-tip {
-  padding: 8px 12px;
+  padding: 10px 12px;
   border-radius: 8px;
   background: #fff7e6;
   color: #ad6800;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
 }
 .payer-stats {
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-radius: 8px;
   background: #f8fafc;
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.6;
   color: #1e293b;
 }
-.review-row { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; color: #334155; }
-.review-row strong { color: #0f172a; text-align: right; word-break: break-all; }
+.review-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #334155;
+}
+.review-row strong { color: #0f172a; font-size: 16px; font-weight: 650; word-break: break-all; }
+.review-row .emph { font-size: 18px; font-weight: 700; }
+.amount-row strong { font-size: 26px; font-weight: 700; color: #b45309; letter-spacing: 0.02em; }
 .mono { font-family: 'Courier New', monospace; }
-.proof-box { margin-top: 8px; }
-.proof-label { margin: 0 0 8px; font-size: 13px; color: #334155; }
-.proof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.proof-img { display: block; width: 100%; height: 180px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: zoom-in; }
-.proof-empty { margin: 0; padding: 24px; text-align: center; color: #334155; background: #f8fafc; border-radius: 8px; }
+.payee-link { color: #1d4ed8; word-break: break-all; }
+.review-proof {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.proof-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 650;
+  color: #0f172a;
+}
+.proof-stage {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.proof-main {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.proof-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.55);
+  color: #fff;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+.proof-arrow.prev { left: 12px; }
+.proof-arrow.next { right: 12px; }
+.proof-arrow:hover { background: rgba(15, 23, 42, 0.75); }
+.proof-thumbs {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  overflow-x: auto;
+}
+.proof-thumb {
+  flex: 0 0 72px;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f8fafc;
+  cursor: pointer;
+}
+.proof-thumb.active { border-color: #16a34a; }
+.proof-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.proof-empty {
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: #334155;
+  font-size: 15px;
+}
 .abnormal-box {
   padding: 10px 12px;
   border-radius: 8px;
@@ -313,6 +467,6 @@ defineExpose({ open })
   margin-left: auto;
 }
 .review-tip { display: inline-flex; }
-.abnormal-box p { margin: 0 0 4px; font-size: 12px; }
-.abnormal-box strong { font-size: 13px; word-break: break-all; }
+.abnormal-box p { margin: 0 0 4px; font-size: 14px; }
+.abnormal-box strong { font-size: 16px; word-break: break-all; }
 </style>
