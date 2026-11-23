@@ -121,6 +121,10 @@
               <span class="label">账号</span>
               <span class="value mono">{{ order.accountNo || '-' }}</span>
             </div>
+            <div v-if="(order.cashierCancelCount ?? 0) > 0" class="detail-row">
+              <span class="label">取消撮合</span>
+              <span class="value cancel-count">{{ order.cashierCancelCount }} 次</span>
+            </div>
           </div>
         </div>
 
@@ -939,6 +943,7 @@ defineExpose({ open })
   font-size: 13px;
   color: #1e293b;
 }
+.value.cancel-count { color: #b45309; font-weight: 600; }
 
 .value.mono {
   font-family: 'Courier New', monospace;

@@ -125,6 +125,7 @@
               >{{ order.withdrawSubbranch }}</a>
               <span v-else class="value">{{ order.withdrawSubbranch }}</span>
             </div>
+            <div v-if="(order.withdrawCashierCancelCount ?? 0) > 0" class="detail-row"><span class="label">取消撮合</span><span class="value cancel-count">{{ order.withdrawCashierCancelCount }} 次</span></div>
             <div v-if="order.matchExpireAt" class="detail-row"><span class="label">凭证时限</span><span class="value">{{ order.matchExpireAt }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
             <div v-if="order.matchAbnormalAt" class="detail-row"><span class="label">标记异常时间</span><span class="value">{{ order.matchAbnormalAt }}</span></div>
@@ -941,6 +942,7 @@ defineExpose({ open })
   font-size: 13px;
   color: #1e293b;
 }
+.value.cancel-count { color: #b45309; font-weight: 600; }
 
 .value.mono {
   font-family: 'Courier New', monospace;

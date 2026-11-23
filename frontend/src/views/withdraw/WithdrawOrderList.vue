@@ -159,6 +159,7 @@
               <span class="payee-name">{{ row.accountName || '-' }}</span>
               <span class="payee-bank">{{ row.bankName || '-' }}</span>
               <span class="payee-account">{{ row.accountNo || '-' }}</span>
+              <span v-if="(row.cashierCancelCount ?? 0) > 0" class="cancel-count">取消撮合 {{ row.cashierCancelCount }} 次</span>
             </div>
           </template>
         </el-table-column>

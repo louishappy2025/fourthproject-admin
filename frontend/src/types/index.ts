@@ -326,6 +326,8 @@ export interface PayOrder {
   withdrawSubbranch?: string | null
   /** bank_card / alipay / alipay_qr 等 */
   withdrawPaymentMethod?: string | null
+  /** 撮合代付单累计取消撮合次数（换号或撮合后主动取消） */
+  withdrawCashierCancelCount?: number | null
   createdAt: string
   updatedAt?: string
 }
@@ -557,6 +559,8 @@ export interface WithdrawOrder {
   isReversed?: boolean
   /** 为 true 时不再参与新的收银台撮合，订单状态不变 */
   matchPaused?: boolean
+  /** 收银台撮合累计取消次数（换号或撮合后主动取消） */
+  cashierCancelCount?: number | null
   failReason?: string | null
   /** 付款方在收银台取消时填写的原因 */
   cancelReason?: string | null

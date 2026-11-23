@@ -130,6 +130,7 @@
                 rel="noopener noreferrer"
               >付款码</a>
               <span v-else-if="row.withdrawSubbranch" class="payee-bank">{{ row.withdrawSubbranch }}</span>
+              <span v-if="(row.withdrawCashierCancelCount ?? 0) > 0" class="cancel-count">取消撮合 {{ row.withdrawCashierCancelCount }} 次</span>
             </div>
             <span v-else class="text-muted">-</span>
           </template>
@@ -457,6 +458,7 @@ function hasPayee(row: PayOrder) {
     || row.withdrawAccountNo?.trim()
     || row.withdrawSubbranch?.trim()
     || row.withdrawPaymentMethod?.trim()
+    || (row.withdrawCashierCancelCount ?? 0) > 0
   )
 }
 
