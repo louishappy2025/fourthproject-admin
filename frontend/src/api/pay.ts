@@ -7,6 +7,7 @@ import type {
   PayOrderQuery,
   CashierOrderStats,
   CashierOrderStatsQuery,
+  CashierReviewQueue,
   PayCashierCreateRequest,
   CashierCreateResponse,
   AvailableChannel,
@@ -33,6 +34,12 @@ export const payApi = {
 
   listWithdrawSourceTenants: () =>
     http.get<SourceSystemOption[], SourceSystemOption[]>('/api/pay/cashier-orders/withdraw-source-tenants'),
+
+  getCashierReviewQueue: (pageNumber: number, pageSize: number, skipErrorToast = false) =>
+    http.get<CashierReviewQueue, CashierReviewQueue>('/api/pay/cashier-orders/review-queue', {
+      params: { pageNumber, pageSize },
+      skipErrorToast,
+    }),
 
   getOrderDetail: (platformOrderNo: string) =>
     http.get<PayOrder, PayOrder>(`/api/pay/orders/${platformOrderNo}`),

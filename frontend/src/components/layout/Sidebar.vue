@@ -47,6 +47,7 @@
           </template>
           <el-menu-item index="/pay/orders">支付订单</el-menu-item>
           <el-menu-item index="/pay/cashier-orders">收银台订单</el-menu-item>
+          <el-menu-item index="/pay/cashier-review">实时审单</el-menu-item>
           <el-menu-item index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
           <el-menu-item index="/pay/cashier-members">收银台会员</el-menu-item>
           <el-menu-item index="/pay/merchants">支付商户</el-menu-item>
@@ -152,6 +153,7 @@
           </template>
           <el-menu-item v-if="showPayOrders"    index="/pay/orders">支付订单</el-menu-item>
           <el-menu-item v-if="showPayOrders"    index="/pay/cashier-orders">收银台订单</el-menu-item>
+          <el-menu-item v-if="showCashierReview" index="/pay/cashier-review">实时审单</el-menu-item>
           <el-menu-item v-if="showCashierBlacklist" index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
           <el-menu-item v-if="showCashierMember" index="/pay/cashier-members">收银台会员</el-menu-item>
           <el-menu-item v-if="showPayMerchants" index="/pay/merchants">支付商户</el-menu-item>
@@ -281,6 +283,7 @@ const showWithdrawDfAdminMenu = computed(
 
 // 支付管理
 const showPayOrders    = computed(() => authStore.hasPermission('pay.order.view'))
+const showCashierReview = computed(() => authStore.hasPermission('pay.order.match_review'))
 const showPayCashier   = computed(() => authStore.hasPermission('pay.order.manage'))
 const showPayMerchants = computed(() => authStore.hasPermission('pay.merchant.view'))
 const showPaySuppliers = computed(() => authStore.hasPermission('pay.supplier.view'))
@@ -297,7 +300,7 @@ const showCashierMember = computed(() =>
 const showPayMenu = computed(() =>
   showPayOrders.value || showPayCashier.value || showPayMerchants.value ||
   showPaySuppliers.value || showPayChannels.value || showPayProducts.value ||
-  showCashierBlacklist.value || showCashierMember.value,
+  showCashierBlacklist.value || showCashierMember.value || showCashierReview.value,
 )
 
 // 代付管理

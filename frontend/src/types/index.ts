@@ -299,6 +299,10 @@ export interface PayOrder {
   /** locked / proof_submitted / success / failed / released */
   matchStatus?: string | null
   matchProofPath?: string | null
+  /** 凭证提交时间，审单队列按此升序 */
+  matchProofAt?: string | null
+  /** 响应生成时已等待的秒数，前端按 serverNow 本地递增 */
+  reviewWaitingSeconds?: number | null
   matchExpireAt?: string | null
   matchAbnormalRemark?: string | null
   matchAbnormalAt?: string | null
@@ -373,6 +377,12 @@ export interface WithdrawOrderQuery extends PayOrderQuery {
   sharedToTenantId?: number
   finishedStartAt?: string
   finishedEndAt?: string
+}
+
+/** 收银台实时审单队列 GET /api/pay/cashier-orders/review-queue */
+export interface CashierReviewQueue extends PageResp<PayOrder> {
+  /** 服务端基准时间，等待时长按它本地递增 */
+  serverNow?: string | null
 }
 
 /** 收银台订单统计 GET /api/pay/cashier-orders/stats */
