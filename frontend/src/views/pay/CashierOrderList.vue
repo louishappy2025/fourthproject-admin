@@ -105,12 +105,13 @@
         :size="query.pageSize"
         @page-change="onPageChange"
       >
-        <el-table-column label="订单号" min-width="220">
+        <el-table-column label="订单号" min-width="240">
           <template #default="{ row }">
             <div class="order-nos cashier-order-nos">
               <span class="order-no-platform">{{ row.platformOrderNo }}</span>
               <span class="order-no-sub">商户 {{ row.merchantOrderNo || '-' }}</span>
               <span class="order-no-sub">代付 {{ row.withdrawOrderNo || '-' }}</span>
+              <span class="order-no-sub">来源 {{ withdrawSourceLabel(row, authStore.tenantId) || '-' }}</span>
             </div>
           </template>
         </el-table-column>
@@ -133,9 +134,6 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="代付来源" min-width="120" show-overflow-tooltip>
-          <template #default="{ row }">{{ withdrawSourceLabel(row, authStore.tenantId) || '-' }}</template>
-        </el-table-column>
         <el-table-column label="商户" prop="merchantName" min-width="96" show-overflow-tooltip />
         <el-table-column label="订单金额" prop="amount" min-width="100" align="right">
           <template #default="{ row }">
@@ -156,34 +154,36 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="状态" prop="status" min-width="96" align="center" class-name="order-status-col">
+        <el-table-column label="状态" min-width="168">
           <template #default="{ row }">
-            <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" />
-          </template>
-        </el-table-column>
-        <el-table-column label="回调状态" prop="notifyStatus" min-width="90" align="center">
-          <template #default="{ row }">
-            <el-tag
-              v-if="row.notifyStatus"
-              :type="row.notifyStatus === 'success' ? 'success' : row.notifyStatus === 'failed' ? 'warning' : 'info'"
-              size="small"
-            >{{ row.notifyStatusName || row.notifyStatus }}</el-tag>
-            <span v-else class="text-muted">-</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="撮合状态" min-width="110" align="center">
-          <template #default="{ row }">
-            <el-tag v-if="row.matchStatus" :type="matchStatusTag(row.matchStatus)" size="small">
-              {{ matchStatusLabel(row.matchStatus) }}
-            </el-tag>
-            <span v-else class="text-muted">-</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="类型" min-width="70" align="center">
-          <template #default="{ row }">
-            <el-tag :type="isPayTestOrder(row.isTest) ? 'warning' : 'success'" size="small">
-              {{ isPayTestOrder(row.isTest) ? '测试' : '正式' }}
-            </el-tag>
+            <div class="order-nos status-stack">
+              <span class="status-line">
+                <span class="time-label">订单</span>
+                <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" />
+              </span>
+              <span class="status-line">
+                <span class="time-label">回调</span>
+                <el-tag
+                  v-if="row.notifyStatus"
+                  :type="row.notifyStatus === 'success' ? 'success' : row.notifyStatus === 'failed' ? 'warning' : 'info'"
+                  size="small"
+                >{{ row.notifyStatusName || row.notifyStatus }}</el-tag>
+                <span v-else class="text-muted">-</span>
+              </span>
+              <span class="status-line">
+                <span class="time-label">撮合</span>
+                <el-tag v-if="row.matchStatus" :type="matchStatusTag(row.matchStatus)" size="small">
+                  {{ matchStatusLabel(row.matchStatus) }}
+                </el-tag>
+                <span v-else class="text-muted">-</span>
+              </span>
+              <span class="status-line">
+                <span class="time-label">类型</span>
+                <el-tag :type="isPayTestOrder(row.isTest) ? 'warning' : 'success'" size="small">
+                  {{ isPayTestOrder(row.isTest) ? '测试' : '正式' }}
+                </el-tag>
+              </span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="时间" min-width="190">
@@ -676,6 +676,13 @@ onUnmounted(() => {
   color: #dc2626;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
 }
 
 .cashier-order-nos .order-no-platform,
