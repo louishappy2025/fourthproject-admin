@@ -41,11 +41,17 @@
             <span class="amount-text">{{ formatCnyYuan(row.amount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="会员" min-width="160">
+        <el-table-column label="会员" min-width="220">
           <template #default="{ row }">
             <div class="order-nos">
               <span class="order-no-platform">{{ row.payerUserName || '-' }}</span>
               <span class="order-no-sub">付款人 {{ row.payerRealName || '-' }}</span>
+              <div v-if="row.payerStats" class="payer-stats">
+                <div>充值次数 {{ row.payerStats.totalBuyCount }}</div>
+                <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
+                <div v-if="row.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(row.payerStats.maxBuyAmount) }}</div>
+                <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
+              </div>
             </div>
           </template>
         </el-table-column>
@@ -168,6 +174,7 @@ function scheduleReload() {
   if (reloadTimer) clearTimeout(reloadTimer)
   reloadTimer = setTimeout(() => {
     reloadTimer = null
+    pageNumber.value = 1
     void loadData({ silent: true })
   }, 300)
 }
@@ -317,5 +324,11 @@ onUnmounted(() => {
 .amount-text {
   color: #60a5fa;
   font-weight: 600;
+}
+
+.payer-stats {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #1e293b;
 }
 </style>
