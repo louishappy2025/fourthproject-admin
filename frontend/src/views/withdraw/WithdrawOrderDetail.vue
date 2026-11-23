@@ -206,7 +206,7 @@
           :loading="forwardChannelsLoading"
             @click="openForwardSubDialog"
           >转发</el-button>
-          <!-- 强制标记：created / waiting_callback / forward_failed，含子单 -->
+          <!-- 成功：created / waiting_callback / forward_failed / matched；失败不含 matched -->
           <el-button
             v-if="canMarkSuccess && order && canShowWithdrawMarkSuccess(order)"
             type="success"

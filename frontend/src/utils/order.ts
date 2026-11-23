@@ -266,9 +266,12 @@ export function canShowPayReverse(row: { status: string }): boolean {
   return row.status === 'success'
 }
 
-/** 代付强制标记成功（docs 3.12）：created / waiting_callback / forward_failed，含子单 */
+/** 代付强制标记成功（docs 3.12）：created / waiting_callback / forward_failed / matched，含子单 */
 export function canShowWithdrawMarkSuccess(row: { status: string }): boolean {
-  return row.status === 'created' || row.status === 'waiting_callback' || row.status === 'forward_failed'
+  return row.status === 'created'
+    || row.status === 'waiting_callback'
+    || row.status === 'forward_failed'
+    || row.status === 'matched'
 }
 
 /** 代付强制标记失败（docs 3.13）：created / waiting_callback / forward_failed，含子单 */
@@ -290,7 +293,13 @@ export function canShowWithdrawReject(row: {
   return row.status === 'created' || row.status === 'forward_failed'
 }
 
-export function withdrawMarkSuccessConfirm(row: { parentOrderNo?: string | null }): string {
+export function withdrawMarkSuccessConfirm(row: {
+  status?: string | null
+  parentOrderNo?: string | null
+}): string {
+  if (row.status === 'matched') {
+    return '确认将此撮合订单标记为成功？此操作不可逆，对应代收订单会一并完成。'
+  }
   if (row.parentOrderNo != null) {
     return '确认将此子单标记为成功？此操作不可逆，不会通知商户。商户通知由父单统一负责。'
   }
