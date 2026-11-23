@@ -64,6 +64,12 @@ export const withdrawApi = {
   updateRemark: (platformOrderNo: string, remark: string | null) =>
     http.put(`/api/withdraw/orders/${platformOrderNo}/remark`, { remark }),
 
+  matchPause: (platformOrderNo: string) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/match-pause`),
+
+  matchResume: (platformOrderNo: string) =>
+    http.post(`/api/withdraw/orders/${platformOrderNo}/match-resume`),
+
   reverse: (platformOrderNo: string, expectedStatus?: string | null) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/reverse`, {}, orderWriteConfig(expectedStatus)),
 

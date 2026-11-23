@@ -23,7 +23,10 @@
             </div>
             <div class="detail-row">
               <span class="label">订单状态</span>
-              <StatusTag :status="order.status" :status-name="order.statusName" :fail-reason="order.failReason" :split-summary="order.splitSummary" />
+              <div class="status-with-pause">
+                <StatusTag :status="order.status" :status-name="order.statusName" :fail-reason="order.failReason" :split-summary="order.splitSummary" />
+                <span v-if="order.matchPaused" class="match-paused">撮合已暂停</span>
+              </div>
             </div>
             <div class="detail-row">
               <span class="label">通知状态</span>
@@ -199,6 +202,20 @@
     <template #footer>
       <div class="dialog-footer">
         <div class="action-btns">
+          <el-button
+            v-if="canMatchControl && order && withdrawMatchControlAction(order) === 'pause'"
+            type="warning"
+            plain
+            :loading="matchControlling"
+            @click="handleMatchControl('pause')"
+          >暂停撮合</el-button>
+          <el-button
+            v-if="canMatchControl && order && withdrawMatchControlAction(order) === 'resume'"
+            type="primary"
+            plain
+            :loading="matchControlling"
+            @click="handleMatchControl('resume')"
+          >恢复撮合</el-button>
           <el-button
             v-if="canForward && order && canShowOrderForward(order)"
             type="primary"
@@ -416,6 +433,7 @@ import {
   withdrawMarkSuccessConfirm,
   canShowWithdrawSplit,
   canShowWithdrawCompensateRefund,
+  withdrawMatchControlAction,
   isOrderConcurrentConflict,
   alertWithdrawUpstreamAcceptedIfNeeded,
 } from '@/utils/order'
@@ -482,6 +500,7 @@ const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.no
 const canUrgeReject = computed(() => authStore.hasPermission('withdraw.order.urge_reject'))
 const canUrgeUrgent = computed(() => authStore.hasPermission('withdraw.order.urge_urgent'))
 const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
+const canMatchControl = computed(() => authStore.hasPermission('withdraw.order.match_control'))
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
@@ -504,6 +523,7 @@ const forwardChannelId = ref<number | undefined>(undefined)
 const forwardChannels = ref<AvailableChannel[]>([])
 const forwardChannelsLoading = ref(false)
 const forwarding = ref(false)
+const matchControlling = ref(false)
 const syncingForwardBalance = ref(false)
 const syncingBalanceIdx = ref<number | null>(null)
 
@@ -614,6 +634,32 @@ async function openForwardSubDialog() {
     ElMessage.error('获取可用通道失败')
   } finally {
     forwardChannelsLoading.value = false
+  }
+}
+
+async function handleMatchControl(action: 'pause' | 'resume') {
+  const pausing = action === 'pause'
+  try {
+    await ElMessageBox.confirm(
+      pausing
+        ? '暂停后，这笔订单不再参与新的收银台撮合。已经撮合上的订单会保留当前关系，付款和审核不受影响。'
+        : '恢复后，这笔订单可以再次参与收银台撮合。',
+      pausing ? '暂停撮合' : '恢复撮合',
+      { type: 'warning', confirmButtonText: pausing ? '确认暂停' : '确认恢复', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  matchControlling.value = true
+  try {
+    if (pausing) await withdrawApi.matchPause(platformOrderNo.value)
+    else await withdrawApi.matchResume(platformOrderNo.value)
+    ElMessage.success(pausing ? '已暂停撮合' : '已恢复撮合')
+    reload()
+  } catch {
+    reload()
+  } finally {
+    matchControlling.value = false
   }
 }
 
@@ -911,6 +957,8 @@ defineExpose({ open })
 .value.cost { color: #f87171; font-weight: 600; }
 .value.income { color: #10b981; font-weight: 600; }
 .text-muted { color: #334155; font-size: 13px; }
+.match-paused { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #b45309; line-height: 1.4; }
+.status-with-pause { display: inline-flex; flex-direction: column; align-items: flex-start; }
 
 .detail-row.col {
   flex-direction: column;

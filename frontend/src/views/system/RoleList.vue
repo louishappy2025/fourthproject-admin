@@ -470,7 +470,7 @@ const MERCHANT_GROUP_SUB_ACTIONS = new Set(['create', 'update', 'delete'])
 const WITHDRAW_ORDER_SUB_ACTIONS = new Set([
   'forward', 'mark_success', 'mark_failed', 'reject', 'reverse',
   'compensate_refund', 'split', 'split_mark_success', 'split_mark_failed',
-  'notify_retry', 'op_log', 'urge_reject', 'urge_urgent', 'export', 'manage',
+  'notify_retry', 'op_log', 'urge_reject', 'urge_urgent', 'export', 'manage', 'match_control',
 ])
 
 function toggleCode(code: string, checked: boolean) {

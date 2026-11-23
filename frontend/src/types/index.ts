@@ -555,6 +555,8 @@ export interface WithdrawOrder {
   notifyStatusName?: string | null
   isTest: number
   isReversed?: boolean
+  /** 为 true 时不再参与新的收银台撮合，订单状态不变 */
+  matchPaused?: boolean
   failReason?: string | null
   /** 付款方在收银台取消时填写的原因 */
   cancelReason?: string | null

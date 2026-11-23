@@ -266,6 +266,19 @@ export function canShowPayReverse(row: { status: string }): boolean {
   return row.status === 'success'
 }
 
+/** 代付撮合暂停/恢复（docs 3.11-C）。返回 pause / resume，不可操作时为 null */
+export function withdrawMatchControlAction(row: {
+  status: string
+  matchPaused?: boolean | null
+}): 'pause' | 'resume' | null {
+  const paused = row.matchPaused === true
+  if ((row.status === 'created' || row.status === 'matched') && !paused) return 'pause'
+  if ((row.status === 'created' || row.status === 'matched' || row.status === 'forward_failed') && paused) {
+    return 'resume'
+  }
+  return null
+}
+
 /** 代付强制标记成功（docs 3.12）：created / waiting_callback / forward_failed / matched，含子单 */
 export function canShowWithdrawMarkSuccess(row: { status: string }): boolean {
   return row.status === 'created'

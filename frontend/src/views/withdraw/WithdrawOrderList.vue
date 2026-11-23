@@ -181,7 +181,10 @@
         </el-table-column>
         <el-table-column label="状态" prop="status" min-width="96" align="center" class-name="order-status-col">
           <template #default="{ row }">
-            <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" :split-summary="row.splitSummary" />
+            <div class="status-with-pause">
+              <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" :split-summary="row.splitSummary" />
+              <span v-if="row.matchPaused" class="match-paused">撮合已暂停</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="通知状态" prop="notifyStatus" width="88" align="center">
@@ -301,6 +304,23 @@
               :loading="markingId === row.platformOrderNo + '_split_failed'"
               @click="handleSplitMarkFailed(row.platformOrderNo)"
             >标记失败</el-button>
+
+            <el-button
+              v-if="canMatchControl && withdrawMatchControlAction(row) === 'pause'"
+              text
+              type="warning"
+              size="small"
+              :loading="matchControlId === row.platformOrderNo"
+              @click="handleMatchControl(row, 'pause')"
+            >暂停撮合</el-button>
+            <el-button
+              v-if="canMatchControl && withdrawMatchControlAction(row) === 'resume'"
+              text
+              type="primary"
+              size="small"
+              :loading="matchControlId === row.platformOrderNo"
+              @click="handleMatchControl(row, 'resume')"
+            >恢复撮合</el-button>
 
             <!-- 驳回：created / forward_failed（尚未提交三方或转发失败待处置） -->
             <el-button
@@ -528,6 +548,7 @@ import {
   canShowWithdrawReject,
   canShowWithdrawSplit,
   canShowWithdrawCompensateRefund,
+  withdrawMatchControlAction,
   isOrderConcurrentConflict,
   alertWithdrawUpstreamAcceptedIfNeeded,
   formatAvgSuccessSeconds,
@@ -543,6 +564,7 @@ const canForward = computed(() => authStore.hasPermission('withdraw.order.forwar
 const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
 const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
 const canReject = computed(() => authStore.hasPermission('withdraw.order.reject'))
+const canMatchControl = computed(() => authStore.hasPermission('withdraw.order.match_control'))
 const canManage = computed(() => authStore.hasPermission('withdraw.order.manage'))
 const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
 const canCompensateRefund = computed(() => authStore.hasPermission('withdraw.order.compensate_refund'))
@@ -570,6 +592,7 @@ const markingId = ref<string | null>(null)
 const reversingId = ref<string | null>(null)
 const compensatingId = ref<string | null>(null)
 const rejectingId = ref<string | null>(null)
+const matchControlId = ref<string | null>(null)
 const remarkingId = ref<string | null>(null)
 const remarkDialogVisible = ref(false)
 const remarkOrderNo = ref('')
@@ -830,6 +853,32 @@ function handleCommand(command: string, platformOrderNo: string) {
   else if (command === 'reverse') handleReverse(platformOrderNo)
   else if (command === 'compensateRefund') handleCompensateRefund(platformOrderNo)
   else if (command === 'notifyRetry') handleNotifyRetry(platformOrderNo)
+}
+
+async function handleMatchControl(row: WithdrawOrder, action: 'pause' | 'resume') {
+  const pausing = action === 'pause'
+  try {
+    await ElMessageBox.confirm(
+      pausing
+        ? '暂停后，这笔订单不再参与新的收银台撮合。已经撮合上的订单会保留当前关系，付款和审核不受影响。'
+        : '恢复后，这笔订单可以再次参与收银台撮合。',
+      pausing ? '暂停撮合' : '恢复撮合',
+      { type: 'warning', confirmButtonText: pausing ? '确认暂停' : '确认恢复', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  matchControlId.value = row.platformOrderNo
+  try {
+    if (pausing) await withdrawApi.matchPause(row.platformOrderNo)
+    else await withdrawApi.matchResume(row.platformOrderNo)
+    ElMessage.success(pausing ? '已暂停撮合' : '已恢复撮合')
+    loadData()
+  } catch {
+    loadData()
+  } finally {
+    matchControlId.value = null
+  }
 }
 
 async function handleUrgeReject(platformOrderNo: string) {
@@ -1185,6 +1234,8 @@ onMounted(() => { loadData(); loadOptions() })
 .income-text { color: #10b981; font-weight: 600; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
 .text-muted { color: #334155; font-size: 13px; }
+.match-paused { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #b45309; line-height: 1.4; }
+.status-with-pause { display: flex; flex-direction: column; align-items: center; }
 
 /* order-nos / order-no-* 已移至全局 style.css */
 
