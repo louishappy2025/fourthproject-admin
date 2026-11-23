@@ -734,8 +734,16 @@
           <div class="fail-hero">
             <img src="/cashier/fail-hero.svg" alt="">
             <h2>{{ isProofRejectFail ? '凭证审核失败' : '支付失败' }}</h2>
-            <p>{{ isProofRejectFail ? '您上传的付款截图审核未通过' : '支付未完成，请联系客服或重新发起' }}</p>
-            <div class="fail-reason">失败原因：{{ failReasonText }}</div>
+            <p>{{ failHeroText }}</p>
+            <div v-if="!showSuggestedAmounts" class="fail-reason">失败原因：{{ failReasonText }}</div>
+          </div>
+
+          <div v-if="showSuggestedAmounts" class="suggest-card">
+            <p class="suggest-title">参考金额</p>
+            <div class="suggest-list">
+              <span v-for="amount in suggestedAmounts" :key="amount" class="suggest-amt">{{ formatCnyYuan(amount) }}</span>
+            </div>
+            <p class="suggest-note">请返回商户按以上金额重新下单。重新下单时以当时可用金额为准。</p>
           </div>
 
           <div class="fail-card">
@@ -1161,6 +1169,13 @@ const failReasonText = computed(() => {
   if (raw) return raw
   return isProofRejectFail.value ? DEFAULT_FAIL_REASON : '支付失败，请联系客服'
 })
+const suggestedAmounts = computed(() => sanitizeSuggestedAmounts(session.value?.suggestedAmounts))
+const showSuggestedAmounts = computed(() => suggestedAmounts.value.length > 0 && !isProofRejectFail.value)
+const failHeroText = computed(() => {
+  if (isProofRejectFail.value) return '您上传的付款截图审核未通过'
+  if (showSuggestedAmounts.value) return '请返回商户，按参考金额重新下单'
+  return '支付未完成，请联系客服或重新发起'
+})
 const failProofAtText = computed(() => {
   const at = parseDateMs(session.value?.proofAt)
   if (at != null) return formatLocalDateTime(at)
@@ -1542,6 +1557,22 @@ function restartLiveTimers() {
   if (interval) startPoll(interval)
 }
 
+function sanitizeSuggestedAmounts(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const amounts: number[] = []
+  for (const item of raw) {
+    const amount = typeof item === 'number' ? item : Number(item)
+    if (!Number.isFinite(amount) || amount <= 0) continue
+    const key = amount.toFixed(2)
+    if (seen.has(key)) continue
+    seen.add(key)
+    amounts.push(amount)
+    if (amounts.length >= 5) break
+  }
+  return amounts
+}
+
 function applySession(next: PublicCashierSession) {
   const prev = session.value
   if (prev && next.phase === 'input_name' && PAST_INPUT_PHASES.includes(prev.phase)) return
@@ -1560,6 +1591,7 @@ function applySession(next: PublicCashierSession) {
     platformOrderNo: next.platformOrderNo || prev?.platformOrderNo,
     orderNo: next.orderNo || prev?.orderNo,
     resubmitDeadline: next.phase === 'abnormal' ? (next.resubmitDeadline ?? null) : null,
+    suggestedAmounts: next.phase === 'failed' ? sanitizeSuggestedAmounts(next.suggestedAmounts) : [],
   }
   if (next.phase === 'abnormal') restoreResubmitPayee()
   else rememberResubmitPayee(null)
@@ -4416,6 +4448,45 @@ onBeforeUnmount(() => {
   font-weight: 700;
   line-height: 1.55;
   text-align: left;
+}
+
+.suggest-card {
+  flex-shrink: 0;
+  margin-top: 12px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.suggest-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #1677ff;
+}
+
+.suggest-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.suggest-amt {
+  min-width: 96px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f4f8ff;
+  color: #e11d2e;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.suggest-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #333;
 }
 
 .fail-card {

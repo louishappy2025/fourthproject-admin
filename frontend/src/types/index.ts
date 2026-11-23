@@ -116,6 +116,8 @@ export interface PublicCashierSession {
   proofUploaded?: boolean | null
   /** 仅 phase=failed：对用户展示的失败原因 */
   failReason?: string | null
+  /** 仅 cashier_inner 未撮合失败：最多 5 个参考金额，不预占、不可点选 */
+  suggestedAmounts?: number[] | null
   /** 仅 phase=failed：凭证上传时间 */
   proofAt?: string | null
   /** 下单/进入支付时间（过期页展示用，接口可能不下发） */
