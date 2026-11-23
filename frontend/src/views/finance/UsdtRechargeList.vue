@@ -696,24 +696,24 @@ onMounted(loadData)
   border: 1px solid #e2e8f0;
   border-radius: 8px;
 }
-.summary-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.summary-label { font-size: 12px; color: #334155; margin-bottom: 4px; }
 .summary-value { font-size: 16px; font-weight: 600; color: #1e293b; }
-.stats-hint { margin: 0 0 12px; font-size: 12px; color: #94a3b8; }
+.stats-hint { margin: 0 0 12px; font-size: 12px; color: #334155; }
 .amount-warn { color: #d97706; font-weight: 600; }
 .debt-alert { margin-bottom: 8px; }
 .preview-amount { font-weight: 600; color: #1e293b; }
-.usdt-pending { font-weight: 600; color: #94a3b8; font-size: 18px; }
-.markup-hint { margin-left: 6px; font-size: 12px; color: #64748b; }
+.usdt-pending { font-weight: 600; color: #334155; font-size: 18px; }
+.markup-hint { margin-left: 6px; font-size: 12px; color: #334155; }
 .rate-row { display: flex; gap: 8px; width: 100%; }
 .rate-row .el-input { flex: 1; }
 .okx-rates { margin-top: 8px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
-.okx-title { padding: 8px 12px; font-size: 12px; color: #64748b; background: #f8fafc; }
+.okx-title { padding: 8px 12px; font-size: 12px; color: #334155; background: #f8fafc; }
 .okx-item { display: flex; gap: 12px; padding: 8px 12px; cursor: pointer; font-size: 13px; border-top: 1px solid #f1f5f9; }
 .okx-item:hover { background: #f0f9ff; }
 .okx-price { color: #059669; font-weight: 600; }
-.okx-limit { color: #94a3b8; font-size: 12px; margin-left: auto; }
-.dialog-hint { font-size: 13px; color: #64748b; margin: 0 0 16px; }
+.okx-limit { color: #334155; font-size: 12px; margin-left: auto; }
+.dialog-hint { font-size: 13px; color: #334155; margin: 0 0 16px; }
 .wallet-hint { font-size: 13px; margin: 0 0 12px; word-break: break-all; }
 .wallet-hint .mono-text { font-family: ui-monospace, 'Courier New', monospace; font-size: 12px; color: #334155; }
-.calc-hint { margin: -4px 0 8px; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+.calc-hint { margin: -4px 0 8px; font-size: 12px; color: #334155; line-height: 1.5; }
 </style>

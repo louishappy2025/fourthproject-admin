@@ -42,5 +42,5 @@ const rangeHint = computed(() =>
 </script>
 
 <style scoped>
-.form-hint { margin: 4px 0 0; font-size: 12px; color: #64748b; line-height: 1.4; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
 </style>

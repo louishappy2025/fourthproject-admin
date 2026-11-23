@@ -650,26 +650,26 @@ onMounted(() => { loadData(); loadOptions(); loadAutoCutConfig() })
 </script>
 
 <style scoped>
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
-.text-muted { color: #6b7280; font-size: 13px; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
+.text-muted { color: #334155; font-size: 13px; }
 .products-dialog-body { padding: 4px 0; }
-.section-title { font-size: 13px; font-weight: 600; color: #94a3b8; margin-bottom: 10px; }
-.empty-tip { font-size: 13px; color: #6b7280; padding: 8px 0; }
+.section-title { font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 10px; }
+.empty-tip { font-size: 13px; color: #334155; padding: 8px 0; }
 .product-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; color: #e2e8f0; }
 .link-section { padding-top: 4px; }
-.test-hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
+.test-hint { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
 .test-prereq { margin-bottom: 16px; }
-.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
 .rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
-.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
+.rate-suffix { color: #334155; font-size: 13px; flex-shrink: 0; }
 .test-result { margin-top: 8px; padding: 12px; border-radius: 8px; font-size: 13px; }
 .test-result.is-success { background: #f0fdf4; border: 1px solid #bbf7d0; }
 .test-result.is-fail { background: #fef2f2; border: 1px solid #fecaca; }
 .result-row { display: flex; gap: 12px; margin-bottom: 8px; line-height: 1.5; }
 .result-row:last-child { margin-bottom: 0; }
-.result-label { flex-shrink: 0; width: 72px; color: #64748b; }
+.result-label { flex-shrink: 0; width: 72px; color: #334155; }
 .pay-url-link { color: #2563eb; word-break: break-all; }
 .raw-collapse { margin-top: 10px; border: none; }
 .raw-json { margin: 0; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto; }
-.auto-cut-hint { font-size: 13px; color: #64748b; }
+.auto-cut-hint { font-size: 13px; color: #334155; }
 </style>

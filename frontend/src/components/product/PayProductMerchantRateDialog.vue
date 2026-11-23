@@ -293,10 +293,10 @@ async function handleUnbindAll() {
 
 <style scoped>
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.empty-tip { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
-.text-muted { color: #94a3b8; font-size: 12px; }
-.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.empty-tip { margin: 12px 0 0; font-size: 13px; color: #334155; text-align: center; }
+.text-muted { color: #334155; font-size: 12px; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
 .rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
-.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
+.rate-suffix { color: #334155; font-size: 13px; flex-shrink: 0; }
 .table-actions { display: flex; justify-content: center; gap: 0; }
 </style>

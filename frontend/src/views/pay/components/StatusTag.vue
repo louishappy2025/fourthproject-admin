@@ -111,7 +111,7 @@ const showFailReason = computed(() =>
 .status-split-summary {
   font-size: 12px;
   line-height: 1.45;
-  color: #64748b;
+  color: #334155;
   word-break: break-word;
   white-space: normal;
 }

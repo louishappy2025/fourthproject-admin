@@ -1180,16 +1180,16 @@ onMounted(() => { loadData(); loadOptions() })
 </script>
 
 <style scoped>
-.order-stats-hint { margin: -8px 0 16px; color: #6b7280; font-size: 12px; }
-.range-sep { padding: 0 6px; color: #6b7280; }
+.order-stats-hint { margin: -8px 0 16px; color: #334155; font-size: 12px; }
+.range-sep { padding: 0 6px; color: #334155; }
 .income-text { color: #10b981; font-weight: 600; }
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
-.text-muted { color: #6b7280; font-size: 13px; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
+.text-muted { color: #334155; font-size: 13px; }
 
 /* order-nos / order-no-* 已移至全局 style.css */
 
 /* supplier-channel / sc-supplier / sc-channel 已移至全局 style.css */
-.dialog-tip { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
+.dialog-tip { color: #334155; font-size: 13px; margin-bottom: 12px; }
 /* payee-info / payee-* 已移至全局 style.css */
 
 .split-header { font-size: 13px; color: #475569; margin-bottom: 12px; }
@@ -1203,10 +1203,10 @@ onMounted(() => { loadData(); loadOptions() })
   background: #f8fafc;
   border-radius: 6px;
 }
-.split-quick-label { font-size: 12px; color: #64748b; white-space: nowrap; }
+.split-quick-label { font-size: 12px; color: #334155; white-space: nowrap; }
 .split-rows { display: flex; flex-direction: column; gap: 10px; }
 .split-row { display: flex; align-items: center; gap: 8px; }
-.split-index { width: 20px; text-align: center; font-size: 12px; color: #94a3b8; flex-shrink: 0; }
+.split-index { width: 20px; text-align: center; font-size: 12px; color: #334155; flex-shrink: 0; }
 .split-summary {
   display: flex;
   justify-content: space-between;
@@ -1227,13 +1227,13 @@ onMounted(() => { loadData(); loadOptions() })
 
 .forward-popover { overflow: visible !important; }
 .forward-popover .fp-body { overflow: visible; }
-.forward-popover .fp-tip { font-size: 12px; color: #6b7280; margin: 0 0 8px; }
+.forward-popover .fp-tip { font-size: 12px; color: #334155; margin: 0 0 8px; }
 .forward-popover .fp-empty { font-size: 12px; color: #f59e0b; margin: 6px 0 0; }
 .forward-popover .fp-footer { display: flex; justify-content: flex-end; margin-top: 10px; }
 .forward-popover .fp-select-row { display: flex; gap: 6px; align-items: center; }
 .ch-option { display: flex; flex-direction: column; gap: 1px; padding: 2px 0; }
 .ch-name { font-size: 13px; color: #1e293b; }
-.ch-meta { font-size: 11px; color: #94a3b8; }
+.ch-meta { font-size: 11px; color: #334155; }
 .ch-ok { color: #16a34a; font-weight: 600; }
 .ch-low { color: #dc2626; font-weight: 600; }
 

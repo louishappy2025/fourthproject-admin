@@ -235,12 +235,12 @@ onMounted(() => {
   border: 1px solid rgba(96, 165, 250, 0.25);
   background: rgba(30, 41, 59, 0.5);
 }
-.result-title { font-weight: 600; color: #94a3b8; margin-bottom: 12px; }
+.result-title { font-weight: 600; color: #334155; margin-bottom: 12px; }
 .result-row { display: flex; gap: 12px; margin-bottom: 8px; font-size: 13px; }
-.result-row .k { color: #6b7280; width: 100px; flex-shrink: 0; }
+.result-row .k { color: #334155; width: 100px; flex-shrink: 0; }
 .result-row .v { color: #e2e8f0; word-break: break-all; }
 .result-row .v.mono { font-family: ui-monospace, monospace; }
 .pay-url-row { flex-direction: column; align-items: stretch; }
 .url-actions { display: flex; flex-direction: column; gap: 8px; }
-.result-muted { font-size: 13px; color: #6b7280; margin-top: 8px; }
+.result-muted { font-size: 13px; color: #334155; margin-top: 8px; }
 </style>

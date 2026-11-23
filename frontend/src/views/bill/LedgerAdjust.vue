@@ -136,5 +136,5 @@ onMounted(loadData)
 <style scoped>
 .amount-green { color: #10b981; font-weight: 600; }
 .amount-red { color: #ef4444; font-weight: 600; }
-.text-muted { color: #6b7280; }
+.text-muted { color: #334155; }
 </style>

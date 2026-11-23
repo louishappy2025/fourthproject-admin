@@ -699,16 +699,16 @@ onMounted(() => { loadData(); loadCallbackTypes(); loadGlobalSettleTime() })
   border: 1px solid #e2e8f0;
   border-radius: 8px;
 }
-.summary-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.summary-label { font-size: 12px; color: #334155; margin-bottom: 4px; }
 .summary-value { font-size: 16px; font-weight: 600; color: #1e293b; }
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
-.text-muted { color: #6b7280; font-size: 13px; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
+.text-muted { color: #334155; font-size: 13px; }
 .amount { color: #1e293b; font-weight: 600; }
 .amount-green { color: #10b981; font-weight: 600; }
 .amount-red { color: #ef4444; font-weight: 600; }
-.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
 .mock-pay-alert { margin-bottom: 16px; }
 .mock-pay-hints { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
 .mock-pay-hints code { font-size: 12px; }
-.settle-hint { font-size: 13px; color: #64748b; }
+.settle-hint { font-size: 13px; color: #334155; }
 </style>

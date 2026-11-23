@@ -255,8 +255,8 @@ onMounted(() => {
 
 .page-title-hint {
   font-size: 13px;
-  font-weight: 400;
-  color: #94a3b8;
+  font-weight: 500;
+  color: #334155;
 }
 
 .action-card {
@@ -270,7 +270,7 @@ onMounted(() => {
 .action-card-title {
   font-size: 14px;
   font-weight: 600;
-  color: #64748b;
+  color: #334155;
   margin-bottom: 20px;
   padding-bottom: 12px;
   border-bottom: 1px solid #f1f5f9;
@@ -288,10 +288,10 @@ onMounted(() => {
 }
 
 .status-row { display: flex; align-items: center; gap: 12px; }
-.status-label { font-size: 12px; color: #64748b; width: 70px; flex-shrink: 0; }
+.status-label { font-size: 12px; color: #334155; width: 70px; flex-shrink: 0; }
 .status-value { font-size: 13px; color: #1e293b; }
 .status-value.mono { font-family: 'Courier New', monospace; }
 .status-value.red { color: #ef4444; font-weight: 600; }
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #64748b; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
 .list-actions { display: flex; align-items: center; gap: 8px; }
 </style>

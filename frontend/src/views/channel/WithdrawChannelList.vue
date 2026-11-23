@@ -400,14 +400,14 @@ onMounted(() => { loadData(); loadOptions() })
 </script>
 
 <style scoped>
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
-.text-muted { color: #6b7280; font-size: 13px; }
-.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
+.text-muted { color: #334155; font-size: 13px; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
 .rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
-.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
+.rate-suffix { color: #334155; font-size: 13px; flex-shrink: 0; }
 .products-dialog-body { padding: 4px 0; }
-.section-title { font-size: 13px; font-weight: 600; color: #94a3b8; margin-bottom: 10px; }
-.empty-tip { font-size: 13px; color: #6b7280; padding: 8px 0; }
+.section-title { font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 10px; }
+.empty-tip { font-size: 13px; color: #334155; padding: 8px 0; }
 .product-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 13px; color: #e2e8f0; }
 .link-section { padding-top: 4px; }
 </style>

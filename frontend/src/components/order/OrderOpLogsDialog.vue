@@ -73,7 +73,7 @@ defineExpose({ open })
 </script>
 
 <style scoped>
-.op-logs-tip { font-size: 13px; color: #64748b; margin: 0 0 12px; }
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #64748b; }
+.op-logs-tip { font-size: 13px; color: #334155; margin: 0 0 12px; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
 .mono-text.small { font-size: 11px; }
 </style>

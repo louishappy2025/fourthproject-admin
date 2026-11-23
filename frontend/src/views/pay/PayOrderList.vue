@@ -713,13 +713,13 @@ onMounted(() => { loadData(); loadOptions() })
 
 .page-title-hint {
   font-size: 13px;
-  font-weight: 400;
-  color: #94a3b8;
+  font-weight: 500;
+  color: #334155;
 }
 
 .range-sep {
   padding: 0 6px;
-  color: #6b7280;
+  color: #334155;
 }
 
 .amount-text {
@@ -738,11 +738,11 @@ onMounted(() => { loadData(); loadOptions() })
 }
 
 .text-muted {
-  color: #6b7280;
+  color: #334155;
 }
 
 .dialog-tip {
-  color: #6b7280;
+  color: #334155;
   font-size: 13px;
   margin-bottom: 12px;
 }
@@ -762,7 +762,7 @@ onMounted(() => { loadData(); loadOptions() })
 .adjust-hint {
   margin: 12px 0 0;
   font-size: 13px;
-  color: #64748b;
+  color: #334155;
   line-height: 1.5;
 }
 </style>
@@ -774,13 +774,13 @@ onMounted(() => { loadData(); loadOptions() })
 
 .forward-popover { overflow: visible !important; }
 .forward-popover .fp-body { overflow: visible; }
-.forward-popover .fp-tip { font-size: 12px; color: #6b7280; margin: 0 0 8px; }
+.forward-popover .fp-tip { font-size: 12px; color: #334155; margin: 0 0 8px; }
 .forward-popover .fp-empty { font-size: 12px; color: #f59e0b; margin: 6px 0 0; }
 .forward-popover .fp-footer { display: flex; justify-content: flex-end; margin-top: 10px; }
 .forward-popover .fp-select-row { display: flex; gap: 6px; align-items: center; }
 .ch-option { display: flex; flex-direction: column; gap: 1px; padding: 2px 0; }
 .ch-name { font-size: 13px; color: #1e293b; }
-.ch-meta { font-size: 11px; color: #94a3b8; }
+.ch-meta { font-size: 11px; color: #334155; }
 .ch-ok { color: #16a34a; font-weight: 600; }
 .ch-low { color: #dc2626; font-weight: 600; }
 </style>

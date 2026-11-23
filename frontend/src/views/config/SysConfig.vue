@@ -310,6 +310,6 @@ onMounted(loadData)
 <style scoped>
 .title-actions { display: flex; gap: 12px; align-items: center; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #2563eb; }
-.text-muted { color: #94a3b8; font-size: 13px; }
-.switch-hint { margin-left: 8px; font-size: 13px; color: #6b7280; }
+.text-muted { color: #334155; font-size: 13px; }
+.switch-hint { margin-left: 8px; font-size: 13px; color: #334155; }
 </style>

@@ -559,7 +559,7 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.range-sep { padding: 0 6px; color: #6b7280; }
+.range-sep { padding: 0 6px; color: #334155; }
 .submit-toolbar {
   display: flex;
   align-items: center;
@@ -567,7 +567,7 @@ onMounted(loadData)
   margin-bottom: 12px;
 }
 .submit-table { margin-bottom: 8px; }
-.submit-hint { margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+.submit-hint { margin: 0; font-size: 12px; color: #334155; line-height: 1.5; }
 .submit-error { color: #f87171; font-size: 12px; }
 :deep(.submit-row--failed) {
   --el-table-tr-bg-color: rgba(248, 113, 113, 0.08);

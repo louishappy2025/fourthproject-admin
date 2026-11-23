@@ -134,7 +134,7 @@ async function copyAllApiInfo() {
 .api-info-label {
   width: 80px;
   flex-shrink: 0;
-  color: #64748b;
+  color: #334155;
   line-height: 24px;
 }
 .api-info-value {
@@ -145,5 +145,5 @@ async function copyAllApiInfo() {
 }
 .api-info-value.mono { font-family: 'Courier New', monospace; font-size: 12px; }
 .api-info-value.secret { color: #b45309; }
-.api-info-hint { margin: 16px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+.api-info-hint { margin: 16px 0 0; font-size: 12px; color: #334155; line-height: 1.5; }
 </style>

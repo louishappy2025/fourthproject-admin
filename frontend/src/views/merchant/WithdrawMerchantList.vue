@@ -725,7 +725,7 @@ onMounted(() => { loadData(); loadAgentOptions(); loadGroupOptions() })
   border: 1px solid #e2e8f0;
   border-radius: 8px;
 }
-.summary-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.summary-label { font-size: 12px; color: #334155; margin-bottom: 4px; }
 .summary-value { font-size: 16px; font-weight: 600; color: #1e293b; }
 .amount { color: #1e293b; font-weight: 600; }
 .amount-green { color: #10b981; font-weight: 600; }
@@ -734,9 +734,9 @@ onMounted(() => { loadData(); loadAgentOptions(); loadGroupOptions() })
 .rate-good { color: #10b981; font-weight: 600; }
 .rate-warn { color: #f59e0b; font-weight: 600; }
 .rate-bad { color: #ef4444; font-weight: 600; }
-.text-muted { color: #6b7280; }
+.text-muted { color: #334155; }
 .prepay-debt { color: #d97706; font-weight: 600; }
-.form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
+.form-hint { font-size: 12px; color: #334155; margin-top: 6px; line-height: 1.4; }
 
 .withdraw-merchant-table :deep(.el-table .cell) {
   padding-left: 8px;
@@ -760,7 +760,7 @@ onMounted(() => { loadData(); loadAgentOptions(); loadGroupOptions() })
 .api-info-label {
   width: 80px;
   flex-shrink: 0;
-  color: #64748b;
+  color: #334155;
   line-height: 24px;
 }
 .api-info-value {
@@ -771,7 +771,7 @@ onMounted(() => { loadData(); loadAgentOptions(); loadGroupOptions() })
 }
 .api-info-value.mono { font-family: 'Courier New', monospace; font-size: 12px; }
 .api-info-value.secret { color: #b45309; }
-.api-info-hint { margin: 16px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+.api-info-hint { margin: 16px 0 0; font-size: 12px; color: #334155; line-height: 1.5; }
 .merchant-form-scroll { max-height: 70vh; overflow-y: auto; }
 </style>
 

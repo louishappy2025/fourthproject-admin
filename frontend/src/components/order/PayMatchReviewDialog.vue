@@ -286,14 +286,14 @@ defineExpose({ open })
   line-height: 1.55;
   color: #1e293b;
 }
-.review-row { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; color: #64748b; }
+.review-row { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; color: #334155; }
 .review-row strong { color: #0f172a; text-align: right; word-break: break-all; }
 .mono { font-family: 'Courier New', monospace; }
 .proof-box { margin-top: 8px; }
-.proof-label { margin: 0 0 8px; font-size: 13px; color: #64748b; }
+.proof-label { margin: 0 0 8px; font-size: 13px; color: #334155; }
 .proof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .proof-img { display: block; width: 100%; height: 180px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: zoom-in; }
-.proof-empty { margin: 0; padding: 24px; text-align: center; color: #94a3b8; background: #f8fafc; border-radius: 8px; }
+.proof-empty { margin: 0; padding: 24px; text-align: center; color: #334155; background: #f8fafc; border-radius: 8px; }
 .abnormal-box {
   padding: 10px 12px;
   border-radius: 8px;

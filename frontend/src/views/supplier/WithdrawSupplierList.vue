@@ -355,8 +355,8 @@ onMounted(() => { loadData(); loadCallbackTypes() })
 </script>
 
 <style scoped>
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
-.text-muted { color: #6b7280; font-size: 13px; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
+.text-muted { color: #334155; font-size: 13px; }
 .adapter-alert { margin-bottom: 16px; }
 .adapter-hints { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
 .adapter-hints code { font-size: 12px; }

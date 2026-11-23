@@ -220,7 +220,7 @@ async function handleLogin() {
 
 .brand-info p {
   font-size: 13px;
-  color: #64748b;
+  color: #334155;
   margin: 4px 0 0;
 }
 
@@ -246,7 +246,7 @@ async function handleLogin() {
 
 .card-header p {
   font-size: 13px;
-  color: #64748b;
+  color: #334155;
   margin: 0;
 }
 
@@ -307,7 +307,7 @@ async function handleLogin() {
 
 .login-switch a {
   font-size: 13px;
-  color: #64748b;
+  color: #334155;
   text-decoration: none;
 }
 
@@ -317,7 +317,7 @@ async function handleLogin() {
 
 .login-footer {
   font-size: 12px;
-  color: #94a3b8;
+  color: #334155;
   margin: 0;
 }
 

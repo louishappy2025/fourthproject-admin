@@ -648,13 +648,13 @@ onUnmounted(() => {
 
 .page-title-hint {
   font-size: 13px;
-  font-weight: 400;
-  color: #94a3b8;
+  font-weight: 500;
+  color: #334155;
 }
 
 .range-sep {
   padding: 0 6px;
-  color: #6b7280;
+  color: #334155;
 }
 
 .amount-text {
@@ -663,7 +663,7 @@ onUnmounted(() => {
 }
 
 .text-muted {
-  color: #6b7280;
+  color: #334155;
 }
 
 .payer-stats {

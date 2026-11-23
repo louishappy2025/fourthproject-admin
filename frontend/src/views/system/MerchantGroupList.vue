@@ -339,6 +339,6 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
-.text-muted { color: #94a3b8; font-size: 13px; }
+.hint { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
+.text-muted { color: #334155; font-size: 13px; }
 </style>

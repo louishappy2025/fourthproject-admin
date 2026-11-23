@@ -220,10 +220,10 @@ async function handleSubmit() {
 </script>
 
 <style scoped>
-.hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
+.hint { margin: 0 0 12px; font-size: 13px; color: #334155; }
 .rate-form { margin-bottom: 12px; }
 .rate-input { display: flex; align-items: center; gap: 6px; }
-.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
-.text-muted { color: #94a3b8; font-size: 12px; }
-.agent-tag { font-size: 12px; color: #64748b; }
+.rate-suffix { color: #334155; font-size: 13px; flex-shrink: 0; }
+.text-muted { color: #334155; font-size: 12px; }
+.agent-tag { font-size: 12px; color: #334155; }
 </style>

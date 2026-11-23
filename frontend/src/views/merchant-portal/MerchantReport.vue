@@ -100,5 +100,5 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.report-hint { margin: 0 0 12px; font-size: 12px; color: #64748b; line-height: 1.4; }
+.report-hint { margin: 0 0 12px; font-size: 12px; color: #334155; line-height: 1.4; }
 </style>

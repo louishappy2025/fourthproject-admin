@@ -444,14 +444,14 @@ onMounted(() => {
 .detail-card-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
 .detail-rows { display: flex; flex-direction: column; gap: 12px; }
 .detail-row { display: flex; align-items: center; gap: 16px; }
-.label { font-size: 13px; color: #64748b; width: 80px; flex-shrink: 0; }
+.label { font-size: 13px; color: #334155; width: 80px; flex-shrink: 0; }
 .value { font-size: 13px; color: #1e293b; }
-.value.mono { font-family: 'Courier New', monospace; font-size: 12px; color: #64748b; }
+.value.mono { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
 .value.small { font-size: 12px; word-break: break-all; }
 .amount-green { color: #10b981; font-weight: 600; }
 .channel-form-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.channel-empty { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
-.form-hint { margin: 4px 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4; }
+.channel-empty { margin: 12px 0 0; font-size: 13px; color: #334155; text-align: center; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
 .rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
-.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
+.rate-suffix { color: #334155; font-size: 13px; flex-shrink: 0; }
 </style>

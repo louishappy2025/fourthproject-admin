@@ -88,7 +88,7 @@ onMounted(loadData)
 
 .bill-label {
   font-size: 13px;
-  color: #64748b;
+  color: #334155;
   margin-bottom: 12px;
 }
 

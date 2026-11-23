@@ -237,7 +237,7 @@ onMounted(loadSelf)
 
 .form-hint {
   font-size: 12px;
-  color: #94a3b8;
+  color: #334155;
   margin-top: 4px;
 }
 

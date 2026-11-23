@@ -34,8 +34,8 @@ html, body {
   --el-bg-color-overlay: #ffffff;
   --el-text-color-primary: #1e293b;
   --el-text-color-regular: #475569;
-  --el-text-color-secondary: #94a3b8;
-  --el-text-color-placeholder: #94a3b8;
+  --el-text-color-secondary: #334155;
+  --el-text-color-placeholder: #64748b;
   --el-border-color: #e2e8f0;
   --el-border-color-light: #f1f5f9;
   --el-border-color-lighter: #f8fafc;
@@ -76,7 +76,7 @@ html, body {
   --el-table-fixed-right-column: #ffffff;
   --el-table-fixed-left-column: #ffffff;
   --el-table-border-color: #e2e8f0;
-  --el-table-header-text-color: #64748b;
+  --el-table-header-text-color: #334155;
   --el-table-text-color: #374151;
 
   /* Form */
@@ -88,7 +88,7 @@ html, body {
 
   /* Pagination */
   --el-pagination-bg-color: #ffffff;
-  --el-pagination-button-color: #64748b;
+  --el-pagination-button-color: #334155;
   --el-pagination-button-bg-color: #f8fafc;
   --el-pagination-button-disabled-color: #d1d5db;
   --el-pagination-hover-color: #3b82f6;
@@ -203,7 +203,7 @@ html, body {
 .layout-sidebar .logo-sub {
   font-size: 11px;
   font-weight: 400;
-  color: #94a3b8;
+  color: #334155;
   white-space: nowrap;
 }
 
@@ -426,7 +426,7 @@ html, body {
   flex-direction: column;
   gap: 4px;
   font-size: 13px;
-  color: #64748b;
+  color: #334155;
 }
 
 .order-stat-metrics em {
@@ -470,7 +470,7 @@ html, body {
 }
 
 .text-muted {
-  color: #94a3b8;
+  color: #334155;
   font-size: 13px;
 }
 
@@ -497,7 +497,7 @@ html, body {
 }
 
 .el-form-item__label {
-  color: #64748b !important;
+  color: #334155 !important;
   font-size: 13px !important;
 }
 
@@ -522,7 +522,7 @@ html, body {
 }
 
 .el-input__inner::placeholder, .el-textarea__inner::placeholder {
-  color: #94a3b8 !important;
+  color: #64748b !important;
 }
 
 .el-textarea__inner {
@@ -546,7 +546,7 @@ html, body {
 }
 
 .el-select__placeholder.is-transparent {
-  color: #94a3b8 !important;
+  color: #64748b !important;
   font-weight: 400 !important;
 }
 
@@ -622,7 +622,7 @@ html, body {
 .el-button.is-text.el-button--warning  { color: #d97706 !important; }
 .el-button.is-text.el-button--danger   { color: #dc2626 !important; }
 .el-button.is-text.el-button--success  { color: #16a34a !important; }
-.el-button.is-text.el-button--info     { color: #64748b !important; }
+.el-button.is-text.el-button--info     { color: #334155 !important; }
 
 .el-button.is-text:hover {
   background-color: rgba(0, 0, 0, 0.04) !important;
@@ -675,7 +675,7 @@ html, body {
 }
 
 .el-empty__description p {
-  color: #94a3b8 !important;
+  color: #334155 !important;
 }
 
 /* Loading 遮罩 - 亮色主题用白色半透明 */
@@ -814,7 +814,7 @@ html, body {
 .order-no-title-row > * { display: inline-flex; }
 .order-no-title-row > * + * { margin-top: 0 !important; }
 .order-no-platform { font-size: 13px; color: #1e293b; font-weight: 500; word-break: break-all; line-height: 1.55; }
-.order-no-sub { font-size: 12px; color: #64748b; word-break: break-all; line-height: 1.55; }
+.order-no-sub { font-size: 12px; color: #334155; word-break: break-all; line-height: 1.55; }
 
 /* 表格内堆叠列：行高随内容撑开，单元格内容垂直居中 */
 .el-table__body tr > td.el-table__cell:has(.order-nos),
@@ -912,17 +912,17 @@ html, body {
 
 /* ── 供应商/通道合并列 ── */
 .sc-supplier { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.55; }
-.sc-channel  { font-size: 12px; color: #64748b; line-height: 1.55; }
+.sc-channel  { font-size: 12px; color: #334155; line-height: 1.55; }
 
 /* ── 收款信息列（代付订单） ── */
 .payee-name    { font-size: 13px; color: #1e293b; font-weight: 500; line-height: 1.55; }
-.payee-bank    { font-size: 12px; color: #64748b; line-height: 1.55; }
+.payee-bank    { font-size: 12px; color: #334155; line-height: 1.55; }
 .payee-account { font-size: 12px; color: #334155; font-family: 'Courier New', monospace; letter-spacing: 0.4px; line-height: 1.55; }
 .payee-link { font-size: 12px; color: #2563eb; line-height: 1.55; word-break: break-all; }
 
 /* ── 时间合并列 ── */
 .time-item { font-size: 12px; color: #475569; white-space: nowrap; line-height: 1.55; }
-.time-label { display: inline-block; width: 2.5em; color: #94a3b8; font-size: 11px; margin-right: 3px; }
+.time-label { display: inline-block; width: 2.5em; color: #334155; font-size: 11px; margin-right: 3px; }
 
 /* ── 通道选择下拉（ch-dropdown）：允许多行显示费率/余额 ── */
 .ch-dropdown .el-select-dropdown__item {
@@ -943,7 +943,7 @@ html, body {
 }
 .ch-dropdown .ch-meta {
   font-size: 11px;
-  color: #94a3b8;
+  color: #334155;
 }
 .ch-dropdown .ch-ok  { color: #16a34a; font-weight: 600; }
 .ch-dropdown .ch-low { color: #dc2626; font-weight: 600; }

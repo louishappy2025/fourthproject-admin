@@ -432,7 +432,7 @@ onMounted(async () => {
 
 <style scoped>
 .amount-green { color: #059669; font-weight: 600; }
-.dialog-hint { font-size: 13px; color: #64748b; margin: 0 0 12px; }
+.dialog-hint { font-size: 13px; color: #334155; margin: 0 0 12px; }
 .wallet-hint { font-size: 13px; margin: 0 0 12px; word-break: break-all; }
 .wallet-hint .mono-text { font-family: ui-monospace, 'Courier New', monospace; font-size: 12px; color: #334155; }
 .wallet-cell {

@@ -912,7 +912,7 @@ defineExpose({ open })
 .detail-card-title {
   font-size: 13px;
   font-weight: 600;
-  color: #64748b;
+  color: #334155;
   margin-bottom: 14px;
   padding-bottom: 10px;
   border-bottom: 1px solid #e2e8f0;
@@ -932,7 +932,7 @@ defineExpose({ open })
 
 .label {
   font-size: 12px;
-  color: #64748b;
+  color: #334155;
   width: 80px;
   flex-shrink: 0;
 }
@@ -969,7 +969,7 @@ defineExpose({ open })
 .value.fee  { color: #f59e0b; font-weight: 600; }
 .value.cost { color: #f87171; font-weight: 600; }
 .value.income { color: #10b981; font-weight: 600; }
-.text-muted { color: #94a3b8; font-size: 13px; }
+.text-muted { color: #334155; font-size: 13px; }
 
 .detail-row.col {
   flex-direction: column;
@@ -980,7 +980,7 @@ defineExpose({ open })
 .payload-pre {
   font-family: 'Courier New', monospace;
   font-size: 11px;
-  color: #94a3b8;
+  color: #334155;
   background: #0f172a;
   border-radius: 6px;
   padding: 12px;
@@ -1016,19 +1016,19 @@ defineExpose({ open })
   }
 }
 
-.dialog-tip  { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
+.dialog-tip  { color: #334155; font-size: 13px; margin-bottom: 12px; }
 .dialog-empty { color: #f59e0b; font-size: 13px; margin-top: 8px; }
 .adjust-origin { margin: 0 0 16px; font-size: 14px; color: #475569; }
-.adjust-hint { margin: 12px 0 0; font-size: 13px; color: #64748b; line-height: 1.5; }
+.adjust-hint { margin: 12px 0 0; font-size: 13px; color: #334155; line-height: 1.5; }
 .fd-select-row { display: flex; gap: 8px; align-items: center; }
 .ch-option { display: flex; flex-direction: column; gap: 1px; padding: 2px 0; }
 .ch-name { font-size: 13px; color: #1e293b; }
-.ch-meta { font-size: 11px; color: #94a3b8; }
+.ch-meta { font-size: 11px; color: #334155; }
 .ch-ok { color: #16a34a; font-weight: 600; }
 .ch-low { color: #dc2626; font-weight: 600; }
 .proof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; width: 100%; }
 .proof-img { display: block; width: 100%; height: 180px; object-fit: contain; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; cursor: zoom-in; }
-.proof-empty { margin: 0; color: #94a3b8; font-size: 13px; }
+.proof-empty { margin: 0; color: #334155; font-size: 13px; }
 .resubmit-tip {
   margin-bottom: 10px;
   padding: 8px 12px;

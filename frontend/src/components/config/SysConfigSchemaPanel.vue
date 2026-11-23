@@ -328,7 +328,7 @@ async function resetItem(item: SysConfig) {
 .config-desc {
   margin-top: 6px;
   font-size: 13px;
-  color: #64748b;
+  color: #334155;
   line-height: 1.5;
 }
 
@@ -348,17 +348,17 @@ async function resetItem(item: SysConfig) {
 .config-footer {
   margin-top: 12px;
   font-size: 12px;
-  color: #94a3b8;
+  color: #334155;
 }
 
 .switch-hint,
 .unit-hint {
   font-size: 13px;
-  color: #64748b;
+  color: #334155;
 }
 
 .text-muted {
-  color: #94a3b8;
+  color: #334155;
 }
 
 .textarea-field {
@@ -370,7 +370,7 @@ async function resetItem(item: SysConfig) {
 .template-hint {
   margin: 8px 0 0;
   font-size: 12px;
-  color: #64748b;
+  color: #334155;
   line-height: 1.5;
 }
 </style>

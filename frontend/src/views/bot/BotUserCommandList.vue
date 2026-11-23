@@ -441,7 +441,7 @@ onMounted(async () => {
 .form-hint {
   margin: 4px 0 0;
   font-size: 12px;
-  color: #94a3b8;
+  color: #334155;
   line-height: 1.4;
 }
 .detail-body {

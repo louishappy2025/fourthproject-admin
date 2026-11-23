@@ -199,7 +199,7 @@ watch(
   margin-bottom: 16px;
 }
 .hint-muted {
-  color: #64748b;
+  color: #334155;
   font-size: 13px;
   padding: 8px 4px 16px;
 }

@@ -72,5 +72,5 @@ defineExpose({ openResetPassword, resetGoogle })
 </script>
 
 <style scoped>
-.hint { margin: 0 0 12px; color: #64748b; font-size: 13px; }
+.hint { margin: 0 0 12px; color: #334155; font-size: 13px; }
 </style>

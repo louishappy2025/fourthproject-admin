@@ -821,14 +821,14 @@ onMounted(loadData)
 .amount-green { color: #059669; font-weight: 600; }
 .amount-warn { color: #d97706; font-weight: 600; }
 .preview-amount { font-weight: 600; color: #1e293b; }
-.usdt-pending { font-weight: 600; color: #94a3b8; font-size: 18px; }
-.markup-hint { margin-left: 6px; font-size: 12px; color: #64748b; }
+.usdt-pending { font-weight: 600; color: #334155; font-size: 18px; }
+.markup-hint { margin-left: 6px; font-size: 12px; color: #334155; }
 .rate-row { display: flex; gap: 8px; width: 100%; }
 .rate-row .el-input { flex: 1; }
 .okx-rates { margin-top: 8px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
 .okx-item { display: flex; gap: 12px; padding: 8px 12px; cursor: pointer; font-size: 13px; border-top: 1px solid #f1f5f9; }
 .okx-item:hover { background: #f0f9ff; }
 .okx-price { color: #059669; font-weight: 600; }
-.dialog-hint { font-size: 13px; color: #64748b; margin: 0 0 16px; }
+.dialog-hint { font-size: 13px; color: #334155; margin: 0 0 16px; }
 .debt-alert { margin-bottom: 12px; }
 </style>

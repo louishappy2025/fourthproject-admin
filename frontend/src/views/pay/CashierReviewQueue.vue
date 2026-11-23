@@ -286,13 +286,13 @@ onUnmounted(() => {
 
 .page-title-hint {
   font-size: 13px;
-  font-weight: 400;
-  color: #94a3b8;
+  font-weight: 500;
+  color: #334155;
 }
 
 .link-state {
   font-size: 13px;
-  color: #64748b;
+  color: #334155;
 }
 
 .link-state--live {
@@ -318,7 +318,7 @@ onUnmounted(() => {
 }
 
 .text-muted {
-  color: #6b7280;
+  color: #334155;
 }
 
 .amount-text {

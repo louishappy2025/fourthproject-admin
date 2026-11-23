@@ -48,7 +48,7 @@ function onIntervalChange(v: string | number | boolean | undefined) {
 }
 .list-auto-refresh__label {
   font-size: 13px;
-  color: #64748b;
+  color: #334155;
   white-space: nowrap;
 }
 </style>

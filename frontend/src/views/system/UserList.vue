@@ -304,7 +304,7 @@ onMounted(() => { loadData(); loadRoleOptions() })
 </script>
 
 <style scoped>
-.text-muted { color: #6b7280; font-size: 13px; }
-.form-hint { font-size: 12px; color: #6b7280; margin-top: 6px; line-height: 1.4; }
+.text-muted { color: #334155; font-size: 13px; }
+.form-hint { font-size: 12px; color: #334155; margin-top: 6px; line-height: 1.4; }
 .delete-warning { margin: 0 0 16px; color: #374151; line-height: 1.5; }
 </style>

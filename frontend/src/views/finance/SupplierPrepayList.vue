@@ -407,9 +407,9 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.page-hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
-.calc-hint { margin: -4px 0 12px 108px; font-size: 12px; color: #94a3b8; }
+.page-hint { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
+.calc-hint { margin: -4px 0 12px 108px; font-size: 12px; color: #334155; }
 .amount-green { color: #10b981; font-weight: 600; }
 .amount-warn { color: #d97706; font-weight: 600; }
-.text-muted { color: #94a3b8; font-size: 12px; }
+.text-muted { color: #334155; font-size: 12px; }
 </style>

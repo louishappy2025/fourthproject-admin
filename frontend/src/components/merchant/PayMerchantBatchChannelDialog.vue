@@ -441,9 +441,9 @@ async function handleUnbind() {
 </script>
 
 <style scoped>
-.hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
+.hint { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
 .import-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-.tab-hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
-.text-muted { color: #94a3b8; font-size: 12px; }
-.empty-tip { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
+.tab-hint { margin: 0 0 12px; font-size: 13px; color: #334155; }
+.text-muted { color: #334155; font-size: 12px; }
+.empty-tip { margin: 12px 0 0; font-size: 13px; color: #334155; text-align: center; }
 </style>

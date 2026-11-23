@@ -30,7 +30,7 @@
       </el-form-item>
       <el-form-item label="金额">
         <el-input-number v-model="query.amountMin" :min="0" :precision="2" placeholder="最小" controls-position="right" style="width: 120px" />
-        <span style="margin: 0 6px; color: #94a3b8">-</span>
+        <span style="margin: 0 6px; color: #334155">-</span>
         <el-input-number v-model="query.amountMax" :min="0" :precision="2" placeholder="最大" controls-position="right" style="width: 120px" />
       </el-form-item>
       <el-form-item label="创建时间">

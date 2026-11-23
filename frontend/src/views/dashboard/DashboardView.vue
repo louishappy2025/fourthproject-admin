@@ -125,7 +125,7 @@ const statCards = computed(() => [
 ])
 
 const chartTheme = {
-  textStyle: { color: '#94a3b8', fontSize: 12 },
+  textStyle: { color: '#334155', fontSize: 12 },
   backgroundColor: 'transparent',
 }
 
@@ -142,14 +142,14 @@ const productChartOption = computed(() => ({
     type: 'category',
     data: products.value.map(p => p.name),
     axisLine: { lineStyle: { color: '#e2e8f0' } },
-    axisLabel: { color: '#64748b' },
+    axisLabel: { color: '#334155' },
     axisTick: { show: false },
   },
   yAxis: {
     type: 'value',
     axisLine: { show: false },
     splitLine: { lineStyle: { color: '#f1f5f9' } },
-    axisLabel: { color: '#64748b', formatter: (v: number) => formatAmount(v) },
+    axisLabel: { color: '#334155', formatter: (v: number) => formatAmount(v) },
   },
   series: [
     {
@@ -182,7 +182,7 @@ const supplierPieOption = computed(() => ({
     orient: 'vertical',
     right: 10,
     top: 'center',
-    textStyle: { color: '#64748b', fontSize: 12 },
+    textStyle: { color: '#334155', fontSize: 12 },
     itemWidth: 12,
     itemHeight: 12,
   },
@@ -215,13 +215,13 @@ const merchantChartOption = computed(() => ({
     type: 'value',
     axisLine: { show: false },
     splitLine: { lineStyle: { color: '#f1f5f9' } },
-    axisLabel: { color: '#64748b', formatter: (v: number) => formatAmount(v) },
+    axisLabel: { color: '#334155', formatter: (v: number) => formatAmount(v) },
   },
   yAxis: {
     type: 'category',
     data: merchants.value.slice(0, 10).map(m => m.name).reverse(),
     axisLine: { lineStyle: { color: '#e2e8f0' } },
-    axisLabel: { color: '#64748b' },
+    axisLabel: { color: '#334155' },
     axisTick: { show: false },
   },
   series: [{
@@ -249,7 +249,7 @@ const channelRateOption = computed(() => ({
     axisLine: { lineStyle: { color: '#e2e8f0' } },
     splitLine: { lineStyle: { color: '#f1f5f9' } },
     splitArea: { areaStyle: { color: ['#f8fafc', '#f1f5f9'] } },
-    name: { textStyle: { color: '#64748b', fontSize: 11 } },
+    name: { textStyle: { color: '#334155', fontSize: 11 } },
   },
   series: [{
     type: 'radar',
@@ -357,7 +357,7 @@ onMounted(loadAnalytics)
 
 .stat-title {
   font-size: 12px;
-  color: #64748b;
+  color: #334155;
   margin-top: 4px;
 }
 

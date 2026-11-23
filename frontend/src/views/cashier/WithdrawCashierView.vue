@@ -453,7 +453,7 @@ onMounted(() => {
 }
 .toolbar-tip {
   font-size: 13px;
-  color: #94a3b8;
+  color: #334155;
 }
 .amount-summary {
   display: flex;
@@ -467,7 +467,7 @@ onMounted(() => {
 }
 .amount-summary-label {
   font-size: 13px;
-  color: #94a3b8;
+  color: #334155;
 }
 .amount-summary-value {
   font-size: 18px;
@@ -476,12 +476,12 @@ onMounted(() => {
 }
 .amount-summary-meta {
   font-size: 13px;
-  color: #64748b;
+  color: #334155;
 }
 .confirm-summary {
   margin-bottom: 16px;
   font-size: 14px;
-  color: #64748b;
+  color: #334155;
   line-height: 1.6;
 }
 .confirm-amount {
@@ -517,7 +517,7 @@ onMounted(() => {
   font-size: 13px;
 }
 .text-muted {
-  color: #94a3b8;
+  color: #334155;
 }
 .result-box {
   margin-top: 24px;
@@ -528,7 +528,7 @@ onMounted(() => {
 }
 .result-title {
   font-weight: 600;
-  color: #94a3b8;
+  color: #334155;
   margin-bottom: 12px;
 }
 .result-row {
@@ -542,7 +542,7 @@ onMounted(() => {
   color: #f87171;
 }
 .result-row .k {
-  color: #6b7280;
+  color: #334155;
   width: 72px;
   flex-shrink: 0;
 }

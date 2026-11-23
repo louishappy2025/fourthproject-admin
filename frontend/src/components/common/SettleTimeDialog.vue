@@ -83,5 +83,5 @@ async function handleClear() {
 </script>
 
 <style scoped>
-.hint { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
+.hint { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
 </style>

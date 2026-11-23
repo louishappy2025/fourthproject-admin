@@ -393,10 +393,10 @@ async function handleUnbind() {
 </script>
 
 <style scoped>
-.hint { margin: 0 0 12px; font-size: 13px; color: #64748b; }
+.hint { margin: 0 0 12px; font-size: 13px; color: #334155; }
 .rate-input { display: flex; align-items: center; gap: 4px; width: 100%; }
-.rate-suffix { color: #64748b; font-size: 12px; flex-shrink: 0; }
-.text-muted { color: #94a3b8; font-size: 12px; }
-.agent-tag { font-size: 12px; color: #64748b; }
-.empty-tip { margin: 12px 0 0; font-size: 13px; color: #94a3b8; text-align: center; }
+.rate-suffix { color: #334155; font-size: 12px; flex-shrink: 0; }
+.text-muted { color: #334155; font-size: 12px; }
+.agent-tag { font-size: 12px; color: #334155; }
+.empty-tip { margin: 12px 0 0; font-size: 13px; color: #334155; text-align: center; }
 </style>

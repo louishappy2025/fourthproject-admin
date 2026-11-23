@@ -864,7 +864,7 @@ defineExpose({ open })
 .detail-card-title {
   font-size: 13px;
   font-weight: 600;
-  color: #64748b;
+  color: #334155;
   margin-bottom: 14px;
   padding-bottom: 10px;
   border-bottom: 1px solid #e2e8f0;
@@ -884,7 +884,7 @@ defineExpose({ open })
 
 .label {
   font-size: 12px;
-  color: #64748b;
+  color: #334155;
   width: 80px;
   flex-shrink: 0;
 }
@@ -910,7 +910,7 @@ defineExpose({ open })
 .value.fee  { color: #f59e0b; font-weight: 600; }
 .value.cost { color: #f87171; font-weight: 600; }
 .value.income { color: #10b981; font-weight: 600; }
-.text-muted { color: #94a3b8; font-size: 13px; }
+.text-muted { color: #334155; font-size: 13px; }
 
 .detail-row.col {
   flex-direction: column;
@@ -921,7 +921,7 @@ defineExpose({ open })
 .payload-pre {
   font-family: 'Courier New', monospace;
   font-size: 11px;
-  color: #94a3b8;
+  color: #334155;
   background: #0f172a;
   border-radius: 6px;
   padding: 12px;
@@ -943,12 +943,12 @@ defineExpose({ open })
   gap: 8px;
 }
 
-.dialog-tip  { color: #6b7280; font-size: 13px; margin-bottom: 12px; }
+.dialog-tip  { color: #334155; font-size: 13px; margin-bottom: 12px; }
 .dialog-empty { color: #f59e0b; font-size: 13px; margin-top: 8px; }
 .fd-select-row { display: flex; gap: 8px; align-items: center; }
 .ch-option { display: flex; flex-direction: column; gap: 1px; padding: 2px 0; }
 .ch-name { font-size: 13px; color: #1e293b; }
-.ch-meta { font-size: 11px; color: #94a3b8; }
+.ch-meta { font-size: 11px; color: #334155; }
 .ch-ok { color: #16a34a; font-weight: 600; }
 .ch-low { color: #dc2626; font-weight: 600; }
 
@@ -963,10 +963,10 @@ defineExpose({ open })
   background: #f8fafc;
   border-radius: 6px;
 }
-.split-quick-label { font-size: 12px; color: #64748b; white-space: nowrap; }
+.split-quick-label { font-size: 12px; color: #334155; white-space: nowrap; }
 .split-rows { display: flex; flex-direction: column; gap: 10px; }
 .split-row { display: flex; align-items: center; gap: 8px; }
-.split-index { width: 20px; text-align: center; font-size: 12px; color: #94a3b8; flex-shrink: 0; }
+.split-index { width: 20px; text-align: center; font-size: 12px; color: #334155; flex-shrink: 0; }
 .split-summary {
   display: flex;
   justify-content: space-between;

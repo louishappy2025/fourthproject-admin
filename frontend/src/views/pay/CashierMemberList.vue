@@ -162,7 +162,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.page-desc { margin: 0 0 12px; font-size: 13px; color: #64748b; line-height: 1.5; }
+.page-desc { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
 .dialog-lead { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
 </style>

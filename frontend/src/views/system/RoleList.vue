@@ -631,8 +631,8 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
-.text-muted { color: #94a3b8; font-size: 12px; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
+.text-muted { color: #334155; font-size: 12px; }
 
 .perm-readonly-alert { margin-bottom: 12px; }
 
@@ -681,12 +681,12 @@ onMounted(loadData)
 .perm-tree-count {
   flex-shrink: 0;
   font-size: 12px;
-  color: #64748b;
+  color: #334155;
   font-variant-numeric: tabular-nums;
 }
 .perm-tree-count--sub {
   font-size: 11px;
-  color: #94a3b8;
+  color: #334155;
 }
 
 .perm-tree-group {
@@ -742,6 +742,6 @@ onMounted(loadData)
 
 .perm-count {
   font-size: 13px;
-  color: #6b7280;
+  color: #334155;
 }
 </style>

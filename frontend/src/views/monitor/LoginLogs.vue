@@ -87,5 +87,5 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
 </style>

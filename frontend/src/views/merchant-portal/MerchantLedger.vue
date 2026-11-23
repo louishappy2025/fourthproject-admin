@@ -217,6 +217,6 @@ onMounted(loadData)
 .amount-green { color: #059669; font-weight: 600; }
 .amount-red { color: #dc2626; font-weight: 600; }
 .amount-warn { color: #d97706; font-weight: 600; }
-.amount-neutral { color: #64748b; font-weight: 600; }
-.sub-amount { font-size: 12px; margin-top: 2px; color: #64748b; }
+.amount-neutral { color: #334155; font-weight: 600; }
+.sub-amount { font-size: 12px; margin-top: 2px; color: #334155; }
 </style>

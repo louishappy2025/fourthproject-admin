@@ -136,7 +136,7 @@ function onReset() {
 
 /* el-select 占位符（无值）→ 灰色；选中值 → 深色 */
 :deep(.el-select__placeholder.is-transparent) {
-  color: #94a3b8 !important;
+  color: #64748b !important;
   font-weight: 400 !important;
 }
 
@@ -173,7 +173,7 @@ function onReset() {
 
 :deep(.el-input__inner::placeholder),
 :deep(.el-range-input::placeholder) {
-  color: #94a3b8 !important;
+  color: #64748b !important;
 }
 
 :deep(.el-select__placeholder) {
@@ -181,7 +181,7 @@ function onReset() {
 }
 
 :deep(.el-form-item__label) {
-  color: #64748b;
+  color: #334155;
   font-size: 13px;
 }
 

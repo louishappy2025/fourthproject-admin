@@ -303,7 +303,7 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
 
 .perm-search {
   margin-bottom: 12px;
@@ -352,7 +352,7 @@ onMounted(loadData)
 .perm-tree-count {
   flex-shrink: 0;
   font-size: 12px;
-  color: #64748b;
+  color: #334155;
   font-variant-numeric: tabular-nums;
 }
 
@@ -389,5 +389,5 @@ onMounted(loadData)
   align-items: center;
   width: 100%;
 }
-.perm-count { font-size: 13px; color: #64748b; }
+.perm-count { font-size: 13px; color: #334155; }
 </style>

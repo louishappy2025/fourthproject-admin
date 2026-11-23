@@ -211,11 +211,11 @@ onMounted(loadData)
 
 .info-item { display: flex; gap: 8px; align-items: center; }
 
-.info-label { font-size: 12px; color: #64748b; }
+.info-label { font-size: 12px; color: #334155; }
 
 .info-value { font-size: 13px; color: #1e293b; }
 
-.info-value.mono { font-family: 'Courier New', monospace; color: #64748b; }
+.info-value.mono { font-family: 'Courier New', monospace; color: #334155; }
 
 .robot-switches { display: flex; flex-wrap: wrap; gap: 8px; }
 </style>

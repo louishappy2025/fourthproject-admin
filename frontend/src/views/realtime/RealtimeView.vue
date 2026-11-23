@@ -121,16 +121,16 @@ onMounted(loadAll)
 
 <style scoped>
 .realtime-tabs { margin-top: 4px; }
-:deep(.el-tabs__item) { color: #64748b; font-size: 14px; }
+:deep(.el-tabs__item) { color: #334155; font-size: 14px; }
 :deep(.el-tabs__item.is-active) { color: #3b82f6; }
 :deep(.el-tabs__active-bar) { background: #3b82f6; }
 :deep(.el-tabs__nav-wrap::after) { background: #e2e8f0; }
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #64748b; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
 .amount-green { color: #059669; font-weight: 600; }
 .amount-blue { color: #2563eb; font-weight: 600; }
 .amount-orange { color: #f59e0b; font-weight: 600; }
 .rate-high { color: #10b981; font-weight: 600; }
 .rate-mid { color: #f59e0b; font-weight: 600; }
 .rate-low { color: #ef4444; font-weight: 600; }
-.rate-sub { font-size: 11px; color: #6b7280; margin-left: 2px; }
+.rate-sub { font-size: 11px; color: #334155; margin-left: 2px; }
 </style>

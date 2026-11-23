@@ -652,7 +652,7 @@ onMounted(() => { loadData(); loadAgentOptions(); loadGroupOptions(); loadGlobal
   border: 1px solid #e2e8f0;
   border-radius: 8px;
 }
-.summary-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.summary-label { font-size: 12px; color: #334155; margin-bottom: 4px; }
 .summary-value { font-size: 16px; font-weight: 600; color: #1e293b; }
 .amount { color: #1e293b; font-weight: 600; }
 .amount-green { color: #10b981; font-weight: 600; }
@@ -662,7 +662,7 @@ onMounted(() => { loadData(); loadAgentOptions(); loadGroupOptions(); loadGlobal
 .rate-good { color: #10b981; font-weight: 600; }
 .rate-warn { color: #f59e0b; font-weight: 600; }
 .rate-bad { color: #ef4444; font-weight: 600; }
-.text-muted { color: #6b7280; }
-.form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
-.settle-hint { font-size: 13px; color: #64748b; }
+.text-muted { color: #334155; }
+.form-hint { font-size: 12px; color: #334155; margin-top: 6px; line-height: 1.4; }
+.settle-hint { font-size: 13px; color: #334155; }
 </style>

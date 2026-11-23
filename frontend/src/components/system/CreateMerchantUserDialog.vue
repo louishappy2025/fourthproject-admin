@@ -114,5 +114,5 @@ defineExpose({ open })
 </script>
 
 <style scoped>
-.form-hint { font-size: 12px; color: #6b7280; margin-top: 6px; line-height: 1.4; }
+.form-hint { font-size: 12px; color: #334155; margin-top: 6px; line-height: 1.4; }
 </style>

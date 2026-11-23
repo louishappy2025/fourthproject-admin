@@ -101,7 +101,7 @@ function onPageChange() {
   --el-table-row-hover-bg-color: #eff6ff;
   --el-table-header-bg-color: #f8fafc;
   --el-table-border-color: #e2e8f0;
-  --el-table-header-text-color: #64748b;
+  --el-table-header-text-color: #334155;
   --el-table-text-color: #374151;
   border-radius: 8px;
   overflow: hidden;
@@ -251,12 +251,12 @@ function onPageChange() {
 
 :deep(.el-pagination) {
   --el-pagination-bg-color: #f8fafc;
-  --el-pagination-button-color: #64748b;
+  --el-pagination-button-color: #334155;
   --el-pagination-hover-color: #3b82f6;
 }
 
 :deep(.el-pagination .el-pagination__total) {
-  color: #64748b;
+  color: #334155;
   font-size: 13px;
 }
 </style>

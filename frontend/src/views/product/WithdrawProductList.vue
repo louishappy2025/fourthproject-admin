@@ -255,8 +255,8 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #94a3b8; }
-.text-muted { color: #6b7280; font-size: 13px; }
+.mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
+.text-muted { color: #334155; font-size: 13px; }
 .amount-text { color: #10b981; font-weight: 600; }
-.form-hint { margin: 4px 0 0; font-size: 12px; color: #64748b; line-height: 1.4; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
 </style>

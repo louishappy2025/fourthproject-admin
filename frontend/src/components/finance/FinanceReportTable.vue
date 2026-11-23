@@ -71,7 +71,7 @@ function formatMoney(n: number | string | null | undefined, digits = 2) {
 
 <style scoped>
 .amount-text { color: #2563eb; font-weight: 600; }
-.fee-text { color: #64748b; font-weight: 600; }
+.fee-text { color: #334155; font-weight: 600; }
 .amount-green { color: #059669; font-weight: 600; }
 .amount-orange { color: #d97706; font-weight: 600; }
 </style>

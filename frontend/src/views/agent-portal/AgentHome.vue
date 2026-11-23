@@ -177,7 +177,7 @@ onMounted(async () => {
 
 .stat-label {
   font-size: 12px;
-  color: #64748b;
+  color: #334155;
   margin-top: 4px;
 }
 

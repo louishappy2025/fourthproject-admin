@@ -171,7 +171,7 @@ onMounted(loadAll)
 }
 
 :deep(.el-tabs__item) {
-  color: #64748b;
+  color: #334155;
   font-size: 14px;
 }
 

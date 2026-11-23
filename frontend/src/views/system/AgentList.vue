@@ -311,8 +311,8 @@ onMounted(loadData)
 
 <style scoped>
 .amount-blue { color: #60a5fa; font-weight: 600; }
-.text-muted { color: #6b7280; font-size: 13px; }
-.form-hint { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
+.text-muted { color: #334155; font-size: 13px; }
+.form-hint { font-size: 12px; color: #334155; margin-top: 6px; line-height: 1.4; }
 .rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
-.rate-suffix { color: #64748b; font-size: 13px; flex-shrink: 0; }
+.rate-suffix { color: #334155; font-size: 13px; flex-shrink: 0; }
 </style>

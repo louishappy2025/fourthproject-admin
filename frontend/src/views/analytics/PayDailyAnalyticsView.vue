@@ -354,6 +354,6 @@ onMounted(() => {
   border: 1px solid #e2e8f0;
   border-radius: 8px;
 }
-.summary-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+.summary-label { font-size: 12px; color: #334155; margin-bottom: 4px; }
 .summary-value { font-size: 16px; font-weight: 600; color: #1e293b; }
 </style>

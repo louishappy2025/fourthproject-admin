@@ -206,12 +206,12 @@ async function handleCommand(command: string) {
 }
 
 :deep(.el-breadcrumb__inner) {
-  color: #94a3b8 !important;
+  color: #334155 !important;
   font-size: 13px;
 }
 
 :deep(.el-breadcrumb__inner a) {
-  color: #64748b !important;
+  color: #334155 !important;
 }
 
 :deep(.el-breadcrumb__inner a:hover) {
