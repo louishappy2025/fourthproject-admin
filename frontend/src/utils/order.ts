@@ -311,7 +311,7 @@ export function withdrawMarkSuccessConfirm(row: {
   parentOrderNo?: string | null
 }): string {
   if (row.status === 'matched') {
-    return '确认将此撮合订单标记为成功？此操作不可逆，对应代收订单会一并完成。'
+    return '确认将此代付单标记为成功？此操作不可逆。收银台订单会继续按自己的付款和审核流程处理。'
   }
   if (row.parentOrderNo != null) {
     return '确认将此子单标记为成功？此操作不可逆，不会通知商户。商户通知由父单统一负责。'
