@@ -127,7 +127,7 @@
         </div>
       </div>
     </div>
-    <p class="order-stats-hint">拆出子单后，统计只计入子单，父单不重复计算。</p>
+    <p class="order-stats-hint">待出款含已提交支付平台和收银台撮合中的订单；出款失败含失败、过期、取消和冲正。拆单父单不计入，只统计子单。</p>
 
     <div class="table-card">
       <PageTable class="table-op-grid-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
