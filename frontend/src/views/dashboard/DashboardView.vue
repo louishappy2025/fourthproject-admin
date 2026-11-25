@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h2>数据概览</h2>
-        <p class="page-note">今日截至当前时刻，不含测试单。代付只统计子单。</p>
+        <p class="page-note">今日截至当前时刻，不含测试单。代付只统计子单。收银台已包含在代收中。</p>
       </div>
       <div class="page-header-side">
         <span v-if="updatedAt" class="updated-at">数据更新于 {{ updatedAt }}</span>
@@ -23,7 +23,10 @@
 
       <section v-for="block in blocks" :key="block.key" class="biz" :class="`biz--${block.key}`">
         <div class="biz-head">
-          <h3>{{ block.title }}</h3>
+          <div class="biz-title">
+            <h3>{{ block.title }}</h3>
+            <span v-if="block.hint" class="biz-hint">{{ block.hint }}</span>
+          </div>
           <span class="biz-yesterday">
             昨日全天成功 {{ money(block.biz.yesterday.successAmount) }}
             · {{ countText(block.biz.yesterday.successCount) }} 笔
@@ -122,10 +125,12 @@ const balanceItems = computed(() => {
 const blocks = computed(() => {
   const data = overview.value
   if (!data) return []
-  return [
-    { key: 'pay', title: '代收', color: '#2563eb', biz: data.pay },
-    { key: 'withdraw', title: '代付', color: '#b45309', biz: data.withdraw },
-  ].map((block) => ({
+  const sources = [
+    data.pay ? { key: 'pay', title: '代收', color: '#2563eb', biz: data.pay, hint: '含收银台' } : null,
+    data.cashier ? { key: 'cashier', title: '收银台', color: '#0f766e', biz: data.cashier, hint: '已包含在代收中，不要相加' } : null,
+    data.withdraw ? { key: 'withdraw', title: '代付', color: '#b45309', biz: data.withdraw, hint: '' } : null,
+  ].filter((block) => block != null)
+  return sources.map((block) => ({
     ...block,
     amountDelta: amountDelta(block.biz.today.successAmount, block.biz.yesterdaySamePeriod.successAmount),
     countDelta: amountDelta(block.biz.today.successCount, block.biz.yesterdaySamePeriod.successCount),
@@ -368,7 +373,21 @@ onUnmounted(() => {
   color: #0f172a;
 }
 
+.biz-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.biz-hint {
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+}
+
 .biz--pay .biz-head h3 { color: #1d4ed8; }
+.biz--cashier .biz-head h3 { color: #0f766e; }
 .biz--withdraw .biz-head h3 { color: #b45309; }
 
 .biz-yesterday {

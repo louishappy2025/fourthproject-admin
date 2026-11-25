@@ -2669,6 +2669,8 @@ export interface BizOverview {
 export interface DashboardOverview {
   serverNow: string
   pay: BizOverview
+  /** 收银台订单，是代收中的一部分，不要与 pay 相加 */
+  cashier: BizOverview
   withdraw: BizOverview
   balances: {
     payMerchant: number
