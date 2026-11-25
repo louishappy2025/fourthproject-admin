@@ -1,10 +1,17 @@
 import http from './http'
-import type { RealtimeMerchant, RealtimeSupplier } from '@/types'
+import type { DashboardOverview, RealtimeMerchant, RealtimeSupplier } from '@/types'
 
 export const realtimeApi = {
-  getMerchants: () =>
-    http.get<RealtimeMerchant[], RealtimeMerchant[]>('/api/realtime/merchants'),
+  getOverview: (skipErrorToast = false) =>
+    http.get<DashboardOverview, DashboardOverview>('/api/realtime/overview', { skipErrorToast }),
 
-  getSuppliers: () =>
-    http.get<RealtimeSupplier[], RealtimeSupplier[]>('/api/realtime/suppliers'),
+  getMerchants: (keyword?: string) =>
+    http.get<RealtimeMerchant[], RealtimeMerchant[]>('/api/realtime/merchants', {
+      params: keyword ? { keyword } : undefined,
+    }),
+
+  getSuppliers: (keyword?: string) =>
+    http.get<RealtimeSupplier[], RealtimeSupplier[]>('/api/realtime/suppliers', {
+      params: keyword ? { keyword } : undefined,
+    }),
 }

@@ -18,6 +18,7 @@
       </el-form-item>
       <el-form-item label="状态">
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 130px">
+          <el-option label="待处理" value="created" />
           <el-option label="受理中" value="waiting_callback" />
           <el-option label="处理中" value="forward_failed" />
           <el-option label="处理中" value="matched" />
@@ -297,6 +298,7 @@ const query = reactive<MerchantOrderQuery>({
 })
 
 const statusMap: Record<string, { label: string; type: string }> = {
+  created: { label: '待处理', type: 'warning' },
   waiting_callback: { label: '受理中', type: 'warning' },
   forward_failed: { label: '处理中', type: 'warning' },
   matched: { label: '处理中', type: 'warning' },

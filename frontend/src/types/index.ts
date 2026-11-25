@@ -1794,6 +1794,8 @@ export interface SupplierPrepayPageResp {
 
 // ===== 数据分析 =====
 export interface AnalyticsItem {
+  /** 维度 ID；订单未关联该维度时为 null */
+  id?: number | null
   name: string
   totalAmount: number
   successAmount: number
@@ -2603,6 +2605,7 @@ export interface RealtimeMerchant {
   balance: number
   status: number
   orderEnabled: number
+  todayTotalCount: number
   todaySuccessCount: number
   todaySuccessAmount: number
   todayPlatformIncome: number
@@ -2616,10 +2619,62 @@ export interface RealtimeSupplier {
   supplierName: string
   balance: number
   status: number
+  todayTotalCount: number
   todaySuccessCount: number
   todaySuccessAmount: number
   todayPlatformIncome: number
   last1hSuccessCount: number
   last1hTotalCount: number
   last1hSuccessRate: number
+}
+
+/** 数据概览区间汇总。金额类指标只含成功订单，笔数与总金额含全部状态。 */
+export interface OverviewPeriod {
+  totalCount: number
+  totalAmount: number
+  successCount: number
+  successAmount: number
+  successRate: number
+  fee: number
+  channelCost: number
+  agentIncome: number
+  platformIncome: number
+  merchantIncome: number
+}
+
+export interface OverviewBacklog {
+  key: string
+  label: string
+  statuses: string[]
+  count: number
+  amount: number
+}
+
+export interface OverviewHourly {
+  hour: number
+  totalCount: number
+  successCount: number
+  successAmount: number
+}
+
+export interface BizOverview {
+  today: OverviewPeriod
+  yesterdaySamePeriod: OverviewPeriod
+  yesterday: OverviewPeriod
+  last1h: OverviewPeriod
+  backlog: OverviewBacklog[]
+  todayHourly: OverviewHourly[]
+}
+
+export interface DashboardOverview {
+  serverNow: string
+  pay: BizOverview
+  withdraw: BizOverview
+  balances: {
+    payMerchant: number
+    withdrawMerchant: number
+    paySupplier: number
+    withdrawSupplier: number
+    agent: number
+  }
 }

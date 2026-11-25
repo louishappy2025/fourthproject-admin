@@ -1,427 +1,498 @@
 <template>
   <div class="dashboard">
     <div class="page-header">
-      <h2>数据概览</h2>
-      <div class="date-picker">
-        <el-date-picker
-          v-model="dateRange"
-          type="daterange"
-          :shortcuts="dateRangeShortcuts"
-          range-separator="至"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          :value-format="dateTimeValueFormat"
-          size="small"
-          @change="loadAnalytics"
-        />
+      <div>
+        <h2>数据概览</h2>
+        <p class="page-note">今日截至当前时刻，不含测试单。代付只统计子单。</p>
+      </div>
+      <div class="page-header-side">
+        <span v-if="updatedAt" class="updated-at">数据更新于 {{ updatedAt }}</span>
+        <el-button type="primary" :icon="Refresh" :loading="loading" :disabled="forbidden" @click="load(false)">刷新</el-button>
       </div>
     </div>
 
-    <!-- 统计卡片 -->
-    <div class="stat-cards">
-      <div v-for="card in statCards" :key="card.title" class="stat-card">
-        <div class="stat-icon" :style="{ background: card.gradient }">
-          <el-icon size="22" color="#fff"><component :is="card.icon" /></el-icon>
-        </div>
-        <div class="stat-body">
-          <div class="stat-value">{{ card.value }}</div>
-          <div class="stat-title">{{ card.title }}</div>
-        </div>
-        <div class="stat-trend" :class="card.trend >= 0 ? 'up' : 'down'">
-          <el-icon><component :is="card.trend >= 0 ? 'ArrowUp' : 'ArrowDown'" /></el-icon>
-          {{ Math.abs(card.trend) }}%
-        </div>
-      </div>
-    </div>
+    <div v-if="forbidden" class="empty-card">当前账号没有数据概览权限</div>
 
-    <!-- 图表区域 -->
-    <div class="charts-grid">
-      <div class="chart-card wide">
-        <div class="chart-header">
-          <span class="chart-title">按产品交易统计</span>
-          <el-tag size="small" type="info">支付金额</el-tag>
+    <template v-else-if="overview">
+      <section class="balance-card">
+        <div v-for="item in balanceItems" :key="item.label" class="balance-item">
+          <span class="balance-label">{{ item.label }}</span>
+          <strong class="balance-value">{{ money(item.value) }}</strong>
         </div>
-        <v-chart class="chart" :option="productChartOption" autoresize />
-      </div>
+      </section>
 
-      <div class="chart-card">
-        <div class="chart-header">
-          <span class="chart-title">按供应商分布</span>
+      <section v-for="block in blocks" :key="block.key" class="biz" :class="`biz--${block.key}`">
+        <div class="biz-head">
+          <h3>{{ block.title }}</h3>
+          <span class="biz-yesterday">
+            昨日全天成功 {{ money(block.biz.yesterday.successAmount) }}
+            · {{ countText(block.biz.yesterday.successCount) }} 笔
+            · 成功率 {{ rateText(block.biz.yesterday.successRate) }}
+          </span>
         </div>
-        <v-chart class="chart" :option="supplierPieOption" autoresize />
-      </div>
 
-      <div class="chart-card wide">
-        <div class="chart-header">
-          <span class="chart-title">按商户交易排行</span>
-          <el-tag size="small" type="success">Top 10</el-tag>
+        <div class="hero-grid">
+          <article class="hero">
+            <span class="hero-label">今日成功金额</span>
+            <strong class="hero-value">{{ money(block.biz.today.successAmount) }}</strong>
+            <span class="delta" :class="`delta--${block.amountDelta.dir}`">{{ block.amountDelta.text }}</span>
+          </article>
+          <article class="hero">
+            <span class="hero-label">今日成功笔数</span>
+            <strong class="hero-value">{{ countText(block.biz.today.successCount) }}</strong>
+            <span class="delta" :class="`delta--${block.countDelta.dir}`">{{ block.countDelta.text }}</span>
+            <span class="hero-sub">共 {{ countText(block.biz.today.totalCount) }} 笔</span>
+          </article>
+          <article class="hero">
+            <span class="hero-label">今日成功率</span>
+            <strong class="hero-value">{{ rateText(block.biz.today.successRate) }}</strong>
+            <span class="delta" :class="`delta--${block.rateDelta.dir}`">{{ block.rateDelta.text }}</span>
+            <span class="hero-sub">{{ countText(block.biz.today.successCount) }} / {{ countText(block.biz.today.totalCount) }}</span>
+          </article>
+          <article class="hero">
+            <span class="hero-label">近 1 小时成功率</span>
+            <strong class="hero-value">{{ rateText(block.biz.last1h.successRate) }}</strong>
+            <span class="hero-sub">
+              {{ countText(block.biz.last1h.successCount) }} / {{ countText(block.biz.last1h.totalCount) }} 笔
+              · {{ money(block.biz.last1h.successAmount) }}
+            </span>
+          </article>
         </div>
-        <v-chart class="chart" :option="merchantChartOption" autoresize />
-      </div>
 
-      <div class="chart-card">
-        <div class="chart-header">
-          <span class="chart-title">按通道成功率</span>
+        <div class="metric-grid">
+          <div v-for="metric in block.metrics" :key="metric.label" class="metric">
+            <span>{{ metric.label }}</span>
+            <strong>{{ money(metric.value) }}</strong>
+          </div>
         </div>
-        <v-chart class="chart" :option="channelRateOption" autoresize />
-      </div>
-    </div>
+
+        <div class="backlog-row">
+          <div v-for="item in block.biz.backlog" :key="item.key" class="backlog" :class="{ 'backlog--hot': num(item.count) > 0 }">
+            <span class="backlog-label">{{ item.label }}</span>
+            <strong>{{ countText(item.count) }} 笔</strong>
+            <span>{{ money(item.amount) }}</span>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title">今日成功金额</div>
+          <v-chart class="chart" :option="block.chart" autoresize />
+        </div>
+      </section>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
-import { BarChart, PieChart, LineChart } from 'echarts/charts'
-import {
-  GridComponent, TooltipComponent, LegendComponent,
-  TitleComponent, DataZoomComponent,
-} from 'echarts/components'
+import { BarChart } from 'echarts/charts'
+import { GridComponent, TooltipComponent } from 'echarts/components'
 import VChart from 'vue-echarts'
-import { analyticsApi } from '@/api/analytics'
-import type { AnalyticsItem } from '@/types'
-import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { Money, TrendCharts, CreditCard, Wallet } from '@element-plus/icons-vue'
-import { formatCalcCny } from '@/utils/amountFormat'
+import { Refresh } from '@element-plus/icons-vue'
+import { realtimeApi } from '@/api/realtime'
+import { useAuthStore } from '@/stores/auth'
+import type { BizOverview, DashboardOverview, OverviewHourly } from '@/types'
+import { formatCnyYuan } from '@/utils/amountFormat'
 
-use([CanvasRenderer, BarChart, PieChart, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent, DataZoomComponent])
+use([CanvasRenderer, BarChart, GridComponent, TooltipComponent])
 
-const dateRange = ref<[string, string] | null>(null)
-const products = ref<AnalyticsItem[]>([])
-const merchants = ref<AnalyticsItem[]>([])
-const suppliers = ref<AnalyticsItem[]>([])
-const channels = ref<AnalyticsItem[]>([])
+const authStore = useAuthStore()
+const overview = ref<DashboardOverview | null>(null)
+const loading = ref(false)
+const forbidden = ref(false)
+let timer: ReturnType<typeof setInterval> | null = null
+let polling = false
 
-const statCards = computed(() => [
-  {
-    title: '支付总金额',
-    value: formatAmount(products.value.reduce((s, i) => s + i.totalAmount, 0)),
-    icon: Money,
-    gradient: 'linear-gradient(135deg, #3b82f6, #6366f1)',
-    trend: 8.2,
-  },
-  {
-    title: '成功交易笔数',
-    value: products.value.reduce((s, i) => s + i.successCount, 0).toLocaleString(),
-    icon: TrendCharts,
-    gradient: 'linear-gradient(135deg, #10b981, #059669)',
-    trend: 5.4,
-  },
-  {
-    title: '活跃商户数',
-    value: merchants.value.length.toString(),
-    icon: CreditCard,
-    gradient: 'linear-gradient(135deg, #f59e0b, #d97706)',
-    trend: -2.1,
-  },
-  {
-    title: '通道数量',
-    value: channels.value.length.toString(),
-    icon: Wallet,
-    gradient: 'linear-gradient(135deg, #ec4899, #db2777)',
-    trend: 0,
-  },
-])
+const updatedAt = computed(() => formatServerNow(overview.value?.serverNow))
 
-const chartTheme = {
-  textStyle: { color: '#334155', fontSize: 12 },
-  backgroundColor: 'transparent',
+const balanceItems = computed(() => {
+  const balances = overview.value?.balances
+  if (!balances) return []
+  return [
+    { label: '代收商户', value: balances.payMerchant },
+    { label: '代付商户', value: balances.withdrawMerchant },
+    { label: '代收供应商', value: balances.paySupplier },
+    { label: '代付供应商', value: balances.withdrawSupplier },
+    { label: '代理', value: balances.agent },
+  ]
+})
+
+const blocks = computed(() => {
+  const data = overview.value
+  if (!data) return []
+  return [
+    { key: 'pay', title: '代收', color: '#2563eb', biz: data.pay },
+    { key: 'withdraw', title: '代付', color: '#b45309', biz: data.withdraw },
+  ].map((block) => ({
+    ...block,
+    amountDelta: amountDelta(block.biz.today.successAmount, block.biz.yesterdaySamePeriod.successAmount),
+    countDelta: amountDelta(block.biz.today.successCount, block.biz.yesterdaySamePeriod.successCount),
+    rateDelta: rateDelta(block.biz.today.successRate, block.biz.yesterdaySamePeriod.successRate),
+    metrics: incomeMetrics(block.biz),
+    chart: hourlyChart(block.biz.todayHourly, block.color),
+  }))
+})
+
+function num(value: number | string | null | undefined) {
+  const n = Number(value)
+  return Number.isFinite(n) ? n : 0
 }
 
-const productChartOption = computed(() => ({
-  ...chartTheme,
-  tooltip: {
-    trigger: 'axis',
-    backgroundColor: 'rgba(15, 17, 23, 0.9)',
-    borderColor: '#e2e8f0',
-    textStyle: { color: '#1e293b' },
-  },
-  grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
-  xAxis: {
-    type: 'category',
-    data: products.value.map(p => p.name),
-    axisLine: { lineStyle: { color: '#e2e8f0' } },
-    axisLabel: { color: '#334155' },
-    axisTick: { show: false },
-  },
-  yAxis: {
-    type: 'value',
-    axisLine: { show: false },
-    splitLine: { lineStyle: { color: '#f1f5f9' } },
-    axisLabel: { color: '#334155', formatter: (v: number) => formatAmount(v) },
-  },
-  series: [
-    {
-      name: '成功金额',
+function money(value: number | string | null | undefined) {
+  return formatCnyYuan(num(value))
+}
+
+function countText(value: number | string | null | undefined) {
+  return num(value).toLocaleString('zh-CN')
+}
+
+function rateText(value: number | string | null | undefined) {
+  return `${num(value).toFixed(2)}%`
+}
+
+function formatServerNow(value?: string | null) {
+  if (!value) return ''
+  return value.replace('T', ' ').slice(0, 19)
+}
+
+function amountDelta(current: number | string, base: number | string) {
+  const now = num(current)
+  const prev = num(base)
+  if (prev === 0 && now === 0) return { dir: 'flat' as const, text: '与昨日同期持平' }
+  if (prev === 0) return { dir: 'up' as const, text: '昨日同期为 0' }
+  const pct = ((now - prev) / prev) * 100
+  if (Math.abs(pct) < 0.05) return { dir: 'flat' as const, text: '与昨日同期持平' }
+  const abs = Math.abs(pct)
+  const shown = abs >= 100 ? abs.toFixed(0) : abs.toFixed(1)
+  return {
+    dir: pct > 0 ? 'up' as const : 'down' as const,
+    text: `${pct > 0 ? '↑' : '↓'} ${shown}% 较昨日同期`,
+  }
+}
+
+function rateDelta(current: number | string, base: number | string) {
+  const diff = num(current) - num(base)
+  if (Math.abs(diff) < 0.005) return { dir: 'flat' as const, text: '与昨日同期持平' }
+  return {
+    dir: diff > 0 ? 'up' as const : 'down' as const,
+    text: `${diff > 0 ? '↑' : '↓'} ${Math.abs(diff).toFixed(2)} 个百分点`,
+  }
+}
+
+function incomeMetrics(biz: BizOverview) {
+  const today = biz.today
+  return [
+    { label: '手续费', value: today.fee },
+    { label: '通道成本', value: today.channelCost },
+    { label: '代理收益', value: today.agentIncome },
+    { label: '平台收益', value: today.platformIncome },
+    { label: '商户入账', value: today.merchantIncome },
+    { label: '今日总金额', value: today.totalAmount },
+  ]
+}
+
+function hourlyChart(rows: OverviewHourly[], color: string) {
+  const hourly = rows || []
+  return {
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: '#fff',
+      borderColor: '#e2e8f0',
+      textStyle: { color: '#0f172a', fontSize: 12 },
+      formatter: (params: { dataIndex: number }[]) => {
+        const row = hourly[params[0]?.dataIndex ?? 0]
+        if (!row) return ''
+        const hour = String(row.hour).padStart(2, '0')
+        return `${hour}:00<br/>成功金额 ${money(row.successAmount)}<br/>成功 ${countText(row.successCount)} / 共 ${countText(row.totalCount)} 笔`
+      },
+    },
+    grid: { left: 8, right: 12, top: 16, bottom: 4, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: hourly.map((row) => String(row.hour).padStart(2, '0')),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: '#e2e8f0' } },
+      axisLabel: { color: '#334155', fontSize: 11 },
+    },
+    yAxis: {
+      type: 'value',
+      axisLine: { show: false },
+      axisTick: { show: false },
+      splitLine: { lineStyle: { color: '#f1f5f9' } },
+      axisLabel: { color: '#334155', fontSize: 11, formatter: (value: number) => (value >= 10000 ? `${value / 10000}万` : String(value)) },
+    },
+    series: [{
       type: 'bar',
-      data: products.value.map(p => p.successAmount),
-      itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#60a5fa' }, { offset: 1, color: '#3b82f680' }] }, borderRadius: [4, 4, 0, 0] },
-      barMaxWidth: 48,
-    },
-    {
-      name: '总金额',
-      type: 'bar',
-      data: products.value.map(p => p.totalAmount),
-      itemStyle: { color: 'rgba(99, 102, 241, 0.4)', borderRadius: [4, 4, 0, 0] },
-      barMaxWidth: 48,
-    },
-  ],
-}))
-
-const supplierPieOption = computed(() => ({
-  ...chartTheme,
-  tooltip: {
-    trigger: 'item',
-    backgroundColor: 'rgba(15, 17, 23, 0.9)',
-    borderColor: '#e2e8f0',
-    textStyle: { color: '#1e293b' },
-    formatter: '{b}: {d}%',
-  },
-  legend: {
-    orient: 'vertical',
-    right: 10,
-    top: 'center',
-    textStyle: { color: '#334155', fontSize: 12 },
-    itemWidth: 12,
-    itemHeight: 12,
-  },
-  series: [{
-    type: 'pie',
-    radius: ['50%', '75%'],
-    center: ['40%', '50%'],
-    data: suppliers.value.map((s, i) => ({
-      name: s.name,
-      value: s.successAmount,
-      itemStyle: { color: ['#3b82f6', '#6366f1', '#10b981', '#f59e0b', '#ec4899', '#06b6d4'][i % 6] },
-    })),
-    label: { show: false },
-    labelLine: { show: false },
-    emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(59,130,246,0.5)' } },
-  }],
-}))
-
-const merchantChartOption = computed(() => ({
-  ...chartTheme,
-  tooltip: {
-    trigger: 'axis',
-    axisPointer: { type: 'shadow' },
-    backgroundColor: 'rgba(15, 17, 23, 0.9)',
-    borderColor: '#e2e8f0',
-    textStyle: { color: '#1e293b' },
-  },
-  grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
-  xAxis: {
-    type: 'value',
-    axisLine: { show: false },
-    splitLine: { lineStyle: { color: '#f1f5f9' } },
-    axisLabel: { color: '#334155', formatter: (v: number) => formatAmount(v) },
-  },
-  yAxis: {
-    type: 'category',
-    data: merchants.value.slice(0, 10).map(m => m.name).reverse(),
-    axisLine: { lineStyle: { color: '#e2e8f0' } },
-    axisLabel: { color: '#334155' },
-    axisTick: { show: false },
-  },
-  series: [{
-    type: 'bar',
-    data: merchants.value.slice(0, 10).map(m => m.successAmount).reverse(),
-    itemStyle: {
-      color: { type: 'linear', x: 0, y: 0, x2: 1, y2: 0, colorStops: [{ offset: 0, color: '#10b98180' }, { offset: 1, color: '#10b981' }] },
-      borderRadius: [0, 4, 4, 0],
-    },
-    barMaxWidth: 20,
-  }],
-}))
-
-const channelRateOption = computed(() => ({
-  ...chartTheme,
-  tooltip: {
-    trigger: 'item',
-    backgroundColor: 'rgba(15, 17, 23, 0.9)',
-    borderColor: '#e2e8f0',
-    textStyle: { color: '#1e293b' },
-    formatter: (p: { name: string; value: number }) => `${p.name}<br/>成功率: ${p.value.toFixed(1)}%`,
-  },
-  radar: {
-    indicator: channels.value.slice(0, 6).map(c => ({ name: c.name, max: 100 })),
-    axisLine: { lineStyle: { color: '#e2e8f0' } },
-    splitLine: { lineStyle: { color: '#f1f5f9' } },
-    splitArea: { areaStyle: { color: ['#f8fafc', '#f1f5f9'] } },
-    name: { textStyle: { color: '#334155', fontSize: 11 } },
-  },
-  series: [{
-    type: 'radar',
-    data: [{
-      value: channels.value.slice(0, 6).map(c => c.totalCount > 0 ? (c.successCount / c.totalCount * 100) : 0),
-      name: '成功率',
-      lineStyle: { color: '#60a5fa', width: 2 },
-      areaStyle: { color: 'rgba(96, 165, 250, 0.15)' },
-      symbol: 'circle',
-      symbolSize: 6,
-      itemStyle: { color: '#60a5fa' },
+      data: hourly.map((row) => num(row.successAmount)),
+      barMaxWidth: 18,
+      itemStyle: { color, borderRadius: [3, 3, 0, 0] },
     }],
-  }],
-}))
-
-function formatAmount(v: number): string {
-  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`
-  if (v >= 1_000) return `${(v / 1_000).toFixed(1)}K`
-  return formatCalcCny(v)
+  }
 }
 
-async function loadAnalytics() {
-  const params = dateRange.value
-    ? { startAt: normalizeRangeStart(dateRange.value[0]), endAt: normalizeRangeEnd(dateRange.value[1]) }
-    : undefined
-
-  const [p, m, s, c] = await Promise.allSettled([
-    analyticsApi.byProducts(params),
-    analyticsApi.byMerchants(params),
-    analyticsApi.bySuppliers(params),
-    analyticsApi.byChannels(params),
-  ])
-
-  if (p.status === 'fulfilled') products.value = p.value || []
-  if (m.status === 'fulfilled') merchants.value = m.value || []
-  if (s.status === 'fulfilled') suppliers.value = s.value || []
-  if (c.status === 'fulfilled') channels.value = c.value || []
+async function load(silent: boolean) {
+  if (forbidden.value || polling) return
+  polling = true
+  if (!silent) loading.value = true
+  try {
+    overview.value = await realtimeApi.getOverview(silent)
+  } catch (err) {
+    const status = (err as { response?: { status?: number } })?.response?.status
+    if (status === 403) {
+      forbidden.value = true
+      if (timer) clearInterval(timer)
+      timer = null
+    }
+  } finally {
+    loading.value = false
+    polling = false
+  }
 }
 
-onMounted(loadAnalytics)
+onMounted(() => {
+  if (!authStore.hasPermission('realtime.view')) {
+    forbidden.value = true
+    return
+  }
+  void load(false)
+  timer = setInterval(() => { void load(true) }, 30000)
+})
+
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
 </script>
 
 <style scoped>
 .dashboard {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
 }
 
 .page-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
 }
 
 .page-header h2 {
-  font-size: 20px;
-  font-weight: 600;
-  color: #1e293b;
   margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
 }
 
-.stat-cards {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
+.page-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #334155;
 }
 
-.stat-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 20px;
+.page-header-side {
   display: flex;
   align-items: center;
-  gap: 16px;
-  transition: border-color 0.2s, transform 0.2s;
-}
-
-.stat-card:hover {
-  border-color: rgba(96, 165, 250, 0.2);
-  transform: translateY(-2px);
-}
-
-.stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  gap: 12px;
   flex-shrink: 0;
 }
 
-.stat-body {
-  flex: 1;
-}
-
-.stat-value {
-  font-size: 22px;
-  font-weight: 700;
-  color: #1e293b;
-  line-height: 1.2;
-}
-
-.stat-title {
-  font-size: 12px;
+.updated-at {
+  font-size: 13px;
   color: #334155;
-  margin-top: 4px;
 }
 
-.stat-trend {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 12px;
-  font-weight: 600;
+.empty-card,
+.balance-card,
+.biz,
+.chart-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
 }
 
-.stat-trend.up { color: #10b981; }
-.stat-trend.down { color: #ef4444; }
+.empty-card {
+  padding: 28px 16px;
+  text-align: center;
+  color: #334155;
+}
 
-.charts-grid {
+.balance-card {
   display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.balance-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+}
+
+.balance-item + .balance-item {
+  border-left: 1px solid #e2e8f0;
+}
+
+.balance-label {
+  font-size: 13px;
+  color: #334155;
+}
+
+.balance-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.biz {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.biz-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.biz-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.biz--pay .biz-head h3 { color: #1d4ed8; }
+.biz--withdraw .biz-head h3 { color: #b45309; }
+
+.biz-yesterday {
+  font-size: 13px;
+  color: #334155;
+}
+
+.hero-grid,
+.metric-grid,
+.backlog-row {
+  display: grid;
+  gap: 12px;
+}
+
+.hero-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.metric-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.backlog-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.hero,
+.metric,
+.backlog {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.hero-label,
+.metric span,
+.backlog-label {
+  display: block;
+  font-size: 13px;
+  color: #334155;
+}
+
+.hero-value {
+  display: block;
+  margin-top: 6px;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-sub,
+.delta {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #334155;
+}
+
+.delta--up { color: #15803d; }
+.delta--down { color: #b91c1c; }
+
+.metric strong,
+.backlog strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.backlog {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.backlog span:last-child {
+  font-size: 13px;
+  color: #334155;
+}
+
+.backlog--hot {
+  background: #fff7ed;
 }
 
 .chart-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 20px;
-}
-
-.chart-card.wide {
-  grid-column: span 2;
-}
-
-.chart-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
+  padding: 12px 12px 4px;
 }
 
 .chart-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #1e293b;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #334155;
 }
 
 .chart {
-  height: 260px;
+  height: 220px;
+}
+
+@media (max-width: 1100px) {
+  .balance-card,
+  .hero-grid,
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .balance-item + .balance-item { border-left: 0; }
+  .balance-item { border-top: 1px solid #e2e8f0; }
+  .balance-item:nth-child(-n + 2) { border-top: 0; }
 }
 
 @media (max-width: 768px) {
-  .stat-cards {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .stat-card {
-    padding: 12px;
+  .page-header,
+  .biz-head,
+  .page-header-side {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
   }
-  .charts-grid {
-    grid-template-columns: 1fr;
+  .hero-grid,
+  .metric-grid,
+  .backlog-row,
+  .balance-card {
+    grid-template-columns: 1fr 1fr;
   }
-  .chart-card.wide {
-    grid-column: auto;
+  .hero-value { font-size: 22px; }
+  .balance-item:nth-child(odd) { border-right: 1px solid #e2e8f0; }
+  .balance-item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    border-right: 0;
   }
 }
 </style>

@@ -8,6 +8,17 @@
     <el-tabs v-model="activeTab" class="realtime-tabs">
       <!-- 支付监控（商户维度）-->
       <el-tab-pane label="支付监控（商户维度）" name="merchants">
+        <div class="tab-toolbar">
+          <el-input
+            v-model="merchantKeyword"
+            placeholder="商户账号或名称"
+            clearable
+            style="width: 220px"
+            @clear="loadMerchants"
+            @keyup.enter="loadMerchants"
+          />
+          <el-button @click="loadMerchants">搜索</el-button>
+        </div>
         <div v-loading="loadingMerchants" class="table-card">
           <el-table :data="merchants" stripe style="width: 100%">
             <el-table-column label="商户ID" prop="merchantId" width="80" />
@@ -28,6 +39,7 @@
                 <el-tag :type="row.orderEnabled ? 'success' : 'info'" size="small">{{ row.orderEnabled ? '开启' : '关闭' }}</el-tag>
               </template>
             </el-table-column>
+            <el-table-column label="今日总单数" prop="todayTotalCount" min-width="100" align="center" />
             <el-table-column label="今日成功单数" prop="todaySuccessCount" min-width="110" align="center" />
             <el-table-column label="今日成功金额" prop="todaySuccessAmount" min-width="120" align="right">
               <template #default="{ row }"><span class="amount-blue">{{ formatCnyYuan(row.todaySuccessAmount) }}</span></template>
@@ -35,11 +47,9 @@
             <el-table-column label="今日平台收益" prop="todayPlatformIncome" min-width="120" align="right">
               <template #default="{ row }"><span class="amount-orange">{{ formatCnyYuan(row.todayPlatformIncome) }}</span></template>
             </el-table-column>
-            <el-table-column label="近1h成功率" min-width="110" align="center">
+            <el-table-column label="近1h成功率" min-width="130" align="center">
               <template #default="{ row }">
-                <span :class="rateClass(row.last1hSuccessRate)">
-                  {{ row.last1hTotalCount > 0 ? `${row.last1hSuccessRate?.toFixed(1)}%` : '-' }}
-                </span>
+                <span :class="rateClass(row.last1hSuccessRate)">{{ rateText(row.last1hSuccessRate) }}</span>
                 <span class="rate-sub">（{{ row.last1hSuccessCount }}/{{ row.last1hTotalCount }}）</span>
               </template>
             </el-table-column>
@@ -49,6 +59,17 @@
 
       <!-- 代付监控（供应商维度）-->
       <el-tab-pane label="代付监控（供应商维度）" name="suppliers">
+        <div class="tab-toolbar">
+          <el-input
+            v-model="supplierKeyword"
+            placeholder="供应商名称"
+            clearable
+            style="width: 220px"
+            @clear="loadSuppliers"
+            @keyup.enter="loadSuppliers"
+          />
+          <el-button @click="loadSuppliers">搜索</el-button>
+        </div>
         <div v-loading="loadingSuppliers" class="table-card">
           <el-table :data="suppliers" stripe style="width: 100%">
             <el-table-column label="供应商ID" prop="supplierId" width="90" />
@@ -61,6 +82,7 @@
                 <el-tag :type="row.status ? 'success' : 'danger'" size="small">{{ row.status ? '启用' : '禁用' }}</el-tag>
               </template>
             </el-table-column>
+            <el-table-column label="今日总单数" prop="todayTotalCount" min-width="100" align="center" />
             <el-table-column label="今日成功单数" prop="todaySuccessCount" min-width="110" align="center" />
             <el-table-column label="今日成功金额" prop="todaySuccessAmount" min-width="120" align="right">
               <template #default="{ row }"><span class="amount-blue">{{ formatCnyYuan(row.todaySuccessAmount) }}</span></template>
@@ -68,11 +90,9 @@
             <el-table-column label="今日平台收益" prop="todayPlatformIncome" min-width="120" align="right">
               <template #default="{ row }"><span class="amount-orange">{{ formatCnyYuan(row.todayPlatformIncome) }}</span></template>
             </el-table-column>
-            <el-table-column label="近1h成功率" min-width="110" align="center">
+            <el-table-column label="近1h成功率" min-width="130" align="center">
               <template #default="{ row }">
-                <span :class="rateClass(row.last1hSuccessRate)">
-                  {{ row.last1hTotalCount > 0 ? `${row.last1hSuccessRate?.toFixed(1)}%` : '-' }}
-                </span>
+                <span :class="rateClass(row.last1hSuccessRate)">{{ rateText(row.last1hSuccessRate) }}</span>
                 <span class="rate-sub">（{{ row.last1hSuccessCount }}/{{ row.last1hTotalCount }}）</span>
               </template>
             </el-table-column>
@@ -91,6 +111,8 @@ import type { RealtimeMerchant, RealtimeSupplier } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
 
 const activeTab = ref('merchants')
+const merchantKeyword = ref('')
+const supplierKeyword = ref('')
 const merchants = ref<RealtimeMerchant[]>([])
 const suppliers = ref<RealtimeSupplier[]>([])
 const loadingMerchants = ref(false)
@@ -103,17 +125,36 @@ function rateClass(rate: number) {
   return 'rate-low'
 }
 
-async function loadAll() {
+function rateText(rate: number) {
+  const n = Number(rate)
+  return `${(Number.isFinite(n) ? n : 0).toFixed(2)}%`
+}
+
+function keywordOf(value: string) {
+  const text = value.trim()
+  return text || undefined
+}
+
+async function loadMerchants() {
   loadingMerchants.value = true
+  try {
+    merchants.value = (await realtimeApi.getMerchants(keywordOf(merchantKeyword.value))) || []
+  } finally {
+    loadingMerchants.value = false
+  }
+}
+
+async function loadSuppliers() {
   loadingSuppliers.value = true
-  const [m, s] = await Promise.allSettled([
-    realtimeApi.getMerchants(),
-    realtimeApi.getSuppliers(),
-  ])
-  if (m.status === 'fulfilled') merchants.value = m.value || []
-  if (s.status === 'fulfilled') suppliers.value = s.value || []
-  loadingMerchants.value = false
-  loadingSuppliers.value = false
+  try {
+    suppliers.value = (await realtimeApi.getSuppliers(keywordOf(supplierKeyword.value))) || []
+  } finally {
+    loadingSuppliers.value = false
+  }
+}
+
+async function loadAll() {
+  await Promise.allSettled([loadMerchants(), loadSuppliers()])
 }
 
 onMounted(loadAll)
@@ -121,6 +162,7 @@ onMounted(loadAll)
 
 <style scoped>
 .realtime-tabs { margin-top: 4px; }
+.tab-toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
 :deep(.el-tabs__item) { color: #334155; font-size: 14px; }
 :deep(.el-tabs__item.is-active) { color: #3b82f6; }
 :deep(.el-tabs__active-bar) { background: #3b82f6; }
