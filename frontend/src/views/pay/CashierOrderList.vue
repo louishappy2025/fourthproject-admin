@@ -18,6 +18,9 @@
       <el-form-item label="商户订单号">
         <el-input v-model="query.merchantOrderNo" placeholder="请输入" clearable style="width: 180px" />
       </el-form-item>
+      <el-form-item label="代付订单号">
+        <el-input v-model="query.withdrawOrderNo" placeholder="请输入" clearable style="width: 180px" />
+      </el-form-item>
       <el-form-item label="状态">
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 130px">
           <el-option label="已撮合-待付款" value="matched" />
@@ -371,6 +374,7 @@ const query = reactive<PayOrderQuery>({
   amountMax: undefined,
   payerUserName: '',
   payerRealName: '',
+  withdrawOrderNo: '',
   withdrawAccountName: '',
   withdrawTenantId: undefined,
   startAt: normalizeRangeStart(initialCreatedRange[0]),
@@ -429,6 +433,7 @@ function onReset() {
     agentId: undefined,
     payerUserName: '',
     payerRealName: '',
+    withdrawOrderNo: '',
     withdrawAccountName: '',
     withdrawTenantId: undefined,
     startAt: normalizeRangeStart(today[0]),

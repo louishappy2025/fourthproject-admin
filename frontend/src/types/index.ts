@@ -354,6 +354,8 @@ export interface PayOrderQuery {
   payerUserName?: string
   /** 收银台订单：付款人姓名，模糊匹配 */
   payerRealName?: string
+  /** 收银台订单：关联代付平台订单号，模糊匹配 */
+  withdrawOrderNo?: string
   /** 收银台订单：收款人姓名，模糊匹配 */
   withdrawAccountName?: string
   /** 收银台订单：代付来源，精确匹配 */
