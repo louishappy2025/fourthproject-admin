@@ -4105,13 +4105,12 @@ onBeforeUnmount(() => {
 }
 
 .intro-dialog {
+  position: relative;
   width: min(100%, 400px);
   max-height: calc(100% - 8px);
   overflow: hidden;
-  background: #fff;
-  border-radius: 14px;
-  display: flex;
-  flex-direction: column;
+  background: transparent;
+  border-radius: 16px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
 }
 
@@ -4119,22 +4118,26 @@ onBeforeUnmount(() => {
   display: block;
   width: 100%;
   height: auto;
-  max-height: calc(100svh - 120px);
+  max-height: calc(100svh - 24px);
   object-fit: contain;
   object-position: center top;
   background: #8a8a8a;
 }
 
 .intro-ok {
-  flex-shrink: 0;
-  width: calc(100% - 24px);
-  height: 44px;
-  margin: 10px 12px 12px;
-  border-radius: 8px;
-  background: #1677ff;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 650;
+  position: absolute;
+  left: 50%;
+  bottom: 7.8%;
+  transform: translate(-50%, 50%);
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 8px 20px;
+  border-radius: 0;
+  background: transparent;
+  color: #1677ff;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .remind-card {
