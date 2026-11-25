@@ -505,6 +505,7 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({ name: 'WithdrawOrders' })
 import { ref, reactive, watch, onMounted, computed, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, ArrowDown } from '@element-plus/icons-vue'

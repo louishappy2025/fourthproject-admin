@@ -78,6 +78,7 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({ name: 'PayCashierReview' })
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'

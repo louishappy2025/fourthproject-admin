@@ -270,6 +270,7 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({ name: 'PayCashierOrders' })
 import { ref, reactive, watch, onMounted, onUnmounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
