@@ -917,12 +917,7 @@
 
         <div v-if="showIntro" class="overlay overlay-intro">
           <div class="intro-dialog" role="dialog" aria-label="付款说明">
-            <div class="intro-banner">
-              <strong>重要提示</strong>
-              <p>付款后，请上传转账截图（账单），否则无法到账！</p>
-              <p>转账截图（账单）示例如下</p>
-            </div>
-            <img class="intro-sample" src="/cashier/proof-example.png" alt="转账截图示例">
+            <img class="intro-sample" src="/cashier/proof-example.webp" alt="付款后，请上传转账截图（账单），否则无法到账。转账截图示例如下">
             <button type="button" class="intro-ok" @click="dismissIntro">我已知晓</button>
           </div>
         </div>
@@ -4108,9 +4103,7 @@ onBeforeUnmount(() => {
 }
 
 .intro-dialog {
-  width: 100%;
-  max-width: 400px;
-  height: min(88vh, 760px);
+  width: min(100%, 400px);
   max-height: calc(100% - 8px);
   overflow: hidden;
   background: #fff;
@@ -4120,36 +4113,14 @@ onBeforeUnmount(() => {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
 }
 
-.intro-banner {
-  flex-shrink: 0;
-  background: #fff1f0;
-  padding: 12px 12px 10px;
-  text-align: center;
-}
-
-.intro-banner strong {
-  display: block;
-  color: #cf1322;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-
-.intro-banner p {
-  margin: 8px 0 0;
-  color: #cf1322;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.5;
-}
-
 .intro-sample {
-  flex: 1 1 auto;
-  min-height: 0;
+  display: block;
   width: 100%;
+  height: auto;
+  max-height: calc(100svh - 120px);
   object-fit: contain;
-  object-position: top;
-  background: #f7f8fa;
+  object-position: center top;
+  background: #8a8a8a;
 }
 
 .intro-ok {
