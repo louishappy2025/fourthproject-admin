@@ -218,6 +218,19 @@
             </div>
           </template>
         </el-table-column>
+        <el-table-column label="支付凭证" width="108" align="center">
+          <template #default="{ row }">
+            <el-button
+              v-if="row.matchProofPath"
+              text
+              type="primary"
+              size="small"
+              :loading="proofLoadingNo === row.platformOrderNo"
+              @click="viewCashierProof(row)"
+            >查看{{ proofCount(row) > 1 ? ` ${proofCount(row)} 张` : '' }}</el-button>
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" min-width="168" fixed="right" align="center" class-name="withdraw-order-op-col">
           <template #default="{ row }">
             <div class="table-actions table-actions--cols-3">
@@ -500,13 +513,14 @@
 
   <!-- 订单详情弹窗 -->
   <WithdrawOrderDetail ref="detailDialogRef" @refreshList="loadData" />
+  <ProofImageViewer ref="proofViewerRef" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="withdrawApi.getOpLogs" />
   <WithdrawFailReasonDialog ref="failReasonDialogRef" />
 </template>
 
 <script setup lang="ts">
 defineOptions({ name: 'WithdrawOrders' })
-import { ref, reactive, watch, onMounted, computed, type Ref } from 'vue'
+import { ref, reactive, watch, onMounted, onUnmounted, computed, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -517,7 +531,9 @@ import StatusTag from '@/views/pay/components/StatusTag.vue'
 import WithdrawOrderDetail from './WithdrawOrderDetail.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import WithdrawFailReasonDialog from '@/components/order/WithdrawFailReasonDialog.vue'
+import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { withdrawApi } from '@/api/withdraw'
+import { proofFileNames } from '@/api/pay'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { withdrawProductApi } from '@/api/product'
 import { withdrawSupplierApi } from '@/api/supplier'
@@ -584,6 +600,10 @@ const canOpLog = computed(() => authStore.hasPermission('withdraw.order.op_log')
 const canExport = computed(() => authStore.hasPermission('withdraw.order.export'))
 
 const detailDialogRef = ref<InstanceType<typeof WithdrawOrderDetail> | null>(null)
+const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
+const proofLoadingNo = ref('')
+let proofUrls: string[] = []
+let proofGen = 0
 const exporting = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const failReasonDialogRef = ref<InstanceType<typeof WithdrawFailReasonDialog> | null>(null)
@@ -1227,7 +1247,49 @@ async function loadOptions() {
   }
 }
 
+function proofCount(row: WithdrawOrder) {
+  return proofFileNames(row.matchProofPath).length
+}
+
+function revokeProofUrls() {
+  proofViewerRef.value?.close()
+  for (const url of proofUrls) URL.revokeObjectURL(url)
+  proofUrls = []
+}
+
+async function viewCashierProof(row: WithdrawOrder) {
+  const names = proofFileNames(row.matchProofPath)
+  if (!names.length) return
+  const gen = ++proofGen
+  proofLoadingNo.value = row.platformOrderNo
+  revokeProofUrls()
+  try {
+    const loaded = await Promise.all(names.map(async (file) => {
+      try {
+        const blob = await withdrawApi.getProofImage(row.platformOrderNo, file)
+        if (blob instanceof Blob && blob.size > 0 && blob.type !== 'application/json') {
+          return URL.createObjectURL(blob)
+        }
+      } catch { /* 单张失败时继续展示其余凭证 */ }
+      return ''
+    }))
+    if (gen !== proofGen) {
+      for (const url of loaded) if (url) URL.revokeObjectURL(url)
+      return
+    }
+    proofUrls = loaded.filter(Boolean)
+    if (!proofUrls.length) {
+      ElMessage.error('凭证加载失败')
+      return
+    }
+    proofViewerRef.value?.open(proofUrls)
+  } finally {
+    if (proofLoadingNo.value === row.platformOrderNo) proofLoadingNo.value = ''
+  }
+}
+
 onMounted(() => { loadData(); loadOptions() })
+onUnmounted(() => { revokeProofUrls() })
 </script>
 
 <style scoped>

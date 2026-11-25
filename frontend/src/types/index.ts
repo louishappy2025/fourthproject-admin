@@ -360,6 +360,10 @@ export interface PayOrderQuery {
   withdrawAccountName?: string
   /** 收银台订单：代付来源，精确匹配 */
   withdrawTenantId?: number
+  /** 完成时间起，筛选 finished_at */
+  finishedStartAt?: string
+  /** 完成时间止，筛选 finished_at */
+  finishedEndAt?: string
 }
 
 /** 代付来源 / 共享接收方下拉项 */
@@ -568,6 +572,12 @@ export interface WithdrawOrder {
   failReason?: string | null
   /** 付款方在收银台取消时填写的原因 */
   cancelReason?: string | null
+  /** 收银台撮合关联的代收平台订单号；未撮合时为 null */
+  matchPayOrderNo?: string | null
+  /** 会员上传的支付凭证文件名，多张以英文逗号分隔 */
+  matchProofPath?: string | null
+  /** 会员上传支付凭证的时间 */
+  matchProofAt?: string | null
   remark?: string | null
   callbackAt?: string | null
   forwardedAt?: string | null

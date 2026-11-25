@@ -56,6 +56,19 @@
           style="width: 300px"
         />
       </el-form-item>
+      <el-form-item label="完成时间">
+        <el-date-picker
+          v-model="finishedDateRange"
+          type="daterange"
+          :shortcuts="dateRangeShortcuts"
+          :default-time="defaultDateRangeTime"
+          range-separator="至"
+          start-placeholder="开始"
+          end-placeholder="结束"
+          :value-format="dateTimeValueFormat"
+          style="width: 300px"
+        />
+      </el-form-item>
       <el-form-item label="商户">
         <el-select v-model="query.merchantId" placeholder="全部" clearable filterable style="width: 160px">
           <el-option v-for="m in merchantOptions" :key="m.id" :label="m.merchantName" :value="m.id" />
@@ -291,7 +304,7 @@ import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { CashierOrderStats, CashierOrderStatsQuery, PayOrder, PayOrderQuery, MerchantOption, AgentOption } from '@/types'
-import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, todayDateRange } from '@/utils/date'
+import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, defaultDateRangeTime, todayDateRange } from '@/utils/date'
 import {
   canShowPayMatchReview,
   canShowPayMatchFail,
@@ -342,6 +355,7 @@ const statsLoading = ref(false)
 const stats = ref<CashierOrderStats>({ ...EMPTY_STATS })
 const initialCreatedRange = todayDateRange()
 const dateRange = ref<[string, string] | null>(initialCreatedRange)
+const finishedDateRange = ref<[string, string] | null>(null)
 const merchantOptions = ref<MerchantOption[]>([])
 const agentOptions = ref<AgentOption[]>([])
 const sourceOptions = ref<{ id: number; label: string }[]>([])
@@ -379,11 +393,18 @@ const query = reactive<PayOrderQuery>({
   withdrawTenantId: undefined,
   startAt: normalizeRangeStart(initialCreatedRange[0]),
   endAt: normalizeRangeEnd(initialCreatedRange[1]),
+  finishedStartAt: undefined,
+  finishedEndAt: undefined,
 })
 
 watch(dateRange, (v) => {
   query.startAt = normalizeRangeStart(v?.[0])
   query.endAt = normalizeRangeEnd(v?.[1])
+})
+
+watch(finishedDateRange, (v) => {
+  query.finishedStartAt = normalizeRangeStart(v?.[0])
+  query.finishedEndAt = normalizeRangeEnd(v?.[1])
 })
 
 async function loadData(opts?: { silent?: boolean }) {
@@ -438,8 +459,11 @@ function onReset() {
     withdrawTenantId: undefined,
     startAt: normalizeRangeStart(today[0]),
     endAt: normalizeRangeEnd(today[1]),
+    finishedStartAt: undefined,
+    finishedEndAt: undefined,
   })
   dateRange.value = today
+  finishedDateRange.value = null
   loadData()
 }
 

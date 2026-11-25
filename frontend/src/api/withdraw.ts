@@ -35,6 +35,12 @@ export const withdrawApi = {
   getOrderDetail: (platformOrderNo: string) =>
     http.get<WithdrawOrder, WithdrawOrder>(`/api/withdraw/orders/${platformOrderNo}`),
 
+  getProofImage: (platformOrderNo: string, file?: string) =>
+    http.get<Blob, Blob>(`/api/withdraw/orders/${platformOrderNo}/proof-image`, {
+      params: file ? { file } : undefined,
+      responseType: 'blob',
+    }),
+
   notifyRetry: (platformOrderNo: string) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/notify-retry`),
 

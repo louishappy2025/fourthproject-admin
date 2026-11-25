@@ -6,6 +6,7 @@
     :close-on-click-modal="false"
     destroy-on-close
     class="order-detail-dialog"
+    @closed="revokeProof"
   >
     <div v-loading="loading" class="detail-body">
       <div v-if="order" class="detail-grid">
@@ -124,6 +125,34 @@
             <div v-if="(order.cashierCancelCount ?? 0) > 0" class="detail-row">
               <span class="label">取消撮合</span>
               <span class="value cancel-count">{{ order.cashierCancelCount }} 次</span>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="order.matchProofPath" class="detail-card full-width">
+          <div class="detail-card-title">支付凭证</div>
+          <div class="detail-rows">
+            <div v-if="order.matchPayOrderNo" class="detail-row">
+              <span class="label">收银台单号</span>
+              <span class="value mono">{{ order.matchPayOrderNo }}</span>
+            </div>
+            <div v-if="order.matchProofAt" class="detail-row">
+              <span class="label">上传时间</span>
+              <span class="value">{{ order.matchProofAt.replace('T', ' ').slice(0, 19) }}</span>
+            </div>
+            <div class="detail-row col">
+              <span class="label">转账凭证</span>
+              <div v-if="proofUrls.length" class="proof-grid">
+                <img
+                  v-for="url in proofUrls"
+                  :key="url"
+                  :src="url"
+                  alt="转账凭证"
+                  class="proof-img"
+                  @click="proofViewerRef?.open(proofUrls, url)"
+                >
+              </div>
+              <p v-else class="proof-empty">凭证加载失败</p>
             </div>
           </div>
         </div>
@@ -414,16 +443,19 @@
   </el-dialog>
 
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="withdrawApi.getOpLogs" />
+  <ProofImageViewer ref="proofViewerRef" />
   <WithdrawFailReasonDialog ref="failReasonDialogRef" />
 </template>
 
 <script setup lang="ts">
-import { ref, computed, type Ref } from 'vue'
+import { ref, computed, onBeforeUnmount, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import WithdrawFailReasonDialog from '@/components/order/WithdrawFailReasonDialog.vue'
+import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { withdrawApi } from '@/api/withdraw'
+import { proofFileNames } from '@/api/pay'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
 import type { WithdrawOrder, WithdrawOrderSplitItem, AvailableChannel } from '@/types'
@@ -521,6 +553,8 @@ const canSplitMarkFailed = computed(() =>
 const canOpLog = computed(() => authStore.hasPermission('withdraw.order.op_log'))
 
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
+const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
+const proofUrls = ref<string[]>([])
 const failReasonDialogRef = ref<InstanceType<typeof WithdrawFailReasonDialog> | null>(null)
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
@@ -573,13 +607,39 @@ function openOpLogs() {
   if (platformOrderNo.value) opLogsDialogRef.value?.open(platformOrderNo.value)
 }
 
+function revokeProof() {
+  proofViewerRef.value?.close()
+  for (const url of proofUrls.value) URL.revokeObjectURL(url)
+  proofUrls.value = []
+}
+
+async function loadProof(detail: WithdrawOrder) {
+  revokeProof()
+  const names = proofFileNames(detail.matchProofPath)
+  if (!names.length) return
+  const loaded = await Promise.all(names.map(async (file) => {
+    try {
+      const blob = await withdrawApi.getProofImage(detail.platformOrderNo, file)
+      if (blob instanceof Blob && blob.size > 0 && blob.type !== 'application/json') {
+        return URL.createObjectURL(blob)
+      }
+    } catch { /* 单张失败时继续展示其余凭证 */ }
+    return ''
+  }))
+  proofUrls.value = loaded.filter(Boolean)
+}
+
+onBeforeUnmount(() => { revokeProof() })
+
 async function open(orderNo: string) {
   platformOrderNo.value = orderNo
   order.value = null
+  revokeProof()
   visible.value = true
   loading.value = true
   try {
     order.value = await withdrawApi.getOrderDetail(orderNo)
+    if (order.value) await loadProof(order.value)
   } catch {
     ElMessage.error('加载订单详情失败')
   } finally {
@@ -871,6 +931,7 @@ async function reload() {
   loading.value = true
   try {
     order.value = await withdrawApi.getOrderDetail(platformOrderNo.value)
+    if (order.value) await loadProof(order.value)
     emit('refreshList')
   } catch {
     // ignore
@@ -962,6 +1023,32 @@ defineExpose({ open })
 .value.cost { color: #f87171; font-weight: 600; }
 .value.income { color: #10b981; font-weight: 600; }
 .text-muted { color: #334155; font-size: 13px; }
+
+.detail-row.col {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.proof-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.proof-img {
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+
+.proof-empty { margin: 0; color: #334155; font-size: 13px; }
 .match-paused { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #b45309; line-height: 1.4; }
 .status-with-pause { display: inline-flex; flex-direction: column; align-items: flex-start; }
 
