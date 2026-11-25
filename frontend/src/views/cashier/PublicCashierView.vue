@@ -739,14 +739,16 @@
           </div>
 
           <div v-if="showSuggestedAmounts" class="suggest-card">
-            <p class="suggest-title">参考金额</p>
+            <p class="suggest-title">现有金额</p>
             <div class="suggest-list">
-              <span v-for="amount in suggestedAmounts" :key="amount" class="suggest-amt">{{ formatCnyYuan(amount) }}</span>
+              <div v-for="amount in suggestedAmounts" :key="amount" class="suggest-row">
+                <span class="suggest-amt">{{ formatCnyYuan(amount) }}</span>
+                <button type="button" class="suggest-buy" @click="recreateOrder">前往购买</button>
+              </div>
             </div>
-            <p class="suggest-note">请返回商户按以上金额重新下单。重新下单时以当时可用金额为准。</p>
           </div>
 
-          <div class="fail-card">
+          <div v-if="!showSuggestedAmounts" class="fail-card">
             <div class="fail-card-title">
               <img src="/cashier/icon-bill.svg" alt="">
               订单详情
@@ -776,7 +778,7 @@
             </div>
           </div>
 
-          <button type="button" class="review-cs fail-cs" @click="contactCashierCs">
+          <button v-if="!showSuggestedAmounts" type="button" class="review-cs fail-cs" @click="contactCashierCs">
             <img src="/cashier/review-cs.svg" alt="">
             联系客服
           </button>
@@ -4423,41 +4425,48 @@ onBeforeUnmount(() => {
 
 .suggest-card {
   flex-shrink: 0;
-  margin-top: 12px;
+  margin-top: 8px;
   background: #fff;
   border-radius: 16px;
-  padding: 14px;
+  padding: 16px 16px 8px;
 }
 
 .suggest-title {
-  margin: 0 0 10px;
-  font-size: 15px;
+  margin: 0 0 6px;
+  font-size: 16px;
   font-weight: 800;
   color: #1677ff;
 }
 
 .suggest-list {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+}
+
+.suggest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
 }
 
 .suggest-amt {
-  min-width: 96px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: #f4f8ff;
   color: #e11d2e;
-  font-size: 16px;
+  font-size: 22px;
   font-weight: 800;
-  text-align: center;
+  line-height: 1;
 }
 
-.suggest-note {
-  margin: 10px 0 0;
-  font-size: 13px;
-  line-height: 1.55;
-  color: #333;
+.suggest-buy {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
 }
 
 .fail-card {
