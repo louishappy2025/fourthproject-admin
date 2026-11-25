@@ -6,6 +6,10 @@
         <span class="page-title-hint">只看待审核订单，最早提交凭证的排在最前</span>
       </div>
       <div class="page-title-bar-actions">
+        <span class="voice-toggle">
+          语音提示
+          <el-switch v-model="voiceEnabled" size="small" @change="onVoiceToggle" />
+        </span>
         <span class="link-state" :class="`link-state--${linkState}`">{{ linkStateLabel }}</span>
         <el-button type="primary" :icon="Refresh" @click="loadData()">刷新</el-button>
       </div>
@@ -97,6 +101,8 @@ const pageSize = ref(20)
 const nowMs = ref(Date.now())
 const linkState = ref<'connecting' | 'live' | 'reconnecting'>('connecting')
 const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(null)
+const VOICE_KEY = 'cashier-review-voice'
+const voiceEnabled = ref(localStorage.getItem(VOICE_KEY) === '1')
 
 let baselineServerNow: number | null = null
 let tickTimer: ReturnType<typeof setInterval> | null = null
@@ -107,6 +113,14 @@ let streamAbort: AbortController | null = null
 let stopped = false
 let streamGeneration = 0
 let retryMs = 1000
+let audioCtx: AudioContext | null = null
+let voiceBuffer: AudioBuffer | null = null
+let voiceLoading: Promise<AudioBuffer | null> | null = null
+let voiceSource: AudioBufferSourceNode | null = null
+let voicePlaying = false
+let voiceQueued = 0
+let voiceGen = 0
+let voiceArmed = false
 
 const linkStateLabel = computed(() => {
   if (linkState.value === 'live') return '实时连接'
@@ -198,9 +212,103 @@ function handleSseFrame(raw: string) {
     }
     return
   }
+  if (eventName === 'added') playVoiceAlert()
   if (eventName === 'added' || eventName === 'updated' || eventName === 'removed') {
     scheduleReload()
   }
+}
+
+function ensureAudioCtx() {
+  if (audioCtx) return audioCtx
+  const Ctx = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  if (!Ctx) return null
+  audioCtx = new Ctx()
+  return audioCtx
+}
+
+function loadVoiceBuffer(ctx: AudioContext) {
+  if (voiceBuffer) return Promise.resolve(voiceBuffer)
+  if (!voiceLoading) {
+    voiceLoading = fetch('/sounds/review-alert.mp3')
+      .then((res) => {
+        if (!res.ok) throw new Error(`review alert ${res.status}`)
+        return res.arrayBuffer()
+      })
+      .then((buf) => ctx.decodeAudioData(buf))
+      .then((decoded) => {
+        voiceBuffer = decoded
+        if (voiceArmed && voiceEnabled.value && !stopped) {
+          voiceArmed = false
+          startVoice()
+        }
+        return decoded
+      })
+      .catch(() => null)
+  }
+  return voiceLoading
+}
+
+/** 开关点击或页面上的第一次操作会解开浏览器的自动播放限制。 */
+function unlockVoice() {
+  const ctx = ensureAudioCtx()
+  if (!ctx) return
+  const pending = ctx.state === 'suspended' ? ctx.resume() : Promise.resolve()
+  void pending.then(() => loadVoiceBuffer(ctx))
+}
+
+function stopVoice() {
+  voiceGen += 1
+  voiceQueued = 0
+  voiceArmed = false
+  voicePlaying = false
+  const source = voiceSource
+  voiceSource = null
+  try { source?.stop() } catch { /* 已经播放结束 */ }
+}
+
+function startVoice() {
+  if (!voiceEnabled.value || !audioCtx || audioCtx.state !== 'running' || !voiceBuffer) return
+  if (voicePlaying) {
+    voiceQueued = Math.min(voiceQueued + 1, 3)
+    return
+  }
+  const gen = ++voiceGen
+  const source = audioCtx.createBufferSource()
+  source.buffer = voiceBuffer
+  source.connect(audioCtx.destination)
+  voiceSource = source
+  voicePlaying = true
+  source.onended = () => {
+    if (gen !== voiceGen) return
+    voicePlaying = false
+    voiceSource = null
+    if (voiceQueued > 0 && voiceEnabled.value) {
+      voiceQueued -= 1
+      startVoice()
+    }
+  }
+  source.start()
+}
+
+function playVoiceAlert() {
+  if (!voiceEnabled.value || stopped) return
+  const ctx = audioCtx
+  if (!ctx || ctx.state !== 'running' || !voiceBuffer) {
+    if (ctx) voiceArmed = true
+    return
+  }
+  startVoice()
+}
+
+function onVoiceToggle(value: string | number | boolean) {
+  const on = value === true
+  localStorage.setItem(VOICE_KEY, on ? '1' : '0')
+  if (on) unlockVoice()
+  else stopVoice()
+}
+
+function onVoiceGesture() {
+  if (voiceEnabled.value) unlockVoice()
 }
 
 async function readReviewEvents(signal: AbortSignal) {
@@ -265,10 +373,15 @@ onMounted(() => {
   tickTimer = setInterval(() => { nowMs.value = Date.now() }, 1000)
   pollTimer = setInterval(() => { void loadData({ silent: true }) }, 30000)
   void connectReviewEvents()
+  window.addEventListener('pointerdown', onVoiceGesture)
 })
 
 onUnmounted(() => {
   stopped = true
+  window.removeEventListener('pointerdown', onVoiceGesture)
+  stopVoice()
+  void audioCtx?.close()
+  audioCtx = null
   streamAbort?.abort()
   if (tickTimer) clearInterval(tickTimer)
   if (pollTimer) clearInterval(pollTimer)
@@ -289,6 +402,15 @@ onUnmounted(() => {
   font-size: 13px;
   font-weight: 500;
   color: #334155;
+}
+
+.voice-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #334155;
+  white-space: nowrap;
 }
 
 .link-state {
