@@ -920,6 +920,7 @@
         <div v-if="showIntro" class="overlay overlay-intro">
           <div class="intro-dialog" role="dialog" aria-label="付款说明">
             <img class="intro-sample" src="/cashier/proof-example.webp" alt="付款后，请上传转账截图（账单），否则无法到账。转账截图示例如下">
+            <button type="button" class="intro-close" aria-label="关闭" @click="dismissIntro"></button>
             <button type="button" class="intro-ok" @click="dismissIntro">我已知晓</button>
           </div>
         </div>
@@ -4122,6 +4123,21 @@ onBeforeUnmount(() => {
   object-fit: contain;
   object-position: center top;
   background: #8a8a8a;
+}
+
+.intro-close {
+  position: absolute;
+  top: 4.3%;
+  left: 91.7%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
 }
 
 .intro-ok {
