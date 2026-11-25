@@ -15,7 +15,47 @@
       </div>
     </div>
 
-    <div class="table-card">
+    <div v-if="appStore.isMobile" v-loading="loading" class="review-mobile">
+      <p v-if="!loading && !list.length" class="review-empty">暂无待审核订单</p>
+      <article v-for="(row, index) in list" :key="row.platformOrderNo" class="review-card">
+        <div class="review-card-top">
+          <span class="review-queue">{{ (pageNumber - 1) * pageSize + index + 1 }}</span>
+          <span class="wait-time" :class="waitClass(waitedSeconds(row))">已等待 {{ formatWait(waitedSeconds(row)) }}</span>
+        </div>
+        <div class="review-card-amount">{{ formatCnyYuan(row.amount) }}</div>
+        <div class="review-card-line"><span>订单号</span><strong>{{ row.platformOrderNo }}</strong></div>
+        <div class="review-card-line"><span>商户单号</span><strong>{{ row.merchantOrderNo || '-' }}</strong></div>
+        <div class="review-card-line"><span>会员</span><strong>{{ row.payerUserName || '-' }}</strong></div>
+        <div class="review-card-line"><span>付款人</span><strong>{{ row.payerRealName || '-' }}</strong></div>
+        <div v-if="row.payerStats" class="payer-stats">
+          <div>充值次数 {{ row.payerStats.totalBuyCount }}</div>
+          <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
+          <div v-if="row.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(row.payerStats.maxBuyAmount) }}</div>
+          <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
+        </div>
+        <div class="review-card-line"><span>凭证时间</span><strong>{{ formatProofTime(row.matchProofAt) }}</strong></div>
+        <el-button
+          v-if="canShowPayMatchReview(row)"
+          type="primary"
+          class="review-card-btn"
+          @click="openReview(row)"
+        >审核</el-button>
+      </article>
+      <div v-if="total > 0" class="review-mobile-pager">
+        <el-pagination
+          v-model:current-page="pageNumber"
+          :total="total"
+          :page-size="pageSize"
+          layout="total, prev, pager, next"
+          :pager-count="5"
+          small
+          background
+          @current-change="loadData()"
+        />
+      </div>
+    </div>
+
+    <div v-else class="table-card">
       <PageTable
         :data="list"
         :total="total"
@@ -88,11 +128,13 @@ import { Refresh } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import { payApi } from '@/api/pay'
+import { useAppStore } from '@/stores/app'
 import type { PayOrder } from '@/types'
 import { canShowPayMatchReview } from '@/utils/order'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { nowMsWithSkew, parseCstMs, syncServerClock } from '@/utils/serverClock'
 
+const appStore = useAppStore()
 const list = ref<PayOrder[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -453,5 +495,87 @@ onUnmounted(() => {
   font-size: 12px;
   line-height: 1.45;
   color: #1e293b;
+}
+
+.review-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 120px;
+}
+
+.review-empty {
+  margin: 24px 0;
+  text-align: center;
+  color: #334155;
+  font-size: 15px;
+}
+
+.review-card {
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.review-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-queue {
+  font-size: 13px;
+  font-weight: 650;
+  color: #334155;
+}
+
+.review-card-amount {
+  margin: 8px 0 10px;
+  color: #b45309;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.review-card-line {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.review-card-line strong {
+  color: #0f172a;
+  font-weight: 650;
+  word-break: break-all;
+}
+
+.review-card .payer-stats {
+  margin-top: 8px;
+}
+
+.review-card-btn {
+  width: 100%;
+  margin-top: 12px;
+  height: 40px;
+}
+
+.review-mobile-pager {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+@media (max-width: 768px) {
+  .page-title-text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
 }
 </style>

@@ -5,6 +5,7 @@
     width="min(1180px, 96vw)"
     top="4vh"
     append-to-body
+    :fullscreen="appStore.isMobile"
     :close-on-click-modal="false"
     destroy-on-close
     @closed="reset"
@@ -119,6 +120,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { payApi, proofFileNames } from '@/api/pay'
 import { cashierBlacklistApi } from '@/api/cashierBlacklist'
+import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, withdrawSourceLabel } from '@/utils/order'
@@ -130,6 +132,7 @@ import type { CashierUserStats, PayOrder } from '@/types'
 
 const emit = defineEmits<{ success: [] }>()
 
+const appStore = useAppStore()
 const authStore = useAuthStore()
 const canBlacklistUser = computed(() => authStore.hasPermission('cashier.blacklist.manage'))
 const canApprove = computed(() => !!order.value && hasMatchReviewAction(order.value, 'approve'))
@@ -471,4 +474,39 @@ defineExpose({ open })
 .review-tip { display: inline-flex; }
 .abnormal-box p { margin: 0 0 4px; font-size: 14px; }
 .abnormal-box strong { font-size: 16px; word-break: break-all; }
+
+@media (max-width: 768px) {
+  .review-body {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .review-proof {
+    order: -1;
+    height: auto;
+  }
+  .proof-stage {
+    height: 46vh;
+    min-height: 220px;
+  }
+  .review-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .review-footer-actions {
+    width: 100%;
+    margin-left: 0;
+    flex-direction: column;
+  }
+  .review-footer :deep(.el-button) {
+    width: 100%;
+    height: 40px;
+    margin-left: 0;
+  }
+  .review-tip {
+    display: flex;
+    width: 100%;
+  }
+}
 </style>

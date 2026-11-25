@@ -1039,6 +1039,29 @@ html, body {
     margin: 6vh auto !important;
   }
 
+  .el-dialog.is-fullscreen {
+    display: flex !important;
+    flex-direction: column;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .el-dialog.is-fullscreen .el-dialog__header,
+  .el-dialog.is-fullscreen .el-dialog__footer {
+    flex: none;
+  }
+
+  .el-dialog.is-fullscreen .el-dialog__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+  }
+
   .el-dialog__body {
     max-height: 68vh;
     overflow-y: auto;
