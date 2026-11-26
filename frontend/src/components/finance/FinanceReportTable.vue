@@ -23,7 +23,7 @@
         <span v-else>-</span>
       </template>
     </el-table-column>
-    <el-table-column v-if="feeMode !== 'channel'" label="入款金额" min-width="110" align="right">
+    <el-table-column v-if="feeMode === 'agent'" label="入款金额" min-width="110" align="right">
       <template #default="{ row }">
         <span v-if="row.creditAmount != null" class="amount-green">¥{{ formatMoney(row.creditAmount) }}</span>
         <span v-else>-</span>

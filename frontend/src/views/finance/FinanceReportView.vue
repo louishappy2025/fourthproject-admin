@@ -22,7 +22,7 @@
         />
       </el-form-item>
     </SearchBar>
-    <p class="report-hint">统计成功订单。代付已拆出子单的父单不计入，只统计成功的子单和未拆单订单。</p>
+    <p class="report-hint">{{ reportHint }}</p>
 
     <div class="table-card">
       <el-tabs v-model="activeTab" @tab-change="onTabChange">
@@ -74,6 +74,16 @@ const exporting = ref(false)
 const list = ref<FinanceReportRow[]>([])
 const dateRange = ref<[string, string] | null>(null)
 const searchModel = {} as Record<string, unknown>
+
+const reportHint = computed(() => {
+  if (activeTab.value === 'merchants') {
+    return '只统计代付商户的成功代付订单。拆单父单不计入，总金额即出款金额。'
+  }
+  if (activeTab.value === 'agents') {
+    return '按代理合并代收和代付的成功订单。代付拆单父单不计入。'
+  }
+  return '统计成功订单。代付已拆出子单的父单不计入，只统计成功的子单和未拆单订单。'
+})
 
 const canExportActive = computed(() => {
   if (activeTab.value === 'channels') return canChannelExport.value

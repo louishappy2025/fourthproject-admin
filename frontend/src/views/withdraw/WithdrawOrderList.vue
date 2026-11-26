@@ -110,6 +110,9 @@
         <el-input v-model="query.bankName" placeholder="模糊搜索" clearable style="width: 140px" />
       </el-form-item>
     </SearchBar>
+    <p v-if="query.supplierId || query.channelId" class="filter-hint">
+      按供应商或通道筛选时，不含尚未出款的已创建订单，以及收银台撮合中的订单。
+    </p>
 
     <div v-loading="statsLoading" class="order-stats order-stats--cols-5">
       <div
@@ -1294,6 +1297,7 @@ onUnmounted(() => { revokeProofUrls() })
 
 <style scoped>
 .order-stats-hint { margin: -8px 0 16px; color: #334155; font-size: 12px; }
+.filter-hint { margin: -4px 0 12px; color: #334155; font-size: 12px; line-height: 1.4; }
 .range-sep { padding: 0 6px; color: #334155; }
 .income-text { color: #10b981; font-weight: 600; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }

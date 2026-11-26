@@ -44,7 +44,7 @@
         </el-form-item>
 
         <el-form-item label="通知地址" prop="notifyUrl">
-          <el-input v-model="form.notifyUrl" placeholder="商户接收回调的地址，必填" clearable />
+          <el-input v-model="form.notifyUrl" placeholder="不填则不通知商户，商户自行查单" clearable />
         </el-form-item>
 
         <el-divider content-position="left">其他（可选）</el-divider>
@@ -123,7 +123,14 @@ const rules: FormRules = {
   productId: [{ required: true, message: '请选择支付产品', trigger: 'change' }],
   amount: [{ required: true, message: '请输入金额', trigger: 'blur' }],
   merchantOrderNo: [{ required: true, message: '请输入商户订单号', trigger: 'blur' }],
-  notifyUrl: [{ required: true, message: '请输入商户回调通知地址', trigger: 'blur' }],
+  notifyUrl: [{
+    validator: (_rule, value: string, callback) => {
+      const text = (value || '').trim()
+      if (!text || /^https?:\/\//i.test(text)) callback()
+      else callback(new Error('通知地址须以 http:// 或 https:// 开头'))
+    },
+    trigger: 'blur',
+  }],
 }
 
 function genOrderNo() {
@@ -183,7 +190,8 @@ async function submit() {
       merchantOrderNo: form.merchantOrderNo.trim(),
       testOrder: form.testOrder,
     }
-    payload.notifyUrl = form.notifyUrl.trim()
+    const notifyUrl = form.notifyUrl.trim()
+    if (notifyUrl) payload.notifyUrl = notifyUrl
     if (form.clientIp.trim()) payload.clientIp = form.clientIp.trim()
     if (extraParams) payload.extraParams = extraParams
 
