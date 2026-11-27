@@ -341,6 +341,8 @@ export interface PayOrder {
   withdrawPaymentMethod?: string | null
   /** 撮合代付单累计取消撮合次数（换号或撮合后主动取消） */
   withdrawCashierCancelCount?: number | null
+  /** 撮合代付单当前状态；无代付单时为 null。失败/冲正等终态时只能驳回或标记失败 */
+  withdrawOrderStatus?: string | null
   /** 1~4 代付单撮合；5 码商收款号 */
   matchStep?: number | null
   codeMerchantId?: number | null

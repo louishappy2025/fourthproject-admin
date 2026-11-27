@@ -30,6 +30,10 @@
             <span>代付单号</span>
             <strong class="mono">{{ order.withdrawOrderNo || '-' }}</strong>
           </div>
+          <div v-if="order.withdrawOrderStatus" class="review-row">
+            <span>代付状态</span>
+            <StatusTag :status="order.withdrawOrderStatus" />
+          </div>
           <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="review-row">
             <span>代付来源</span>
             <strong>{{ withdrawSourceLabel(order, authStore.tenantId) }}</strong>
@@ -124,7 +128,8 @@ import { cashierBlacklistApi } from '@/api/cashierBlacklist'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { formatCashierStatsTime, hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, withdrawSourceLabel } from '@/utils/order'
+import { formatCashierStatsTime, hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, matchApproveConfirmText, matchRejectHint, withdrawSourceLabel } from '@/utils/order'
+import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
@@ -228,7 +233,7 @@ async function open(platformOrderNo: string, payerStats?: CashierUserStats | nul
 async function approve() {
   if (!order.value) return
   try {
-    await ElMessageBox.confirm('确认审核通过？代收与对应代付订单将同时标记成功。', '审核通过', {
+    await ElMessageBox.confirm(matchApproveConfirmText(order.value), '审核通过', {
       type: 'warning',
       confirmButtonText: '确认通过',
       cancelButtonText: '取消',
@@ -254,7 +259,7 @@ async function approve() {
 
 async function reject() {
   if (!order.value) return
-  const input = await rejectDialogRef.value?.prompt()
+  const input = await rejectDialogRef.value?.prompt(matchRejectHint(order.value))
   if (!input?.reason) return
   acting.value = 'reject'
   try {

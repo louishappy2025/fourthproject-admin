@@ -7,7 +7,7 @@
     append-to-body
     @closed="onClosed"
   >
-    <p class="hint">驳回后代收单失败，对应代付单恢复为可撮合。驳回原因会展示给付款方，内部备注只在后台订单详情中可见。</p>
+    <p class="hint">{{ hint }}</p>
     <el-form label-position="top">
       <el-form-item label="驳回原因" required>
         <el-autocomplete
@@ -54,7 +54,10 @@ const REJECT_REASON_OPTIONS = [
   '收款账号或收款人与收款信息不符',
 ] as const
 
+const DEFAULT_HINT = '驳回后代收单失败，对应代付单恢复为可撮合。驳回原因会展示给付款方，内部备注只在后台订单详情中可见。'
+
 const visible = ref(false)
+const hint = ref(DEFAULT_HINT)
 const reason = ref('')
 const remark = ref('')
 let resolveFn: ((value: CashierRejectInput | null) => void) | null = null
@@ -65,7 +68,8 @@ function queryReasons(query: string, cb: (items: { value: string }[]) => void) {
   cb(REJECT_REASON_OPTIONS.filter(item => !q || item.includes(q)).map(value => ({ value })))
 }
 
-function prompt(): Promise<CashierRejectInput | null> {
+function prompt(nextHint?: string): Promise<CashierRejectInput | null> {
+  hint.value = nextHint?.trim() || DEFAULT_HINT
   reason.value = ''
   remark.value = ''
   settled = false

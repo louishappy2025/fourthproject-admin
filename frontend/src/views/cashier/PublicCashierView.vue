@@ -1835,6 +1835,11 @@ async function handleStartError(err: unknown) {
     await refresh().catch(() => {})
     return
   }
+  if (status === 400 && (msg.includes('尚未完成支付') || msg.includes('需要先处理异常'))) {
+    ElMessage.warning(msg)
+    await refresh().catch(() => {})
+    return
+  }
   if (status === 400 && (msg.includes('已过期') || msg.includes('无效') || msg.includes('支付受限'))) {
     loadError.value = msg
     return

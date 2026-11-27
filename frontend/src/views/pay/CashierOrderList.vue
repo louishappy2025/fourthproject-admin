@@ -195,6 +195,10 @@
                 >{{ row.notifyStatusName || row.notifyStatus }}</el-tag>
                 <span v-else class="text-muted">-</span>
               </span>
+              <span v-if="row.withdrawOrderStatus" class="status-line">
+                <span class="time-label">代付</span>
+                <StatusTag :status="row.withdrawOrderStatus" />
+              </span>
               <span class="status-line">
                 <span class="time-label">撮合</span>
                 <el-tag v-if="row.matchStatus" :type="matchStatusTag(row.matchStatus)" size="small">

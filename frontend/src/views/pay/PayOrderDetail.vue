@@ -121,6 +121,10 @@
             </template>
             <template v-else>
             <div class="detail-row"><span class="label">代付单号</span><span class="value mono">{{ order.withdrawOrderNo || '-' }}</span></div>
+            <div v-if="order.withdrawOrderStatus" class="detail-row">
+              <span class="label">代付状态</span>
+              <span class="value"><StatusTag :status="order.withdrawOrderStatus" /></span>
+            </div>
             <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="detail-row"><span class="label">代付来源</span><span class="value">{{ withdrawSourceLabel(order, authStore.tenantId) }}</span></div>
             <div v-if="order.withdrawPaymentMethod" class="detail-row"><span class="label">收款方式</span><span class="value">{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</span></div>
             <div v-if="order.withdrawAccountName" class="detail-row"><span class="label">收款户名</span><span class="value">{{ order.withdrawAccountName }}</span></div>
@@ -452,7 +456,7 @@ import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, matchFailConfirmText, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, matchApproveConfirmText, matchFailConfirmText, matchRejectHint, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -702,7 +706,7 @@ async function handleMatchFail() {
 
 async function handleMatchApprove() {
   try {
-    await ElMessageBox.confirm('确认审核通过？代收与对应代付订单将同时标记成功。', '审核通过', {
+    await ElMessageBox.confirm(matchApproveConfirmText(order.value ?? {}), '审核通过', {
       type: 'warning',
       confirmButtonText: '确认通过',
       cancelButtonText: '取消',
@@ -738,7 +742,7 @@ async function handleMatchAbnormal() {
 }
 
 async function handleMatchReject() {
-  const input = await rejectDialogRef.value?.prompt()
+  const input = await rejectDialogRef.value?.prompt(order.value ? matchRejectHint(order.value) : undefined)
   if (!input?.reason) return
   reviewing.value = 'reject'
   try {

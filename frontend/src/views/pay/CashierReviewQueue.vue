@@ -34,6 +34,10 @@
           <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
           <div v-if="row.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(row.payerStats.firstSuccessAt) }}</div>
         </div>
+        <div v-if="row.withdrawOrderStatus" class="review-card-line">
+          <span>代付状态</span>
+          <StatusTag :status="row.withdrawOrderStatus" />
+        </div>
         <div class="review-card-line"><span>凭证时间</span><strong>{{ formatProofTime(row.matchProofAt) }}</strong></div>
         <el-button
           v-if="canShowPayMatchReview(row)"
@@ -101,6 +105,12 @@
             </div>
           </template>
         </el-table-column>
+        <el-table-column label="代付状态" min-width="120">
+          <template #default="{ row }">
+            <StatusTag v-if="row.withdrawOrderStatus" :status="row.withdrawOrderStatus" />
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="凭证时间" min-width="170">
           <template #default="{ row }">{{ formatProofTime(row.matchProofAt) }}</template>
         </el-table-column>
@@ -129,6 +139,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
+import StatusTag from './components/StatusTag.vue'
 import { payApi } from '@/api/pay'
 import { useAppStore } from '@/stores/app'
 import type { PayOrder } from '@/types'

@@ -212,6 +212,20 @@ type MatchReviewRow = {
   matchStatus?: string | null
   matchStep?: number | null
   matchAvailableActions?: readonly string[] | null
+  withdrawOrderStatus?: string | null
+}
+
+const WITHDRAW_FAILED_FINAL = new Set(['failed', 'reversed', 'cancelled', 'expired', 'split'])
+
+/** 代付单已失败、冲正、取消、过期或已拆单 */
+export function isWithdrawFailedFinal(status?: string | null): boolean {
+  return WITHDRAW_FAILED_FINAL.has(String(status || '').trim())
+}
+
+/** 代付单已是终态：成功，或失败/冲正等。驳回和强制失败都不再还原代付单 */
+export function isWithdrawTerminal(status?: string | null): boolean {
+  const code = String(status || '').trim()
+  return code === 'success' || WITHDRAW_FAILED_FINAL.has(code)
 }
 
 /** 码商收款号订单：撮合第 5 步，没有代付单 */
@@ -219,18 +233,38 @@ export function isCodeMerchantMatch(row: { matchStep?: number | null }): boolean
   return row.matchStep === 5
 }
 
-export function directSuccessConfirmText(row: { matchStep?: number | null }): string {
+export function matchApproveConfirmText(row: { withdrawOrderStatus?: string | null }): string {
+  if (row.withdrawOrderStatus === 'success') {
+    return '确认审核通过？代收订单将标记成功。对应代付订单已是成功，保持原状态，不会重复入账。'
+  }
+  return '确认审核通过？代收与对应代付订单将同时标记成功。'
+}
+
+export function directSuccessConfirmText(row: { matchStep?: number | null; withdrawOrderStatus?: string | null }): string {
   if (isCodeMerchantMatch(row)) {
     return '确认后订单标记成功，扣减码商押金并按费率发放佣金。确认继续？'
+  }
+  if (row.withdrawOrderStatus === 'success') {
+    return '跳过凭证审核，代收订单将强制标记成功并通知商户。对应代付订单已是成功，保持原状态，不会重复入账。确认继续？'
   }
   return '跳过凭证审核，代收订单和对应代付订单将强制标记成功，并通知双方商户。确认继续？'
 }
 
-export function matchFailConfirmText(row: { matchStep?: number | null }): string {
+export function matchFailConfirmText(row: { matchStep?: number | null; withdrawOrderStatus?: string | null }): string {
   if (isCodeMerchantMatch(row)) {
     return '确认后订单标记失败并通知商户，码商押金解冻。原因只作内部记录。'
   }
+  if (isWithdrawTerminal(row.withdrawOrderStatus)) {
+    return '付款方尚未上传凭证。确认后代收订单变为失败并通知商户。对应代付订单已是终态，保持原状态。原因只作内部记录。'
+  }
   return '付款方尚未上传凭证。确认后代收订单变为失败并通知商户，对应代付订单恢复为可再次撮合。原因只作内部记录。'
+}
+
+export function matchRejectHint(row: { withdrawOrderStatus?: string | null }): string {
+  if (isWithdrawTerminal(row.withdrawOrderStatus)) {
+    return '驳回后代收单失败并通知商户。对应代付单已是终态，保持原状态，不会还原。驳回原因会展示给付款方，内部备注只在后台订单详情中可见。'
+  }
+  return '驳回后代收单失败，对应代付单恢复为可撮合。驳回原因会展示给付款方，内部备注只在后台订单详情中可见。'
 }
 
 export function supplementConfirmText(row: { matchStep?: number | null }): string {
@@ -244,24 +278,31 @@ function isMatchAction(action: string): action is MatchAction {
   return (MATCH_ACTIONS as readonly string[]).includes(action)
 }
 
+/** 代付单已失败或冲正时，只保留驳回和强制失败 */
+function applyWithdrawOrderLimit(row: MatchReviewRow, actions: MatchAction[]): MatchAction[] {
+  if (!isWithdrawFailedFinal(row.withdrawOrderStatus)) return actions
+  return actions.filter((action) => action === 'reject' || action === 'fail')
+}
+
 /** 优先用订单上的 matchAvailableActions；字段未下发时按 status 兜底 */
 export function matchActions(row: MatchReviewRow): MatchAction[] {
   if (Array.isArray(row.matchAvailableActions)) {
-    return row.matchAvailableActions.filter(isMatchAction)
+    return applyWithdrawOrderLimit(row, row.matchAvailableActions.filter(isMatchAction))
   }
   if (row.matchAvailableActions === null) return []
   const status = String(row.status || '').trim()
-  if (status === 'pending_review') return ['approve', 'reject', 'mark-abnormal']
-  if (status === 'abnormal') {
-    if (row.matchStatus === 'locked') return ['upload-proof', 'direct-success', 'fail']
-    return ['approve', 'reject']
-  }
-  if (status === 'matched') {
-    if (row.matchStep === 5) return ['direct-success', 'fail']
-    return ['upload-proof', 'direct-success', 'fail', 'mark-abnormal']
-  }
-  if (status === 'expired') return ['supplement']
-  return []
+  let actions: MatchAction[] = []
+  if (status === 'pending_review') actions = ['approve', 'reject', 'mark-abnormal']
+  else if (status === 'abnormal') {
+    actions = row.matchStatus === 'locked'
+      ? ['upload-proof', 'direct-success', 'fail']
+      : ['approve', 'reject']
+  } else if (status === 'matched') {
+    actions = row.matchStep === 5
+      ? ['direct-success', 'fail']
+      : ['upload-proof', 'direct-success', 'fail', 'mark-abnormal']
+  } else if (status === 'expired') actions = ['supplement']
+  return applyWithdrawOrderLimit(row, actions)
 }
 
 export function hasMatchAction(row: MatchReviewRow, action: MatchAction): boolean {
