@@ -134,7 +134,7 @@
         <el-table-column label="收款信息" min-width="180">
           <template #default="{ row }">
             <div v-if="isCodeMerchantMatch(row)" class="payee-info cashier-payee">
-              <span class="payee-bank">码商：{{ row.codeMerchantAccount || '-' }}</span>
+              <span class="payee-bank">码商：{{ row.codeMerchantAccount || '-' }}{{ row.codeAccountTypeName ? ` · ${row.codeAccountTypeName}` : '' }}</span>
               <span v-if="withdrawPayMethodLabel(row.codeAccountPaymentMethod)" class="payee-bank">{{ withdrawPayMethodLabel(row.codeAccountPaymentMethod) }}</span>
               <span v-if="row.codeAccountName" class="payee-name">{{ row.codeAccountName }}</span>
               <span v-if="row.codeAccountBankName" class="payee-bank">{{ row.codeAccountBankName }}</span>

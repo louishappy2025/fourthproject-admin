@@ -106,6 +106,13 @@ export interface PublicCashierSession {
   rematchRemaining?: number | null
   /** 仅 phase=matched：false 表示码商收款号，付款后等待确认，无需上传凭证 */
   proofRequired?: boolean | null
+  /** 码商收款号类型；仅 proofRequired=false 时有值 */
+  codeType?: string | null
+  codeTypeName?: string | null
+  /** 收款码链接；可生成二维码，也可作为打开支付宝的地址 */
+  qrLink?: string | null
+  /** 收款码原图，公开地址，可直接用作图片地址 */
+  qrImageUrl?: string | null
   /** 仅 phase=abnormal：审核异常说明，原样展示 */
   abnormalRemark?: string | null
   /** 仅 phase=abnormal：标记异常时间 */
@@ -345,6 +352,8 @@ export interface PayOrder {
   codeAccountNo?: string | null
   codeAccountBankName?: string | null
   codeAccountPaymentMethod?: string | null
+  codeAccountType?: string | null
+  codeAccountTypeName?: string | null
   createdAt: string
   updatedAt?: string
 }
@@ -2268,14 +2277,33 @@ export interface CodeMerchantForm {
   remark?: string | null
 }
 
+export type CodeAccountTypeCode =
+  | 'alipay_transfer'
+  | 'alipay_scan'
+  | 'alipay_auto_copy'
+  | 'alipay_scan2'
+  | 'alipay_aa'
+  | 'bank_card'
+
 export interface CodeMerchantAccount {
   id: number
   codeMerchantId: number
+  codeType?: CodeAccountTypeCode | string | null
+  codeTypeName?: string | null
   paymentMethod: string
   paymentMethodName?: string
   accountName: string
-  accountNo: string
+  accountNo?: string | null
   bankName?: string | null
+  qrSource?: string | null
+  qrLink?: string | null
+  qrImageId?: number | null
+  authMode?: string | null
+  authModeName?: string | null
+  alipayUid?: string | null
+  aaActualAmount?: number | null
+  aaMatchAmount?: number | null
+  totalCountLimit?: number | null
   minAmount?: number | null
   maxAmount?: number | null
   dailyAmountLimit?: number | null
@@ -2290,15 +2318,26 @@ export interface CodeMerchantAccount {
   todaySuccessAmount?: number | null
   yesterdaySuccessCount?: number | null
   yesterdaySuccessAmount?: number | null
+  totalSuccessCount?: number | null
+  totalSuccessAmount?: number | null
   createdAt?: string
   updatedAt?: string
 }
 
 export interface CodeMerchantAccountForm {
+  codeType?: string
   paymentMethod?: string
   accountName: string
-  accountNo: string
+  accountNo?: string | null
   bankName?: string | null
+  qrSource?: string | null
+  qrLink?: string | null
+  qrImageId?: number | null
+  authMode?: string | null
+  alipayUid?: string | null
+  aaActualAmount?: number | null
+  aaMatchAmount?: number | null
+  totalCountLimit?: number | null
   minAmount?: number | null
   maxAmount?: number | null
   dailyAmountLimit?: number | null
@@ -2306,6 +2345,11 @@ export interface CodeMerchantAccountForm {
   maxFailStreak?: number | null
   acceptStatus?: number | null
   remark?: string | null
+}
+
+export interface CodeQrUploadResult {
+  qrImageId: number
+  qrLink?: string | null
 }
 
 export interface CodeMerchantPortalMe {
@@ -2334,6 +2378,8 @@ export interface CodeMerchantOrder {
   accountNo?: string | null
   paymentMethod?: string | null
   paymentMethodName?: string | null
+  codeType?: string | null
+  codeTypeName?: string | null
   status: string
   statusName?: string
   commission?: number | null

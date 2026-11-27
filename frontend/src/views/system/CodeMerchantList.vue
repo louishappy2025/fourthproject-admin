@@ -102,9 +102,19 @@
 
     <el-drawer v-model="accountsVisible" :title="`${accountsOwner} 的收款号`" size="640px">
       <el-table :data="accounts" v-loading="accountsLoading">
-        <el-table-column label="方式" prop="paymentMethodName" width="90" />
+        <el-table-column label="类型" min-width="100">
+          <template #default="{ row }">{{ row.codeTypeName || row.paymentMethodName || '-' }}</template>
+        </el-table-column>
         <el-table-column label="收款人" prop="accountName" min-width="100" />
-        <el-table-column label="账号" prop="accountNo" min-width="140" />
+        <el-table-column label="账号" min-width="140">
+          <template #default="{ row }">{{ row.accountNo || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="收款码" width="90">
+          <template #default="{ row }">
+            <el-button v-if="row.qrImageId" text type="primary" size="small" @click="previewQr(row.qrImageId)">查看</el-button>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="接单" width="90">
           <template #default="{ row }">{{ row.acceptStatusName || (row.acceptStatus ? '接单中' : '关闭') }}</template>
         </el-table-column>
@@ -113,6 +123,10 @@
         </el-table-column>
       </el-table>
     </el-drawer>
+
+    <el-dialog v-model="qrVisible" title="收款码" width="360px" @closed="revokeQr">
+      <img v-if="qrUrl" class="qr-preview" :src="qrUrl" alt="收款码">
+    </el-dialog>
   </div>
 </template>
 
@@ -166,6 +180,9 @@ const accountsVisible = ref(false)
 const accountsLoading = ref(false)
 const accounts = ref<CodeMerchantAccount[]>([])
 const accountsOwner = ref('')
+const accountsMerchantId = ref<number | null>(null)
+const qrVisible = ref(false)
+const qrUrl = ref('')
 
 function formatRate(rate?: number | null) {
   if (rate == null) return '-'
@@ -281,8 +298,26 @@ async function remove(row: CodeMerchant) {
   load()
 }
 
+function revokeQr() {
+  if (qrUrl.value) URL.revokeObjectURL(qrUrl.value)
+  qrUrl.value = ''
+}
+
+async function previewQr(imageId: number) {
+  if (!accountsMerchantId.value) return
+  const blob = await codeMerchantApi.getQrImage(accountsMerchantId.value, imageId)
+  if (!blob || blob.size === 0 || blob.type.includes('json')) {
+    ElMessage.warning('收款码图片不存在')
+    return
+  }
+  revokeQr()
+  qrUrl.value = URL.createObjectURL(blob)
+  qrVisible.value = true
+}
+
 async function openAccounts(row: CodeMerchant) {
   accountsOwner.value = row.account
+  accountsMerchantId.value = row.id
   accountsVisible.value = true
   accountsLoading.value = true
   try {
@@ -297,4 +332,5 @@ onMounted(load)
 
 <style scoped>
 .hint { margin-left: 8px; color: #334155; font-size: 12px; }
+.qr-preview { display: block; width: 280px; margin: 0 auto; }
 </style>

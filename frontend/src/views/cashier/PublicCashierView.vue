@@ -277,7 +277,7 @@
           </div>
         </section>
 
-        <section v-else-if="session.phase === 'matched'" class="page-body page-matched" :class="{ 'has-payee-qr': payeeQrUrl }">
+        <section v-else-if="session.phase === 'matched'" class="page-body page-matched" :class="{ 'has-payee-qr': payeeQrUrl || codeQrImageUrl }">
           <header class="native-nav">
             <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
             <h1>订单支付</h1>
@@ -334,7 +334,7 @@
                 <strong>{{ session.accountName || '-' }}</strong><em>复制</em>
               </button>
             </div>
-            <div v-if="!payeeQrUrl" class="pay-row">
+            <div v-if="showAccountRow" class="pay-row">
               <span class="pay-row-l"><img src="/cashier/icon-card.svg" class="row-ico" alt="">{{ isAlipayMatch ? '支付宝账号' : '收款账户' }}</span>
               <button type="button" class="pay-row-r copy-val" @click="copyText(session.accountNo || '')">
                 <strong class="card-no">{{ session.accountNo || '-' }}</strong><em>复制</em>
@@ -352,7 +352,7 @@
                 <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
               </button>
             </div>
-            <button type="button" class="open-ali" :disabled="matchTimedOut" @click="openAlipayApp">
+            <button v-if="showOpenAlipay" type="button" class="open-ali" :disabled="matchTimedOut" @click="openAlipayApp">
               <img src="/cashier/icon-ali-on-blue.svg" class="ali-logo on-blue" alt="">
               打开支付宝
               <span class="open-ali-arrow">›</span>
@@ -364,15 +364,16 @@
             </button>
           </div>
 
-          <div v-if="payeeQrUrl" class="match-card payee-qr-card">
+          <div v-if="codeQrImageUrl || payeeQrUrl" class="match-card payee-qr-card">
             <div class="step-title"><span class="step-no">2</span>支付宝收款码</div>
             <div class="payee-qr-frame">
               <span class="payee-qr-corner is-tl"></span>
               <span class="payee-qr-corner is-tr"></span>
               <span class="payee-qr-corner is-bl"></span>
               <span class="payee-qr-corner is-br"></span>
-              <img v-if="payeeQrDataUrl" class="payee-qr-img" :src="payeeQrDataUrl" alt="支付宝收款码">
-              <img class="payee-qr-logo" src="/cashier/icon-ali.svg" alt="">
+              <img v-if="codeQrImageUrl" class="payee-qr-img" :src="codeQrImageUrl" alt="支付宝收款码">
+              <img v-else-if="payeeQrDataUrl" class="payee-qr-img" :src="payeeQrDataUrl" alt="支付宝收款码">
+              <img v-if="!codeQrImageUrl" class="payee-qr-logo" src="/cashier/icon-ali.svg" alt="">
             </div>
             <p class="payee-qr-hint">使用支付宝扫码付款</p>
             <p class="payee-qr-expire">
@@ -1203,7 +1204,24 @@ const displayPayerName = computed(() => {
   }
 })
 const isAlipayMatch = computed(() => detectAlipayPayee(session.value))
+const proofNotRequired = computed(() => session.value?.proofRequired === false)
+const codeQrImageUrl = computed(() => {
+  if (!proofNotRequired.value) return ''
+  const path = session.value?.qrImageUrl?.trim() || ''
+  if (!path) return ''
+  if (/^https?:\/\//i.test(path)) return path
+  return `${import.meta.env.VITE_API_BASE_URL ?? ''}${path}`
+})
+const showAccountRow = computed(() => {
+  if (proofNotRequired.value) return !!session.value?.accountNo?.trim()
+  return !payeeQrUrl.value
+})
+const showOpenAlipay = computed(() => session.value?.codeType !== 'bank_card')
 const payeeQrUrl = computed(() => {
+  if (proofNotRequired.value) {
+    if (codeQrImageUrl.value) return ''
+    return session.value?.qrLink?.trim() || ''
+  }
   const no = session.value?.accountNo?.trim() || ''
   return isHttpLink(no) ? no : ''
 })
@@ -1229,7 +1247,10 @@ watch(payeeQrUrl, async (url) => {
     payeeQrDataUrl.value = ''
   }
 }, { immediate: true })
-const matchPayMethodLabel = computed(() => (isAlipayMatch.value ? '支付宝' : '支付宝转卡'))
+const matchPayMethodLabel = computed(() => {
+  if (proofNotRequired.value && session.value?.codeTypeName) return session.value.codeTypeName
+  return isAlipayMatch.value ? '支付宝' : '支付宝转卡'
+})
 const payMethodLabel = computed(() => {
   const s = session.value
   if (!s) return '-'
@@ -1254,7 +1275,6 @@ function detectAlipayPayee(s: PublicCashierSession | null): boolean {
   if (/^\d{15,19}$/.test(no)) return false
   return !bank.trim()
 }
-const proofNotRequired = computed(() => session.value?.proofRequired === false)
 const showFooter = computed(() => {
   if (proofSubmitted.value || session.value?.phase === 'abnormal') return false
   if (session.value?.phase === 'waiting_match') return false
@@ -1861,6 +1881,11 @@ function openNativePay() {
 }
 
 function openAlipayApp() {
+  const link = proofNotRequired.value ? session.value?.qrLink?.trim() : ''
+  if (link) {
+    window.location.href = link
+    return
+  }
   const acc = session.value?.accountNo?.trim()
   if (acc && !isHttpLink(acc)) void copyText(acc)
   window.location.href = 'alipays://platformapi/startapp'
@@ -2604,6 +2629,7 @@ onBeforeUnmount(() => {
   width: 168px;
   height: 168px;
   display: block;
+  object-fit: contain;
 }
 
 .payee-qr-logo {

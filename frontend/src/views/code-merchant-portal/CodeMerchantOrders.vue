@@ -49,7 +49,7 @@
         </el-table-column>
         <el-table-column label="收款号" min-width="180">
           <template #default="{ row }">
-            <div>{{ row.paymentMethodName || row.paymentMethod || '-' }}</div>
+            <div>{{ row.codeTypeName || row.paymentMethodName || row.paymentMethod || '-' }}</div>
             <div class="sub">{{ row.accountName || '-' }} {{ row.accountNo || '' }}</div>
           </template>
         </el-table-column>

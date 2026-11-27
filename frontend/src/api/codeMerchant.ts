@@ -8,8 +8,13 @@ export const codeMerchantApi = {
   getDetail: (id: number) =>
     http.get<CodeMerchant, CodeMerchant>(`/api/code-merchants/${id}`),
 
-  getAccounts: (id: number) =>
-    http.get<CodeMerchantAccount[], CodeMerchantAccount[]>(`/api/code-merchants/${id}/accounts`),
+  getAccounts: (id: number, codeType?: string) =>
+    http.get<CodeMerchantAccount[], CodeMerchantAccount[]>(`/api/code-merchants/${id}/accounts`, {
+      params: codeType ? { codeType } : undefined,
+    }),
+
+  getQrImage: (id: number, imageId: number) =>
+    http.get<Blob, Blob>(`/api/code-merchants/${id}/qr-images/${imageId}`, { responseType: 'blob' }),
 
   create: (data: CodeMerchantForm) =>
     http.post<CodeMerchant, CodeMerchant>('/api/code-merchants', data),

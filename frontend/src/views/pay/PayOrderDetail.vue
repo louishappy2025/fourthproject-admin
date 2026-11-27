@@ -111,6 +111,7 @@
             </template>
             <template v-if="isCodeMerchantMatch(order)">
               <div class="detail-row"><span class="label">收款来源</span><span class="value">码商 {{ order.codeMerchantAccount || '-' }}</span></div>
+              <div v-if="order.codeAccountTypeName" class="detail-row"><span class="label">收款号类型</span><span class="value">{{ order.codeAccountTypeName }}</span></div>
               <div v-if="order.codeAccountPaymentMethod" class="detail-row"><span class="label">收款方式</span><span class="value">{{ withdrawPayMethodLabel(order.codeAccountPaymentMethod) }}</span></div>
               <div v-if="order.codeAccountName" class="detail-row"><span class="label">收款人</span><span class="value">{{ order.codeAccountName }}</span></div>
               <div v-if="order.codeAccountBankName" class="detail-row"><span class="label">银行</span><span class="value">{{ order.codeAccountBankName }}</span></div>
