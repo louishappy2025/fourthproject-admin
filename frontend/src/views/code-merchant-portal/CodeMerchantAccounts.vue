@@ -108,9 +108,17 @@
             <el-option v-for="mode in typeMeta.auth" :key="mode" :label="authLabel(mode)" :value="mode" />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="form.codeType === 'alipay_auto_copy' && form.authMode === 'cert'" label="支付宝 UID" required>
+        <el-form-item v-if="needsUid" label="支付宝 UID" required>
           <el-input v-model="form.alipayUid" maxlength="64" />
         </el-form-item>
+        <template v-if="needsOpenPlatform">
+          <el-form-item label="APPID" required>
+            <el-input v-model="form.alipayAppId" maxlength="32" placeholder="开放平台 APPID，8 到 32 位数字" />
+          </el-form-item>
+          <el-form-item label="支付宝公钥" required>
+            <el-input v-model="form.alipayPublicKey" type="textarea" :rows="4" placeholder="开放平台的支付宝公钥，不是应用公钥" />
+          </el-form-item>
+        </template>
         <template v-if="typeMeta.aa">
           <el-form-item label="实际金额" required>
             <el-input-number v-model="form.aaActualAmount" :min="0" :precision="2" :value-on-clear="null" style="width: 100%" />
@@ -203,6 +211,8 @@ const form = reactive({
   qrImageId: null as number | null,
   authMode: 'authorized',
   alipayUid: '',
+  alipayAppId: '',
+  alipayPublicKey: '',
   aaActualAmount: null as number | null,
   aaMatchAmount: null as number | null,
   totalCountLimit: null as number | null,
@@ -216,6 +226,8 @@ const form = reactive({
 })
 
 const typeMeta = computed(() => typeOf(form.codeType))
+const needsUid = computed(() => form.codeType === 'alipay_auto_copy' && (form.authMode === 'basic' || form.authMode === 'cert'))
+const needsOpenPlatform = computed(() => form.authMode === 'basic' && ['alipay_scan', 'alipay_scan2', 'alipay_auto_copy'].includes(form.codeType))
 
 function typeOf(code?: string | null) {
   return CODE_TYPES.find((item) => item.code === code) || CODE_TYPES[0]
@@ -276,6 +288,8 @@ function openForm(row: CodeMerchantAccount | null) {
   form.qrImageId = row?.qrImageId ?? null
   form.authMode = row?.authMode || 'authorized'
   form.alipayUid = row?.alipayUid || ''
+  form.alipayAppId = row?.alipayAppId || ''
+  form.alipayPublicKey = row?.alipayPublicKey || ''
   form.aaActualAmount = emptyNumber(row?.aaActualAmount)
   form.aaMatchAmount = emptyNumber(row?.aaMatchAmount)
   form.totalCountLimit = emptyNumber(row?.totalCountLimit)
@@ -349,8 +363,16 @@ async function save() {
       return
     }
   }
-  if (form.codeType === 'alipay_auto_copy' && form.authMode === 'cert' && !form.alipayUid.trim()) {
-    ElMessage.warning('上传证书模式须填写支付宝 UID')
+  if (needsUid.value && !form.alipayUid.trim()) {
+    ElMessage.warning('请填写支付宝 UID')
+    return
+  }
+  if (needsOpenPlatform.value && !/^\d{8,32}$/.test(form.alipayAppId.trim())) {
+    ElMessage.warning('请填写正确的开放平台 APPID（纯数字）')
+    return
+  }
+  if (needsOpenPlatform.value && !form.alipayPublicKey.trim()) {
+    ElMessage.warning('请填写正确的开放平台支付宝公钥')
     return
   }
   if (meta.aa && (!(form.aaActualAmount && form.aaActualAmount > 0) || !(form.aaMatchAmount && form.aaMatchAmount > 0))) {
@@ -383,7 +405,11 @@ async function save() {
     payload.qrImageId = form.qrSource === 'image' ? form.qrImageId : null
   }
   if (meta.auth.length) payload.authMode = form.authMode
-  if (form.codeType === 'alipay_auto_copy' && form.authMode === 'cert') payload.alipayUid = form.alipayUid.trim()
+  if (needsUid.value) payload.alipayUid = form.alipayUid.trim()
+  if (needsOpenPlatform.value) {
+    payload.alipayAppId = form.alipayAppId.trim()
+    payload.alipayPublicKey = form.alipayPublicKey.trim()
+  }
   if (meta.aa) {
     payload.aaActualAmount = form.aaActualAmount
     payload.aaMatchAmount = form.aaMatchAmount

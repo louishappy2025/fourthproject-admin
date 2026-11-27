@@ -2301,6 +2301,8 @@ export interface CodeMerchantAccount {
   authMode?: string | null
   authModeName?: string | null
   alipayUid?: string | null
+  alipayAppId?: string | null
+  alipayPublicKey?: string | null
   aaActualAmount?: number | null
   aaMatchAmount?: number | null
   totalCountLimit?: number | null
@@ -2335,6 +2337,8 @@ export interface CodeMerchantAccountForm {
   qrImageId?: number | null
   authMode?: string | null
   alipayUid?: string | null
+  alipayAppId?: string | null
+  alipayPublicKey?: string | null
   aaActualAmount?: number | null
   aaMatchAmount?: number | null
   totalCountLimit?: number | null
