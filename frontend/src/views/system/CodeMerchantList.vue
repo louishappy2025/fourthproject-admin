@@ -69,7 +69,7 @@
           <el-input v-model="form.password" type="password" show-password :placeholder="editing ? '不修改请留空' : '登录密码'" />
         </el-form-item>
         <el-form-item label="费率" prop="ratePct">
-          <el-input-number v-model="form.ratePct" :min="0" :max="99.999" :precision="3" style="width: 180px" />
+          <el-input-number v-model="form.ratePct" :min="0" :max="99.999" :precision="3" :value-on-clear="null" style="width: 180px" />
           <span class="hint">%</span>
         </el-form-item>
         <el-form-item label="备注">
@@ -145,7 +145,7 @@ const query = reactive<CodeMerchantQuery>({ pageNumber: 1, pageSize: 20, account
 const formVisible = ref(false)
 const editing = ref<CodeMerchant | null>(null)
 const formRef = ref<FormInstance>()
-const form = reactive({ account: '', password: '', ratePct: 0 as number | undefined, remark: '' })
+const form = reactive({ account: '', password: '', ratePct: null as number | null, remark: '' })
 const rules: FormRules = {
   account: [{ required: true, message: '请填写账号', trigger: 'blur' }],
   password: [{
@@ -198,7 +198,7 @@ function openForm(row: CodeMerchant | null) {
   editing.value = row
   form.account = row?.account || ''
   form.password = ''
-  form.ratePct = row ? rateToPctInput(row.rate) : 0
+  form.ratePct = row ? rateToPctInput(row.rate) ?? null : null
   form.remark = row?.remark || ''
   formVisible.value = true
 }
