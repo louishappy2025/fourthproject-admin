@@ -133,7 +133,14 @@
         </el-table-column>
         <el-table-column label="收款信息" min-width="180">
           <template #default="{ row }">
-            <div v-if="hasPayee(row)" class="payee-info cashier-payee">
+            <div v-if="isCodeMerchantMatch(row)" class="payee-info cashier-payee">
+              <span class="payee-bank">码商：{{ row.codeMerchantAccount || '-' }}</span>
+              <span v-if="withdrawPayMethodLabel(row.codeAccountPaymentMethod)" class="payee-bank">{{ withdrawPayMethodLabel(row.codeAccountPaymentMethod) }}</span>
+              <span v-if="row.codeAccountName" class="payee-name">{{ row.codeAccountName }}</span>
+              <span v-if="row.codeAccountBankName" class="payee-bank">{{ row.codeAccountBankName }}</span>
+              <span v-if="row.codeAccountNo" class="payee-account">{{ row.codeAccountNo }}</span>
+            </div>
+            <div v-else-if="hasPayee(row)" class="payee-info cashier-payee">
               <span v-if="withdrawPayMethodLabel(row.withdrawPaymentMethod)" class="payee-bank">{{ withdrawPayMethodLabel(row.withdrawPaymentMethod) }}</span>
               <span v-if="row.withdrawAccountName" class="payee-name">{{ row.withdrawAccountName }}</span>
               <span v-if="row.withdrawBankName" class="payee-bank">{{ row.withdrawBankName }}</span>
@@ -320,6 +327,10 @@ import {
   canShowPayMatchReview,
   canShowPayMatchFail,
   hasMatchAction,
+  isCodeMerchantMatch,
+  directSuccessConfirmText,
+  matchFailConfirmText,
+  supplementConfirmText,
   formatCashierStatsTime,
   canShowPayReverse,
   formatAvgSuccessSeconds,
@@ -546,7 +557,7 @@ async function handleDirectSuccess(row: PayOrder) {
   if (!hasMatchAction(row, 'direct-success')) return
   try {
     await ElMessageBox.confirm(
-      '跳过凭证审核，代收订单和对应代付订单将强制标记成功，并通知双方商户。确认继续？',
+      directSuccessConfirmText(row),
       '强制成功',
       { type: 'warning', confirmButtonText: '确认成功', cancelButtonText: '取消' },
     )
@@ -569,7 +580,7 @@ async function handleSupplement(row: PayOrder) {
   if (!hasMatchAction(row, 'supplement')) return
   try {
     await ElMessageBox.confirm(
-      '订单已超时。确认会员已付款后，代收订单标记成功并入账，对应代付订单一并处理。',
+      supplementConfirmText(row),
       '补单',
       { type: 'warning', confirmButtonText: '确认补单', cancelButtonText: '取消' },
     )
@@ -593,7 +604,7 @@ async function handleMatchFail(row: PayOrder) {
   let reason = ''
   try {
     const { value } = await ElMessageBox.prompt(
-      '付款方尚未上传凭证。确认后代收订单变为失败并通知商户，对应代付订单恢复为可再次撮合。原因只作内部记录。',
+      matchFailConfirmText(row),
       '强制失败',
       {
         inputPlaceholder: '请填写失败原因',

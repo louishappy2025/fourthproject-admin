@@ -8,7 +8,7 @@ export interface PageResp<T> {
 
 // ===== 认证 =====
 /** 门户路由唯一判据，见 docs/api-overview.md */
-export type UserType = 'super_admin' | 'tenant_admin' | 'merchant_user' | 'agent_user'
+export type UserType = 'super_admin' | 'tenant_admin' | 'merchant_user' | 'agent_user' | 'code_merchant'
 
 export interface LoginReq {
   username: string
@@ -104,6 +104,8 @@ export interface PublicCashierSession {
   rematchCount?: number | null
   /** 仅 phase=matched：剩余可更换次数；0 时禁用换号 */
   rematchRemaining?: number | null
+  /** 仅 phase=matched：false 表示码商收款号，付款后等待确认，无需上传凭证 */
+  proofRequired?: boolean | null
   /** 仅 phase=abnormal：审核异常说明，原样展示 */
   abnormalRemark?: string | null
   /** 仅 phase=abnormal：标记异常时间 */
@@ -332,6 +334,17 @@ export interface PayOrder {
   withdrawPaymentMethod?: string | null
   /** 撮合代付单累计取消撮合次数（换号或撮合后主动取消） */
   withdrawCashierCancelCount?: number | null
+  /** 1~4 代付单撮合；5 码商收款号 */
+  matchStep?: number | null
+  codeMerchantId?: number | null
+  codeMerchantAccount?: string | null
+  codeMerchantRate?: number | null
+  codeMerchantCommission?: number | null
+  codeAccountId?: number | null
+  codeAccountName?: string | null
+  codeAccountNo?: string | null
+  codeAccountBankName?: string | null
+  codeAccountPaymentMethod?: string | null
   createdAt: string
   updatedAt?: string
 }
@@ -2223,6 +2236,146 @@ export interface SystemUserQuery {
   username?: string
   roleId?: number
   status?: number
+}
+
+// ===== 系统管理 - 码商 =====
+export interface CodeMerchant {
+  id: number
+  account: string
+  balance: number
+  frozenAmount: number
+  availableBalance: number
+  /** 佣金费率小数，0.015 = 1.5% */
+  rate: number
+  status: number
+  statusName?: string
+  remark?: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface CodeMerchantQuery {
+  pageNumber?: number
+  pageSize?: number
+  account?: string
+  status?: number
+}
+
+export interface CodeMerchantForm {
+  account: string
+  password?: string
+  rate?: number | null
+  remark?: string | null
+}
+
+export interface CodeMerchantAccount {
+  id: number
+  codeMerchantId: number
+  paymentMethod: string
+  paymentMethodName?: string
+  accountName: string
+  accountNo: string
+  bankName?: string | null
+  minAmount?: number | null
+  maxAmount?: number | null
+  dailyAmountLimit?: number | null
+  dailyCountLimit?: number | null
+  maxFailStreak?: number | null
+  failStreak?: number | null
+  acceptStatus: number
+  acceptStatusName?: string
+  lastMatchedAt?: string | null
+  remark?: string | null
+  todaySuccessCount?: number | null
+  todaySuccessAmount?: number | null
+  yesterdaySuccessCount?: number | null
+  yesterdaySuccessAmount?: number | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface CodeMerchantAccountForm {
+  paymentMethod?: string
+  accountName: string
+  accountNo: string
+  bankName?: string | null
+  minAmount?: number | null
+  maxAmount?: number | null
+  dailyAmountLimit?: number | null
+  dailyCountLimit?: number | null
+  maxFailStreak?: number | null
+  acceptStatus?: number | null
+  remark?: string | null
+}
+
+export interface CodeMerchantPortalMe {
+  codeMerchantId: number
+  account: string
+  userType: 'code_merchant'
+  status: number
+  statusName?: string
+  balance: number
+  frozenAmount: number
+  availableBalance: number
+  rate: number
+  todayTotalCount: number
+  todaySuccessCount: number
+  todaySuccessAmount: number
+  todaySuccessRate: number
+  todayCommission: number
+}
+
+export interface CodeMerchantOrder {
+  payOrderNo: string
+  amount: number
+  payerRealName?: string | null
+  codeAccountId?: number | null
+  accountName?: string | null
+  accountNo?: string | null
+  paymentMethod?: string | null
+  paymentMethodName?: string | null
+  status: string
+  statusName?: string
+  commission?: number | null
+  createdAt?: string | null
+  expireAt?: string | null
+  finishedAt?: string | null
+  actions?: string[] | null
+}
+
+export interface CodeMerchantOrderQuery {
+  pageNumber?: number
+  pageSize?: number
+  payOrderNo?: string
+  amount?: number
+  status?: string
+  codeAccountId?: number
+  startAt?: string
+  endAt?: string
+}
+
+export interface CodeMerchantLedgerEntry {
+  id: number
+  flowType: string
+  flowTypeName?: string
+  amountBefore: number
+  amountChange: number
+  amountAfter: number
+  bizType: string
+  bizTypeName?: string
+  bizRef?: string | null
+  remark?: string | null
+  operatedAt?: string
+}
+
+export interface CodeMerchantLedgerQuery {
+  pageNumber?: number
+  pageSize?: number
+  flowType?: string
+  bizType?: string
+  bizRef?: string
+  startAt?: string
+  endAt?: string
 }
 
 // ===== 系统管理 - 代理 =====

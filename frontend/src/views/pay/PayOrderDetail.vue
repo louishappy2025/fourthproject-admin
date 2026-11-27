@@ -109,6 +109,16 @@
               <div v-if="order.payerStats.avgBuyAmount != null" class="detail-row"><span class="label">平均金额</span><span class="value">{{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</span></div>
               <div v-if="order.payerStats.firstSuccessAt" class="detail-row"><span class="label">首次成功下单</span><span class="value">{{ formatCashierStatsTime(order.payerStats.firstSuccessAt) }}</span></div>
             </template>
+            <template v-if="isCodeMerchantMatch(order)">
+              <div class="detail-row"><span class="label">收款来源</span><span class="value">码商 {{ order.codeMerchantAccount || '-' }}</span></div>
+              <div v-if="order.codeAccountPaymentMethod" class="detail-row"><span class="label">收款方式</span><span class="value">{{ withdrawPayMethodLabel(order.codeAccountPaymentMethod) }}</span></div>
+              <div v-if="order.codeAccountName" class="detail-row"><span class="label">收款人</span><span class="value">{{ order.codeAccountName }}</span></div>
+              <div v-if="order.codeAccountBankName" class="detail-row"><span class="label">银行</span><span class="value">{{ order.codeAccountBankName }}</span></div>
+              <div v-if="order.codeAccountNo" class="detail-row"><span class="label">收款账号</span><span class="value mono">{{ order.codeAccountNo }}</span></div>
+              <div v-if="order.codeMerchantRate != null" class="detail-row"><span class="label">码商费率</span><span class="value">{{ (order.codeMerchantRate * 100).toFixed(2) }}%</span></div>
+              <div v-if="order.codeMerchantCommission != null" class="detail-row"><span class="label">码商佣金</span><span class="value">{{ formatCnyYuan(order.codeMerchantCommission) }}</span></div>
+            </template>
+            <template v-else>
             <div class="detail-row"><span class="label">代付单号</span><span class="value mono">{{ order.withdrawOrderNo || '-' }}</span></div>
             <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="detail-row"><span class="label">代付来源</span><span class="value">{{ withdrawSourceLabel(order, authStore.tenantId) }}</span></div>
             <div v-if="order.withdrawPaymentMethod" class="detail-row"><span class="label">收款方式</span><span class="value">{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</span></div>
@@ -127,6 +137,7 @@
               <span v-else class="value">{{ order.withdrawSubbranch }}</span>
             </div>
             <div v-if="(order.withdrawCashierCancelCount ?? 0) > 0" class="detail-row"><span class="label">取消撮合</span><span class="value cancel-count">{{ order.withdrawCashierCancelCount }} 次</span></div>
+            </template>
             <div v-if="order.matchExpireAt" class="detail-row"><span class="label">凭证时限</span><span class="value">{{ order.matchExpireAt }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
             <div v-if="order.matchAbnormalAt" class="detail-row"><span class="label">标记异常时间</span><span class="value">{{ order.matchAbnormalAt }}</span></div>
@@ -440,7 +451,7 @@ import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, matchFailConfirmText, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -614,7 +625,7 @@ async function handleDirectSuccess() {
   if (!order.value || !hasMatchAction(order.value, 'direct-success')) return
   try {
     await ElMessageBox.confirm(
-      '跳过凭证审核，代收订单和对应代付订单将强制标记成功，并通知双方商户。确认继续？',
+      directSuccessConfirmText(order.value),
       '强制成功',
       { type: 'warning', confirmButtonText: '确认成功', cancelButtonText: '取消' },
     )
@@ -637,7 +648,7 @@ async function handleSupplement() {
   if (!order.value || !hasMatchAction(order.value, 'supplement')) return
   try {
     await ElMessageBox.confirm(
-      '订单已超时。确认会员已付款后，代收订单标记成功并入账，对应代付订单一并处理。',
+      supplementConfirmText(order.value),
       '补单',
       { type: 'warning', confirmButtonText: '确认补单', cancelButtonText: '取消' },
     )
@@ -661,7 +672,7 @@ async function handleMatchFail() {
   let reason = ''
   try {
     const { value } = await ElMessageBox.prompt(
-      '付款方尚未上传凭证。确认后代收订单变为失败并通知商户，对应代付订单恢复为可再次撮合。原因只作内部记录。',
+      matchFailConfirmText(order.value),
       '强制失败',
       {
         inputPlaceholder: '请填写失败原因',

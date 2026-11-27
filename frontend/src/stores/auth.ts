@@ -18,7 +18,7 @@ function readStoredTenantId(): number | null {
 
 function readStoredUserType(): UserType | null {
   const raw = localStorage.getItem(STORAGE_USER_TYPE)
-  if (raw === 'super_admin' || raw === 'tenant_admin' || raw === 'merchant_user' || raw === 'agent_user') {
+  if (raw === 'super_admin' || raw === 'tenant_admin' || raw === 'merchant_user' || raw === 'agent_user' || raw === 'code_merchant') {
     return raw
   }
   return null
@@ -40,6 +40,7 @@ function resolveUserType(source: {
 export function getPortalHomePath(userType: UserType | null): string {
   if (userType === 'merchant_user') return '/merchant/home'
   if (userType === 'agent_user') return '/agent/home'
+  if (userType === 'code_merchant') return '/code-merchant/home'
   if (userType === 'super_admin') return '/platform/tenants'
   return '/dashboard'
 }
@@ -56,6 +57,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isTenantAdmin = computed(() => userType.value === 'tenant_admin')
   const isMerchantUser = computed(() => userType.value === 'merchant_user')
   const isAgentUser = computed(() => userType.value === 'agent_user')
+  const isCodeMerchant = computed(() => userType.value === 'code_merchant')
 
   /** 当前用户的权限码集合（Set 提升查找性能）；super_admin 不受此限制 */
   const permissionSet = computed(() => new Set(user.value?.permissions ?? []))
@@ -180,6 +182,7 @@ export const useAuthStore = defineStore('auth', () => {
     isTenantAdmin,
     isMerchantUser,
     isAgentUser,
+    isCodeMerchant,
     permissionSet,
     hasPermission,
     isProfileLoaded,

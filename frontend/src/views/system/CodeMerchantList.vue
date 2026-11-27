@@ -1,0 +1,300 @@
+<template>
+  <div class="page-container">
+    <div class="page-title-bar">
+      <h2>码商管理</h2>
+      <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增码商</el-button>
+    </div>
+
+    <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
+      <el-form-item label="账号">
+        <el-input v-model="query.account" clearable placeholder="模糊搜索" style="width: 160px" />
+      </el-form-item>
+      <el-form-item label="状态">
+        <el-select v-model="query.status" clearable placeholder="全部" style="width: 100px">
+          <el-option label="启用" :value="1" />
+          <el-option label="禁用" :value="0" />
+        </el-select>
+      </el-form-item>
+    </SearchBar>
+
+    <div class="table-card">
+      <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
+        <el-table-column label="ID" prop="id" width="70" />
+        <el-table-column label="账号" prop="account" min-width="120" />
+        <el-table-column label="押金余额" min-width="110" align="right">
+          <template #default="{ row }">{{ formatCnyYuan(row.balance) }}</template>
+        </el-table-column>
+        <el-table-column label="冻结" min-width="100" align="right">
+          <template #default="{ row }">{{ formatCnyYuan(row.frozenAmount) }}</template>
+        </el-table-column>
+        <el-table-column label="可用" min-width="100" align="right">
+          <template #default="{ row }">{{ formatCnyYuan(row.availableBalance) }}</template>
+        </el-table-column>
+        <el-table-column label="费率" min-width="80" align="right">
+          <template #default="{ row }">{{ formatRate(row.rate) }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="90" align="center">
+          <template #default="{ row }">
+            <el-switch
+              v-if="canToggle"
+              :model-value="row.status"
+              :active-value="1"
+              :inactive-value="0"
+              @change="(v: number | string | boolean) => toggleStatus(row, Number(v))"
+            />
+            <el-tag v-else :type="row.status ? 'success' : 'danger'" size="small">{{ row.statusName || (row.status ? '启用' : '禁用') }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.remark || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="创建时间" prop="createdAt" min-width="160" />
+        <el-table-column label="操作" min-width="220" fixed="right">
+          <template #default="{ row }">
+            <el-button text type="primary" size="small" @click="openAccounts(row)">收款号</el-button>
+            <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button v-if="canAdjust" text type="success" size="small" @click="openAdjust(row)">加减款</el-button>
+            <el-button v-if="canDelete" text type="danger" size="small" @click="remove(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </PageTable>
+    </div>
+
+    <el-dialog v-model="formVisible" :title="editing ? '编辑码商' : '新增码商'" width="480px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
+        <el-form-item label="账号" prop="account">
+          <el-input v-model="form.account" :disabled="!!editing" maxlength="64" />
+        </el-form-item>
+        <el-form-item :label="editing ? '新密码' : '密码'" prop="password">
+          <el-input v-model="form.password" type="password" show-password :placeholder="editing ? '不修改请留空' : '登录密码'" />
+        </el-form-item>
+        <el-form-item label="费率" prop="ratePct">
+          <el-input-number v-model="form.ratePct" :min="0" :max="99.999" :precision="3" style="width: 180px" />
+          <span class="hint">%</span>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" type="textarea" maxlength="200" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="formVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="adjustVisible" title="加减款" width="420px">
+      <el-form label-width="90px">
+        <el-form-item label="账号"><span>{{ adjustTarget?.account }}</span></el-form-item>
+        <el-form-item label="可用余额"><span>{{ formatCnyYuan(adjustTarget?.availableBalance) }}</span></el-form-item>
+        <el-form-item label="金额">
+          <el-input-number v-model="adjustAmount" :precision="2" style="width: 180px" />
+          <div class="hint">正数加款，负数减款。减款不能超过可用余额。</div>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="adjustRemark" maxlength="200" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="adjustVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="submitAdjust">确认</el-button>
+      </template>
+    </el-dialog>
+
+    <el-drawer v-model="accountsVisible" :title="`${accountsOwner} 的收款号`" size="640px">
+      <el-table :data="accounts" v-loading="accountsLoading">
+        <el-table-column label="方式" prop="paymentMethodName" width="90" />
+        <el-table-column label="收款人" prop="accountName" min-width="100" />
+        <el-table-column label="账号" prop="accountNo" min-width="140" />
+        <el-table-column label="接单" width="90">
+          <template #default="{ row }">{{ row.acceptStatusName || (row.acceptStatus ? '接单中' : '关闭') }}</template>
+        </el-table-column>
+        <el-table-column label="今日成功" min-width="120">
+          <template #default="{ row }">{{ row.todaySuccessCount ?? 0 }} / {{ formatCnyYuan(row.todaySuccessAmount) }}</template>
+        </el-table-column>
+      </el-table>
+    </el-drawer>
+  </div>
+</template>
+
+<script setup lang="ts">
+defineOptions({ name: 'CodeMerchants' })
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
+import SearchBar from '@/components/common/SearchBar.vue'
+import PageTable from '@/components/common/PageTable.vue'
+import { codeMerchantApi } from '@/api/codeMerchant'
+import { useAuthStore } from '@/stores/auth'
+import type { CodeMerchant, CodeMerchantAccount, CodeMerchantQuery } from '@/types'
+import { formatCnyYuan } from '@/utils/amountFormat'
+import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
+
+const authStore = useAuthStore()
+const canCreate = computed(() => authStore.hasPermission('system.code_merchant.create'))
+const canUpdate = computed(() => authStore.hasPermission('system.code_merchant.update'))
+const canToggle = computed(() => authStore.hasPermission('system.code_merchant.toggle_status'))
+const canDelete = computed(() => authStore.hasPermission('system.code_merchant.delete'))
+const canAdjust = computed(() => authStore.hasPermission('system.code_merchant.adjust_balance'))
+
+const loading = ref(false)
+const saving = ref(false)
+const list = ref<CodeMerchant[]>([])
+const total = ref(0)
+const query = reactive<CodeMerchantQuery>({ pageNumber: 1, pageSize: 20, account: '', status: undefined })
+
+const formVisible = ref(false)
+const editing = ref<CodeMerchant | null>(null)
+const formRef = ref<FormInstance>()
+const form = reactive({ account: '', password: '', ratePct: 0 as number | undefined, remark: '' })
+const rules: FormRules = {
+  account: [{ required: true, message: '请填写账号', trigger: 'blur' }],
+  password: [{
+    validator: (_r, v, cb) => {
+      if (!editing.value && !String(v || '').trim()) cb(new Error('请填写登录密码'))
+      else cb()
+    },
+    trigger: 'blur',
+  }],
+}
+
+const adjustVisible = ref(false)
+const adjustTarget = ref<CodeMerchant | null>(null)
+const adjustAmount = ref<number | undefined>(undefined)
+const adjustRemark = ref('')
+
+const accountsVisible = ref(false)
+const accountsLoading = ref(false)
+const accounts = ref<CodeMerchantAccount[]>([])
+const accountsOwner = ref('')
+
+function formatRate(rate?: number | null) {
+  if (rate == null) return '-'
+  return `${(Number(rate) * 100).toFixed(2)}%`
+}
+
+async function load() {
+  loading.value = true
+  try {
+    const res = await codeMerchantApi.getList(query)
+    list.value = res.records
+    total.value = res.totalRow
+  } finally {
+    loading.value = false
+  }
+}
+function onSearch() { query.pageNumber = 1; load() }
+function onReset() {
+  query.account = ''
+  query.status = undefined
+  onSearch()
+}
+function onPageChange(page: number, size: number) {
+  query.pageNumber = page
+  query.pageSize = size
+  load()
+}
+
+function openForm(row: CodeMerchant | null) {
+  editing.value = row
+  form.account = row?.account || ''
+  form.password = ''
+  form.ratePct = row ? rateToPctInput(row.rate) : 0
+  form.remark = row?.remark || ''
+  formVisible.value = true
+}
+
+async function save() {
+  const ok = await formRef.value?.validate().catch(() => false)
+  if (!ok) return
+  const rate = pctInputToRate(form.ratePct) ?? 0
+  saving.value = true
+  try {
+    if (editing.value) {
+      await codeMerchantApi.update(editing.value.id, {
+        account: editing.value.account,
+        password: form.password.trim() || undefined,
+        rate,
+        remark: form.remark.trim(),
+      })
+    } else {
+      await codeMerchantApi.create({
+        account: form.account.trim(),
+        password: form.password.trim(),
+        rate,
+        remark: form.remark.trim(),
+      })
+    }
+    ElMessage.success('已保存')
+    formVisible.value = false
+    load()
+  } finally {
+    saving.value = false
+  }
+}
+
+async function toggleStatus(row: CodeMerchant, status: number) {
+  try {
+    await codeMerchantApi.updateStatus(row.id, status)
+    row.status = status
+    ElMessage.success(status === 1 ? '已启用' : '已禁用')
+  } catch {
+    /* 保持原状态 */
+  }
+}
+
+function openAdjust(row: CodeMerchant) {
+  adjustTarget.value = row
+  adjustAmount.value = undefined
+  adjustRemark.value = ''
+  adjustVisible.value = true
+}
+
+async function submitAdjust() {
+  if (!adjustTarget.value) return
+  const amount = Number(adjustAmount.value)
+  if (!amount) {
+    ElMessage.warning('调整金额不能为 0')
+    return
+  }
+  saving.value = true
+  try {
+    await codeMerchantApi.adjustBalance(adjustTarget.value.id, {
+      amount,
+      remark: adjustRemark.value.trim() || undefined,
+    })
+    ElMessage.success('余额已调整')
+    adjustVisible.value = false
+    load()
+  } finally {
+    saving.value = false
+  }
+}
+
+async function remove(row: CodeMerchant) {
+  try {
+    await ElMessageBox.confirm(`确认删除码商「${row.account}」？仍有等待支付的订单时无法删除。`, '删除码商', { type: 'warning' })
+  } catch {
+    return
+  }
+  await codeMerchantApi.delete(row.id)
+  ElMessage.success('已删除')
+  load()
+}
+
+async function openAccounts(row: CodeMerchant) {
+  accountsOwner.value = row.account
+  accountsVisible.value = true
+  accountsLoading.value = true
+  try {
+    accounts.value = await codeMerchantApi.getAccounts(row.id)
+  } finally {
+    accountsLoading.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<style scoped>
+.hint { margin-left: 8px; color: #334155; font-size: 12px; }
+</style>

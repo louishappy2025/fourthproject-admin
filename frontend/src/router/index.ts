@@ -250,6 +250,12 @@ const router = createRouter({
           meta: { title: '代理管理', icon: 'Avatar', group: '系统管理' },
         },
         {
+          path: 'system/code-merchants',
+          name: 'CodeMerchants',
+          component: () => import('@/views/system/CodeMerchantList.vue'),
+          meta: { title: '码商管理', icon: 'Wallet', group: '系统管理' },
+        },
+        {
           path: 'system/merchant-groups',
           name: 'MerchantGroups',
           component: () => import('@/views/system/MerchantGroupList.vue'),
@@ -332,6 +338,39 @@ const router = createRouter({
           name: 'AgentLedger',
           component: () => import('@/views/agent-portal/AgentLedger.vue'),
           meta: { title: '佣金流水' },
+        },
+      ],
+    },
+    // 码商控制台（与运营同一登录入口，userType=code_merchant）
+    {
+      path: '/code-merchant',
+      component: () => import('@/components/layout/CodeMerchantLayout.vue'),
+      meta: { requiresAuth: true, codeMerchantOnly: true },
+      children: [
+        { path: '', redirect: '/code-merchant/home' },
+        {
+          path: 'home',
+          name: 'CodeMerchantHome',
+          component: () => import('@/views/code-merchant-portal/CodeMerchantHome.vue'),
+          meta: { title: '首页概览' },
+        },
+        {
+          path: 'accounts',
+          name: 'CodeMerchantAccounts',
+          component: () => import('@/views/code-merchant-portal/CodeMerchantAccounts.vue'),
+          meta: { title: '收款号' },
+        },
+        {
+          path: 'orders',
+          name: 'CodeMerchantOrders',
+          component: () => import('@/views/code-merchant-portal/CodeMerchantOrders.vue'),
+          meta: { title: '收款订单' },
+        },
+        {
+          path: 'ledger',
+          name: 'CodeMerchantLedger',
+          component: () => import('@/views/code-merchant-portal/CodeMerchantLedger.vue'),
+          meta: { title: '资金流水' },
         },
       ],
     },
@@ -454,7 +493,7 @@ router.beforeEach(async (to) => {
       appStore.resetHomeTab()
     }
     // 登录后预加载全量枚举（已加载则跳过；代理门户不需要）
-    if (!authStore.isAgentUser) {
+    if (!authStore.isAgentUser && !authStore.isCodeMerchant) {
       import('@/stores/enums').then(({ useEnumsStore }) => {
         useEnumsStore().load().catch(() => {})
       })
@@ -467,13 +506,21 @@ router.beforeEach(async (to) => {
     if (authStore.isMerchantUser && !to.path.startsWith('/merchant') && !to.path.startsWith('/cashier/')) {
       return { path: '/merchant/home' }
     }
+    // 码商只能访问码商控制台
+    if (authStore.isCodeMerchant && !to.path.startsWith('/code-merchant') && !to.path.startsWith('/cashier/')) {
+      return { path: '/code-merchant/home' }
+    }
+    const home = getPortalHomePath(authStore.userType)
     // 非商户用户不能访问 /merchant/** 路由
     if (!authStore.isMerchantUser && to.meta.merchantOnly) {
-      return { path: authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard' }
+      return { path: home }
     }
     // 非代理用户不能访问 /agent/** 路由
     if (!authStore.isAgentUser && to.meta.agentOnly) {
-      return { path: authStore.isSuperAdmin ? '/platform/tenants' : '/dashboard' }
+      return { path: home }
+    }
+    if (!authStore.isCodeMerchant && to.meta.codeMerchantOnly) {
+      return { path: home }
     }
   }
 })

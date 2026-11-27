@@ -1,0 +1,28 @@
+import http from './http'
+import type { CodeMerchant, CodeMerchantAccount, CodeMerchantForm, CodeMerchantQuery, PageResp } from '@/types'
+
+export const codeMerchantApi = {
+  getList: (params: CodeMerchantQuery) =>
+    http.get<PageResp<CodeMerchant>, PageResp<CodeMerchant>>('/api/code-merchants', { params }),
+
+  getDetail: (id: number) =>
+    http.get<CodeMerchant, CodeMerchant>(`/api/code-merchants/${id}`),
+
+  getAccounts: (id: number) =>
+    http.get<CodeMerchantAccount[], CodeMerchantAccount[]>(`/api/code-merchants/${id}/accounts`),
+
+  create: (data: CodeMerchantForm) =>
+    http.post<CodeMerchant, CodeMerchant>('/api/code-merchants', data),
+
+  update: (id: number, data: CodeMerchantForm) =>
+    http.put<CodeMerchant, CodeMerchant>(`/api/code-merchants/${id}`, data),
+
+  updateStatus: (id: number, status: number) =>
+    http.put(`/api/code-merchants/${id}/status`, { status }),
+
+  delete: (id: number) =>
+    http.delete(`/api/code-merchants/${id}`),
+
+  adjustBalance: (id: number, data: { amount: number; remark?: string }) =>
+    http.post<CodeMerchant, CodeMerchant>(`/api/code-merchants/${id}/adjust-balance`, data),
+}

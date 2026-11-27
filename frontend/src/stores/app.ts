@@ -14,11 +14,13 @@ const TENANT_HOME: TabItem = { path: '/dashboard', title: '数据概览', name: 
 const SUPER_HOME: TabItem = { path: '/platform/tenants', title: '租户管理', name: 'PlatformTenants' }
 const MERCHANT_HOME: TabItem = { path: '/merchant/home', title: '首页概览', name: 'MerchantHome' }
 const AGENT_HOME: TabItem = { path: '/agent/home', title: '首页概览', name: 'AgentHome' }
+const CODE_MERCHANT_HOME: TabItem = { path: '/code-merchant/home', title: '首页概览', name: 'CodeMerchantHome' }
 
 function getHomeTab(): TabItem {
   const ut = localStorage.getItem('userType')
   if (ut === 'merchant_user') return { ...MERCHANT_HOME }
   if (ut === 'agent_user') return { ...AGENT_HOME }
+  if (ut === 'code_merchant') return { ...CODE_MERCHANT_HOME }
   if (ut === 'super_admin') return { ...SUPER_HOME }
   return { ...TENANT_HOME }
 }
@@ -66,6 +68,7 @@ export const useAppStore = defineStore('app', () => {
     homeTab.value =
       path === '/merchant/home' ? { ...MERCHANT_HOME }
       : path === '/agent/home' ? { ...AGENT_HOME }
+      : path === '/code-merchant/home' ? { ...CODE_MERCHANT_HOME }
       : path === '/platform/tenants' ? { ...SUPER_HOME }
       : { ...TENANT_HOME }
     tabs.value = [{ ...homeTab.value }]

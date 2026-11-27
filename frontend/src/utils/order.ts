@@ -210,7 +210,34 @@ const MATCH_ACTIONS: readonly MatchAction[] = [
 type MatchReviewRow = {
   status?: string | null
   matchStatus?: string | null
+  matchStep?: number | null
   matchAvailableActions?: readonly string[] | null
+}
+
+/** 码商收款号订单：撮合第 5 步，没有代付单 */
+export function isCodeMerchantMatch(row: { matchStep?: number | null }): boolean {
+  return row.matchStep === 5
+}
+
+export function directSuccessConfirmText(row: { matchStep?: number | null }): string {
+  if (isCodeMerchantMatch(row)) {
+    return '确认后订单标记成功，扣减码商押金并按费率发放佣金。确认继续？'
+  }
+  return '跳过凭证审核，代收订单和对应代付订单将强制标记成功，并通知双方商户。确认继续？'
+}
+
+export function matchFailConfirmText(row: { matchStep?: number | null }): string {
+  if (isCodeMerchantMatch(row)) {
+    return '确认后订单标记失败并通知商户，码商押金解冻。原因只作内部记录。'
+  }
+  return '付款方尚未上传凭证。确认后代收订单变为失败并通知商户，对应代付订单恢复为可再次撮合。原因只作内部记录。'
+}
+
+export function supplementConfirmText(row: { matchStep?: number | null }): string {
+  if (isCodeMerchantMatch(row)) {
+    return '订单已超时。确认会员已付款后，订单标记成功，扣减码商押金并按费率发放佣金。'
+  }
+  return '订单已超时。确认会员已付款后，代收订单标记成功并入账，对应代付订单一并处理。'
 }
 
 function isMatchAction(action: string): action is MatchAction {
@@ -229,7 +256,10 @@ export function matchActions(row: MatchReviewRow): MatchAction[] {
     if (row.matchStatus === 'locked') return ['upload-proof', 'direct-success', 'fail']
     return ['approve', 'reject']
   }
-  if (status === 'matched') return ['upload-proof', 'direct-success', 'fail', 'mark-abnormal']
+  if (status === 'matched') {
+    if (row.matchStep === 5) return ['direct-success', 'fail']
+    return ['upload-proof', 'direct-success', 'fail', 'mark-abnormal']
+  }
   if (status === 'expired') return ['supplement']
   return []
 }

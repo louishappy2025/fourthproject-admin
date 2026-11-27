@@ -95,6 +95,7 @@ const roleLabel = computed(() => {
     case 'super_admin': return '超级管理员'
     case 'merchant_user': return '商户用户'
     case 'agent_user': return '代理用户'
+    case 'code_merchant': return '码商'
     case 'tenant_admin': return authStore.user?.roleCode ?? '管理员'
     default: return authStore.user?.roleCode ?? ''
   }

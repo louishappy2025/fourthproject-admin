@@ -306,7 +306,8 @@
           </div>
 
           <div class="match-rules">
-            <p>1.付款完成后，请及时截图付款明细并上传截图。</p>
+            <p v-if="proofNotRequired">1.请按页面金额付款，付款后等待确认，无需上传凭证。</p>
+            <p v-else>1.付款完成后，请及时截图付款明细并上传截图。</p>
             <p>2.请在订单成功后 <em>{{ matchPayWindowText }}</em> 完成付款。</p>
             <p>3.重复支付、修改金额、超时支付将不予退款或补款。</p>
             <p>4.已支付，取消订单不予退款或补款。</p>
@@ -356,7 +357,8 @@
               打开支付宝
               <span class="open-ali-arrow">›</span>
             </button>
-            <button type="button" class="rematch-btn" :disabled="rematching || matchTimedOut || rematchExhausted" @click="rematchAccount">
+            <p v-if="proofNotRequired" class="match-wait-note">付款后请等待确认，无需上传凭证。</p>
+            <button v-if="!proofNotRequired" type="button" class="rematch-btn" :disabled="rematching || matchTimedOut || rematchExhausted" @click="rematchAccount">
               <img src="/cashier/icon-refresh.svg" class="refresh-ico" alt="">
               {{ rematchButtonLabel }}
             </button>
@@ -379,7 +381,7 @@
             </p>
           </div>
 
-          <div class="match-card upload-card">
+          <div v-if="!proofNotRequired" class="match-card upload-card">
             <div class="step-title"><span class="step-no">{{ payeeQrUrl ? 3 : 2 }}</span>付款成功后，截图明细，点击上传截图</div>
             <div v-if="proofItems.length" class="proof-picks">
               <div v-for="item in proofItems" :key="item.id" class="proof-pick">
@@ -884,7 +886,7 @@
             </div>
             <p>已选择 {{ proofItems.length }} 张付款截图，确认后点右下角提交</p>
           </div>
-          <div v-if="session.phase === 'matched' || showIframePay || showPayLink" class="fast-bar">
+          <div v-if="(session.phase === 'matched' && !proofNotRequired) || showIframePay || showPayLink" class="fast-bar">
             <img :src="session.phase === 'matched' ? '/cashier/icon-upload-arrow.svg' : '/cashier/icon-upload.svg'" class="fast-badge-img" alt="">
             <div class="fast-copy">
               <strong>已付款？上传付款截图后，资金方可到账！</strong>
@@ -896,7 +898,9 @@
             <button type="button" class="foot-cancel" :disabled="!canCancel" @click="cancelPay">
               {{ cancelling ? '取消中…' : '取消订单' }}
             </button>
+            <span v-if="proofNotRequired" class="foot-wait">付款后请等待确认</span>
             <button
+              v-else
               type="button"
               class="foot-ok"
               :disabled="!canUpload"
@@ -1020,7 +1024,7 @@
                 <button type="button" class="expire-warn-ghost" :disabled="extending" @click="extendPayTime">
                   {{ extending ? '延长中…' : '延长5分钟' }}
                 </button>
-                <button type="button" class="expire-warn-go" @click="uploadFromExpireWarn">立即上传凭证</button>
+                <button v-if="!proofNotRequired" type="button" class="expire-warn-go" @click="uploadFromExpireWarn">立即上传凭证</button>
               </div>
             </div>
           </div>
@@ -1250,6 +1254,7 @@ function detectAlipayPayee(s: PublicCashierSession | null): boolean {
   if (/^\d{15,19}$/.test(no)) return false
   return !bank.trim()
 }
+const proofNotRequired = computed(() => session.value?.proofRequired === false)
 const showFooter = computed(() => {
   if (proofSubmitted.value || session.value?.phase === 'abnormal') return false
   if (session.value?.phase === 'waiting_match') return false
@@ -1281,7 +1286,7 @@ function introStorageKey() {
 
 function maybeShowIntro() {
   const phase = session.value?.phase
-  if (proofSubmitted.value || phase === 'abnormal') {
+  if (proofNotRequired.value || proofSubmitted.value || phase === 'abnormal') {
     showIntro.value = false
     return
   }
@@ -1415,6 +1420,7 @@ const REMIND_PHASES: CashierPhase[] = ['matched', 'iframe', 'pay_link']
 
 function payRemindActive() {
   const phase = session.value?.phase
+  if (proofNotRequired.value) return false
   if (!phase || !REMIND_PHASES.includes(phase) || showIntro.value || uploading.value || showCancelConfirm.value || showRematchConfirm.value) return false
   if (phase === 'matched' && matchTimedOut.value) return false
   if (payDeadlineMs.value != null && payRemainMs.value <= 0) return false
@@ -1513,7 +1519,7 @@ function syncMatchedTimers() {
     if (!pollTimer) void refresh()
     startPoll(3000)
   })
-  if (matchTimedOut.value) startPoll(3000)
+  if (matchTimedOut.value || proofNotRequired.value) startPoll(3000)
 }
 
 const TERMINAL_PHASES: CashierPhase[] = ['success', 'failed', 'cancelled', 'order_expired', 'expired']
@@ -3649,6 +3655,26 @@ onBeforeUnmount(() => {
   color: #fff;
   font-size: 15px;
   font-weight: 700;
+}
+
+.foot-wait {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.match-wait-note {
+  margin: 8px 0 0;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .overlay {
