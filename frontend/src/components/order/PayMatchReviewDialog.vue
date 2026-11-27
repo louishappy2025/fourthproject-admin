@@ -24,6 +24,7 @@
             <div>近一个月 {{ order.payerStats.monthBuyCount }} / 今日 {{ order.payerStats.todayBuyCount }}</div>
             <div v-if="order.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</div>
             <div v-if="order.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</div>
+            <div v-if="order.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(order.payerStats.firstSuccessAt) }}</div>
           </div>
           <div class="review-row">
             <span>代付单号</span>
@@ -123,7 +124,7 @@ import { cashierBlacklistApi } from '@/api/cashierBlacklist'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, withdrawSourceLabel } from '@/utils/order'
+import { formatCashierStatsTime, hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, withdrawSourceLabel } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'

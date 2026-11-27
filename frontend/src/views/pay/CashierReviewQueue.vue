@@ -32,6 +32,7 @@
           <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
           <div v-if="row.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(row.payerStats.maxBuyAmount) }}</div>
           <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
+          <div v-if="row.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(row.payerStats.firstSuccessAt) }}</div>
         </div>
         <div class="review-card-line"><span>凭证时间</span><strong>{{ formatProofTime(row.matchProofAt) }}</strong></div>
         <el-button
@@ -95,6 +96,7 @@
                 <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
                 <div v-if="row.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(row.payerStats.maxBuyAmount) }}</div>
                 <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
+                <div v-if="row.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(row.payerStats.firstSuccessAt) }}</div>
               </div>
             </div>
           </template>
@@ -130,7 +132,7 @@ import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import { payApi } from '@/api/pay'
 import { useAppStore } from '@/stores/app'
 import type { PayOrder } from '@/types'
-import { canShowPayMatchReview } from '@/utils/order'
+import { canShowPayMatchReview, formatCashierStatsTime } from '@/utils/order'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { nowMsWithSkew, parseCstMs, syncServerClock } from '@/utils/serverClock'
 

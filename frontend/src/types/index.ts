@@ -70,6 +70,8 @@ export interface CashierUserStats {
   todayBuyCount: number
   maxBuyAmount: number | null
   avgBuyAmount: number | null
+  /** 该会员在当前商户下最早一笔成功订单的创建时间；无成功记录为 null */
+  firstSuccessAt?: string | null
 }
 
 export interface PublicCashierSession {

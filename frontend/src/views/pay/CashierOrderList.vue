@@ -167,6 +167,7 @@
                 <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
                 <div v-if="row.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(row.payerStats.maxBuyAmount) }}</div>
                 <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
+                <div v-if="row.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(row.payerStats.firstSuccessAt) }}</div>
               </div>
             </div>
           </template>
@@ -226,6 +227,14 @@
                 @click="openMatchReview(row)"
               >审核</el-button>
               <el-button
+                v-if="canMatchReview && hasMatchAction(row, 'mark-abnormal')"
+                text
+                type="warning"
+                size="small"
+                :loading="abnormalId === row.platformOrderNo"
+                @click="handleMarkAbnormal(row)"
+              >异常</el-button>
+              <el-button
                 v-if="canMatchReview && hasMatchAction(row, 'upload-proof')"
                 text
                 type="primary"
@@ -282,6 +291,7 @@
   <PayOrderDetail ref="detailDialogRef" @refreshList="loadData" />
   <PayMatchReviewDialog ref="matchReviewRef" @success="loadData" />
   <CashierProofUploadDialog ref="proofUploadRef" />
+  <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
 </template>
 
@@ -298,6 +308,7 @@ import StatusTag from './components/StatusTag.vue'
 import PayOrderDetail from './PayOrderDetail.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
+import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
@@ -309,6 +320,7 @@ import {
   canShowPayMatchReview,
   canShowPayMatchFail,
   hasMatchAction,
+  formatCashierStatsTime,
   canShowPayReverse,
   formatAvgSuccessSeconds,
   isPayTestOrder,
@@ -332,10 +344,12 @@ const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(null)
 const proofUploadRef = ref<InstanceType<typeof CashierProofUploadDialog> | null>(null)
+const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const reversingId = ref<string | null>(null)
 const failingId = ref<string | null>(null)
 const uploadingId = ref<string | null>(null)
+const abnormalId = ref<string | null>(null)
 const directingId = ref<string | null>(null)
 const supplementingId = ref<string | null>(null)
 
@@ -494,6 +508,22 @@ function hasPayee(row: PayOrder) {
 
 function openMatchReview(row: PayOrder) {
   matchReviewRef.value?.open(row.platformOrderNo, row.payerStats)
+}
+
+async function handleMarkAbnormal(row: PayOrder) {
+  if (!hasMatchAction(row, 'mark-abnormal')) return
+  const remark = (await abnormalReasonDialogRef.value?.prompt(row.matchAbnormalRemark || ''))?.trim() ?? ''
+  if (!remark) return
+  abnormalId.value = row.platformOrderNo
+  try {
+    await payApi.matchAbnormal(row.platformOrderNo, remark, row.status)
+    ElMessage.success('已标记异常')
+    loadData()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) loadData()
+  } finally {
+    abnormalId.value = null
+  }
 }
 
 async function handleUploadProof(row: PayOrder) {

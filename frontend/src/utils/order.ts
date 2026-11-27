@@ -209,6 +209,7 @@ const MATCH_ACTIONS: readonly MatchAction[] = [
 
 type MatchReviewRow = {
   status?: string | null
+  matchStatus?: string | null
   matchAvailableActions?: readonly string[] | null
 }
 
@@ -224,8 +225,11 @@ export function matchActions(row: MatchReviewRow): MatchAction[] {
   if (row.matchAvailableActions === null) return []
   const status = String(row.status || '').trim()
   if (status === 'pending_review') return ['approve', 'reject', 'mark-abnormal']
-  if (status === 'abnormal') return ['approve', 'reject']
-  if (status === 'matched') return ['upload-proof', 'direct-success', 'fail']
+  if (status === 'abnormal') {
+    if (row.matchStatus === 'locked') return ['upload-proof', 'direct-success', 'fail']
+    return ['approve', 'reject']
+  }
+  if (status === 'matched') return ['upload-proof', 'direct-success', 'fail', 'mark-abnormal']
   if (status === 'expired') return ['supplement']
   return []
 }
@@ -242,13 +246,19 @@ export function matchReviewActions(row: MatchReviewRow): MatchReviewAction[] {
   )
 }
 
-/** 收银台凭证审核入口：待审核或异常，且仍有可执行动作 */
+/** 收银台凭证审核入口：仍可审核通过或驳回。待付款仅标记异常时不进审核弹窗。 */
 export function canShowPayMatchReview(row: MatchReviewRow): boolean {
-  return matchReviewActions(row).length > 0
+  return hasMatchReviewAction(row, 'approve') || hasMatchReviewAction(row, 'reject')
 }
 
 export function hasMatchReviewAction(row: MatchReviewRow, action: MatchReviewAction): boolean {
   return matchReviewActions(row).includes(action)
+}
+
+/** 收银台统计时间：去掉 T，保留到秒 */
+export function formatCashierStatsTime(value?: string | null) {
+  if (!value) return ''
+  return value.replace('T', ' ').slice(0, 19)
 }
 
 /** 代收调额入账（docs 3.7）：created / waiting_callback / forward_failed */

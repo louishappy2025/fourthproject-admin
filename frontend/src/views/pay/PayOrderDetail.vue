@@ -107,6 +107,7 @@
               <div class="detail-row"><span class="label">今日买币次数</span><span class="value">{{ order.payerStats.todayBuyCount }}</span></div>
               <div v-if="order.payerStats.maxBuyAmount != null" class="detail-row"><span class="label">历史最高金额</span><span class="value">{{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</span></div>
               <div v-if="order.payerStats.avgBuyAmount != null" class="detail-row"><span class="label">平均金额</span><span class="value">{{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</span></div>
+              <div v-if="order.payerStats.firstSuccessAt" class="detail-row"><span class="label">首次成功下单</span><span class="value">{{ formatCashierStatsTime(order.payerStats.firstSuccessAt) }}</span></div>
             </template>
             <div class="detail-row"><span class="label">代付单号</span><span class="value mono">{{ order.withdrawOrderNo || '-' }}</span></div>
             <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="detail-row"><span class="label">代付来源</span><span class="value">{{ withdrawSourceLabel(order, authStore.tenantId) }}</span></div>
@@ -439,7 +440,7 @@ import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, hasMatchReviewAction, hasMatchAction, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
