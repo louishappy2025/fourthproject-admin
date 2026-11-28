@@ -37,7 +37,7 @@
         </el-table-column>
         <el-table-column label="下单模式" min-width="140" align="center">
           <template #default="{ row }">
-            <el-tag :type="isCashierPayMode(row.payMode) ? 'warning' : 'info'" size="small">
+            <el-tag :type="isCashierPayMode(row.payMode) || isAlipayUidPayMode(row.payMode) ? 'warning' : 'info'" size="small">
               {{ payModeLabel(row.payMode) }}
             </el-tag>
           </template>
@@ -89,7 +89,7 @@
           <el-select v-model="form.paymentMethod" placeholder="可选" clearable style="width: 100%">
             <el-option v-for="opt in paymentMethodOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
-          <p v-if="cashierPayMode" class="form-hint">收银台产品只能选支付宝或银行卡</p>
+          <p v-if="paymentMethodHint" class="form-hint">{{ paymentMethodHint }}</p>
         </el-form-item>
         <el-form-item label="下单模式">
           <el-select v-model="form.payMode" style="width: 100%">
@@ -156,7 +156,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -165,7 +165,7 @@ import AmountLimitFields from '@/components/common/AmountLimitFields.vue'
 import PayProductMerchantRateDialog from '@/components/product/PayProductMerchantRateDialog.vue'
 import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import { isCashierPayMode, PAY_MODE_OPTIONS, PAYMENT_METHOD_OPTIONS, payModeLabel } from '@/utils/product'
+import { isAlipayUidPayMode, isCashierPayMode, PAY_MODE_OPTIONS, PAYMENT_METHOD_OPTIONS, payModeLabel } from '@/utils/product'
 import type { Product, ProductForm, ProductQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { applyAmountLimit, fixedAmountsToText, formatAmountLimit, isOpenAmountLimit, normalizeAmountType } from '@/utils/amountLimit'
@@ -195,11 +195,17 @@ const formOpenTimeRules = ref('')
 const formFixedAmounts = ref('')
 
 const cashierPayMode = computed(() => isCashierPayMode(form.payMode))
-const paymentMethodOptions = computed(() =>
-  cashierPayMode.value
-    ? PAYMENT_METHOD_OPTIONS.filter(item => item.value === 'alipay' || item.value === 'bank_card')
-    : PAYMENT_METHOD_OPTIONS,
-)
+const alipayUidPayMode = computed(() => isAlipayUidPayMode(form.payMode))
+const paymentMethodOptions = computed(() => {
+  if (alipayUidPayMode.value) return PAYMENT_METHOD_OPTIONS.filter(item => item.value === 'alipay')
+  if (cashierPayMode.value) return PAYMENT_METHOD_OPTIONS.filter(item => item.value === 'alipay' || item.value === 'bank_card')
+  return PAYMENT_METHOD_OPTIONS
+})
+const paymentMethodHint = computed(() => {
+  if (alipayUidPayMode.value) return '支付宝UID 只能选支付宝'
+  if (cashierPayMode.value) return '收银台产品只能选支付宝或银行卡'
+  return ''
+})
 const payModeHint = computed(() => PAY_MODE_OPTIONS.find(item => item.value === form.payMode)?.hint ?? '')
 
 const defaultMerchantRatePct = computed({
@@ -226,7 +232,7 @@ function assignFormFromDetail(detail: Product) {
     productName: detail.productName,
     productIdentifier: detail.productIdentifier,
     paymentMethod: detail.paymentMethod ?? null,
-    payMode: isCashierPayMode(detail.payMode) || detail.payMode === 'direct' ? detail.payMode : 'direct',
+    payMode: PAY_MODE_OPTIONS.some(item => item.value === detail.payMode) ? detail.payMode : 'direct',
     amountType: normalizeAmountType(detail.amountType),
     minAmount: detail.minAmount ?? null,
     maxAmount: detail.maxAmount ?? null,
@@ -254,6 +260,16 @@ function resetForm() {
   formOpenTimeRules.value = ''
   formFixedAmounts.value = ''
 }
+watch(() => form.payMode, (mode) => {
+  if (isAlipayUidPayMode(mode)) {
+    if (form.paymentMethod !== 'alipay') form.paymentMethod = 'alipay'
+    return
+  }
+  if (isCashierPayMode(mode) && form.paymentMethod && form.paymentMethod !== 'alipay' && form.paymentMethod !== 'bank_card') {
+    form.paymentMethod = null
+  }
+})
+
 const rules: FormRules = {
   productName: [{ required: true, message: '请输入产品名称' }],
   productIdentifier: [{ required: true, message: '请输入产品编码' }],
@@ -297,6 +313,10 @@ async function handleSave() {
     applyAmountLimit(form, formFixedAmounts.value)
   } catch (error) {
     ElMessage.warning(error instanceof Error ? error.message : '固定额度格式不正确')
+    return
+  }
+  if (alipayUidPayMode.value && form.paymentMethod !== 'alipay') {
+    ElMessage.warning('支付宝UID 模式产品的支付方式只能为支付宝')
     return
   }
   if (cashierPayMode.value && form.paymentMethod && form.paymentMethod !== 'alipay' && form.paymentMethod !== 'bank_card') {

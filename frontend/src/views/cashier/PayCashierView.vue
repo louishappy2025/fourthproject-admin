@@ -25,7 +25,7 @@
             <el-option
               v-for="p in products"
               :key="p.id"
-              :label="isCashierPayMode(p.payMode) ? `${p.productName}（${payModeLabel(p.payMode)}）` : p.productName"
+              :label="isCashierPayMode(p.payMode) || isAlipayUidPayMode(p.payMode) ? `${p.productName}（${payModeLabel(p.payMode)}）` : p.productName"
               :value="p.id"
             />
           </el-select>
@@ -94,7 +94,7 @@ import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import type { MerchantOption, ProductOption, CashierCreateResponse } from '@/types'
-import { isCashierPayMode, payModeLabel } from '@/utils/product'
+import { isAlipayUidPayMode, isCashierPayMode, payModeLabel } from '@/utils/product'
 
 const formRef = ref<FormInstance>()
 const loadingMerchants = ref(false)

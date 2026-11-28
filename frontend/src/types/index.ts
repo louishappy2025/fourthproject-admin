@@ -86,8 +86,12 @@ export interface PublicCashierSession {
   /** 服务端当前时间（东八区），用于倒计时校正浏览器时钟 */
   serverNow?: string | null
   phase: CashierPhase
-  /** 仅 phase=input_name 且该用户曾输入过真实姓名时有值；H5 自动 start，不再让用户确认 */
+  /** 仅 phase=input_name 且该用户曾输入过真实姓名时有值；H5 自动 start，不再让用户确认。支付宝UID 产品不返回 */
   knownRealName?: string | null
+  /** 支付宝UID 产品且 phase=input_name 时为 true：必须展示姓名框并等待付款人确认，不得自动提交 */
+  nameConfirmRequired?: boolean | null
+  /** 仅 nameConfirmRequired 时，商户下单传入的姓名，作为输入框默认值，付款人可修改 */
+  prefillRealName?: string | null
   /** 仅 phase=input_name：同一商户下未完成订单，需先完成或取消 */
   pendingOrder?: { token: string; amount: number; isAbnormal?: boolean } | null
   /** 仅 phase=waiting_match：延迟转支付截止时间 */

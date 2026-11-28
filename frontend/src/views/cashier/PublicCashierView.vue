@@ -20,7 +20,7 @@
     </div>
 
     <template v-else-if="session">
-      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched', 'is-expire': session.phase === 'order_expired', 'is-abnormal': session.phase === 'abnormal', 'is-cancelled': session.phase === 'cancelled', 'is-name': session.phase === 'input_name' && !knownRealName }">
+      <div class="cashier-shell" :class="{ 'has-footer': showFooter, 'is-native': showPayLink, 'is-matched': session.phase === 'matched', 'is-expire': session.phase === 'order_expired', 'is-abnormal': session.phase === 'abnormal', 'is-cancelled': session.phase === 'cancelled', 'is-name': session.phase === 'input_name' && (nameConfirmRequired || !knownRealName) }">
         <section v-if="session.phase === 'abnormal'" class="page-body page-abnormal">
           <header class="native-nav">
             <button type="button" class="native-nav-side" aria-label="返回" @click="goBack">‹</button>
@@ -244,7 +244,7 @@
           />
         </section>
 
-        <section v-else-if="session.phase === 'input_name' && knownRealName" class="page-body state-block">
+        <section v-else-if="session.phase === 'input_name' && knownRealName && !nameConfirmRequired" class="page-body state-block">
           <div class="state-icon is-info"><el-icon class="spin" :size="30"><Loading /></el-icon></div>
           <h2>正在进入支付</h2>
           <p>请稍候，不要关闭页面</p>
@@ -260,7 +260,7 @@
             <button type="button" class="copy-link" @click="copyText(displayOrderNo)">复制</button>
           </p>
           <div class="name-panel">
-            <label class="field-label" for="cashier-real-name">首次充值，请输入您的真实姓名</label>
+            <label class="field-label" for="cashier-real-name">{{ nameConfirmRequired ? '请确认您的真实姓名' : '首次充值，请输入您的真实姓名' }}</label>
             <input
               id="cashier-real-name"
               v-model="realName"
@@ -270,7 +270,7 @@
               autocomplete="name"
               @keyup.enter="submitName"
             >
-            <p class="name-hint">输入姓名后无法更改，请联系客服。</p>
+            <p class="name-hint">{{ nameConfirmRequired ? '请核对姓名后再确认。' : '输入姓名后无法更改，请联系客服。' }}</p>
             <button class="cta" type="button" :disabled="submitting" @click="submitName">
               {{ submitting ? '提交中…' : '确认' }}
             </button>
@@ -1111,6 +1111,7 @@ const loadError = ref('')
 const loadErrorTitle = computed(() => (loadError.value.includes('支付受限') ? '支付受限' : '链接无效'))
 const session = ref<PublicCashierSession | null>(null)
 const realName = ref('')
+let namePrefillApplied = false
 const submitting = ref(false)
 const autoStartFailed = ref(false)
 const uploading = ref(false)
@@ -1130,6 +1131,7 @@ interface ProofPick { id: number; file: File; url: string }
 let proofSeq = 0
 const proofItems = ref<ProofPick[]>([])
 const knownRealName = computed(() => session.value?.knownRealName?.trim() || '')
+const nameConfirmRequired = computed(() => session.value?.nameConfirmRequired === true)
 const pendingOrderTip = computed(() => {
   const pending = session.value?.pendingOrder
   if (session.value?.phase !== 'input_name' || !pending?.token) return null
@@ -1811,9 +1813,15 @@ watch(
   { immediate: true },
 )
 
+watch(token, () => { namePrefillApplied = false })
+
 watch(
-  () => [session.value?.phase, knownRealName.value] as const,
-  ([phase, name]) => {
+  () => [session.value?.phase, knownRealName.value, nameConfirmRequired.value, session.value?.prefillRealName] as const,
+  ([phase, name, confirmRequired]) => {
+    if (confirmRequired) {
+      applyNamePrefill()
+      return
+    }
     if (name) rememberPayerName(name)
     if (phase === 'input_name' && name && !session.value?.pendingOrder?.token) void autoStartKnownName()
   },
@@ -2052,7 +2060,16 @@ async function startWithName(name?: string): Promise<boolean> {
   }
 }
 
+function applyNamePrefill() {
+  if (namePrefillApplied || !nameConfirmRequired.value || session.value?.phase !== 'input_name') return
+  const prefill = session.value?.prefillRealName?.trim()
+  if (!prefill) return
+  if (!realName.value.trim()) realName.value = prefill
+  namePrefillApplied = true
+}
+
 async function autoStartKnownName() {
+  if (nameConfirmRequired.value) return
   if (knownNameStarted.value || submitting.value || session.value?.phase !== 'input_name' || !knownRealName.value) return
   if (session.value.pendingOrder?.token) return
   autoStartFailed.value = false
@@ -2080,7 +2097,7 @@ async function cancelPendingOrder() {
     await publicApi.cancelCashier(pendingToken)
     if (session.value) applySession({ ...session.value, pendingOrder: null })
     await refresh()
-    if (session.value?.phase === 'input_name' && knownRealName.value && !session.value.pendingOrder?.token) {
+    if (session.value?.phase === 'input_name' && knownRealName.value && !nameConfirmRequired.value && !session.value.pendingOrder?.token) {
       await autoStartKnownName()
     }
   } catch (err) {
