@@ -732,7 +732,7 @@ export interface Merchant {
   last1hSuccessRate?: number
   extendMode?: string
   monitorAmount?: number
-  /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
+  /** 代付商户：超时撤单时间（分钟），0 表示不做超时处理 */
   cancelTimeoutMinutes?: number
   /** 代付商户：已建单未提交时的自动驳回超时（秒），null 或 0 不启用 */
   autoRejectSeconds?: number | null
@@ -896,7 +896,7 @@ export interface MerchantForm {
   notifyUrl?: string
   extendMode?: string
   monitorAmount?: number | null
-  /** 代付商户：自动撤单超时（分钟），0 表示不启用 */
+  /** 代付商户：超时撤单时间（分钟），0 表示不做超时处理 */
   cancelTimeoutMinutes?: number | null
   /** 代付商户：已建单未提交时的自动驳回超时（秒），0 不启用 */
   autoRejectSeconds?: number | null

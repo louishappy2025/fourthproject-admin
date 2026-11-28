@@ -259,9 +259,9 @@
           <el-input v-model="form.usdtMarkup" placeholder="如 0.10" style="width: 100%" />
           <div class="form-hint">商户 U 充值实际汇率 = 系统底价 + 此上浮；代理加价在代理配置中维护</div>
         </el-form-item>
-        <el-form-item label="撤单超时(分)">
-          <el-input-number v-model="form.cancelTimeoutMinutes" :min="0" :precision="0" style="width: 100%" placeholder="0 表示不启用自动撤单" />
-          <div class="form-hint">订单已提交后，超过该分钟数仍未完成则自动撤单。0 表示不启用。</div>
+        <el-form-item label="超时撤单(分)">
+          <el-input-number v-model="form.cancelTimeoutMinutes" :min="0" :precision="0" style="width: 100%" placeholder="0 表示不做超时处理" />
+          <div class="form-hint">0 表示不做超时处理，没有系统默认时间。未提交通道的订单超时后自动撤单退款；已提交通道的订单只在通道群发起驳回，不改状态、不退款。系统关闭「代付超时自动处理」时不生效。修改后只对之后提交的订单重新计时。</div>
         </el-form-item>
         <el-form-item label="驳回超时(秒)">
           <el-input-number v-model="form.autoRejectSeconds" :min="0" :precision="0" style="width: 100%" />

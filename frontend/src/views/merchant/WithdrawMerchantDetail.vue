@@ -33,7 +33,7 @@
             <div class="detail-row"><span class="label">提醒金额</span><span class="value">{{ formatCnyYuan(merchant.remindAmount) }}</span></div>
             <div class="detail-row"><span class="label">飞机群ID</span><span class="value mono">{{ merchant.airplaneGroupIds || '-' }}</span></div>
             <div class="detail-row"><span class="label">IP 白名单</span><span class="value small">{{ merchant.orderIpWhitelist || '-' }}</span></div>
-            <div class="detail-row"><span class="label">自动撤单</span><span class="value">{{ merchant.cancelTimeoutMinutes != null && merchant.cancelTimeoutMinutes > 0 ? `超时 ${merchant.cancelTimeoutMinutes} 分钟` : '未启用' }}</span></div>
+            <div class="detail-row"><span class="label">超时撤单</span><span class="value">{{ merchant.cancelTimeoutMinutes != null && merchant.cancelTimeoutMinutes > 0 ? `超时 ${merchant.cancelTimeoutMinutes} 分钟` : '不处理' }}</span></div>
             <div class="detail-row"><span class="label">自动驳回</span><span class="value">{{ merchant.autoRejectSeconds != null && merchant.autoRejectSeconds > 0 ? `超时 ${merchant.autoRejectSeconds} 秒` : '未启用' }}</span></div>
             <div class="detail-row"><span class="label">延迟转发</span><span class="value">{{ formatAutoForward(merchant) }}</span></div>
             <div class="detail-row"><span class="label">订单反查</span><el-tag :type="merchant.reverseQueryEnabled ? 'success' : 'info'" size="small">{{ merchant.reverseQueryEnabled ? '开启' : '关闭' }}</el-tag></div>
