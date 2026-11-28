@@ -29,6 +29,8 @@
               :value="p.id"
             />
           </el-select>
+          <p v-if="needsMemberId" class="form-hint">该产品需要付款会员 ID，请通过商户接口下单</p>
+          <p v-else-if="isAlipayUid" class="form-hint">提交后生成付款链接。付款人打开并确认姓名后才会生成订单，不支持测试单</p>
         </el-form-item>
         <el-form-item label="金额(元)" prop="amount">
           <el-input-number v-model="form.amount" :min="0.01" :precision="2" :step="10" style="width: 100%" />
@@ -40,7 +42,8 @@
           </div>
         </el-form-item>
         <el-form-item label="测试单">
-          <el-switch v-model="form.testOrder" />
+          <el-switch v-model="form.testOrder" :disabled="isPagePayMode" />
+          <p v-if="isPagePayMode" class="form-hint">收银台类产品不支持测试单</p>
         </el-form-item>
 
         <el-form-item label="通知地址" prop="notifyUrl">
@@ -63,7 +66,7 @@
         </el-form-item>
 
         <el-form-item>
-          <el-button type="primary" :loading="submitting" @click="submit">提交下单</el-button>
+          <el-button type="primary" :loading="submitting" :disabled="needsMemberId" @click="submit">提交下单</el-button>
           <el-button @click="reset">重置</el-button>
         </el-form-item>
       </el-form>
@@ -71,24 +74,25 @@
       <div v-if="result" class="result-box">
         <div class="result-title">下单结果</div>
         <div class="result-row"><span class="k">平台订单号</span><span class="v mono">{{ result.platformOrderNo }}</span></div>
-        <div class="result-row"><span class="k">状态</span><span class="v">{{ result.status }}</span></div>
+        <div class="result-row"><span class="k">状态</span><span class="v">{{ cashierCreateStatusLabel(result.status) }}</span></div>
         <div class="result-row"><span class="k">金额</span><span class="v">¥{{ result.amount?.toFixed?.(2) ?? result.amount }}</span></div>
         <div v-if="result.payUrl" class="result-row pay-url-row">
           <span class="k">支付链接</span>
           <div class="v url-actions">
             <el-input :model-value="result.payUrl" readonly type="textarea" :rows="2" />
-            <el-button type="primary" plain @click="copyPayUrl">复制链接</el-button>
+            <el-button type="primary" plain @click="copyPayUrl">复制</el-button>
             <el-link type="success" :href="result.payUrl" target="_blank" rel="noopener">打开</el-link>
           </div>
         </div>
-        <div v-else class="result-muted">当前未返回支付链接，请稍后在订单列表查看状态</div>
+        <p v-if="result.payUrl && result.status === 'created'" class="result-muted">尚未生成代收订单。请把链接发给付款人，打开并确认姓名后才会建单。</p>
+        <div v-else-if="!result.payUrl" class="result-muted">当前未返回支付链接，请稍后在订单列表查看状态</div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
@@ -117,6 +121,20 @@ const form = reactive({
 const result = ref<CashierCreateResponse | null>(null)
 
 const isTestContext = computed(() => form.testOrder)
+const selectedProduct = computed(() => products.value.find(item => item.id === form.productId))
+const needsMemberId = computed(() => isCashierPayMode(selectedProduct.value?.payMode))
+const isAlipayUid = computed(() => isAlipayUidPayMode(selectedProduct.value?.payMode))
+const isPagePayMode = computed(() => needsMemberId.value || isAlipayUid.value)
+
+watch(isPagePayMode, (pageMode) => {
+  if (pageMode) form.testOrder = false
+})
+
+function cashierCreateStatusLabel(status?: string | null) {
+  if (status === 'created') return '已创建'
+  if (status === 'waiting_callback') return '等待回调'
+  return status || '-'
+}
 
 const rules: FormRules = {
   merchantId: [{ required: true, message: '请选择支付商户', trigger: 'change' }],
@@ -176,6 +194,14 @@ async function loadOptions() {
 async function submit() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
+  if (needsMemberId.value) {
+    ElMessage.warning('该产品需要付款会员 ID，请通过商户接口下单')
+    return
+  }
+  if (isPagePayMode.value && form.testOrder) {
+    ElMessage.warning('收银台类产品不支持测试单')
+    return
+  }
 
   const extraParams = form.extraParams.trim() ? validateExtraParams() : undefined
   if (form.extraParams.trim() && extraParams === undefined) return
@@ -197,7 +223,7 @@ async function submit() {
 
     const res = await payApi.cashier(payload)
     result.value = res
-    ElMessage.success('下单成功')
+    ElMessage.success(res.payUrl && res.status === 'created' ? '已生成付款链接' : '下单成功')
   } finally {
     submitting.value = false
   }
@@ -234,6 +260,7 @@ onMounted(() => {
 .cashier-card { padding: 20px; max-width: 720px; }
 .hint-alert { margin-bottom: 12px; }
 .cashier-form { margin-top: 8px; }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
 .row-inline { display: flex; gap: 8px; width: 100%; }
 .row-inline .el-input { flex: 1; }
 .result-box {
