@@ -4,6 +4,7 @@ import type {
   PageResp,
   PrepayOrder,
   PrepayOrderQuery,
+  PrepayOrderStats,
   PrepayOrderCreateReq,
   PrepayOrderRepayCreateReq,
   PrepaySetRateReq,
@@ -19,6 +20,9 @@ import type {
 export const prepayApi = {
   getList: (params: PrepayOrderQuery) =>
     http.get<PageResp<PrepayOrder>, PageResp<PrepayOrder>>('/api/prepay/orders', { params }),
+
+  getStats: (params: Omit<PrepayOrderQuery, 'pageNumber' | 'pageSize'>) =>
+    http.get<PrepayOrderStats, PrepayOrderStats>('/api/prepay/orders/stats', { params }),
 
   exportOrders: (params: PrepayOrderQuery) =>
     downloadExcelExport('/api/prepay/orders/export', toExportParams(params), '预付记录.xlsx'),

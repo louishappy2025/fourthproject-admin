@@ -51,6 +51,31 @@
       </el-form-item>
     </SearchBar>
 
+    <div v-if="stats" class="summary-row">
+      <div class="summary-item">
+        <div class="summary-label">订单数</div>
+        <div class="summary-value">{{ stats.total }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">借款 USDT</div>
+        <div class="summary-value amount">{{ displayPrepayUsdt(stats.borrowUsdtAmount) }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">借款人民币</div>
+        <div class="summary-value amount-green">¥{{ displayPrepayCny(stats.borrowCnyAmount) }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">还款 USDT</div>
+        <div class="summary-value amount">{{ displayPrepayUsdt(stats.repayUsdtAmount) }}</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-label">还款人民币</div>
+        <div class="summary-value amount-green">¥{{ displayPrepayCny(stats.repayCnyAmount) }}</div>
+      </div>
+    </div>
+    <p v-if="stats && !query.status" class="stats-hint">未筛状态时统计不含已取消订单。筛选「已完成」可只看已生效金额；筛选「已取消」可查看取消单合计</p>
+    <p v-else-if="stats && query.status !== 'completed'" class="stats-hint">筛选「已完成」可只看已生效金额</p>
+
     <PageTable
       :data="list"
       :total="total"
@@ -315,7 +340,7 @@ import {
 } from '@/utils/financeValidation'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
 import { calcEffectiveRate, calcCnyFromUsdtWithMarkup, calcUsdtFromCny, displayCalcAmount } from '@/utils/usdtAmountCalc'
-import type { PrepayOrder, PrepayOrderQuery, OkxRateItem, MerchantSelectInfo } from '@/types'
+import type { PrepayOrder, PrepayOrderQuery, PrepayOrderStats, OkxRateItem, MerchantSelectInfo } from '@/types'
 
 const authStore = useAuthStore()
 const canManage = computed(() => authStore.hasPermission('finance.prepay.manage'))
@@ -341,6 +366,7 @@ function positiveDecimalRule(label: string) {
 const loading = ref(false)
 const list = ref<PrepayOrder[]>([])
 const total = ref(0)
+const stats = ref<PrepayOrderStats | null>(null)
 const dateRange = ref<[string, string] | null>(null)
 const query = reactive<PrepayOrderQuery>({ pageNumber: 1, pageSize: 20 })
 
@@ -363,10 +389,26 @@ function onOrderTypeFilterChange() {
   if (query.orderType !== 'repay') query.repayMethod = ''
 }
 
+function statsParams(params: PrepayOrderQuery): Omit<PrepayOrderQuery, 'pageNumber' | 'pageSize'> {
+  const next = { ...params }
+  delete next.pageNumber
+  delete next.pageSize
+  return next
+}
+
+async function loadStats(params: PrepayOrderQuery) {
+  try {
+    stats.value = await prepayApi.getStats(statsParams(params))
+  } catch {
+    stats.value = null
+  }
+}
+
 async function loadData() {
   loading.value = true
   try {
-    const res = await prepayApi.getList(buildParams())
+    const params = buildParams()
+    const [res] = await Promise.all([prepayApi.getList(params), loadStats(params)])
     list.value = res.records ?? []
     total.value = res.totalRow ?? 0
   } finally {
@@ -818,6 +860,12 @@ onMounted(loadData)
 
 <style scoped>
 .panel-toolbar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+.summary-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+.summary-item { min-width: 140px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
+.summary-label { font-size: 12px; color: #334155; margin-bottom: 4px; }
+.summary-value { font-size: 16px; font-weight: 600; color: #1e293b; }
+.amount { color: #1e293b; font-weight: 600; }
+.stats-hint { margin: 0 0 12px; font-size: 12px; color: #334155; }
 .amount-green { color: #059669; font-weight: 600; }
 .amount-warn { color: #d97706; font-weight: 600; }
 .preview-amount { font-weight: 600; color: #1e293b; }

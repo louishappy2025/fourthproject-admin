@@ -1696,6 +1696,17 @@ export interface PrepayOrder {
   updatedAt?: string
 }
 
+/** GET /api/prepay/orders/stats，与列表筛选联动；借款与还预付分开统计 */
+export interface PrepayOrderStats {
+  total: number
+  borrowCount: number
+  borrowUsdtAmount: number
+  borrowCnyAmount: number
+  repayCount: number
+  repayUsdtAmount: number
+  repayCnyAmount: number
+}
+
 export interface PrepayOrderQuery {
   pageNumber?: number
   pageSize?: number
