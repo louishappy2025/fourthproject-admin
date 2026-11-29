@@ -49,10 +49,6 @@
               <div class="abnormal-guide-copy">
                 <p class="abnormal-guide-hint">{{ ABNORMAL_RECEIPT_HINT }}</p>
                 <p v-if="extraAbnormalRemark">{{ extraAbnormalRemark }}</p>
-                <button type="button" class="abnormal-open-ali" @click="openAlipayApp">
-                  <img src="/cashier/icon-ali-on-blue.svg" alt="">
-                  打开支付宝
-                </button>
               </div>
             </div>
             <div class="abnormal-guide-mail">
@@ -80,6 +76,10 @@
                   复制
                 </button>
               </div>
+              <button type="button" class="abnormal-open-ali" @click="openAlipayApp">
+                <img src="/cashier/icon-ali.svg" alt="">
+                打开支付宝
+              </button>
             </div>
           </div>
 
@@ -4971,17 +4971,18 @@ onBeforeUnmount(() => {
 }
 
 .abnormal-open-ali {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   width: 100%;
   height: 36px;
-  margin-top: 8px;
+  margin-top: 2px;
   border: 0;
   border-radius: 18px;
-  background: #1677ff;
-  color: #fff;
+  background: #fff;
+  color: #1677ff;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
