@@ -10,7 +10,7 @@
     <el-tabs v-model="activeTab">
       <el-tab-pane label="产品费率" name="bind">
         <p class="hint">
-          各行费率按百分比填写（如 13 表示 13%），输入值为含代理佣金的合计。未绑定产品可点行内「绑定」；已绑定可点「解绑」或勾选后批量保存/解绑。
+          各行按百分比填写商户实际支付的总费率（如 13 表示 13%），已含代理佣金，不要再加。「代理」列只说明其中分给代理的部分。须小于 100%，且不能低于代理佣金。
         </p>
 
         <el-table
@@ -32,7 +32,7 @@
           </el-table-column>
           <el-table-column label="建议费率" width="88" align="right">
             <template #default="{ row }">
-              {{ row.suggestedRate != null ? formatPayMerchantRatePct(row.suggestedRate) : '—' }}
+              {{ row.defaultMerchantRate != null ? formatPayMerchantRatePct(row.defaultMerchantRate) : '—' }}
             </template>
           </el-table-column>
           <el-table-column label="已绑定" width="72" align="center">
@@ -47,7 +47,7 @@
                 <el-input-number
                   :model-value="rateToPctInput(row.merchantRate) ?? 0"
                   :min="0"
-                  :max="100"
+                  :max="99.99"
                   :step="0.01"
                   :precision="2"
                   size="small"
@@ -173,10 +173,12 @@ import type { TableInstance } from 'element-plus'
 import { payMerchantApi } from '@/api/merchant'
 import {
   formatPayMerchantRatePct,
+  payMerchantRateError,
   pctInputToRate,
   rateToPctInput,
   roundPayMerchantRate,
   roundPayMerchantSingleFee,
+  suggestPayMerchantRate,
 } from '@/utils/payMerchantRate'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import type { MerchantProductForBind, MerchantRateBindForm } from '@/types'
@@ -185,7 +187,7 @@ interface BindRow {
   productId: number
   productName: string
   status: number
-  suggestedRate: number | null
+  defaultMerchantRate: number | null
   agentPayRate: number | null
   alreadyBound: boolean
   currentRateId: number | null
@@ -227,7 +229,7 @@ function resolveBindRowMerchantRate(item: MerchantProductForBind): number {
   if (item.alreadyBound && item.currentMerchantRate != null) {
     return roundPayMerchantRate(item.currentMerchantRate)
   }
-  return roundPayMerchantRate(item.suggestedRate)
+  return suggestPayMerchantRate(item.defaultMerchantRate)
 }
 
 function resolveBindRowSingleFee(item: MerchantProductForBind): number {
@@ -242,7 +244,7 @@ function mapBindRow(item: MerchantProductForBind): BindRow {
     productId: item.productId,
     productName: item.productName,
     status: item.status,
-    suggestedRate: item.suggestedRate,
+    defaultMerchantRate: item.defaultMerchantRate,
     agentPayRate: item.agentPayRate,
     alreadyBound: item.alreadyBound,
     currentRateId: item.currentRateId,
@@ -300,7 +302,15 @@ async function onOpen() {
   await loadRows()
 }
 
+function warnRate(row: { merchantRate: number; agentPayRate: number | null; productName?: string }): boolean {
+  const message = payMerchantRateError(row.merchantRate, row.agentPayRate)
+  if (!message) return false
+  ElMessage.warning(row.productName ? `「${row.productName}」${message}` : message)
+  return true
+}
+
 async function handleRowBind(row: BindRow) {
+  if (warnRate(row)) return
   rowActionId.value = row.productId
   try {
     await payMerchantApi.setRate(props.merchantId, {
@@ -346,6 +356,8 @@ async function handleBind() {
     ElMessage.warning('请至少勾选一个产品')
     return
   }
+  const invalid = bindSelected.value.find(row => payMerchantRateError(row.merchantRate, row.agentPayRate))
+  if (invalid && warnRate(invalid)) return
   const payload: MerchantRateBindForm = {
     items: bindSelected.value.map(row => ({
       productId: row.productId,

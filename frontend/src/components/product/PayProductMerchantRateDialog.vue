@@ -47,7 +47,7 @@
       </el-table-column>
       <el-table-column label="商户费率" width="88" align="right">
         <template #default="{ row }">
-          <span v-if="row.bound">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.merchantRate, row.agentPayRate)) }}</span>
+          <span v-if="row.bound">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.merchantRate)) }}</span>
           <span v-else class="text-muted">—</span>
         </template>
       </el-table-column>
@@ -94,7 +94,7 @@
             <el-input-number
               v-model="editMerchantRatePct"
               :min="0"
-              :max="100"
+              :max="99.99"
               :step="0.01"
               :precision="2"
               placeholder="如 1 表示 1%"
@@ -102,7 +102,7 @@
             />
             <span class="rate-suffix">%</span>
           </div>
-          <p class="form-hint">按百分比填写，如 1 表示 1%{{ editAgentHint ? `。${editAgentHint}` : '' }}</p>
+          <p class="form-hint">按百分比填写，如 1 表示 1%，须小于 100%。这是商户实际支付的总费率{{ editAgentHint ? `，${editAgentHint}` : '' }}</p>
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="editForm.singleFee" :min="0" :precision="2" style="width: 100%" />
@@ -133,6 +133,7 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import {
   displayPayMerchantRate,
+  payMerchantRateError,
   formatPayMerchantRatePct,
   formatAgentPayRateHint,
   pctInputToRate,
@@ -206,8 +207,8 @@ function onOpen() {
 function openEditForm(row: ProductMerchantRate) {
   editingRow.value = row
   editForm.merchantRate = row.bound
-    ? displayPayMerchantRate(row.merchantRate, row.agentPayRate)
-    : suggestPayMerchantRate(row.productDefaultRate, row.agentPayRate)
+    ? displayPayMerchantRate(row.merchantRate)
+    : suggestPayMerchantRate(row.productDefaultRate)
   editForm.singleFee = row.bound
     ? (row.singleFee ?? 0)
     : (row.productDefaultSingleFee ?? 0)
@@ -216,6 +217,11 @@ function openEditForm(row: ProductMerchantRate) {
 
 async function saveRate() {
   if (!editingRow.value) return
+  const rateError = payMerchantRateError(editForm.merchantRate, editingRow.value.agentPayRate)
+  if (rateError) {
+    ElMessage.warning(rateError)
+    return
+  }
   saving.value = true
   try {
     await payProductApi.updateMerchantRate(props.productId, editingRow.value.merchantId, {

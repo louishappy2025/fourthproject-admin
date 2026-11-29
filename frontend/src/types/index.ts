@@ -972,7 +972,7 @@ export interface MerchantRate {
   /** 产品建议默认费率，批量绑定时预填用 */
   productDefaultRate?: number | null
   productDefaultSingleFee?: number | null
-  /** 所属代理代收佣金；展示/输入 = merchantRate + agentPayRate */
+  /** 所属代理代收佣金，只说明其中分给代理的部分，不加入 merchantRate */
   agentPayRate?: number | null
   createdAt?: string
 }

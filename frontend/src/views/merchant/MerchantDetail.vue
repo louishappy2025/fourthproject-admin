@@ -62,7 +62,7 @@
           <el-table :data="rates" size="small" style="width: 100%" :border="false" :row-class-name="rateRowClassName">
             <el-table-column label="产品" prop="productName" min-width="100" />
             <el-table-column label="商户费率" min-width="100">
-              <template #default="{ row }">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.merchantRate, row.agentPayRate)) }}</template>
+              <template #default="{ row }">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.merchantRate)) }}</template>
             </el-table-column>
             <el-table-column label="代理佣金" min-width="88" align="right">
               <template #default="{ row }">
@@ -137,7 +137,7 @@
             <el-input-number
               v-model="merchantRatePct"
               :min="0"
-              :max="100"
+              :max="99.99"
               :step="0.01"
               :precision="2"
               placeholder="如 13 表示 13%"
@@ -145,7 +145,7 @@
             />
             <span class="rate-suffix">%</span>
           </div>
-          <p class="form-hint">按百分比填写，如 13 表示 13%{{ rateAgentHint ? `。${rateAgentHint}` : '' }}</p>
+          <p class="form-hint">按百分比填写，如 13 表示 13%，须小于 100%。这是商户实际支付的总费率{{ rateAgentHint ? `，${rateAgentHint}` : '' }}</p>
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="rateForm.singleFee" :min="0" :precision="2" style="width: 100%" />
@@ -197,6 +197,7 @@ import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import { parseSettleTime } from '@/utils/settleTime'
 import {
   displayPayMerchantRate,
+  payMerchantRateError,
   formatPayMerchantRatePct,
   formatAgentPayRateHint,
   pctInputToRate,
@@ -345,7 +346,7 @@ function openRateForm(rate: MerchantRate | null) {
   if (rate) {
     Object.assign(rateForm, {
       productId: rateLineProductId(rate),
-      merchantRate: displayPayMerchantRate(rate.merchantRate, rate.agentPayRate),
+      merchantRate: displayPayMerchantRate(rate.merchantRate),
       singleFee: rate.singleFee ?? 0,
     })
   } else {
@@ -358,7 +359,7 @@ async function onRateProductChange(productId: number) {
   if (editingRate.value || !productId) return
   try {
     const detail = await payProductApi.getDetail(productId)
-    rateForm.merchantRate = suggestPayMerchantRate(detail.defaultMerchantRate, merchantAgentPayRate.value)
+    rateForm.merchantRate = suggestPayMerchantRate(detail.defaultMerchantRate)
     rateForm.singleFee = detail.defaultSingleFee ?? 0
   } catch {
     /* 预填失败不影响手动输入 */
@@ -368,6 +369,11 @@ async function onRateProductChange(productId: number) {
 async function saveRate() {
   if (!rateForm.productId) {
     ElMessage.warning('请选择产品')
+    return
+  }
+  const rateError = payMerchantRateError(rateForm.merchantRate, editingRate.value?.agentPayRate ?? merchantAgentPayRate.value)
+  if (rateError) {
+    ElMessage.warning(rateError)
     return
   }
   rateSaving.value = true

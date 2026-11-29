@@ -78,7 +78,7 @@
             <el-input-number
               v-model="payRatePct"
               :min="0"
-              :max="100"
+              :max="99.99"
               :step="0.01"
               :precision="2"
               placeholder="如 0.3 表示 0.3%"
@@ -86,14 +86,14 @@
             />
             <span class="rate-suffix">%</span>
           </div>
-          <p class="form-hint">按百分比填写，如 0.3 表示 0.3%</p>
+          <p class="form-hint">按百分比填写，如 0.3 表示 0.3%，须小于 100%。佣金从商户手续费中拆出，不另加；修改后商户实际扣费不变。</p>
         </el-form-item>
         <el-form-item label="代付费率">
           <div class="rate-input">
             <el-input-number
               v-model="withdrawRatePct"
               :min="0"
-              :max="100"
+              :max="99.99"
               :step="0.01"
               :precision="2"
               placeholder="如 0.4 表示 0.4%"
@@ -101,7 +101,7 @@
             />
             <span class="rate-suffix">%</span>
           </div>
-          <p class="form-hint">按百分比填写，如 0.4 表示 0.4%</p>
+          <p class="form-hint">按百分比填写，如 0.4 表示 0.4%，须小于 100%。新费率不能高于名下商户的最低产品费率。</p>
         </el-form-item>
         <el-form-item label="U充值上浮">
           <el-input-number v-model="form.usdtMarkup" :min="0" :step="0.01" :precision="2" style="width: 100%" placeholder="如 0.20 元/USDT" />
@@ -146,7 +146,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { Agent, AgentForm, AgentQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
+import { payMerchantRateError, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
 const authStore = useAuthStore()
 const { canWrite } = useTenantBusinessWrite()
@@ -262,6 +262,11 @@ function buildPayload(): AgentForm {
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
+  const rateError = payMerchantRateError(form.payRate ?? 0) || payMerchantRateError(form.withdrawRate ?? 0)
+  if ((form.payRate != null || form.withdrawRate != null) && rateError) {
+    ElMessage.warning(rateError)
+    return
+  }
   saving.value = true
   try {
     const payload = buildPayload()

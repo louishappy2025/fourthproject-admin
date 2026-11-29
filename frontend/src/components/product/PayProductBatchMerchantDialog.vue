@@ -9,7 +9,7 @@
     @open="onOpen"
   >
     <p class="hint">
-      对已勾选且已绑定的商户设置统一费率（含代理佣金的合计值）。未绑定商户会被跳过，请先在列表里绑定或使用「全部绑定」。
+      对已勾选且已绑定的商户设置统一总费率（已含代理佣金，不要再加）。须小于 100%，且不能低于该商户的代理佣金。未绑定商户会被跳过。
     </p>
 
     <el-form inline class="rate-form" label-width="88px">
@@ -18,7 +18,7 @@
           <el-input-number
             v-model="merchantRatePct"
             :min="0"
-            :max="100"
+            :max="99.99"
             :step="0.01"
             :precision="2"
             placeholder="如 1 表示 1%"
@@ -67,7 +67,7 @@
       </el-table-column>
       <el-table-column label="当前费率" min-width="100" align="right">
         <template #default="{ row }">
-          <span v-if="row.bound && row.currentMerchantRate != null">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.currentMerchantRate, row.agentPayRate)) }}</span>
+          <span v-if="row.bound && row.currentMerchantRate != null">{{ formatPayMerchantRatePct(displayPayMerchantRate(row.currentMerchantRate)) }}</span>
           <span v-else class="text-muted">—</span>
         </template>
       </el-table-column>
@@ -99,6 +99,7 @@ import { payProductApi } from '@/api/product'
 import {
   displayPayMerchantRate,
   formatPayMerchantRatePct,
+  payMerchantRateError,
   pctInputToRate,
   rateToPctInput,
   suggestPayMerchantRate,
@@ -170,7 +171,7 @@ async function onOpen() {
   try {
     const list = await payProductApi.getMerchants(props.productId)
     const first = list[0]
-    form.merchantRate = suggestPayMerchantRate(first?.productDefaultRate, null)
+    form.merchantRate = suggestPayMerchantRate(first?.productDefaultRate)
     form.singleFee = first?.productDefaultSingleFee ?? 0
 
     rows.value = (list || []).map((m: ProductMerchantRate) => ({
@@ -193,6 +194,12 @@ async function onOpen() {
 }
 
 async function handleSubmit() {
+  const belowAgent = selectedRows.value.find(row => row.bound && payMerchantRateError(form.merchantRate, row.agentPayRate))
+  const rateError = payMerchantRateError(form.merchantRate, belowAgent?.agentPayRate)
+  if (rateError) {
+    ElMessage.warning(rateError)
+    return
+  }
   const boundIds = selectedRows.value.filter(row => row.bound).map(row => row.merchantId)
   const skipped = selectedRows.value.length - boundIds.length
   if (boundIds.length === 0) {

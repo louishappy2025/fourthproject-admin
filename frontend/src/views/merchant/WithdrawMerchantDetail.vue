@@ -102,7 +102,7 @@
             <el-input-number
               v-model="merchantRatePct"
               :min="0"
-              :max="100"
+              :max="99.99"
               :step="0.01"
               :precision="2"
               placeholder="如 13 表示 13%"
@@ -110,7 +110,7 @@
             />
             <span class="rate-suffix">%</span>
           </div>
-          <p class="form-hint">按百分比填写，如 13 表示 13%</p>
+          <p class="form-hint">按百分比填写，如 13 表示 13%，须小于 100%。这是商户实际支付的总费率，不能低于所属代理的代付佣金。</p>
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="rateForm.singleFee" :min="0" :precision="2" style="width: 100%" />
@@ -182,7 +182,7 @@ import { withdrawChannelApi } from '@/api/channel'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import { fixedAmountsToText } from '@/utils/amountLimit'
-import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
+import { payMerchantRateError, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 import type {
   Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq,
   ProductOption, ChannelOption, MerchantProductChannel, MerchantProductChannelForm, MerchantGroup,
@@ -308,6 +308,11 @@ function openRateForm(rate: MerchantRate | null) {
 async function saveRate() {
   if (!rateForm.productId) {
     ElMessage.warning('请选择产品')
+    return
+  }
+  const rateError = payMerchantRateError(rateForm.merchantRate)
+  if (rateError) {
+    ElMessage.warning(rateError)
     return
   }
   rateSaving.value = true

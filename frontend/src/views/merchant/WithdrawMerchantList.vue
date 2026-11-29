@@ -235,6 +235,7 @@
           <el-select v-model="form.agentId" filterable clearable placeholder="选填" style="width: 100%">
             <el-option v-for="a in agentOptions" :key="a.id" :label="a.account" :value="a.id" />
           </el-select>
+          <div class="form-hint">更换代理时，新代理的代付佣金不能高于该商户已绑定产品的最低费率。商户实际扣费不变。</div>
         </el-form-item>
         <el-form-item label="商户分组">
           <el-select v-model="form.groupId" filterable clearable placeholder="不分组" style="width: 100%">

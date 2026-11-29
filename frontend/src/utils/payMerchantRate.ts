@@ -1,6 +1,6 @@
 /**
- * 代收商户产品费率展示/预填（docs/api-merchant.md 4.A.7、api-supply-chain.md 5.20A）
- * 运营展示与输入均为 merchantRate + agentPayRate 合计值，提交时直接传 merchantRate 字段。
+ * 代收商户产品费率展示/预填（docs/api-merchant.md 4.A.7）
+ * merchantRate 已是含代理佣金的总费率，展示、预填、提交都直接用它，不得再加 agentPayRate。
  */
 
 import { AMOUNT_DECIMALS } from '@/utils/amountFormat'
@@ -10,6 +10,9 @@ export const PAY_MERCHANT_RATE_DECIMALS = 4
 
 /** 费率百分比展示精度（如 1.25%） */
 export const PAY_MERCHANT_RATE_PCT_DECIMALS = 2
+
+/** 百分比输入上限：费率须小于 1，即小于 100% */
+export const PAY_MERCHANT_RATE_MAX_PCT = 99.99
 
 function roundToNumber(n: number, digits: number): number {
   const factor = 10 ** digits
@@ -39,20 +42,27 @@ export function roundPayMerchantSingleFee(fee: number | null | undefined): numbe
   return roundToNumber(fee, AMOUNT_DECIMALS)
 }
 
-export function displayPayMerchantRate(merchantRate?: number | null, agentPayRate?: number | null): number {
-  const base = normalizePayMerchantRate(merchantRate) ?? 0
-  const agent = normalizePayMerchantRate(agentPayRate) ?? 0
-  return roundPayMerchantRate(base + agent)
+/** 展示/预填直接用商户总费率，不再叠加代理佣金 */
+export function displayPayMerchantRate(merchantRate?: number | null): number {
+  return normalizePayMerchantRate(merchantRate) ?? 0
 }
 
-/** 批量绑定预填：产品建议默认 + 代理佣金 */
-export function suggestPayMerchantRate(
-  productDefaultRate?: number | null,
-  agentPayRate?: number | null,
-): number {
-  return roundPayMerchantRate(
-    (normalizePayMerchantRate(productDefaultRate) ?? 0) + (normalizePayMerchantRate(agentPayRate) ?? 0),
-  )
+/** 新增绑定时用产品默认费率预填，不叠加代理佣金 */
+export function suggestPayMerchantRate(productDefaultRate?: number | null): number {
+  return normalizePayMerchantRate(productDefaultRate) ?? 0
+}
+
+/** 提交前校验：取值 [0, 1)，且不得低于所属代理佣金 */
+export function payMerchantRateError(rate?: number | null, agentRate?: number | null): string | null {
+  const n = rate == null || !Number.isFinite(Number(rate)) ? null : Number(rate)
+  if (n == null || n < 0 || n >= 1) {
+    return '费率须大于等于 0 且小于 100%（如 5 表示 5%）'
+  }
+  const agent = normalizePayMerchantRate(agentRate)
+  if (agent != null && agent > 0 && n < agent) {
+    return `商户费率不能低于所属代理的佣金费率 ${formatPayMerchantRatePct(agent)}`
+  }
+  return null
 }
 
 export function formatPayMerchantRatePct(rate: number): string {
@@ -75,5 +85,5 @@ export function pctInputToRate(pct: number | null | undefined): number | null {
 
 export function formatAgentPayRateHint(agentPayRate?: number | null): string {
   if (agentPayRate == null || agentPayRate <= 0) return ''
-  return `含代理 ${formatPayMerchantRatePct(agentPayRate)}`
+  return `其中代理 ${formatPayMerchantRatePct(agentPayRate)}`
 }
