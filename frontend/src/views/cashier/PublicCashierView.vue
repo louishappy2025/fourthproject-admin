@@ -41,9 +41,43 @@
             <p>系统检测到订单存在异常，正在加急处理</p>
           </div>
 
-          <div v-if="session.abnormalRemark" class="abnormal-remark">
-            <strong>异常说明</strong>
-            <p>{{ session.abnormalRemark }}</p>
+          <div class="abnormal-guide">
+            <div class="abnormal-guide-warn">
+              <div class="abnormal-guide-label">
+                <span class="abnormal-guide-bang" aria-hidden="true">!</span>
+                <strong>异常说明</strong>
+              </div>
+              <div class="abnormal-guide-copy">
+                <p>{{ ABNORMAL_RECEIPT_HINT }}</p>
+                <p v-if="extraAbnormalRemark">{{ extraAbnormalRemark }}</p>
+              </div>
+            </div>
+            <div class="abnormal-guide-mail">
+              <span class="abnormal-guide-clip" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.8">
+                  <rect x="7" y="5" width="10" height="15" rx="1.6" />
+                  <rect x="9" y="3" width="6" height="3.2" rx="1" fill="#fff" stroke="none" />
+                  <path d="M10 11h4M10 14h4M10 17h3" stroke-linecap="round" />
+                </svg>
+              </span>
+              <p>请前往支付宝账单界面，点击该笔转账账单详情底部，点击申请电子回单，发送至我们指定的邮箱！</p>
+              <div class="abnormal-guide-addr">
+                <span class="abnormal-guide-env" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2f7bff" stroke-width="1.8">
+                    <rect x="3" y="6" width="18" height="12" rx="2" />
+                    <path d="M4 7.5 12 13l8-5.5" />
+                  </svg>
+                </span>
+                <strong>{{ ABNORMAL_RECEIPT_EMAIL }}</strong>
+                <button type="button" @click="copyText(ABNORMAL_RECEIPT_EMAIL)">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">
+                    <rect x="8" y="8" width="11" height="12" rx="2" />
+                    <path d="M6 15V6a2 2 0 0 1 2-2h9" />
+                  </svg>
+                  复制
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="abnormal-steps">
@@ -1701,6 +1735,13 @@ const createdAtText = computed(() => {
 const expireAtText = computed(() => {
   const ms = parseDateMs(session.value?.expireAt) ?? parseDateMs(session.value?.matchExpireAt)
   return ms != null ? formatLocalDateTime(ms) : '-'
+})
+const ABNORMAL_RECEIPT_EMAIL = 'abpay9999@gmail.com'
+const ABNORMAL_RECEIPT_HINT = '上传回单不正确，请联系客服提供正确回单'
+const extraAbnormalRemark = computed(() => {
+  const remark = session.value?.abnormalRemark?.trim() ?? ''
+  if (!remark || remark === ABNORMAL_RECEIPT_HINT) return ''
+  return remark
 })
 const abnormalAtText = computed(() => {
   const ms = parseDateMs(session.value?.abnormalAt)
@@ -4851,6 +4892,7 @@ onBeforeUnmount(() => {
 }
 
 .abnormal-hero,
+.abnormal-guide,
 .abnormal-steps,
 .page-abnormal .expire-card,
 .abnormal-tips,
@@ -4886,27 +4928,125 @@ onBeforeUnmount(() => {
   color: #8c8c8c;
 }
 
-.abnormal-remark {
-  position: relative;
-  z-index: 1;
-  margin: 10px 0 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #fff7e6;
-  color: #d46b08;
+.abnormal-guide {
+  flex-shrink: 0;
+  margin: 12px 0 0;
+  padding: 10px;
+  border-radius: 16px;
+  background: #ffe14a;
+  border: 2px solid #ffc400;
 }
 
-.abnormal-remark strong {
-  display: block;
-  margin-bottom: 4px;
+.abnormal-guide-warn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 8px;
+}
+
+.abnormal-guide-label {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ff7a00;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.abnormal-guide-bang {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ff3b30;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+}
+
+.abnormal-guide-copy {
+  flex: 1;
+  min-width: 0;
+  color: #f08c00;
   font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
 }
 
-.abnormal-remark p {
+.abnormal-guide-copy p {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
   word-break: break-word;
+}
+
+.abnormal-guide-copy p + p {
+  margin-top: 4px;
+}
+
+.abnormal-guide-mail {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 8px;
+  align-items: start;
+  padding: 10px 10px 8px;
+  border-radius: 12px;
+  background: #2f80ff;
+  color: #fff;
+}
+
+.abnormal-guide-clip {
+  display: flex;
+  margin-top: 2px;
+}
+
+.abnormal-guide-mail > p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.abnormal-guide-addr {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.abnormal-guide-env {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.abnormal-guide-addr strong {
+  flex: 1;
+  min-width: 0;
+  color: #1677ff;
+  font-size: 14px;
+  font-weight: 800;
+  word-break: break-all;
+}
+
+.abnormal-guide-addr button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #2f80ff;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .resubmit-box {
