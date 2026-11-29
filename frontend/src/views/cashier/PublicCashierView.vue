@@ -1478,12 +1478,12 @@ function payRemindActive() {
 
 function startRemind() {
   if (remindNextAt) return
-  remindNextAt = Date.now() + 30_000
+  remindNextAt = Date.now() + 10_000
 }
 
 function tickPayRemind() {
   if (!remindNextAt || Date.now() < remindNextAt) return
-  remindNextAt = Date.now() + 60_000
+  remindNextAt = Date.now() + 30_000
   if (!payRemindActive()) return
   showRemind.value = true
 }
