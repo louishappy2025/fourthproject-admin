@@ -1057,6 +1057,15 @@
           </div>
         </div>
 
+        <div v-if="showProofRequired" class="overlay overlay-remind overlay-proof-required">
+          <div class="proof-required-card">
+            <button type="button" class="proof-required-close" aria-label="关闭" @click="showProofRequired = false">×</button>
+            <h3>请先上传付款凭证</h3>
+            <p>未上传付款截图可能无法到账</p>
+            <button type="button" class="proof-required-go" @click="goUploadProof">上传付款截图</button>
+          </div>
+        </div>
+
         <div v-if="showRemind" class="overlay overlay-remind overlay-pay-remind">
           <div class="remind-card">
             <button type="button" class="remind-close" aria-label="关闭" @click="showRemind = false">×</button>
@@ -1145,6 +1154,7 @@ const rematching = ref(false)
 const cancelling = ref(false)
 const showIntro = ref(false)
 const showRemind = ref(false)
+const showProofRequired = ref(false)
 const showCancelConfirm = ref(false)
 const cancelPick = ref('')
 const showRematchConfirm = ref(false)
@@ -1470,7 +1480,7 @@ const REMIND_PHASES: CashierPhase[] = ['matched', 'iframe', 'pay_link']
 function payRemindActive() {
   const phase = session.value?.phase
   if (proofNotRequired.value) return false
-  if (!phase || !REMIND_PHASES.includes(phase) || showIntro.value || uploading.value || showCancelConfirm.value || showRematchConfirm.value) return false
+  if (!phase || !REMIND_PHASES.includes(phase) || showIntro.value || uploading.value || showCancelConfirm.value || showRematchConfirm.value || showProofRequired.value) return false
   if (phase === 'matched' && matchTimedOut.value) return false
   if (payDeadlineMs.value != null && payRemainMs.value <= 0) return false
   return true
@@ -1650,7 +1660,10 @@ function applySession(next: PublicCashierSession) {
   if (next.phase === 'abnormal') restoreResubmitPayee()
   else rememberResubmitPayee(null)
   maybeShowIntro()
-  if (!next.phase || !REMIND_PHASES.includes(next.phase)) showRemind.value = false
+  if (!next.phase || !REMIND_PHASES.includes(next.phase)) {
+    showRemind.value = false
+    showProofRequired.value = false
+  }
   if (next.phase === 'pending_review' || next.phase === 'abnormal') {
     stopPoll()
     stopTick()
@@ -1996,10 +2009,15 @@ function contactCashierCs() {
   ElMessage.info('请联系在线客服协助处理')
 }
 
+function goUploadProof() {
+  showProofRequired.value = false
+  pickAlbum()
+}
+
 function onPaidUpload() {
   if (!canSubmitProof.value) return
   if (!proofItems.value.length) {
-    ElMessage.warning('请先上传付款凭证')
+    showProofRequired.value = true
     return
   }
   void submitProof(proofItems.value.map(item => item.file))
@@ -4263,6 +4281,55 @@ onBeforeUnmount(() => {
   color: #1677ff;
   font-size: 18px;
   font-weight: 700;
+}
+
+.overlay-proof-required { z-index: 48; }
+.proof-required-card {
+  position: relative;
+  width: calc(100% - 48px);
+  max-width: 320px;
+  padding: 28px 20px 20px;
+  border-radius: 18px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+}
+.proof-required-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.proof-required-card h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #111;
+  line-height: 1.4;
+}
+.proof-required-card p {
+  margin: 8px 0 16px;
+  font-size: 15px;
+  color: #434343;
+  line-height: 1.5;
+}
+.proof-required-go {
+  width: 100%;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .remind-card {
