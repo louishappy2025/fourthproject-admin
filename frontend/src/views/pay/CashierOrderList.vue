@@ -233,6 +233,13 @@
             <div class="table-actions table-actions--cols-3">
               <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
               <el-button
+                v-if="row.cashierUrl"
+                text
+                type="primary"
+                size="small"
+                @click="copyText(row.cashierUrl)"
+              >复制链接</el-button>
+              <el-button
                 v-if="canMatchReview && canShowPayMatchReview(row)"
                 text
                 type="primary"
@@ -312,6 +319,7 @@
 defineOptions({ name: 'PayCashierOrders' })
 import { ref, reactive, watch, onMounted, onUnmounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { copyText } from '@/utils/clipboard'
 import { Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'

@@ -18,6 +18,10 @@
           </div>
           <div class="review-row amount-row"><span>支付金额</span><strong>{{ formatCnyYuan(order.amount) }}</strong></div>
           <div class="review-row"><span>会员 ID</span><strong class="mono">{{ order.payerUserName || '-' }}</strong></div>
+          <div v-if="order.cashierUrl" class="review-row">
+            <span>收银台</span>
+            <el-button link type="primary" @click="copyText(order.cashierUrl)">复制链接</el-button>
+          </div>
           <div class="review-row">
             <span>付款人</span>
             <span class="payer-name-cell">
@@ -138,6 +142,7 @@ import { cashierBlacklistApi } from '@/api/cashierBlacklist'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import { copyText } from '@/utils/clipboard'
 import { formatCashierStatsTime, hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, matchApproveConfirmText, matchRejectHint, withdrawSourceLabel } from '@/utils/order'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawPayMethodLabel } from '@/utils/product'

@@ -153,6 +153,13 @@
           <template #default="{ row }">
             <div class="table-actions">
             <el-button text type="primary" size="small" @click="viewDetail(row.platformOrderNo)">详情</el-button>
+            <el-button
+              v-if="row.cashierUrl"
+              text
+              type="primary"
+              size="small"
+              @click="copyText(row.cashierUrl)"
+            >复制链接</el-button>
 
             <!-- 转发：内联 popover 选通道 -->
             <el-popover
@@ -323,6 +330,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { copyText } from '@/utils/clipboard'
 import { Refresh, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'

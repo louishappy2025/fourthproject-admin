@@ -42,6 +42,11 @@
         <div class="review-card-line"><span>创建时间</span><strong>{{ formatProofTime(row.createdAt) }}</strong></div>
         <div class="review-card-line"><span>凭证时间</span><strong>{{ formatProofTime(row.matchProofAt) }}</strong></div>
         <el-button
+          v-if="row.cashierUrl"
+          class="review-card-btn"
+          @click="copyText(row.cashierUrl)"
+        >复制链接</el-button>
+        <el-button
           v-if="canShowPayMatchReview(row)"
           type="primary"
           class="review-card-btn"
@@ -120,15 +125,24 @@
         <el-table-column label="凭证时间" min-width="170">
           <template #default="{ row }">{{ formatProofTime(row.matchProofAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="100" fixed="right" align="center">
+        <el-table-column label="操作" width="112" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button
-              v-if="canShowPayMatchReview(row)"
-              text
-              type="primary"
-              size="small"
-              @click="openReview(row)"
-            >审核</el-button>
+            <div v-if="canShowPayMatchReview(row) || row.cashierUrl" class="review-ops">
+              <el-button
+                v-if="canShowPayMatchReview(row)"
+                text
+                type="primary"
+                size="small"
+                @click="openReview(row)"
+              >审核</el-button>
+              <el-button
+                v-if="row.cashierUrl"
+                text
+                type="primary"
+                size="small"
+                @click="copyText(row.cashierUrl)"
+              >复制链接</el-button>
+            </div>
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
@@ -150,6 +164,7 @@ import { payApi } from '@/api/pay'
 import { useAppStore } from '@/stores/app'
 import type { PayOrder } from '@/types'
 import { canShowPayMatchReview, formatCashierStatsTime } from '@/utils/order'
+import { copyText } from '@/utils/clipboard'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { nowMsWithSkew, parseCstMs, syncServerClock } from '@/utils/serverClock'
 
@@ -577,6 +592,12 @@ onUnmounted(() => {
 
 .review-card .payer-stats {
   margin-top: 8px;
+}
+
+.review-ops {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .review-card-btn {

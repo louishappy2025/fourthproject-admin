@@ -276,6 +276,12 @@
       <div class="dialog-footer">
         <div class="action-btns">
           <el-button
+            v-if="order?.cashierUrl"
+            type="primary"
+            plain
+            @click="copyText(order.cashierUrl)"
+          >复制链接</el-button>
+          <el-button
             v-if="!cashierOrder && canForward && order && canShowOrderForward(order)"
             type="primary"
             popper-class="ch-dropdown"
@@ -461,6 +467,7 @@
 <script setup lang="ts">
 import { ref, computed, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { copyText } from '@/utils/clipboard'
 import StatusTag from './components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'

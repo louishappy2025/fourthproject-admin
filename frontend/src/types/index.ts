@@ -319,6 +319,8 @@ export interface PayOrder {
   payerStats?: CashierUserStats | null
   /** 收银台撮合：付款人真实姓名 */
   payerRealName?: string | null
+  /** 下单时保存的收银台页面链接；非收银台订单为 null */
+  cashierUrl?: string | null
   /** locked / proof_submitted / success / failed / released */
   matchStatus?: string | null
   matchProofPath?: string | null
