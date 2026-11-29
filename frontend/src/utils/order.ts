@@ -65,6 +65,13 @@ export function isOrderConcurrentConflict(err: unknown): boolean {
   return status === 409 || status === 503
 }
 
+/** 代付手动转发：提交前订单已被收银台撮合或已转发，未提交三方（docs 3.11） */
+export function isWithdrawForwardStatusChanged(err: unknown): boolean {
+  const status = (err as { response?: { status?: number } })?.response?.status
+  if (status !== 400) return false
+  return axiosErrorMessage(err).includes('可能已被收银台撮合')
+}
+
 export function axiosErrorMessage(err: unknown): string {
   const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
   return typeof msg === 'string' ? msg : ''

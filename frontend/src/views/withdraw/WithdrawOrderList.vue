@@ -571,6 +571,7 @@ import {
   canShowWithdrawCompensateRefund,
   withdrawMatchControlAction,
   isOrderConcurrentConflict,
+  isWithdrawForwardStatusChanged,
   alertWithdrawUpstreamAcceptedIfNeeded,
   formatAvgSuccessSeconds,
   sourceSystemLabel,
@@ -980,7 +981,7 @@ async function confirmForward(platformOrderNo: string, channelId?: number) {
     loadData()
   } catch (err) {
     if (await alertWithdrawUpstreamAcceptedIfNeeded(err)) loadData()
-    else if (isOrderConcurrentConflict(err)) loadData()
+    else if (isOrderConcurrentConflict(err) || isWithdrawForwardStatusChanged(err)) loadData()
     else ElMessage.error('转发失败，请稍后重试')
   } finally {
     forwarding.value = false

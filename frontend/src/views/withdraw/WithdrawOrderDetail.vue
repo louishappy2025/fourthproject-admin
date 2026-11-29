@@ -471,6 +471,7 @@ import {
   canShowWithdrawCompensateRefund,
   withdrawMatchControlAction,
   isOrderConcurrentConflict,
+  isWithdrawForwardStatusChanged,
   alertWithdrawUpstreamAcceptedIfNeeded,
 } from '@/utils/order'
 import { formatBackendCnyYuan, formatCalcCnyYuanOrDash, formatCnyYuan } from '@/utils/amountFormat'
@@ -737,7 +738,10 @@ async function confirmForward() {
     reload()
   } catch (err) {
     if (await alertWithdrawUpstreamAcceptedIfNeeded(err)) reload()
-    else if (isOrderConcurrentConflict(err)) reload()
+    else if (isWithdrawForwardStatusChanged(err)) {
+      forwardDialogVisible.value = false
+      reload()
+    } else if (isOrderConcurrentConflict(err)) reload()
     else ElMessage.error('转发失败，请稍后重试')
   } finally {
     forwarding.value = false
