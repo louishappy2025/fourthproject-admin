@@ -36,6 +36,7 @@ import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
 const ABNORMAL_REASON_OPTIONS = [
+  '未收到这笔款项，请按下面的步骤向我们指定的邮箱发送电子回单',
   '上传回单不正确，请联系客服提供正确回单',
   '转账金额不对,请联系客服',
   '胡乱上传凭证',
