@@ -930,7 +930,7 @@
               v-else
               type="button"
               class="foot-ok"
-              :disabled="!canUpload"
+              :disabled="!canSubmitProof"
               @click="onPaidUpload"
             >
               {{ uploading ? '上传中…' : '我已付款，上传截图快速到账' }}
@@ -1316,12 +1316,13 @@ const canCancel = computed(() => {
   return session.value?.phase === 'matched'
 })
 const canCancelWait = computed(() => !cancelling.value && session.value?.phase === 'waiting_match')
-const canUpload = computed(() => {
-  if (uploading.value || proofSubmitted.value || !proofItems.value.length) return false
+const canSubmitProof = computed(() => {
+  if (uploading.value || proofSubmitted.value) return false
   if (session.value?.phase === 'abnormal') return resubmitWindowOpen()
   if (showPayLink.value || showIframePay.value) return true
   return session.value?.phase === 'matched' && !matchTimedOut.value
 })
+const canUpload = computed(() => canSubmitProof.value && proofItems.value.length > 0)
 const nowMs = ref(nowMsWithSkew())
 const successAtText = ref('-')
 let pollTimer: ReturnType<typeof setInterval> | null = null
@@ -1996,7 +1997,11 @@ function contactCashierCs() {
 }
 
 function onPaidUpload() {
-  if (!canUpload.value || !proofItems.value.length) return
+  if (!canSubmitProof.value) return
+  if (!proofItems.value.length) {
+    ElMessage.warning('请先上传付款凭证')
+    return
+  }
   void submitProof(proofItems.value.map(item => item.file))
 }
 
