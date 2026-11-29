@@ -100,11 +100,25 @@
           </div>
           <div class="detail-rows">
             <div class="detail-row"><span class="label">会员 ID</span><span class="value mono">{{ order.payerUserName || '-' }}</span></div>
-            <div class="detail-row"><span class="label">付款人</span><span class="value">{{ order.payerRealName || '-' }}</span></div>
+            <div class="detail-row">
+              <span class="label">付款人</span>
+              <span class="value payer-name-value">
+                {{ order.payerRealName || '-' }}
+                <el-button v-if="canMatchReview" link type="primary" size="small" :loading="renaming" @click="editPayerName">修改</el-button>
+              </span>
+            </div>
             <template v-if="order.payerStats">
               <div class="detail-row"><span class="label">充值次数</span><span class="value">{{ order.payerStats.totalBuyCount }}</span></div>
               <div class="detail-row"><span class="label">近一个月买币次数</span><span class="value">{{ order.payerStats.monthBuyCount }}</span></div>
               <div class="detail-row"><span class="label">今日买币次数</span><span class="value">{{ order.payerStats.todayBuyCount }}</span></div>
+              <div class="detail-row">
+                <span class="label">近30分钟</span>
+                <span class="value" :class="{ 'payer-stats-recent': (order.payerStats.last30MinBuyCount ?? 0) > 0 }">{{ order.payerStats.last30MinBuyCount ?? 0 }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="label">近60分钟</span>
+                <span class="value">{{ order.payerStats.last60MinBuyCount ?? 0 }}</span>
+              </div>
               <div v-if="order.payerStats.maxBuyAmount != null" class="detail-row"><span class="label">历史最高金额</span><span class="value">{{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</span></div>
               <div v-if="order.payerStats.avgBuyAmount != null" class="detail-row"><span class="label">平均金额</span><span class="value">{{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</span></div>
               <div v-if="order.payerStats.firstSuccessAt" class="detail-row"><span class="label">首次成功下单</span><span class="value">{{ formatCashierStatsTime(order.payerStats.firstSuccessAt) }}</span></div>
@@ -473,6 +487,7 @@ const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
 const reviewing = ref<'approve' | 'reject' | 'abnormal' | 'fail' | 'upload' | 'direct' | 'supplement' | null>(null)
 const reversing = ref(false)
+const renaming = ref(false)
 
 const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
 const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
@@ -865,6 +880,41 @@ async function handleReverse() {
   }
 }
 
+async function editPayerName() {
+  if (!order.value || renaming.value) return
+  let realName = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '按转账凭证填写正确的付款人姓名。保存后，该会员下次下单会自动带出新姓名。',
+      '修改付款人',
+      {
+        inputValue: order.value.payerRealName || '',
+        inputPlaceholder: '付款人真实姓名',
+        confirmButtonText: '保存',
+        cancelButtonText: '取消',
+        inputValidator: (val) => {
+          const name = val.trim()
+          if (!name) return '请填写付款人真实姓名'
+          if (name.length > 60) return '付款人真实姓名不能超过 60 个字符'
+          return true
+        },
+      },
+    )
+    realName = value.trim()
+  } catch {
+    return
+  }
+  if (realName === (order.value.payerRealName || '').trim()) return
+  renaming.value = true
+  try {
+    await payApi.updatePayerRealName(order.value.platformOrderNo, realName)
+    ElMessage.success('已修改付款人姓名')
+    await reload()
+  } finally {
+    renaming.value = false
+  }
+}
+
 function openRemarkDialog() {
   remarkText.value = order.value?.remark ?? ''
   remarkDialogVisible.value = true
@@ -961,6 +1011,12 @@ defineExpose({ open })
   font-size: 13px;
   color: #1e293b;
 }
+.payer-name-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.payer-stats-recent { color: #b45309; font-weight: 650; }
 .value.cancel-count { color: #b45309; font-weight: 600; }
 
 .value.mono {

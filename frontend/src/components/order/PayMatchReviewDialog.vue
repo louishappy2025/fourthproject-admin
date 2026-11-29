@@ -18,10 +18,17 @@
           </div>
           <div class="review-row amount-row"><span>支付金额</span><strong>{{ formatCnyYuan(order.amount) }}</strong></div>
           <div class="review-row"><span>会员 ID</span><strong class="mono">{{ order.payerUserName || '-' }}</strong></div>
-          <div class="review-row"><span>付款人</span><strong class="emph">{{ order.payerRealName || '-' }}</strong></div>
+          <div class="review-row">
+            <span>付款人</span>
+            <span class="payer-name-cell">
+              <strong class="emph">{{ order.payerRealName || '-' }}</strong>
+              <el-button link type="primary" size="small" :loading="renaming" @click="editPayerName">修改</el-button>
+            </span>
+          </div>
           <div v-if="order.payerStats" class="payer-stats">
             <div>充值次数 {{ order.payerStats.totalBuyCount }}</div>
             <div>近一个月 {{ order.payerStats.monthBuyCount }} / 今日 {{ order.payerStats.todayBuyCount }}</div>
+            <div :class="{ 'payer-stats-recent': (order.payerStats.last30MinBuyCount ?? 0) > 0 }">近30分钟 {{ order.payerStats.last30MinBuyCount ?? 0 }} / 近60分钟 {{ order.payerStats.last60MinBuyCount ?? 0 }}</div>
             <div v-if="order.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</div>
             <div v-if="order.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</div>
             <div v-if="order.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(order.payerStats.firstSuccessAt) }}</div>
@@ -151,6 +158,7 @@ const canMarkAbnormal = computed(() => !!order.value && hasMatchReviewAction(ord
 const visible = ref(false)
 const loading = ref(false)
 const blacklisting = ref(false)
+const renaming = ref(false)
 const acting = ref<'approve' | 'reject' | 'abnormal' | null>(null)
 const order = ref<PayOrder | null>(null)
 const proofUrls = ref<string[]>([])
@@ -270,6 +278,42 @@ async function open(platformOrderNo: string, payerStats?: CashierUserStats | nul
     visible.value = false
   } finally {
     loading.value = false
+  }
+}
+
+async function editPayerName() {
+  if (!order.value || renaming.value) return
+  let realName = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '按转账凭证填写正确的付款人姓名。保存后，该会员下次下单会自动带出新姓名。',
+      '修改付款人',
+      {
+        inputValue: order.value.payerRealName || '',
+        inputPlaceholder: '付款人真实姓名',
+        confirmButtonText: '保存',
+        cancelButtonText: '取消',
+        inputValidator: (val) => {
+          const name = val.trim()
+          if (!name) return '请填写付款人真实姓名'
+          if (name.length > 60) return '付款人真实姓名不能超过 60 个字符'
+          return true
+        },
+      },
+    )
+    realName = value.trim()
+  } catch {
+    return
+  }
+  if (realName === (order.value.payerRealName || '').trim()) return
+  renaming.value = true
+  try {
+    await payApi.updatePayerRealName(order.value.platformOrderNo, realName)
+    order.value = { ...order.value, payerRealName: realName }
+    ElMessage.success('已修改付款人姓名')
+    emit('success')
+  } finally {
+    renaming.value = false
   }
 }
 
@@ -399,6 +443,13 @@ defineExpose({ open })
   font-size: 15px;
   font-weight: 600;
 }
+.payer-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.payer-name-cell .emph { min-width: 0; }
 .payer-stats {
   padding: 10px 12px;
   border-radius: 8px;
@@ -407,6 +458,7 @@ defineExpose({ open })
   line-height: 1.6;
   color: #1e293b;
 }
+.payer-stats-recent { color: #b45309; font-weight: 650; }
 .review-row {
   display: grid;
   grid-template-columns: 84px minmax(0, 1fr);

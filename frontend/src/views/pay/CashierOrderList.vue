@@ -173,6 +173,7 @@
               <div v-if="row.payerStats" class="payer-stats">
                 <div>充值次数 {{ row.payerStats.totalBuyCount }}</div>
                 <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
+                <div :class="{ 'payer-stats-recent': (row.payerStats.last30MinBuyCount ?? 0) > 0 }">近30分钟 {{ row.payerStats.last30MinBuyCount ?? 0 }} / 近60分钟 {{ row.payerStats.last60MinBuyCount ?? 0 }}</div>
                 <div v-if="row.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(row.payerStats.maxBuyAmount) }}</div>
                 <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
                 <div v-if="row.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(row.payerStats.firstSuccessAt) }}</div>
@@ -761,6 +762,7 @@ onUnmounted(() => {
   line-height: 1.45;
   color: #1e293b;
 }
+.payer-stats-recent { color: #b45309; font-weight: 650; }
 
 .time-remain {
   color: #dc2626;

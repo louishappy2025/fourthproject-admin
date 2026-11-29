@@ -68,6 +68,10 @@ export interface CashierUserStats {
   totalBuyCount: number
   monthBuyCount: number
   todayBuyCount: number
+  /** 近 30 分钟成功买币次数，不含当前这笔未成功的订单 */
+  last30MinBuyCount?: number
+  /** 近 60 分钟成功买币次数（含近 30 分钟） */
+  last60MinBuyCount?: number
   maxBuyAmount: number | null
   avgBuyAmount: number | null
   /** 该会员在当前商户下最早一笔成功订单的创建时间；无成功记录为 null */

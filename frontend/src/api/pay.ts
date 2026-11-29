@@ -77,6 +77,9 @@ export const payApi = {
       orderWriteConfig(expectedStatus, { deductMerchantBalance }),
     ),
 
+  updatePayerRealName: (platformOrderNo: string, realName: string) =>
+    http.put(`/api/pay/orders/${platformOrderNo}/payer-real-name`, { realName }),
+
   matchApprove: (platformOrderNo: string, expectedStatus?: string | null) =>
     http.post(`/api/pay/orders/${platformOrderNo}/match-approve`, {}, orderWriteConfig(expectedStatus)),
 
