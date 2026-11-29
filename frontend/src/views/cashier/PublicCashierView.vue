@@ -46,9 +46,8 @@
                 <span class="abnormal-guide-bang" aria-hidden="true">!</span>
                 <strong>异常说明</strong>
               </div>
-              <div class="abnormal-guide-copy">
-                <p class="abnormal-guide-hint">{{ ABNORMAL_RECEIPT_HINT }}</p>
-                <p v-if="extraAbnormalRemark">{{ extraAbnormalRemark }}</p>
+              <div v-if="extraAbnormalRemark" class="abnormal-guide-copy">
+                <p>{{ extraAbnormalRemark }}</p>
               </div>
             </div>
             <div class="abnormal-guide-mail">
@@ -1730,12 +1729,7 @@ const expireAtText = computed(() => {
   return ms != null ? formatLocalDateTime(ms) : '-'
 })
 const ABNORMAL_RECEIPT_EMAIL = 'didipay88@gmail.com'
-const ABNORMAL_RECEIPT_HINT = '上传回单不正确，请联系客服提供正确回单'
-const extraAbnormalRemark = computed(() => {
-  const remark = session.value?.abnormalRemark?.trim() ?? ''
-  if (!remark || remark === ABNORMAL_RECEIPT_HINT) return ''
-  return remark
-})
+const extraAbnormalRemark = computed(() => session.value?.abnormalRemark?.trim() ?? '')
 const abnormalAtText = computed(() => {
   const ms = parseDateMs(session.value?.abnormalAt)
   return ms != null ? formatLocalDateTime(ms) : '-'
@@ -4965,11 +4959,6 @@ onBeforeUnmount(() => {
   word-break: break-word;
 }
 
-.abnormal-guide-hint {
-  white-space: nowrap;
-  font-size: clamp(10px, 2.55vw, 13px);
-}
-
 .abnormal-open-ali {
   display: flex;
   align-items: center;
@@ -4990,10 +4979,6 @@ onBeforeUnmount(() => {
 .abnormal-open-ali img {
   width: 16px;
   height: 16px;
-}
-
-.abnormal-guide-copy p + p {
-  margin-top: 4px;
 }
 
 .abnormal-guide-mail {
