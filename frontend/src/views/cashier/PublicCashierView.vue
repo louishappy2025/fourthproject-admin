@@ -1736,7 +1736,7 @@ const expireAtText = computed(() => {
   const ms = parseDateMs(session.value?.expireAt) ?? parseDateMs(session.value?.matchExpireAt)
   return ms != null ? formatLocalDateTime(ms) : '-'
 })
-const ABNORMAL_RECEIPT_EMAIL = 'abpay9999@gmail.com'
+const ABNORMAL_RECEIPT_EMAIL = 'didipay88@gmail.com'
 const ABNORMAL_RECEIPT_HINT = '上传回单不正确，请联系客服提供正确回单'
 const extraAbnormalRemark = computed(() => {
   const remark = session.value?.abnormalRemark?.trim() ?? ''
