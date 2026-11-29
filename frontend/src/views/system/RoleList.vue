@@ -464,6 +464,8 @@ const PAY_ORDER_SUB_ACTIONS = new Set([
 ])
 /** 预付记录写/导出依赖 finance.prepay.view */
 const FINANCE_PREPAY_SUB_ACTIONS = new Set(['manage', 'export'])
+/** U 充值导出依赖 finance.usdt_recharge.view */
+const FINANCE_USDT_RECHARGE_SUB_ACTIONS = new Set(['export'])
 /** 商户分组写子权限依赖 system.merchant_group.view */
 const MERCHANT_GROUP_SUB_ACTIONS = new Set(['create', 'update', 'delete'])
 /** 代付订单写子权限依赖 withdraw.order.view */
@@ -533,6 +535,14 @@ function toggleCode(code: string, checked: boolean) {
         next.add(viewCode)
         const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
         ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（预付记录依赖此权限）`)
+      }
+    }
+    if (parts.length === 3 && parts[0] === 'finance' && parts[1] === 'usdt_recharge' && FINANCE_USDT_RECHARGE_SUB_ACTIONS.has(parts[2])) {
+      const viewCode = 'finance.usdt_recharge.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（U 充值依赖此权限）`)
       }
     }
     if (code === 'system.ip_lock.manage') {

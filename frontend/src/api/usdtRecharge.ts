@@ -1,4 +1,5 @@
 import http from './http'
+import { downloadExcelExport, toExportParams } from '@/utils/download'
 import type {
   PageResp,
   UsdtRechargeOrder,
@@ -17,6 +18,9 @@ export const usdtRechargeApi = {
 
   getStats: (params?: Omit<UsdtRechargeQuery, 'pageNumber' | 'pageSize'>) =>
     http.get<UsdtRechargeStats, UsdtRechargeStats>('/api/usdt-recharge/stats', { params }),
+
+  exportOrders: (params: UsdtRechargeQuery) =>
+    downloadExcelExport('/api/usdt-recharge/export', toExportParams(params), 'U充值订单.xlsx'),
 
   create: (data: UsdtRechargeCreateReq) =>
     http.post<UsdtRechargeOrder, UsdtRechargeOrder>('/api/usdt-recharge', data),

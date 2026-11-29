@@ -5,6 +5,7 @@
       <el-form-item>
         <el-button type="primary" :icon="Search" @click="onSearch">搜索</el-button>
         <el-button :icon="Refresh" @click="onReset">重置</el-button>
+        <slot name="actions" />
       </el-form-item>
     </el-form>
   </div>

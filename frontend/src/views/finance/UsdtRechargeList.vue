@@ -42,6 +42,9 @@
           :value-format="dateTimeValueFormat"
         />
       </el-form-item>
+      <template #actions>
+        <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
+      </template>
     </SearchBar>
 
     <div v-if="stats" class="summary-row">
@@ -269,6 +272,8 @@ import type { UsdtRechargeOrder, UsdtRechargeQuery, UsdtRechargeStats, OkxRateIt
 
 const authStore = useAuthStore()
 const canManage = computed(() => authStore.hasPermission('finance.usdt_recharge.manage'))
+const canExport = computed(() => authStore.hasPermission('finance.usdt_recharge.export'))
+const exporting = ref(false)
 
 const STATUS_MAP: Record<string, string> = {
   pending_rate: '待设置汇率',
@@ -356,6 +361,16 @@ async function loadData() {
     total.value = res.totalRow ?? 0
   } finally {
     loading.value = false
+  }
+}
+
+async function onExport() {
+  if (!validateListDateRange()) return
+  exporting.value = true
+  try {
+    await usdtRechargeApi.exportOrders(buildParams())
+  } finally {
+    exporting.value = false
   }
 }
 
