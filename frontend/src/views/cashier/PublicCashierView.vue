@@ -36,7 +36,6 @@
           </header>
 
           <div class="abnormal-hero">
-            <img src="/cashier/abnormal-hero.png" alt="">
             <h2>订单异常处理中</h2>
             <p>系统检测到订单存在异常，正在加急处理</p>
           </div>
@@ -48,7 +47,7 @@
                 <strong>异常说明</strong>
               </div>
               <div class="abnormal-guide-copy">
-                <p>{{ ABNORMAL_RECEIPT_HINT }}</p>
+                <p class="abnormal-guide-hint">{{ ABNORMAL_RECEIPT_HINT }}</p>
                 <p v-if="extraAbnormalRemark">{{ extraAbnormalRemark }}</p>
               </div>
             </div>
@@ -60,7 +59,7 @@
                   <path d="M10 11h4M10 14h4M10 17h3" stroke-linecap="round" />
                 </svg>
               </span>
-              <p>请前往支付宝账单界面，点击该笔转账账单详情底部，点击申请电子回单，发送至我们指定的邮箱！</p>
+              <p>请前往支付宝账单界面，点击该笔转账<em>账单详情底部</em>，点击<em>申请电子回单</em>，发送至我们指定的邮箱！</p>
               <div class="abnormal-guide-addr">
                 <span class="abnormal-guide-env" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2f7bff" stroke-width="1.8">
@@ -125,16 +124,6 @@
               <span>订单状态</span>
               <em class="abnormal-status">异常处理中</em>
             </div>
-          </div>
-
-          <div class="abnormal-tips">
-            <h3><img src="/cashier/abnormal-info.png" alt="">温馨提示</h3>
-            <img class="abnormal-tips-cs" src="/cashier/abnormal-headphone.png" alt="">
-            <ul>
-              <li>您的订单正在人工核实中，请耐心等待。</li>
-              <li>一般会在 <strong>10-30 分钟</strong> 内处理完成。</li>
-              <li>处理完成后，系统会自动更新订单状态并通知您。</li>
-            </ul>
           </div>
 
           <div v-if="resubmitOpen" class="resubmit-box">
@@ -4895,7 +4884,6 @@ onBeforeUnmount(() => {
 .abnormal-guide,
 .abnormal-steps,
 .page-abnormal .expire-card,
-.abnormal-tips,
 .page-abnormal .expire-actions {
   position: relative;
   z-index: 1;
@@ -4903,16 +4891,8 @@ onBeforeUnmount(() => {
 
 .abnormal-hero {
   flex-shrink: 0;
-  padding: 4px 0 0;
+  padding: 12px 0 0;
   text-align: center;
-}
-
-.abnormal-hero img {
-  width: 40px;
-  height: 40px;
-  margin: 0 auto 4px;
-  display: block;
-  object-fit: contain;
 }
 
 .abnormal-hero h2 {
@@ -4939,9 +4919,10 @@ onBeforeUnmount(() => {
 
 .abnormal-guide-warn {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 6px 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px 4px 8px;
 }
 
 .abnormal-guide-label {
@@ -4981,6 +4962,11 @@ onBeforeUnmount(() => {
   word-break: break-word;
 }
 
+.abnormal-guide-hint {
+  white-space: nowrap;
+  font-size: clamp(11px, 3.15vw, 14px);
+}
+
 .abnormal-guide-copy p + p {
   margin-top: 4px;
 }
@@ -5006,6 +4992,13 @@ onBeforeUnmount(() => {
   font-size: 13px;
   font-weight: 700;
   line-height: 1.5;
+}
+
+.abnormal-guide-mail em {
+  font-style: normal;
+  font-weight: 900;
+  color: #ffe14a;
+  white-space: nowrap;
 }
 
 .abnormal-guide-addr {
@@ -5188,6 +5181,10 @@ onBeforeUnmount(() => {
   padding: 12px 14px 6px;
 }
 
+.page-abnormal .expire-row {
+  min-height: 32px;
+}
+
 .page-abnormal .expire-card-title {
   font-size: 14px;
 }
@@ -5202,55 +5199,6 @@ onBeforeUnmount(() => {
   font-style: normal;
   color: #1677ff;
   font-weight: 800;
-}
-
-.abnormal-tips {
-  position: relative;
-  flex-shrink: 0;
-  margin-top: 10px;
-  padding: 12px 14px 10px;
-  background: #fff;
-  border-radius: 14px;
-  overflow: hidden;
-}
-
-.abnormal-tips h3 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 6px;
-  font-size: 14px;
-  font-weight: 800;
-  color: #1677ff;
-}
-
-.abnormal-tips h3 img {
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
-}
-
-.abnormal-tips ul {
-  margin: 0;
-  padding: 0 64px 0 16px;
-  color: #595959;
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.abnormal-tips strong {
-  color: #1677ff;
-}
-
-.abnormal-tips-cs {
-  position: absolute;
-  right: 6px;
-  top: 18px;
-  width: 72px;
-  height: 72px;
-  object-fit: contain;
-  opacity: 0.22;
-  pointer-events: none;
 }
 
 .abnormal-refresh-ico {
