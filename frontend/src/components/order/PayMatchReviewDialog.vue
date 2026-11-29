@@ -144,6 +144,7 @@ import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { copyText } from '@/utils/clipboard'
 import { formatCashierStatsTime, hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, matchApproveConfirmText, matchRejectHint, withdrawSourceLabel } from '@/utils/order'
+import { parseCstMs } from '@/utils/serverClock'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
@@ -235,8 +236,9 @@ onUnmounted(() => {
 
 function formatOrderElapsed(value: string | null | undefined, now: number): string {
   if (!value) return '-'
-  const start = Date.parse(value.trim().replace(' ', 'T'))
-  if (Number.isNaN(start)) return '-'
+  // 接口时间无时区，是东八区墙钟。Date.parse 会按浏览器本地时区理解，东七区会把刚创建的单算成还没开始。
+  const start = parseCstMs(value)
+  if (start == null) return '-'
   const minutes = Math.floor(Math.max(0, now - start) / 60_000)
   if (minutes < 1) return '不到 1 分钟'
   const days = Math.floor(minutes / 1440)
