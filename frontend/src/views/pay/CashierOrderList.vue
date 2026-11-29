@@ -539,11 +539,12 @@ function openMatchReview(row: PayOrder) {
 
 async function handleMarkAbnormal(row: PayOrder) {
   if (!hasMatchAction(row, 'mark-abnormal')) return
-  const remark = (await abnormalReasonDialogRef.value?.prompt(row.matchAbnormalRemark || ''))?.trim() ?? ''
+  const input = await abnormalReasonDialogRef.value?.prompt(row.matchAbnormalRemark || '', !!row.matchAbnormalShowReceipt)
+  const remark = input?.remark.trim() ?? ''
   if (!remark) return
   abnormalId.value = row.platformOrderNo
   try {
-    await payApi.matchAbnormal(row.platformOrderNo, remark, row.status)
+    await payApi.matchAbnormal(row.platformOrderNo, remark, row.status, input?.showReceiptUpload)
     ElMessage.success('已标记异常')
     loadData()
   } catch (err) {

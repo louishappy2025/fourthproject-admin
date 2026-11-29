@@ -20,6 +20,9 @@
           :maxlength="200"
         />
       </el-form-item>
+      <el-form-item label="显示上传回单">
+        <el-checkbox v-model="showReceiptUpload">付款人异常页展示申请电子回单说明、指定邮箱和打开支付宝</el-checkbox>
+      </el-form-item>
     </el-form>
     <template #footer>
       <el-button @click="cancel">取消</el-button>
@@ -39,9 +42,15 @@ const ABNORMAL_REASON_OPTIONS = [
   '收款账号或收款人与收款信息不符',
 ] as const
 
+export interface AbnormalMarkInput {
+  remark: string
+  showReceiptUpload: boolean
+}
+
 const visible = ref(false)
 const reason = ref('')
-let resolveFn: ((value: string | null) => void) | null = null
+const showReceiptUpload = ref(false)
+let resolveFn: ((value: AbnormalMarkInput | null) => void) | null = null
 let settled = false
 
 function queryReasons(query: string, cb: (items: { value: string }[]) => void) {
@@ -52,8 +61,9 @@ function queryReasons(query: string, cb: (items: { value: string }[]) => void) {
   cb(list)
 }
 
-function prompt(initial?: string): Promise<string | null> {
+function prompt(initial?: string, receiptUpload = false): Promise<AbnormalMarkInput | null> {
   reason.value = initial?.trim() || ''
+  showReceiptUpload.value = receiptUpload
   settled = false
   visible.value = true
   return new Promise((resolve) => {
@@ -61,7 +71,7 @@ function prompt(initial?: string): Promise<string | null> {
   })
 }
 
-function settle(value: string | null) {
+function settle(value: AbnormalMarkInput | null) {
   if (settled) return
   settled = true
   resolveFn?.(value)
@@ -79,7 +89,7 @@ function confirm() {
     return
   }
   visible.value = false
-  settle(value)
+  settle({ remark: value, showReceiptUpload: showReceiptUpload.value })
 }
 
 function cancel() {

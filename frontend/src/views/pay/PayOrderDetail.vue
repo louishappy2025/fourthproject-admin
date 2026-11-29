@@ -145,6 +145,7 @@
             </template>
             <div v-if="order.matchExpireAt" class="detail-row"><span class="label">凭证时限</span><span class="value">{{ order.matchExpireAt }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
+            <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">显示上传回单</span><span class="value">{{ order.matchAbnormalShowReceipt ? '是' : '否' }}</span></div>
             <div v-if="order.matchAbnormalAt" class="detail-row"><span class="label">标记异常时间</span><span class="value">{{ order.matchAbnormalAt }}</span></div>
             <div v-if="order.matchRejectRemark" class="detail-row"><span class="label">驳回内部备注</span><span class="value">{{ order.matchRejectRemark }}</span></div>
             <div v-if="order.failReason && order.status !== 'forward_failed'" class="detail-row">
@@ -727,11 +728,12 @@ async function handleMatchApprove() {
 }
 
 async function handleMatchAbnormal() {
-  const remark = (await abnormalReasonDialogRef.value?.prompt(order.value?.matchAbnormalRemark || ''))?.trim() ?? ''
+  const input = await abnormalReasonDialogRef.value?.prompt(order.value?.matchAbnormalRemark || '', !!order.value?.matchAbnormalShowReceipt)
+  const remark = input?.remark.trim() ?? ''
   if (!remark) return
   reviewing.value = 'abnormal'
   try {
-    await payApi.matchAbnormal(platformOrderNo.value, remark, order.value?.status)
+    await payApi.matchAbnormal(platformOrderNo.value, remark, order.value?.status, input?.showReceiptUpload)
     ElMessage.success('已标记异常')
     reload()
   } catch (err) {

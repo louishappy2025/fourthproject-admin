@@ -87,8 +87,17 @@ export const payApi = {
       orderWriteConfig(expectedStatus),
     ),
 
-  matchAbnormal: (platformOrderNo: string, remark: string, expectedStatus?: string | null) =>
-    http.post(`/api/pay/orders/${platformOrderNo}/match-abnormal`, { remark }, orderWriteConfig(expectedStatus)),
+  matchAbnormal: (
+    platformOrderNo: string,
+    remark: string,
+    expectedStatus?: string | null,
+    showReceiptUpload = false,
+  ) =>
+    http.post(
+      `/api/pay/orders/${platformOrderNo}/match-abnormal`,
+      { remark, showReceiptUpload },
+      orderWriteConfig(expectedStatus),
+    ),
 
   matchFail: (platformOrderNo: string, reason: string, expectedStatus?: string | null) =>
     http.post(`/api/pay/orders/${platformOrderNo}/match-fail`, { reason }, orderWriteConfig(expectedStatus)),

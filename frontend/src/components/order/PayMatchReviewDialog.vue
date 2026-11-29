@@ -58,6 +58,7 @@
           <div v-if="order.matchAbnormalRemark" class="abnormal-box">
             <p>已标记异常{{ order.matchAbnormalAt ? `（${order.matchAbnormalAt}）` : '' }}</p>
             <strong>{{ order.matchAbnormalRemark }}</strong>
+            <p>显示上传回单：{{ order.matchAbnormalShowReceipt ? '是' : '否' }}</p>
           </div>
         </div>
         <div class="review-proof">
@@ -309,11 +310,12 @@ async function blacklistPayer() {
 
 async function markAbnormal() {
   if (!order.value) return
-  const remark = (await abnormalReasonDialogRef.value?.prompt(order.value.matchAbnormalRemark || ''))?.trim() ?? ''
+  const input = await abnormalReasonDialogRef.value?.prompt(order.value.matchAbnormalRemark || '', !!order.value.matchAbnormalShowReceipt)
+  const remark = input?.remark.trim() ?? ''
   if (!remark) return
   acting.value = 'abnormal'
   try {
-    await payApi.matchAbnormal(order.value.platformOrderNo, remark, order.value.status)
+    await payApi.matchAbnormal(order.value.platformOrderNo, remark, order.value.status, input?.showReceiptUpload)
     ElMessage.success('已标记异常')
     visible.value = false
     emit('success')

@@ -50,7 +50,7 @@
                 <p>{{ extraAbnormalRemark }}</p>
               </div>
             </div>
-            <div class="abnormal-guide-mail">
+            <div v-if="showReceiptUpload" class="abnormal-guide-mail">
               <span class="abnormal-guide-clip" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="1.8">
                   <rect x="7" y="5" width="10" height="15" rx="1.6" />
@@ -76,7 +76,7 @@
                 </button>
               </div>
             </div>
-            <button type="button" class="abnormal-open-ali" @click="openAlipayApp">
+            <button v-if="showReceiptUpload" type="button" class="abnormal-open-ali" @click="openAlipayApp">
               <img src="/cashier/icon-ali-on-blue.svg" alt="">
               打开支付宝
             </button>
@@ -1643,6 +1643,7 @@ function applySession(next: PublicCashierSession) {
     platformOrderNo: next.platformOrderNo || prev?.platformOrderNo,
     orderNo: next.orderNo || prev?.orderNo,
     resubmitDeadline: next.phase === 'abnormal' ? (next.resubmitDeadline ?? null) : null,
+    showReceiptUpload: next.phase === 'abnormal' ? next.showReceiptUpload === true : false,
     suggestedAmounts: next.phase === 'failed' ? sanitizeSuggestedAmounts(next.suggestedAmounts) : [],
   }
   if (next.phase === 'abnormal') restoreResubmitPayee()
@@ -1730,6 +1731,7 @@ const expireAtText = computed(() => {
 })
 const ABNORMAL_RECEIPT_EMAIL = 'didipay88@gmail.com'
 const extraAbnormalRemark = computed(() => session.value?.abnormalRemark?.trim() ?? '')
+const showReceiptUpload = computed(() => session.value?.phase === 'abnormal' && session.value.showReceiptUpload === true)
 const abnormalAtText = computed(() => {
   const ms = parseDateMs(session.value?.abnormalAt)
   return ms != null ? formatLocalDateTime(ms) : '-'

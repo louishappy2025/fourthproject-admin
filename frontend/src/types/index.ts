@@ -121,6 +121,8 @@ export interface PublicCashierSession {
   abnormalRemark?: string | null
   /** 仅 phase=abnormal：标记异常时间 */
   abnormalAt?: string | null
+  /** 仅 phase=abnormal：为 true 时展示申请电子回单说明、邮箱和打开支付宝 */
+  showReceiptUpload?: boolean | null
   /** 仅 phase=abnormal：重新上传截止时间；null 表示尚未申请或已超时 */
   resubmitDeadline?: string | null
   transferAmount?: number | null
@@ -323,6 +325,8 @@ export interface PayOrder {
   matchExpireAt?: string | null
   matchAbnormalRemark?: string | null
   matchAbnormalAt?: string | null
+  /** 当前异常是否要求付款方看到申请电子回单提示 */
+  matchAbnormalShowReceipt?: boolean | null
   /** 审核驳回内部备注，仅后台可见 */
   matchRejectRemark?: string | null
   /** 付款方重新提交凭证时间；有值时审核页提示已重新提交 */
