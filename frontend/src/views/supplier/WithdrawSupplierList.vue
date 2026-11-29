@@ -136,6 +136,22 @@
           </ul>
         </el-alert>
         <el-alert
+          v-if="isDongfengDf"
+          type="info"
+          :closable="false"
+          show-icon
+          class="adapter-alert"
+          title="东风代付（dongfeng_df）配置"
+        >
+          <ul class="adapter-hints">
+            <li><strong>商户标识</strong>填 AccessKey，<strong>密钥</strong>填 SecretKey</li>
+            <li>下单/查单/余额地址分别为 <code>https://merchant.dongfeng5cpay.com/api/WithdrawalV2/submit</code>、<code>/api/WithdrawalV2/queryorder</code>、<code>/api/WithdrawalV2/querybalance</code></li>
+            <li>通道三方产品编号填 PayChannelId（代付通道编码）</li>
+            <li>回调 IP 白名单填 <code>43.154.253.33</code>。回调地址留空时自动补全为 <code>/api/thirdparty/withdraw/dongfeng_df/json-callback</code></li>
+            <li>Status=4 为成功，Status=16 为撤单失败，其余为处理中</li>
+          </ul>
+        </el-alert>
+        <el-alert
           v-if="isV9Withdraw"
           type="info"
           :closable="false"
@@ -220,6 +236,7 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   xinhe_df: 'xinhe_df（信合汇通代付）',
   xinyinlian_df_v2: 'xinyinlian_df_v2（新银联代付V2）',
   g88_df: 'g88_df（G88代付）',
+  dongfeng_df: 'dongfeng_df（东风代付）',
   default: 'default（测试/未配置）',
 }
 function callbackTypeLabel(code?: string | null): string {
@@ -247,6 +264,7 @@ const isZhongyingDf = computed(() => form.callbackType === 'zhongying_df')
 const isDfapiDf = computed(() => form.callbackType === 'dfapi_df')
 const isJingyingDf = computed(() => form.callbackType === 'jingying_df')
 const isV9Withdraw = computed(() => form.callbackType === 'xinyinlian_df_v2' || form.callbackType === 'g88_df')
+const isDongfengDf = computed(() => form.callbackType === 'dongfeng_df')
 const v9WithdrawTitle = computed(() =>
   form.callbackType === 'g88_df' ? 'G88代付（g88_df）配置' : '新银联代付V2（xinyinlian_df_v2）配置',
 )
