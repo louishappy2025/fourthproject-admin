@@ -108,9 +108,9 @@
           </span>
         </el-tooltip>
         <div class="review-footer-actions">
+          <el-button v-if="canReject" type="danger" :loading="acting === 'reject'" @click="reject">审核驳回</el-button>
           <el-button @click="visible = false">取消</el-button>
           <el-button v-if="canMarkAbnormal" type="warning" :loading="acting === 'abnormal'" @click="markAbnormal">异常</el-button>
-          <el-button v-if="canReject" type="danger" :loading="acting === 'reject'" @click="reject">审核驳回</el-button>
           <el-button v-if="canApprove" type="success" :loading="acting === 'approve'" @click="approve">审核通过</el-button>
         </div>
       </div>
