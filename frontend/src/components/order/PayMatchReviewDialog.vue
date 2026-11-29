@@ -54,6 +54,8 @@
             <strong v-else>{{ order.withdrawSubbranch }}</strong>
           </div>
           <div v-if="(order.withdrawCashierCancelCount ?? 0) > 0" class="review-row"><span>取消撮合</span><strong class="cancel-count">{{ order.withdrawCashierCancelCount }} 次</strong></div>
+          <div v-if="order.createdAt" class="review-row"><span>创建时间</span><strong>{{ formatCashierStatsTime(order.createdAt) }}</strong></div>
+          <div v-if="order.createdAt" class="review-row"><span>已进行</span><strong>{{ orderElapsed }}</strong></div>
           <div v-if="order.matchExpireAt" class="review-row"><span>凭证时限</span><strong>{{ order.matchExpireAt }}</strong></div>
           <div v-if="order.matchAbnormalRemark" class="abnormal-box">
             <p>已标记异常{{ order.matchAbnormalAt ? `（${order.matchAbnormalAt}）` : '' }}</p>
@@ -157,6 +159,24 @@ const activeUrl = computed(() => proofUrls.value[activeIndex.value] || '')
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const rejectDialogRef = ref<InstanceType<typeof CashierRejectDialog> | null>(null)
 const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
+const nowMs = ref(Date.now())
+let elapsedTimer: number | undefined
+
+const orderElapsed = computed(() => formatOrderElapsed(order.value?.createdAt, nowMs.value))
+
+function startElapsedTimer() {
+  stopElapsedTimer()
+  nowMs.value = Date.now()
+  elapsedTimer = window.setInterval(() => {
+    nowMs.value = Date.now()
+  }, 30_000)
+}
+
+function stopElapsedTimer() {
+  if (elapsedTimer == null) return
+  window.clearInterval(elapsedTimer)
+  elapsedTimer = undefined
+}
 
 function revokeProof() {
   proofViewerRef.value?.close()
@@ -186,11 +206,33 @@ function onProofKey(event: KeyboardEvent) {
 }
 
 watch(visible, (open) => {
-  if (open) window.addEventListener('keydown', onProofKey)
-  else window.removeEventListener('keydown', onProofKey)
+  if (open) {
+    window.addEventListener('keydown', onProofKey)
+    startElapsedTimer()
+  } else {
+    window.removeEventListener('keydown', onProofKey)
+    stopElapsedTimer()
+  }
 })
 
-onUnmounted(() => window.removeEventListener('keydown', onProofKey))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onProofKey)
+  stopElapsedTimer()
+})
+
+function formatOrderElapsed(value: string | null | undefined, now: number): string {
+  if (!value) return '-'
+  const start = Date.parse(value.trim().replace(' ', 'T'))
+  if (Number.isNaN(start)) return '-'
+  const minutes = Math.floor(Math.max(0, now - start) / 60_000)
+  if (minutes < 1) return '不到 1 分钟'
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+  const remain = minutes % 60
+  if (days > 0) return hours > 0 ? `${days} 天 ${hours} 小时` : `${days} 天`
+  if (hours > 0) return remain > 0 ? `${hours} 小时 ${remain} 分` : `${hours} 小时`
+  return `${minutes} 分钟`
+}
 
 function reset() {
   order.value = null
