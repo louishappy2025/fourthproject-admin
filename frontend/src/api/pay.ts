@@ -116,4 +116,7 @@ export const payApi = {
 
   exportOrders: (params: PayOrderQuery) =>
     downloadExcelExport('/api/pay/orders/export', toExportParams(params), '代收订单.xlsx'),
+
+  exportCashierOrders: (params: PayOrderQuery) =>
+    downloadExcelExport('/api/pay/cashier-orders/export', toExportParams(params), '收银台订单.xlsx'),
 }

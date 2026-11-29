@@ -7,6 +7,7 @@
       </div>
       <div class="page-title-bar-actions">
         <ListAutoRefresh v-model:enabled="autoRefreshEnabled" v-model:interval="intervalSeconds" />
+        <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
         <el-button type="primary" :icon="Refresh" @click="loadData()">刷新</el-button>
       </div>
     </div>
@@ -355,6 +356,8 @@ const authStore = useAuthStore()
 const canMatchReview = computed(() => authStore.hasPermission('pay.order.match_review'))
 const canReverse = computed(() => authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
+const canExport = computed(() => authStore.hasPermission('pay.order.export'))
+const exporting = ref(false)
 
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(null)
@@ -462,6 +465,15 @@ const { enabled: autoRefreshEnabled, intervalSeconds } = useListAutoRefresh(
   'pay-cashier-order-list-auto-refresh',
   () => loadData({ silent: true }),
 )
+
+async function onExport() {
+  exporting.value = true
+  try {
+    await payApi.exportCashierOrders(query)
+  } finally {
+    exporting.value = false
+  }
+}
 
 function onSearch() {
   query.pageNumber = 1
