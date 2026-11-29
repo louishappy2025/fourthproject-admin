@@ -4908,8 +4908,8 @@ onBeforeUnmount(() => {
 }
 
 .abnormal-hero img {
-  width: 108px;
-  height: 108px;
+  width: 80px;
+  height: 80px;
   margin: 0 auto 4px;
   display: block;
   object-fit: contain;
