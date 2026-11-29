@@ -38,6 +38,7 @@
           <span>代付状态</span>
           <StatusTag :status="row.withdrawOrderStatus" />
         </div>
+        <div class="review-card-line"><span>创建时间</span><strong>{{ formatProofTime(row.createdAt) }}</strong></div>
         <div class="review-card-line"><span>凭证时间</span><strong>{{ formatProofTime(row.matchProofAt) }}</strong></div>
         <el-button
           v-if="canShowPayMatchReview(row)"
@@ -110,6 +111,9 @@
             <StatusTag v-if="row.withdrawOrderStatus" :status="row.withdrawOrderStatus" />
             <span v-else class="text-muted">-</span>
           </template>
+        </el-table-column>
+        <el-table-column label="创建时间" min-width="170">
+          <template #default="{ row }">{{ formatProofTime(row.createdAt) }}</template>
         </el-table-column>
         <el-table-column label="凭证时间" min-width="170">
           <template #default="{ row }">{{ formatProofTime(row.matchProofAt) }}</template>
