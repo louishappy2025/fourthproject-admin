@@ -72,6 +72,13 @@ export function isWithdrawForwardStatusChanged(err: unknown): boolean {
   return axiosErrorMessage(err).includes('可能已被收银台撮合')
 }
 
+/** 代付手动转发：订单已暂停撮合与转发（docs 3.11） */
+export function isWithdrawForwardPaused(err: unknown): boolean {
+  const status = (err as { response?: { status?: number } })?.response?.status
+  if (status !== 400) return false
+  return axiosErrorMessage(err).includes('已暂停撮合与转发')
+}
+
 export function axiosErrorMessage(err: unknown): string {
   const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
   return typeof msg === 'string' ? msg : ''
@@ -178,12 +185,15 @@ export function formatAvgSuccessSeconds(seconds?: number | null): string {
 
 /**
  * 代收/代付手动转发（docs 3.4 / 3.11）
- * created / forward_failed；历史兼容 waiting_callback 且 channelId 为空
+ * created / forward_failed；历史兼容 waiting_callback 且 channelId 为空。
+ * 代付 matchPaused 时隐藏转发（暂停期间不允许手动转发）。
  */
 export function canShowOrderForward(row: {
   status: string
   channelId?: number | null
+  matchPaused?: boolean | null
 }): boolean {
+  if (row.matchPaused === true) return false
   if (row.status === 'created' || row.status === 'forward_failed') return true
   return row.status === 'waiting_callback' && row.channelId == null
 }

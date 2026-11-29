@@ -187,7 +187,7 @@
           <template #default="{ row }">
             <div class="status-with-pause">
               <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" :split-summary="row.splitSummary" />
-              <span v-if="row.matchPaused" class="match-paused">撮合已暂停</span>
+              <span v-if="row.matchPaused" class="match-paused">撮合与转发已暂停</span>
             </div>
           </template>
         </el-table-column>
@@ -572,6 +572,7 @@ import {
   withdrawMatchControlAction,
   isOrderConcurrentConflict,
   isWithdrawForwardStatusChanged,
+  isWithdrawForwardPaused,
   alertWithdrawUpstreamAcceptedIfNeeded,
   formatAvgSuccessSeconds,
   sourceSystemLabel,
@@ -886,8 +887,8 @@ async function handleMatchControl(row: WithdrawOrder, action: 'pause' | 'resume'
   try {
     await ElMessageBox.confirm(
       pausing
-        ? '暂停后，这笔订单不再参与新的收银台撮合。已经撮合上的订单会保留当前关系，付款和审核不受影响。'
-        : '恢复后，这笔订单可以再次参与收银台撮合。',
+        ? '暂停后，这笔订单不再参与新的收银台撮合，延迟自动转发和手动转发也会停掉。已经撮合上的订单会保留当前关系，付款和审核不受影响。'
+        : '恢复后，这笔订单可以再次参与收银台撮合。若已配置延迟转发且尚未出款，会按剩余时间自动转发；时间已到则立即转发。',
       pausing ? '暂停撮合' : '恢复撮合',
       { type: 'warning', confirmButtonText: pausing ? '确认暂停' : '确认恢复', cancelButtonText: '取消' },
     )
@@ -981,7 +982,7 @@ async function confirmForward(platformOrderNo: string, channelId?: number) {
     loadData()
   } catch (err) {
     if (await alertWithdrawUpstreamAcceptedIfNeeded(err)) loadData()
-    else if (isOrderConcurrentConflict(err) || isWithdrawForwardStatusChanged(err)) loadData()
+    else if (isOrderConcurrentConflict(err) || isWithdrawForwardStatusChanged(err) || isWithdrawForwardPaused(err)) loadData()
     else ElMessage.error('转发失败，请稍后重试')
   } finally {
     forwarding.value = false
