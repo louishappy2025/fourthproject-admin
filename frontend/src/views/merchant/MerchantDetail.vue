@@ -25,6 +25,11 @@
             <div class="detail-row"><span class="label">账号</span><span class="value mono">{{ merchant.account }}</span></div>
             <div class="detail-row"><span class="label">商户名称</span><span class="value">{{ merchant.merchantName }}</span></div>
             <div class="detail-row"><span class="label">分组</span><span class="value">{{ merchant.groupName || '-' }}</span></div>
+            <div class="detail-row">
+              <span class="label">收银台线路</span>
+              <span class="value">{{ merchant.cashierLineName || '系统域名' }}</span>
+              <el-button v-if="canUpdate" type="primary" size="small" plain style="margin-left: 8px" @click="lineDialogVisible = true">修改</el-button>
+            </div>
             <div class="detail-row"><span class="label">状态</span><el-tag :type="merchant.status ? 'success' : 'danger'" size="small">{{ merchant.status ? '启用' : '禁用' }}</el-tag></div>
             <div class="detail-row"><span class="label">接单</span><el-tag :type="merchant.orderEnabled ? 'success' : 'info'" size="small">{{ merchant.orderEnabled ? '开启' : '关闭' }}</el-tag></div>
             <div class="detail-row"><span class="label">实时通知</span><el-tag :type="merchant.realtimeEnabled ? 'success' : 'info'" size="small">{{ merchant.realtimeEnabled ? '开启' : '关闭' }}</el-tag></div>
@@ -170,6 +175,15 @@
     />
     <MerchantLoginAccountActions ref="loginAccountRef" kind="pay" />
 
+    <CashierLineAssignDialog
+      v-model="lineDialogVisible"
+      :title="`设置线路 — ${merchant?.merchantName || ''}`"
+      :current-line-id="merchant?.cashierLineId"
+      :current-line-name="merchant?.cashierLineName"
+      :saving="lineSaving"
+      @confirm="saveCashierLine"
+    />
+
     <SettleTimeDialog
       v-model="settleTimeVisible"
       title="商户自动结算"
@@ -191,6 +205,7 @@ import { payProductApi } from '@/api/product'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import PayMerchantApiInfoDialog from '@/components/merchant/PayMerchantApiInfoDialog.vue'
 import MerchantLoginAccountActions from '@/components/merchant/MerchantLoginAccountActions.vue'
+import CashierLineAssignDialog from '@/components/merchant/CashierLineAssignDialog.vue'
 import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
@@ -239,6 +254,8 @@ const batchRateDialogVisible = ref(false)
 const apiInfoDialogVisible = ref(false)
 const settling = ref(false)
 const settleTimeVisible = ref(false)
+const lineDialogVisible = ref(false)
+const lineSaving = ref(false)
 const settleTime = ref('')
 const editingRate = ref<MerchantRate | null>(null)
 const rateForm = reactive<MerchantRateForm>({ productId: undefined, merchantRate: 0, singleFee: 0 })
@@ -412,6 +429,18 @@ function saveSettleTime(time: string) {
 
 function onSettleTimeSaved(time: string) {
   settleTime.value = time
+}
+
+async function saveCashierLine(lineId: number | null) {
+  lineSaving.value = true
+  try {
+    const updated = await payMerchantApi.setCashierLine(merchantId, lineId)
+    if (updated?.id) merchant.value = updated
+    ElMessage.success('线路已保存')
+    lineDialogVisible.value = false
+  } finally {
+    lineSaving.value = false
+  }
 }
 
 async function handleSettle() {

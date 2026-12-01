@@ -708,6 +708,9 @@ export interface Merchant {
   agentName?: string
   groupId?: number | null
   groupName?: string | null
+  /** 收银台线路；null 表示新订单使用系统域名 */
+  cashierLineId?: number | null
+  cashierLineName?: string | null
   orderIpWhitelist?: string
   /** 代收下单 IP 白名单校验：1=开启（默认），0=关闭 */
   ipWhitelistEnabled?: number | null
@@ -2016,6 +2019,27 @@ export interface MerchantGroupForm {
   groupName: string
   description?: string | null
   status?: number
+}
+
+/** 收银台线路 GET /api/pay/cashier-lines */
+export interface CashierLine {
+  id: number
+  lineName: string
+  domain: string
+  /** 1=启用 0=停用 */
+  status: number
+  remark?: string | null
+  /** 仅列表接口有值 */
+  merchantCount?: number
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface CashierLineForm {
+  lineName: string
+  domain: string
+  status?: number
+  remark?: string | null
 }
 
 /** 收银台加急客服 GET /api/system/cashier-support-staff */

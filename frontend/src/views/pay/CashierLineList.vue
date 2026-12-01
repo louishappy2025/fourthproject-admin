@@ -1,0 +1,184 @@
+<template>
+  <div class="page-container">
+    <div class="page-title-bar">
+      <h2>收银台线路</h2>
+      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm(null)">新增线路</el-button>
+    </div>
+    <p class="hint">商户收银台下单时，启用中的线路决定链接域名。未设置或线路停用时使用系统域名。域名被拦截时可以停用该线路，使用它的商户会改用系统域名。已经发出的链接不会变。</p>
+
+    <div class="table-card">
+      <el-table v-loading="loading" :data="list" stripe style="width: 100%">
+        <el-table-column label="线路" prop="lineName" min-width="120" show-overflow-tooltip />
+        <el-table-column label="域名" prop="domain" min-width="220" show-overflow-tooltip />
+        <el-table-column label="使用商户" prop="merchantCount" width="100" align="right" />
+        <el-table-column label="备注" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.remark || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="90" align="center">
+          <template #default="{ row }">
+            <el-switch
+              v-if="canManage"
+              :model-value="row.status"
+              :active-value="1"
+              :inactive-value="0"
+              :loading="statusSavingId === row.id"
+              @change="(val: string | number | boolean) => onToggleStatus(row, Number(val))"
+            />
+            <el-tag v-else :type="row.status === 1 ? 'success' : 'info'" size="small">
+              {{ row.status === 1 ? '启用' : '停用' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column v-if="canManage" label="操作" width="140" fixed="right">
+          <template #default="{ row }">
+            <el-button text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑线路' : '新增线路'" width="520px" :close-on-click-modal="false">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="88px">
+        <el-form-item label="线路名称" prop="lineName">
+          <el-input v-model="form.lineName" maxlength="64" placeholder="如 线路A" />
+        </el-form-item>
+        <el-form-item label="域名" prop="domain">
+          <el-input v-model="form.domain" placeholder="pay1.example.com" />
+          <p class="field-hint">不写协议时按 https 保存，路径会被去掉。不能和已有线路使用同一个域名。</p>
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" maxlength="255" placeholder="选填" />
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="停用" />
+          <p class="field-hint">停用后，使用该线路的商户新订单立即改用系统域名。重新启用后恢复。</p>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
+import { cashierLineApi } from '@/api/cashierLine'
+import { useAuthStore } from '@/stores/auth'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
+import type { CashierLine, CashierLineForm } from '@/types'
+
+const authStore = useAuthStore()
+const { canWrite } = useTenantBusinessWrite()
+const canManage = computed(() => canWrite.value && authStore.hasPermission('pay.cashier_line.manage'))
+
+const list = ref<CashierLine[]>([])
+const loading = ref(false)
+const statusSavingId = ref<number | null>(null)
+
+const dialogVisible = ref(false)
+const saving = ref(false)
+const isEdit = ref(false)
+const editId = ref(0)
+const formRef = ref<FormInstance>()
+const form = reactive({ lineName: '', domain: '', remark: '', status: 1 })
+
+const rules: FormRules = {
+  lineName: [
+    { required: true, whitespace: true, message: '线路名称不能为空', trigger: 'blur' },
+    { max: 64, message: '线路名称不能超过 64 个字符', trigger: 'blur' },
+  ],
+  domain: [{ required: true, whitespace: true, message: '请填写线路域名', trigger: 'blur' }],
+}
+
+function toPayload(source: { lineName: string; domain: string; remark?: string | null; status?: number }, status = source.status): CashierLineForm {
+  const remark = source.remark?.trim()
+  return {
+    lineName: source.lineName.trim(),
+    domain: source.domain.trim(),
+    remark: remark || null,
+    status: status === 0 ? 0 : 1,
+  }
+}
+
+async function loadData() {
+  loading.value = true
+  try {
+    list.value = await cashierLineApi.list() ?? []
+  } finally {
+    loading.value = false
+  }
+}
+
+function openForm(row: CashierLine | null) {
+  isEdit.value = !!row
+  editId.value = row?.id ?? 0
+  form.lineName = row?.lineName ?? ''
+  form.domain = row?.domain ?? ''
+  form.remark = row?.remark ?? ''
+  form.status = row?.status === 0 ? 0 : 1
+  dialogVisible.value = true
+}
+
+async function handleSave() {
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (!valid) return
+  if ((form.remark?.trim().length ?? 0) > 255) {
+    ElMessage.warning('备注不能超过 255 个字符')
+    return
+  }
+  saving.value = true
+  try {
+    const payload = toPayload(form)
+    if (isEdit.value) await cashierLineApi.update(editId.value, payload)
+    else await cashierLineApi.create(payload)
+    ElMessage.success('保存成功')
+    dialogVisible.value = false
+    await loadData()
+  } finally {
+    saving.value = false
+  }
+}
+
+async function onToggleStatus(row: CashierLine, status: number) {
+  if (status !== 0 && status !== 1) return
+  if (status === row.status) return
+  statusSavingId.value = row.id
+  try {
+    await cashierLineApi.update(row.id, toPayload(row, status))
+    row.status = status
+    ElMessage.success(status === 1 ? '已启用' : '已停用')
+  } catch {
+    await loadData()
+  } finally {
+    statusSavingId.value = null
+  }
+}
+
+async function handleDelete(row: CashierLine) {
+  const using = row.merchantCount ?? 0
+  if (using > 0) {
+    ElMessage.warning(`该线路仍有 ${using} 个商户在使用，请先为这些商户更换线路`)
+    return
+  }
+  try {
+    await ElMessageBox.confirm(`确认删除线路「${row.lineName}」？`, '删除确认', { type: 'warning' })
+  } catch {
+    return
+  }
+  await cashierLineApi.delete(row.id)
+  ElMessage.success('已删除')
+  await loadData()
+}
+
+onMounted(loadData)
+</script>
+
+<style scoped>
+.hint { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
+.field-hint { margin: 6px 0 0; font-size: 12px; color: #334155; line-height: 1.5; }
+</style>

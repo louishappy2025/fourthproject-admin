@@ -322,6 +322,7 @@ const GROUP_LABELS: Record<string, string> = {
   'pay.channel': '代收通道',
   'pay.product': '代收产品',
   'pay.merchant': '代收商户',
+  'pay.cashier_line': '收银台线路',
   'pay.order': '代收订单',
   'withdraw.supplier': '代付供应商',
   'withdraw.channel': '代付通道',
@@ -578,6 +579,14 @@ function toggleCode(code: string, checked: boolean) {
         next.add(viewCode)
         const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
         ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（会员列表依赖此权限）`)
+      }
+    }
+    if (code === 'pay.cashier_line.manage') {
+      const viewCode = 'pay.cashier_line.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（线路列表依赖此权限）`)
       }
     }
     if (code === 'system.cashier_support.manage') {

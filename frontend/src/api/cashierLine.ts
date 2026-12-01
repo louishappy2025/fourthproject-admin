@@ -1,0 +1,23 @@
+import http from './http'
+import type { CashierLine, CashierLineForm } from '@/types'
+
+export const cashierLineApi = {
+  list: () =>
+    http.get<CashierLine[], CashierLine[]>('/api/pay/cashier-lines'),
+
+  options: () =>
+    http.get<CashierLine[], CashierLine[]>('/api/pay/cashier-lines/options'),
+
+  create: (data: CashierLineForm) =>
+    http.post<CashierLine, CashierLine>('/api/pay/cashier-lines', data),
+
+  update: (id: number, data: CashierLineForm) =>
+    http.put<CashierLine, CashierLine>(`/api/pay/cashier-lines/${id}`, data),
+
+  delete: (id: number) =>
+    http.delete(`/api/pay/cashier-lines/${id}`),
+
+  /** lineId 为 null 时清除线路，这些商户的新订单改用系统域名 */
+  assign: (lineId: number | null, merchantIds: number[]) =>
+    http.post<{ updated: number }, { updated: number }>('/api/pay/cashier-lines/assign', { lineId, merchantIds }),
+}

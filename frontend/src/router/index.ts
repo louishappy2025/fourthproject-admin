@@ -99,6 +99,12 @@ const router = createRouter({
           meta: { title: '支付商户', icon: 'Shop', group: '支付管理' },
         },
         {
+          path: 'pay/cashier-lines',
+          name: 'CashierLines',
+          component: () => import('@/views/pay/CashierLineList.vue'),
+          meta: { title: '收银台线路', icon: 'Link', group: '支付管理' },
+        },
+        {
           path: 'pay/merchants/:id',
           name: 'PayMerchantDetail',
           component: () => import('@/views/merchant/MerchantDetail.vue'),

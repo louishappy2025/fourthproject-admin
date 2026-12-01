@@ -7,6 +7,7 @@
         <el-button v-if="canSetSettleTime" @click="openGlobalSettleTime">全局结算时间</el-button>
         <el-button v-if="canSettle" :loading="settlingAll" @click="handleSettleAll">全部结算</el-button>
         <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
+        <el-button v-if="canAssignLine" :disabled="!selectedMerchants.length" @click="openLineDialog(selectedMerchants)">设置线路</el-button>
         <el-button v-if="canCreateMerchantUser" type="success" :icon="Plus" @click="merchantUserDialogRef?.open()">新增商户账号</el-button>
         <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openForm(null)">新增支付商户</el-button>
       </div>
@@ -49,13 +50,17 @@
     </div>
 
     <div class="table-card">
-      <PageTable class="table-op-grid-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
+      <PageTable class="table-op-grid-table" row-key="id" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange" @selection-change="onLineSelection">
+        <el-table-column v-if="canAssignLine" type="selection" width="42" />
         <el-table-column label="ID" prop="id" width="70" />
         <el-table-column label="账号" prop="account" min-width="130" show-overflow-tooltip />
         <el-table-column label="商户名称" prop="merchantName" min-width="140" show-overflow-tooltip />
         <el-table-column label="代理" prop="agentName" min-width="100" show-overflow-tooltip />
         <el-table-column label="分组" prop="groupName" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">{{ row.groupName || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="收银台线路" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.cashierLineName || '系统域名' }}</template>
         </el-table-column>
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
@@ -124,6 +129,7 @@
               <el-button v-if="canSetRate" text type="primary" size="small" @click="openBatchRates(row)">费率</el-button>
               <el-button v-if="canViewChannels" text type="primary" size="small" @click="openChannelBind(row)">通道</el-button>
               <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
+              <el-button v-if="canUpdate" text type="warning" size="small" @click="openLineDialog([row])">线路</el-button>
               <el-button v-if="canUpdate" text type="warning" size="small" @click="loginAccountRef?.openResetPassword(row.id, row.merchantName)">重置密码</el-button>
               <el-button v-if="canUpdate" text type="danger" size="small" @click="loginAccountRef?.resetGoogle(row.id, row.merchantName)">重置谷歌</el-button>
               <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
@@ -271,6 +277,15 @@
       </template>
     </el-dialog>
 
+    <CashierLineAssignDialog
+      v-model="lineDialogVisible"
+      :title="lineDialogTitle"
+      :current-line-id="lineDialogMerchants.length === 1 ? lineDialogMerchants[0].cashierLineId : null"
+      :current-line-name="lineDialogMerchants.length === 1 ? lineDialogMerchants[0].cashierLineName : null"
+      :saving="lineSaving"
+      @confirm="saveCashierLine"
+    />
+
     <CreateMerchantUserDialog ref="merchantUserDialogRef" :merchant-options="merchantUserOptions" />
     <MerchantLoginAccountActions ref="loginAccountRef" kind="pay" />
   </div>
@@ -288,8 +303,10 @@ import CreateMerchantUserDialog from '@/components/system/CreateMerchantUserDial
 import MerchantLoginAccountActions from '@/components/merchant/MerchantLoginAccountActions.vue'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import PayMerchantBatchChannelDialog from '@/components/merchant/PayMerchantBatchChannelDialog.vue'
+import CashierLineAssignDialog from '@/components/merchant/CashierLineAssignDialog.vue'
 import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { payMerchantApi } from '@/api/merchant'
+import { cashierLineApi } from '@/api/cashierLine'
 import { agentApi, merchantGroupApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
@@ -309,10 +326,19 @@ const canViewApiInfo = computed(() => hasPermission('pay.merchant.view_api_info'
 const canSettle = computed(() => canWrite.value && hasPermission('pay.merchant.settle'))
 const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.merchant.set_settle_time'))
 const canExport = computed(() => hasPermission('pay.merchant.export'))
+const canAssignLine = computed(() => canWrite.value && hasPermission('pay.cashier_line.manage'))
 const canCreateMerchantUser = computed(() => hasPermission('system.user.create'))
 const merchantUserDialogRef = ref<InstanceType<typeof CreateMerchantUserDialog> | null>(null)
 const loginAccountRef = ref<InstanceType<typeof MerchantLoginAccountActions> | null>(null)
 const exporting = ref(false)
+const selectedMerchants = ref<Merchant[]>([])
+const lineDialogVisible = ref(false)
+const lineDialogMerchants = ref<Merchant[]>([])
+const lineSaving = ref(false)
+const lineDialogTitle = computed(() => {
+  if (lineDialogMerchants.value.length === 1) return `设置线路 — ${lineDialogMerchants.value[0].merchantName}`
+  return `设置线路（${lineDialogMerchants.value.length} 个商户）`
+})
 const router = useRouter()
 const list = ref<Merchant[]>([])
 const merchantUserOptions = computed(() => list.value.map(m => ({ account: m.account, merchantName: m.merchantName })))
@@ -462,6 +488,39 @@ async function onExport() {
   }
 }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
+
+function onLineSelection(rows: Merchant[]) {
+  selectedMerchants.value = rows
+}
+
+function openLineDialog(rows: Merchant[]) {
+  if (!rows.length) return
+  lineDialogMerchants.value = [...rows]
+  lineDialogVisible.value = true
+}
+
+async function saveCashierLine(lineId: number | null) {
+  const rows = lineDialogMerchants.value
+  if (!rows.length) return
+  lineSaving.value = true
+  try {
+    if (rows.length === 1 && canUpdate.value) {
+      const updated = await payMerchantApi.setCashierLine(rows[0].id, lineId)
+      const idx = list.value.findIndex(item => item.id === rows[0].id)
+      if (idx >= 0 && updated) {
+        list.value[idx] = { ...list.value[idx], cashierLineId: updated.cashierLineId ?? null, cashierLineName: updated.cashierLineName ?? null }
+      }
+      ElMessage.success('线路已保存')
+    } else {
+      const res = await cashierLineApi.assign(lineId, rows.map(row => row.id))
+      ElMessage.success(`已设置 ${res?.updated ?? rows.length} 个商户`)
+      await loadData()
+    }
+    lineDialogVisible.value = false
+  } finally {
+    lineSaving.value = false
+  }
+}
 
 async function openForm(row: Merchant | null) {
   isEdit.value = !!row

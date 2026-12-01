@@ -51,6 +51,7 @@
           <el-menu-item index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
           <el-menu-item index="/pay/cashier-members">收银台会员</el-menu-item>
           <el-menu-item index="/pay/merchants">支付商户</el-menu-item>
+          <el-menu-item index="/pay/cashier-lines">收银台线路</el-menu-item>
           <el-menu-item index="/pay/suppliers">支付供应商</el-menu-item>
           <el-menu-item index="/pay/channels">支付通道</el-menu-item>
           <el-menu-item index="/pay/products">支付产品</el-menu-item>
@@ -157,6 +158,7 @@
           <el-menu-item v-if="showCashierBlacklist" index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
           <el-menu-item v-if="showCashierMember" index="/pay/cashier-members">收银台会员</el-menu-item>
           <el-menu-item v-if="showPayMerchants" index="/pay/merchants">支付商户</el-menu-item>
+          <el-menu-item v-if="showCashierLines" index="/pay/cashier-lines">收银台线路</el-menu-item>
           <el-menu-item v-if="showPaySuppliers" index="/pay/suppliers">支付供应商</el-menu-item>
           <el-menu-item v-if="showPayChannels"  index="/pay/channels">支付通道</el-menu-item>
           <el-menu-item v-if="showPayProducts"  index="/pay/products">支付产品</el-menu-item>
@@ -288,6 +290,7 @@ const showPayOrders    = computed(() => authStore.hasPermission('pay.order.view'
 const showCashierReview = computed(() => authStore.hasPermission('pay.order.match_review'))
 const showPayCashier   = computed(() => authStore.hasPermission('pay.order.manage'))
 const showPayMerchants = computed(() => authStore.hasPermission('pay.merchant.view'))
+const showCashierLines = computed(() => authStore.hasPermission('pay.cashier_line.view'))
 const showPaySuppliers = computed(() => authStore.hasPermission('pay.supplier.view'))
 const showPayChannels  = computed(() => authStore.hasPermission('pay.channel.view'))
 const showPayProducts  = computed(() => authStore.hasPermission('pay.product.view'))
@@ -302,7 +305,8 @@ const showCashierMember = computed(() =>
 const showPayMenu = computed(() =>
   showPayOrders.value || showPayCashier.value || showPayMerchants.value ||
   showPaySuppliers.value || showPayChannels.value || showPayProducts.value ||
-  showCashierBlacklist.value || showCashierMember.value || showCashierReview.value,
+  showCashierBlacklist.value || showCashierMember.value || showCashierReview.value ||
+  showCashierLines.value,
 )
 
 // 代付管理

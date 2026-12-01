@@ -53,6 +53,10 @@ export const payMerchantApi = {
   update: (id: number, data: MerchantForm) =>
     http.put<Merchant, Merchant>(`/api/pay/merchants/${id}`, data),
 
+  /** lineId 为 null 时清除线路，新订单改用系统域名 */
+  setCashierLine: (id: number, lineId: number | null) =>
+    http.put<Merchant, Merchant>(`/api/pay/merchants/${id}/cashier-line`, { lineId }),
+
   updateStatus: (id: number, data: { status: number; orderEnabled: number; realtimeEnabled: number }) =>
     http.put(`/api/pay/merchants/${id}/status`, data),
 
