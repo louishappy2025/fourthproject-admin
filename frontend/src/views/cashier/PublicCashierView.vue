@@ -1088,10 +1088,11 @@
             <div class="pending-order-body">
               <h3>{{ pendingOrderTip.isAbnormal ? '您有一笔异常订单需要处理' : '操作提示' }}</h3>
               <p v-if="pendingOrderTip.isAbnormal">您有一笔金额为 <em>{{ pendingAmountText }}</em> 的订单处于审核异常状态，请先前往处理后再发起新订单。</p>
+              <p v-else-if="pendingReviewing">您有一笔金额为 <em>{{ pendingAmountText }}</em> 的订单正在审核中，请等待审核完成后再发起新订单。</p>
               <p v-else>您有一笔金额为 <em>{{ pendingAmountText }}</em> 的订单尚未完成支付，请先完成或取消后再继续下单。</p>
               <div class="pending-order-actions">
-                <button type="button" class="pending-order-go" :class="{ 'is-only': pendingOrderTip.isAbnormal }" @click="goPendingOrder">前往完成</button>
-                <button v-if="!pendingOrderTip.isAbnormal" type="button" class="pending-order-cancel" :disabled="cancellingPending" @click="cancelPendingOrder">
+                <button type="button" class="pending-order-go" :class="{ 'is-only': pendingOrderTip.isAbnormal || pendingReviewing }" @click="goPendingOrder">{{ pendingReviewing ? '前往查看' : '前往完成' }}</button>
+                <button v-if="pendingCanCancel" type="button" class="pending-order-cancel" :disabled="cancellingPending" @click="cancelPendingOrder">
                   {{ cancellingPending ? '取消中…' : '取消订单' }}
                 </button>
               </div>
@@ -1172,6 +1173,14 @@ const pendingOrderTip = computed(() => {
   const pending = session.value?.pendingOrder
   if (session.value?.phase !== 'input_name' || !pending?.token) return null
   return pending
+})
+const pendingReviewing = computed(() => {
+  const pending = pendingOrderTip.value
+  return !!pending && pending.isAbnormal !== true && pending.canCancel === false
+})
+const pendingCanCancel = computed(() => {
+  const pending = pendingOrderTip.value
+  return !!pending && pending.isAbnormal !== true && pending.canCancel !== false
 })
 const pendingAmountText = computed(() => {
   const amount = Number(pendingOrderTip.value?.amount)
@@ -1887,7 +1896,7 @@ async function handleStartError(err: unknown) {
     await refresh().catch(() => {})
     return
   }
-  if (status === 400 && (msg.includes('尚未完成支付') || msg.includes('需要先处理异常'))) {
+  if (status === 400 && (msg.includes('尚未完成支付') || msg.includes('需要先处理异常') || msg.includes('正在审核中'))) {
     ElMessage.warning(msg)
     await refresh().catch(() => {})
     return
@@ -2144,7 +2153,7 @@ function goPendingOrder() {
 
 async function cancelPendingOrder() {
   const pendingToken = pendingOrderTip.value?.token
-  if (!pendingToken || cancellingPending.value || pendingOrderTip.value?.isAbnormal) return
+  if (!pendingToken || cancellingPending.value || !pendingCanCancel.value) return
   cancellingPending.value = true
   try {
     await publicApi.cancelCashier(pendingToken)

@@ -78,13 +78,17 @@ export interface CashierUserStats {
   firstSuccessAt?: string | null
 }
 
-/** 同一商户下、除本单外最近 3 笔收银台撮合订单 */
+/** 同一商户下、本单之前最近 3 笔已上传凭证的收银台订单 */
 export interface PayerRecentOrder {
   platformOrderNo: string
   amount: number
+  /** 订单当前状态 */
   status: string
+  /** 下单时间 */
   createdAt?: string | null
-  /** 该单被标记异常时是否要求上传回单 */
+  /** 首次上传凭证时间 */
+  proofAt?: string | null
+  /** 标记异常时是否要求过上传回单；之后重提或再次标记不影响 */
   receiptUploaded?: boolean | null
 }
 
@@ -106,8 +110,16 @@ export interface PublicCashierSession {
   nameConfirmRequired?: boolean | null
   /** 仅 nameConfirmRequired 时，商户下单传入的姓名，作为输入框默认值，付款人可修改 */
   prefillRealName?: string | null
-  /** 仅 phase=input_name：同一商户下未完成订单，需先完成或取消 */
-  pendingOrder?: { token: string; amount: number; isAbnormal?: boolean } | null
+  /** 仅 phase=input_name：同一商户下未完成订单。待审核不可取消，只能前往查看 */
+  pendingOrder?: {
+    token: string
+    amount: number
+    isAbnormal?: boolean
+    /** 相关代收单状态；撮合等待中尚未生成代收单时为 null */
+    status?: string | null
+    /** 付款方能否取消；待审核、异常为 false */
+    canCancel?: boolean
+  } | null
   /** 仅 phase=waiting_match：延迟转支付截止时间 */
   matchWaitUntil?: string | null
   bankName?: string | null
@@ -327,9 +339,9 @@ export interface PayOrder {
   payerUserName?: string | null
   /** 收银台订单列表：付款方买币统计，无会员 ID 时为 null */
   payerStats?: CashierUserStats | null
-  /** 同一商户下除本单外最近 3 笔；无会员 ID 时为 null，无历史订单时为 [] */
+  /** 本单之前最近 3 笔已上传凭证的订单；无会员 ID 时为 null，没有符合条件的订单时为 [] */
   payerRecentOrders?: PayerRecentOrder[] | null
-  /** 最近 3 笔中是否有任一笔要求上传回单；无历史订单时为 null */
+  /** 这 3 笔里是否有任一笔要求过上传回单；没有符合条件的订单时为 null */
   payerRecentReceiptUploaded?: boolean | null
   /** 收银台撮合：付款人真实姓名 */
   payerRealName?: string | null
