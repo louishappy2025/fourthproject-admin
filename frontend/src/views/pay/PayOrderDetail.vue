@@ -99,6 +99,7 @@
             已重新提交凭证（{{ order.matchProofResubmittedAt }}）
           </div>
           <div class="detail-rows">
+            <div class="detail-row"><span class="label">订单来源</span><span class="value">{{ order.merchantName || '-' }}</span></div>
             <div class="detail-row"><span class="label">会员 ID</span><span class="value mono">{{ order.payerUserName || '-' }}</span></div>
             <div class="detail-row">
               <span class="label">付款人</span>
@@ -123,6 +124,10 @@
               <div v-if="order.payerStats.avgBuyAmount != null" class="detail-row"><span class="label">平均金额</span><span class="value">{{ formatCnyYuan(order.payerStats.avgBuyAmount) }}</span></div>
               <div v-if="order.payerStats.firstSuccessAt" class="detail-row"><span class="label">首次成功下单</span><span class="value">{{ formatCashierStatsTime(order.payerStats.firstSuccessAt) }}</span></div>
             </template>
+            <div class="detail-row">
+              <span class="label">最近3笔回单</span>
+              <span class="value"><PayerRecentReceipts :uploaded="order.payerRecentReceiptUploaded" :orders="order.payerRecentOrders" /></span>
+            </div>
             <template v-if="isCodeMerchantMatch(order)">
               <div class="detail-row"><span class="label">收款来源</span><span class="value">码商 {{ order.codeMerchantAccount || '-' }}</span></div>
               <div v-if="order.codeAccountTypeName" class="detail-row"><span class="label">收款号类型</span><span class="value">{{ order.codeAccountTypeName }}</span></div>
@@ -139,7 +144,7 @@
               <span class="label">代付状态</span>
               <span class="value"><StatusTag :status="order.withdrawOrderStatus" /></span>
             </div>
-            <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="detail-row"><span class="label">代付来源</span><span class="value">{{ withdrawSourceLabel(order, authStore.tenantId) }}</span></div>
+            <div v-if="withdrawSourceLabel(order)" class="detail-row"><span class="label">代付来源</span><span class="value">{{ withdrawSourceLabel(order) }}</span></div>
             <div v-if="order.withdrawPaymentMethod" class="detail-row"><span class="label">收款方式</span><span class="value">{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</span></div>
             <div v-if="order.withdrawAccountName" class="detail-row"><span class="label">收款户名</span><span class="value">{{ order.withdrawAccountName }}</span></div>
             <div v-if="order.withdrawBankName" class="detail-row"><span class="label">收款银行</span><span class="value">{{ order.withdrawBankName }}</span></div>
@@ -157,7 +162,7 @@
             </div>
             <div v-if="(order.withdrawCashierCancelCount ?? 0) > 0" class="detail-row"><span class="label">取消撮合</span><span class="value cancel-count">{{ order.withdrawCashierCancelCount }} 次</span></div>
             </template>
-            <div v-if="order.matchExpireAt" class="detail-row"><span class="label">凭证时限</span><span class="value">{{ order.matchExpireAt }}</span></div>
+            <div class="detail-row"><span class="label">上传凭证时间</span><span class="value">{{ order.matchProofAt ? formatCashierStatsTime(order.matchProofAt) : '未上传' }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">显示上传回单</span><span class="value">{{ order.matchAbnormalShowReceipt ? '是' : '否' }}</span></div>
             <div v-if="order.matchAbnormalAt" class="detail-row"><span class="label">标记异常时间</span><span class="value">{{ order.matchAbnormalAt }}</span></div>
@@ -470,6 +475,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { copyText } from '@/utils/clipboard'
 import StatusTag from './components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
+import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
@@ -1010,7 +1016,7 @@ defineExpose({ open })
 .label {
   font-size: 12px;
   color: #334155;
-  width: 80px;
+  width: 96px;
   flex-shrink: 0;
 }
 

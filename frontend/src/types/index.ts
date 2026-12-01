@@ -78,6 +78,16 @@ export interface CashierUserStats {
   firstSuccessAt?: string | null
 }
 
+/** 同一商户下、除本单外最近 3 笔收银台撮合订单 */
+export interface PayerRecentOrder {
+  platformOrderNo: string
+  amount: number
+  status: string
+  createdAt?: string | null
+  /** 该单被标记异常时是否要求上传回单 */
+  receiptUploaded?: boolean | null
+}
+
 export interface PublicCashierSession {
   token: string
   mchOrderNo?: string | null
@@ -317,6 +327,10 @@ export interface PayOrder {
   payerUserName?: string | null
   /** 收银台订单列表：付款方买币统计，无会员 ID 时为 null */
   payerStats?: CashierUserStats | null
+  /** 同一商户下除本单外最近 3 笔；无会员 ID 时为 null，无历史订单时为 [] */
+  payerRecentOrders?: PayerRecentOrder[] | null
+  /** 最近 3 笔中是否有任一笔要求上传回单；无历史订单时为 null */
+  payerRecentReceiptUploaded?: boolean | null
   /** 收银台撮合：付款人真实姓名 */
   payerRealName?: string | null
   /** 下单时保存的收银台页面链接；非收银台订单为 null */
@@ -340,9 +354,12 @@ export interface PayOrder {
   /** 当前可执行的审核动作；null 表示不可审核。未下发时前端按 status 兜底 */
   matchAvailableActions?: Array<'approve' | 'reject' | 'mark-abnormal' | 'upload-proof' | 'direct-success' | 'fail' | 'supplement'> | null
   withdrawOrderNo?: string | null
-  /** 撮合代付单所属系统；与当前系统相同时前端展示为本系统 */
+  /** 撮合代付单所属系统 ID */
   withdrawTenantId?: number | null
+  /** 撮合代付单所属系统名称；共享代付单作为代付来源展示 */
   withdrawTenantName?: string | null
+  /** 本系统代付单的代付商户名称；共享代付单、转三方、码商收款号时为 null */
+  withdrawMerchantName?: string | null
   /** 撮合代付单收款账户名 */
   withdrawAccountName?: string | null
   /** 撮合代付单收款账号 */

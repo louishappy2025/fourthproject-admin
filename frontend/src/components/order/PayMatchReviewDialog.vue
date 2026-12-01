@@ -17,6 +17,7 @@
             已重新提交凭证（{{ order.matchProofResubmittedAt }}）
           </div>
           <div class="review-row amount-row"><span>支付金额</span><strong>{{ formatCnyYuan(order.amount) }}</strong></div>
+          <div class="review-row"><span>订单来源</span><strong>{{ order.merchantName || '-' }}</strong></div>
           <div class="review-row"><span>会员 ID</span><strong class="mono">{{ order.payerUserName || '-' }}</strong></div>
           <div v-if="order.cashierUrl" class="review-row">
             <span>收银台</span>
@@ -38,6 +39,10 @@
             <div v-if="order.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(order.payerStats.firstSuccessAt) }}</div>
           </div>
           <div class="review-row">
+            <span>最近3笔回单</span>
+            <strong><PayerRecentReceipts :uploaded="order.payerRecentReceiptUploaded" :orders="order.payerRecentOrders" /></strong>
+          </div>
+          <div class="review-row">
             <span>代付单号</span>
             <strong class="mono">{{ order.withdrawOrderNo || '-' }}</strong>
           </div>
@@ -45,9 +50,9 @@
             <span>代付状态</span>
             <StatusTag :status="order.withdrawOrderStatus" />
           </div>
-          <div v-if="withdrawSourceLabel(order, authStore.tenantId)" class="review-row">
+          <div v-if="withdrawSourceLabel(order)" class="review-row">
             <span>代付来源</span>
-            <strong>{{ withdrawSourceLabel(order, authStore.tenantId) }}</strong>
+            <strong>{{ withdrawSourceLabel(order) }}</strong>
           </div>
           <div v-if="order.withdrawPaymentMethod" class="review-row"><span>收款方式</span><strong>{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</strong></div>
           <div v-if="order.withdrawAccountName" class="review-row"><span>收款户名</span><strong class="emph">{{ order.withdrawAccountName }}</strong></div>
@@ -67,7 +72,7 @@
           <div v-if="(order.withdrawCashierCancelCount ?? 0) > 0" class="review-row"><span>取消撮合</span><strong class="cancel-count">{{ order.withdrawCashierCancelCount }} 次</strong></div>
           <div v-if="order.createdAt" class="review-row"><span>创建时间</span><strong>{{ formatCashierStatsTime(order.createdAt) }}</strong></div>
           <div v-if="order.createdAt" class="review-row"><span>上传回单花费时间</span><strong>{{ proofSpend }}</strong></div>
-          <div v-if="order.matchExpireAt" class="review-row"><span>凭证时限</span><strong>{{ order.matchExpireAt }}</strong></div>
+          <div class="review-row"><span>上传凭证时间</span><strong>{{ order.matchProofAt ? formatCashierStatsTime(order.matchProofAt) : '未上传' }}</strong></div>
           <div v-if="order.matchAbnormalRemark" class="abnormal-box">
             <p>已标记异常{{ order.matchAbnormalAt ? `（${order.matchAbnormalAt}）` : '' }}</p>
             <strong>{{ order.matchAbnormalRemark }}</strong>
@@ -149,6 +154,7 @@ import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
+import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import type { CashierUserStats, PayOrder } from '@/types'
 

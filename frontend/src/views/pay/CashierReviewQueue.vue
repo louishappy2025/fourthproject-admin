@@ -25,6 +25,7 @@
         <div class="review-card-amount">{{ formatCnyYuan(row.amount) }}</div>
         <div class="review-card-line"><span>订单号</span><strong>{{ row.platformOrderNo }}</strong></div>
         <div class="review-card-line"><span>商户单号</span><strong>{{ row.merchantOrderNo || '-' }}</strong></div>
+        <div class="review-card-line"><span>订单来源</span><strong>{{ row.merchantName || '-' }}</strong></div>
         <div class="review-card-line"><span>会员</span><strong>{{ row.payerUserName || '-' }}</strong></div>
         <div class="review-card-line"><span>付款人</span><strong>{{ row.payerRealName || '-' }}</strong></div>
         <div v-if="row.payerStats" class="payer-stats">
@@ -35,12 +36,20 @@
           <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
           <div v-if="row.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(row.payerStats.firstSuccessAt) }}</div>
         </div>
+        <div class="review-card-line">
+          <span>最近3笔回单</span>
+          <PayerRecentReceipts :uploaded="row.payerRecentReceiptUploaded" :orders="row.payerRecentOrders" />
+        </div>
         <div v-if="row.withdrawOrderStatus" class="review-card-line">
           <span>代付状态</span>
           <StatusTag :status="row.withdrawOrderStatus" />
         </div>
+        <div v-if="withdrawSourceLabel(row)" class="review-card-line">
+          <span>代付来源</span>
+          <strong>{{ withdrawSourceLabel(row) }}</strong>
+        </div>
         <div class="review-card-line"><span>创建时间</span><strong>{{ formatProofTime(row.createdAt) }}</strong></div>
-        <div class="review-card-line"><span>凭证时间</span><strong>{{ formatProofTime(row.matchProofAt) }}</strong></div>
+        <div class="review-card-line"><span>上传凭证时间</span><strong>{{ row.matchProofAt ? formatProofTime(row.matchProofAt) : '未上传' }}</strong></div>
         <el-button
           v-if="row.cashierUrl"
           class="review-card-btn"
@@ -89,6 +98,8 @@
             <div class="order-nos">
               <span class="order-no-platform">{{ row.platformOrderNo }}</span>
               <span class="order-no-sub">商户 {{ row.merchantOrderNo || '-' }}</span>
+              <span class="order-no-sub">订单来源 {{ row.merchantName || '-' }}</span>
+              <span v-if="withdrawSourceLabel(row)" class="order-no-sub">代付来源 {{ withdrawSourceLabel(row) }}</span>
             </div>
           </template>
         </el-table-column>
@@ -110,6 +121,7 @@
                 <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
                 <div v-if="row.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(row.payerStats.firstSuccessAt) }}</div>
               </div>
+              <div class="payer-stats">最近3笔回单 <PayerRecentReceipts :uploaded="row.payerRecentReceiptUploaded" :orders="row.payerRecentOrders" /></div>
             </div>
           </template>
         </el-table-column>
@@ -122,8 +134,8 @@
         <el-table-column label="创建时间" min-width="170">
           <template #default="{ row }">{{ formatProofTime(row.createdAt) }}</template>
         </el-table-column>
-        <el-table-column label="凭证时间" min-width="170">
-          <template #default="{ row }">{{ formatProofTime(row.matchProofAt) }}</template>
+        <el-table-column label="上传凭证时间" min-width="170">
+          <template #default="{ row }">{{ row.matchProofAt ? formatProofTime(row.matchProofAt) : '未上传' }}</template>
         </el-table-column>
         <el-table-column label="操作" width="112" fixed="right" align="center">
           <template #default="{ row }">
@@ -159,11 +171,12 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
+import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import StatusTag from './components/StatusTag.vue'
 import { payApi } from '@/api/pay'
 import { useAppStore } from '@/stores/app'
 import type { PayOrder } from '@/types'
-import { canShowPayMatchReview, formatCashierStatsTime } from '@/utils/order'
+import { canShowPayMatchReview, formatCashierStatsTime, withdrawSourceLabel } from '@/utils/order'
 import { copyText } from '@/utils/clipboard'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { nowMsWithSkew, parseCstMs, syncServerClock } from '@/utils/serverClock'
@@ -576,12 +589,16 @@ onUnmounted(() => {
 
 .review-card-line {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 8px;
   margin-top: 6px;
   font-size: 14px;
   line-height: 1.45;
   color: #334155;
+}
+
+.review-card-line > span:first-child {
+  white-space: nowrap;
 }
 
 .review-card-line strong {

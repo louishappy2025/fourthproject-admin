@@ -5,20 +5,11 @@ export function isHttpLink(value?: string | null) {
   return /^https?:\/\//i.test((value ?? '').trim())
 }
 
-/** 代付来源：与当前系统相同显示本系统，否则显示返回的名称 */
+/** 代付来源：本系统代付单显示代付商户，共享代付单显示来源系统名称；都没有则不展示 */
 export function withdrawSourceLabel(
-  row: { withdrawTenantId?: number | null; withdrawTenantName?: string | null },
-  currentTenantId?: number | null,
+  row: { withdrawMerchantName?: string | null; withdrawTenantName?: string | null },
 ) {
-  if (row.withdrawTenantId == null && !row.withdrawTenantName?.trim()) return ''
-  if (
-    currentTenantId != null
-    && row.withdrawTenantId != null
-    && Number(row.withdrawTenantId) === Number(currentTenantId)
-  ) {
-    return '本系统'
-  }
-  return row.withdrawTenantName?.trim() || ''
+  return row.withdrawMerchantName?.trim() || row.withdrawTenantName?.trim() || ''
 }
 
 /** 下拉里与当前系统相同的项显示为本系统 */

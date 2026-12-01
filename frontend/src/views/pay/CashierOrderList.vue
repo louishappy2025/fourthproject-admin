@@ -128,7 +128,7 @@
               <span class="order-no-platform">{{ row.platformOrderNo }}</span>
               <span class="order-no-sub">商户 {{ row.merchantOrderNo || '-' }}</span>
               <span class="order-no-sub">代付 {{ row.withdrawOrderNo || '-' }}</span>
-              <span class="order-no-sub">来源 {{ withdrawSourceLabel(row, authStore.tenantId) || '-' }}</span>
+              <span v-if="withdrawSourceLabel(row)" class="order-no-sub">代付来源 {{ withdrawSourceLabel(row) }}</span>
             </div>
           </template>
         </el-table-column>
@@ -178,6 +178,7 @@
                 <div v-if="row.payerStats.avgBuyAmount != null">平均 {{ formatCnyYuan(row.payerStats.avgBuyAmount) }}</div>
                 <div v-if="row.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(row.payerStats.firstSuccessAt) }}</div>
               </div>
+              <div class="payer-stats">最近3笔回单 <PayerRecentReceipts :uploaded="row.payerRecentReceiptUploaded" :orders="row.payerRecentOrders" /></div>
             </div>
           </template>
         </el-table-column>
@@ -328,6 +329,7 @@ import { useListAutoRefresh } from '@/composables/useListAutoRefresh'
 import StatusTag from './components/StatusTag.vue'
 import PayOrderDetail from './PayOrderDetail.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
+import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
