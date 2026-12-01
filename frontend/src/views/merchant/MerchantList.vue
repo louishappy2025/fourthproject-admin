@@ -224,7 +224,7 @@
     <SettleTimeDialog
       v-model="settleTimeVisible"
       title="商户自动结算"
-      hint="到达设定时间后，系统会对该商户执行结算：余额并入预付并清零，并向绑定群发送报告。与全局结算时间互相独立，可同时生效。"
+      hint="到达设定时间后，系统会对该商户执行结算：余额并入预付并清零，并向绑定群发送报告、静默置顶（没有置顶权限时只发送）。与全局结算时间互相独立，可同时生效。"
       :fetch-time="fetchSettleTime"
       :save-time="saveSettleTime"
     />
@@ -232,7 +232,7 @@
     <SettleTimeDialog
       v-model="globalSettleVisible"
       title="全局自动结算"
-      hint="到达设定时间后，系统会对全部启用中的代收商户执行结算。与单个商户的结算时间互相独立，可同时生效。"
+      hint="到达设定时间后，系统会对全部启用中的代收商户执行结算，并向已配群发送报告、静默置顶（没有置顶权限时只发送）。与单个商户的结算时间互相独立，可同时生效。"
       :fetch-time="fetchGlobalSettleTime"
       :save-time="saveGlobalSettleTime"
       @saved="onGlobalSettleSaved"
@@ -537,7 +537,7 @@ async function loadGlobalSettleTime() {
 async function handleSettle(row: Merchant) {
   try {
     await ElMessageBox.confirm(
-      `确定对商户「${row.merchantName}」执行今日结算？将把余额并入预付并清零，并向绑定的 Telegram 群发送报告（未配群则只做账务）。`,
+      `确定对商户「${row.merchantName}」执行今日结算？将把余额并入预付并清零，并向绑定的 Telegram 群发送报告、静默置顶（没有置顶权限时只发送；未配群则只做账务）。`,
       '确认结算',
       { type: 'warning', confirmButtonText: '确认结算' },
     )
@@ -563,7 +563,7 @@ async function handleSettle(row: Merchant) {
 async function handleSettleAll() {
   try {
     await ElMessageBox.confirm(
-      '确定对所有启用中的代收商户执行今日结算？将把各商户余额并入预付并清零；已配群的会发送结算报告。',
+      '确定对所有启用中的代收商户执行今日结算？将把各商户余额并入预付并清零；已配群的会发送结算报告并静默置顶（没有置顶权限时只发送）。',
       '全部结算',
       { type: 'warning', confirmButtonText: '确认结算' },
     )

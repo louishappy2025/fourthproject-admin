@@ -276,7 +276,7 @@
         </el-form-item>
         <el-form-item label="延迟额度">
           <el-input v-model="autoForwardFixedText" placeholder="如 100, 200, 500，留空不过滤" />
-          <div class="form-hint">与系统配置的延迟转发秒数配合。三项都留空并保存，会清除金额条件，全部订单按系统延迟。只要填了区间或固定额度，只有命中的订单才延迟，其余立即转发。系统延迟秒数为 0 时，这些条件不生效。</div>
+          <div class="form-hint">与系统配置的延迟秒数配合。三项都留空并保存，会清除金额条件，全部订单按系统延迟。填了区间或固定额度后，只有命中的订单才延迟；没命中时，系统开启了代付立即自动转发就马上转发，关闭则留着人工处理。延迟秒数为 0 时这些条件不生效。</div>
         </el-form-item>
         <el-form-item label="订单反查">
           <el-switch v-model="form.reverseQueryEnabled" :active-value="1" :inactive-value="0" />
