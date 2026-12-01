@@ -50,7 +50,7 @@
     </div>
 
     <div class="table-card">
-      <PageTable class="table-op-grid-table" row-key="id" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange" @selection-change="onLineSelection">
+      <PageTable ref="tableRef" class="table-op-grid-table" row-key="id" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange" @selection-change="onLineSelection" @sort-change="onSortChange">
         <el-table-column v-if="canAssignLine" type="selection" width="42" />
         <el-table-column label="ID" prop="id" width="70" />
         <el-table-column label="账号" prop="account" min-width="130" show-overflow-tooltip />
@@ -77,16 +77,16 @@
             <el-tag :type="row.realtimeEnabled ? 'success' : 'info'" size="small">{{ row.realtimeEnabled ? '开' : '关' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="预付" prop="prepayCny" min-width="110" align="right">
+        <el-table-column label="预付" prop="prepayCny" min-width="110" align="right" sortable="custom">
           <template #default="{ row }">
             <span v-if="row.prepayCny != null" class="amount">{{ formatCnyYuan(row.prepayCny) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column label="余额" prop="balance" min-width="100" align="right">
+        <el-table-column label="余额" prop="balance" min-width="100" align="right" sortable="custom">
           <template #default="{ row }"><span class="amount-green">{{ formatCnyYuan(row.balance) }}</span></template>
         </el-table-column>
-        <el-table-column label="差额" prop="difference" min-width="100" align="right">
+        <el-table-column label="差额" prop="difference" min-width="100" align="right" sortable="custom">
           <template #default="{ row }">
             <span v-if="displayDifference(row) != null" :class="Number(displayDifference(row)) < 0 ? 'amount-red' : 'amount'">{{ formatCnyYuan(displayDifference(row)) }}</span>
             <span v-else>-</span>
@@ -331,6 +331,7 @@ const canCreateMerchantUser = computed(() => hasPermission('system.user.create')
 const merchantUserDialogRef = ref<InstanceType<typeof CreateMerchantUserDialog> | null>(null)
 const loginAccountRef = ref<InstanceType<typeof MerchantLoginAccountActions> | null>(null)
 const exporting = ref(false)
+const tableRef = ref<{ clearSort: () => void } | null>(null)
 const selectedMerchants = ref<Merchant[]>([])
 const lineDialogVisible = ref(false)
 const lineDialogMerchants = ref<Merchant[]>([])
@@ -477,7 +478,32 @@ function displayDifference(m: Pick<Merchant, 'difference' | 'prepayCny' | 'balan
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
-function onReset() { Object.assign(query, { pageNumber: 1, pageSize: 20, account: '', agentId: undefined, status: undefined }); loadData() }
+function onReset() {
+  Object.assign(query, {
+    pageNumber: 1,
+    pageSize: 20,
+    account: '',
+    agentId: undefined,
+    status: undefined,
+    sortField: undefined,
+    sortOrder: undefined,
+  })
+  tableRef.value?.clearSort()
+}
+
+function onSortChange(payload: { prop: string | null; order: 'ascending' | 'descending' | null }) {
+  const field = payload.prop
+  const sortable = field === 'prepayCny' || field === 'balance' || field === 'difference'
+  if (!payload.order || !sortable) {
+    query.sortField = undefined
+    query.sortOrder = undefined
+  } else {
+    query.sortField = field
+    query.sortOrder = payload.order === 'ascending' ? 'asc' : 'desc'
+  }
+  query.pageNumber = 1
+  loadData()
+}
 
 async function onExport() {
   exporting.value = true

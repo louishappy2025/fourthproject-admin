@@ -2,6 +2,7 @@
   <div class="page-table">
     <div class="page-table-scroll">
     <el-table
+      ref="tableRef"
       v-loading="loading"
       :data="data"
       :border="false"
@@ -64,6 +65,14 @@ watch(() => props.size, (v) => { pageSize.value = v })
 function onPageChange() {
   emit('page-change', currentPage.value, pageSize.value)
 }
+
+const tableRef = ref<{ clearSort: () => void } | null>(null)
+
+function clearSort() {
+  tableRef.value?.clearSort()
+}
+
+defineExpose({ clearSort })
 </script>
 
 <style scoped>

@@ -945,6 +945,10 @@ export interface MerchantQuery {
   account?: string
   agentId?: number
   status?: number
+  /** 代收商户列表/导出：prepayCny / balance / difference，不传按 ID 倒序 */
+  sortField?: 'prepayCny' | 'balance' | 'difference'
+  /** asc 正序 / desc 倒序；仅在传了 sortField 时生效 */
+  sortOrder?: 'asc' | 'desc'
 }
 
 /** 代收商户/供应商列表汇总 GET /api/pay/merchants/stats、/api/pay/suppliers/stats */
