@@ -2018,6 +2018,31 @@ export interface MerchantGroupForm {
   status?: number
 }
 
+/** 收银台加急客服 GET /api/system/cashier-support-staff */
+export interface CashierSupportStaff {
+  id: number
+  staffName: string
+  telegramUsername: string
+  /** 逗号分隔，1=周一 … 7=周日 */
+  weekdays: string
+  /** HH:mm 或 HH:mm:ss */
+  startTime: string
+  endTime: string
+  /** 1=启用 0=停用 */
+  status: number
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface CashierSupportStaffForm {
+  staffName: string
+  telegramUsername: string
+  weekdays: string
+  startTime: string
+  endTime: string
+  status?: number
+}
+
 export interface MerchantGroupChannel {
   id: number
   groupId: number

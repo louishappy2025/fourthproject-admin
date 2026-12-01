@@ -6,6 +6,7 @@ import type {
   MerchantGroup, MerchantGroupQuery, MerchantGroupForm, MerchantGroupChannel,
   MerchantGroupPayChannelBindReq, MerchantGroupWithdrawChannelBindReq,
   MerchantGroupWithdrawChannelUnbindReq,
+  CashierSupportStaff, CashierSupportStaffForm,
 } from '@/types'
 
 export const permissionApi = {
@@ -132,4 +133,18 @@ export const merchantGroupApi = {
 
   unbindWithdrawChannels: (id: number, data: MerchantGroupWithdrawChannelUnbindReq) =>
     http.delete(`/api/system/merchant-groups/${id}/withdraw-channels/batch-unbind`, { data }),
+}
+
+export const cashierSupportStaffApi = {
+  list: () =>
+    http.get<CashierSupportStaff[], CashierSupportStaff[]>('/api/system/cashier-support-staff'),
+
+  create: (data: CashierSupportStaffForm) =>
+    http.post<CashierSupportStaff, CashierSupportStaff>('/api/system/cashier-support-staff', data),
+
+  update: (id: number, data: CashierSupportStaffForm) =>
+    http.put<CashierSupportStaff, CashierSupportStaff>(`/api/system/cashier-support-staff/${id}`, data),
+
+  delete: (id: number) =>
+    http.delete(`/api/system/cashier-support-staff/${id}`),
 }

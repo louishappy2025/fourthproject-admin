@@ -313,6 +313,7 @@ const GROUP_LABELS: Record<string, string> = {
   'system.role': '角色管理',
   'system.agent': '代理管理',
   'system.merchant_group': '商户分组',
+  'system.cashier_support': '加急客服',
   'system.config': '系统配置',
   'system.robot': '机器人命令权限',
   'system.ip_lock': 'IP 封锁',
@@ -347,7 +348,9 @@ function moduleLabel(module: string) {
 }
 
 function groupLabel(groupCode: string) {
-  return serverGroupNames[groupCode] ?? GROUP_LABELS[groupCode] ?? groupCode
+  const fromServer = serverGroupNames[groupCode]
+  if (fromServer && fromServer !== groupCode) return fromServer
+  return GROUP_LABELS[groupCode] ?? fromServer ?? groupCode
 }
 
 /**
@@ -575,6 +578,14 @@ function toggleCode(code: string, checked: boolean) {
         next.add(viewCode)
         const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
         ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（会员列表依赖此权限）`)
+      }
+    }
+    if (code === 'system.cashier_support.manage') {
+      const viewCode = 'system.cashier_support.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（客服名单依赖此权限）`)
       }
     }
   } else {

@@ -261,6 +261,12 @@ const router = createRouter({
           component: () => import('@/views/system/MerchantGroupList.vue'),
           meta: { title: '商户分组', icon: 'Collection', group: '系统管理' },
         },
+        {
+          path: 'system/cashier-support',
+          name: 'CashierSupportStaff',
+          component: () => import('@/views/system/CashierSupportStaffList.vue'),
+          meta: { title: '加急客服', icon: 'Service', group: '系统管理' },
+        },
         // 配置管理
         {
           path: 'config/sys',
