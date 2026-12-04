@@ -4,7 +4,7 @@
       <h2>收银台会员</h2>
     </div>
 
-    <p class="page-desc">按商户和付款方标识记录下单次数、代收成功次数。可在此拉黑或解除拉黑。</p>
+    <p class="page-desc">按商户和付款方标识记录下单次数、代收成功次数。可在此拉黑或解除拉黑。解除后，连续未付款从当时重新计算。</p>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
       <el-form-item label="商户">
@@ -150,7 +150,11 @@ async function handleBlacklist() {
 }
 
 async function handleUnblacklist(row: CashierMember) {
-  await ElMessageBox.confirm(`确认解除付款方「${row.userName}」的拉黑？`, '解除拉黑', { type: 'warning' })
+  await ElMessageBox.confirm(
+    `确认解除付款方「${row.userName}」的拉黑？解除后连续未付款从现在重新计算。`,
+    '解除拉黑',
+    { type: 'warning' },
+  )
   await cashierMemberApi.unblacklist(row.id)
   ElMessage.success('已解除')
 }

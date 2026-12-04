@@ -5,7 +5,7 @@
       <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm">新增黑名单</el-button>
     </div>
 
-    <p class="page-desc">拉黑后，该付款方在收银台确认支付时会被拒绝，并提示联系客服。</p>
+    <p class="page-desc">拉黑后，该付款方在收银台点开始支付时会被拒绝，并提示联系客服。连续多笔超时或取消后再发起支付时，系统会按「连续未付款自动拉黑」自动加入。删除后，连续未付款从删除时重新计算。</p>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
       <el-form-item label="商户">
@@ -106,6 +106,7 @@ function scopeLabel(row: CashierUserBlacklist) {
 function operatorLabel(createdBy?: string | null) {
   if (!createdBy) return '-'
   if (createdBy === 'tenant') return '后台'
+  if (createdBy === 'system') return '系统'
   return createdBy
 }
 
@@ -170,7 +171,11 @@ async function handleSave() {
 }
 
 async function handleDelete(row: CashierUserBlacklist) {
-  await ElMessageBox.confirm(`确认将付款方「${row.userName}」移出黑名单？`, '删除确认', { type: 'warning' })
+  await ElMessageBox.confirm(
+    `确认将付款方「${row.userName}」移出黑名单？删除后连续未付款从现在重新计算。`,
+    '删除确认',
+    { type: 'warning' },
+  )
   await cashierBlacklistApi.delete(row.id)
   ElMessage.success('已删除')
   loadData()
