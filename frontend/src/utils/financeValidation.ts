@@ -1,5 +1,6 @@
 import { ElMessage } from 'element-plus'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
+import { moneyUnit, withMoney } from '@/utils/settlement'
 import { normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
 import type { FinanceReportQuery } from '@/types'
 
@@ -149,7 +150,7 @@ export function displayUsdtRechargeRate(effectiveRate?: number | null): string {
 
 /** 列表 CNY：后端返回值，截断 2 位 */
 export function displayUsdtRechargeCny(cnyAmount?: number | null): string {
-  return cnyAmount != null ? formatBackendCny(cnyAmount) : '-'
+  return cnyAmount != null ? withMoney(formatBackendCny(cnyAmount)) : '-'
 }
 
 export const PREPAY_ORDER_STATUSES = [
@@ -168,7 +169,7 @@ export function prepayOrderTypeLabel(orderType?: string | null) {
 export function prepayRepayMethodLabel(method?: string | null) {
   if (!method) return '-'
   if (method === 'usdt') return '还 U'
-  if (method === 'cny') return '还 CNY'
+  if (method === 'cny') return `还${moneyUnit()}`
   return method
 }
 
@@ -218,7 +219,7 @@ export function prepayOrderCnyLockedAtSetRate(order: {
 
 /** 列表/弹窗：展示后端返回的 CNY（截断 2 位） */
 export function displayPrepayCny(cnyAmount?: number | null): string {
-  return cnyAmount != null ? formatBackendCny(cnyAmount) : '-'
+  return cnyAmount != null ? withMoney(formatBackendCny(cnyAmount)) : '-'
 }
 
 /** 列表/弹窗：展示后端返回的 USDT（截断 2 位） */

@@ -25,6 +25,7 @@ import { ref, watch } from 'vue'
 import { payMerchantApi, withdrawMerchantApi } from '@/api/merchant'
 import { useAuthStore } from '@/stores/auth'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
+import { withMoney } from '@/utils/settlement'
 import type { Merchant, MerchantOption, MerchantSelectInfo } from '@/types'
 
 const props = withDefaults(defineProps<{
@@ -76,10 +77,10 @@ function optionLabel(m: MerchantOption): string {
   const balance = formatBackendCny(m.balance ?? 0)
   if (props.merchantType === 'pay') {
     const prepay = formatBackendCny(m.prepayCny ?? 0)
-    return `${base}（预付 ¥${prepay} / 余额 ¥${balance}）`
+    return `${base}（预付 ${withMoney(prepay)} / 余额 ${withMoney(balance)}）`
   }
   const debt = formatBackendUsdt(m.prepayUsdt ?? 0)
-  return `${base}（欠款 ${debt} U / 余额 ¥${balance}）`
+  return `${base}（欠款 ${debt} U / 余额 ${withMoney(balance)}）`
 }
 
 function canRemoteSearch(): boolean {

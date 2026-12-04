@@ -1,4 +1,5 @@
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
+import { digitsForCurrency, withMoney } from '@/utils/settlement'
 
 /** 账本流水展示行（优先使用 displayAmount* 字段） */
 export interface LedgerDisplayAmountRow {
@@ -113,23 +114,27 @@ export function resolveDisplayAfter(row: LedgerDisplayAmountRow): number | null 
   return row.amountAfter ?? null
 }
 
+function formatLedgerAmount(value: number, unit?: string | null) {
+  return withMoney(formatBackendCny(value, digitsForCurrency(unit)), unit)
+}
+
 export function formatDisplayBefore(row: LedgerDisplayAmountRow): string {
   const val = resolveDisplayBefore(row)
   if (val == null) return '-'
-  return `¥${formatBackendCny(val)}`
+  return formatLedgerAmount(val, row.displayAmountUnit)
 }
 
 export function formatDisplayAfter(row: LedgerDisplayAmountRow): string {
   const val = resolveDisplayAfter(row)
   if (val == null) return '-'
-  return `¥${formatBackendCny(val)}`
+  return formatLedgerAmount(val, row.displayAmountUnit)
 }
 
 export function formatDisplayChange(row: LedgerDisplayAmountRow): string {
   const change = resolveDisplayChange(row)
   if (change == null) return '-'
   const sign = change >= 0 ? '+' : '-'
-  return `${sign}¥${formatBackendCny(Math.abs(change))}`
+  return `${sign}${formatLedgerAmount(Math.abs(change), row.displayAmountUnit)}`
 }
 
 export function displayAmountChangeClass(row: LedgerDisplayAmountRow): string {

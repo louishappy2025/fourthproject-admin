@@ -76,6 +76,7 @@ import { agentPortalApi } from '@/api/agentPortal'
 import { useAuthStore } from '@/stores/auth'
 import type { AgentPortalStats } from '@/types'
 import { formatBackendCny } from '@/utils/amountFormat'
+import { withMoney } from '@/utils/settlement'
 
 const authStore = useAuthStore()
 const loading = ref(false)
@@ -84,7 +85,7 @@ const profile = ref(authStore.agentProfile)
 
 function formatMoney(val?: number | null) {
   if (val == null) return '-'
-  return `¥${formatBackendCny(val)}`
+  return withMoney(formatBackendCny(val))
 }
 
 onMounted(async () => {

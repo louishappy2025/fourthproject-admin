@@ -74,10 +74,10 @@
         <el-table-column label="汇率" min-width="90" align="right">
           <template #default="{ row }">{{ displayPrepayRate(row.effectiveRate) }}</template>
         </el-table-column>
-        <el-table-column label="CNY" min-width="110" align="right">
+        <el-table-column :label="moneyUnit()" min-width="110" align="right">
           <template #default="{ row }">
             <span :class="row.orderType === 'repay' ? 'amount-warn' : 'amount-green'">
-              ¥{{ displayPrepayCny(row.cnyAmount) }}
+              {{ displayPrepayCny(row.cnyAmount) }}
             </span>
           </template>
         </el-table-column>
@@ -149,7 +149,7 @@
         </el-form-item>
         <el-form-item label="人民币金额" prop="cnyAmount">
           <el-input v-model="createForm.cnyAmount" placeholder="必填，须大于 0">
-            <template #prefix>¥</template>
+            <template #prefix>{{ moneyAdornment() }}</template>
           </el-input>
         </el-form-item>
         <el-form-item label="USDT 数量">
@@ -198,6 +198,7 @@ import {
   supplierPrepayCreatedByLabel,
   canCancelSupplierPrepay,
 } from '@/utils/financeValidation'
+import { moneyAdornment, moneyUnit } from '@/utils/settlement'
 import { calcCnyFromUsdt } from '@/utils/usdtAmountCalc'
 import type { SupplierOption, SupplierPrepayOrder, SupplierPrepayQuery, SupplierPrepayCreateReq } from '@/types'
 

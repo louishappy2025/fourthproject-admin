@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { publicApi } from '@/api/public'
+import { applySettlementProfile, settlementCurrency, settlementDigits, settlementLocale, settlementTimezone } from '@/utils/settlement'
 
 const DEFAULT_SYSTEM_NAME = 'Huixinpay'
 const DEFAULT_DOCUMENT_TITLE = 'huixinpay管理系统'
@@ -29,6 +30,7 @@ export const useTenantStore = defineStore('tenant', () => {
     tenantCode.value = null
     tenantName.value = null
     applySystemName(null)
+    applySettlementProfile(null)
   }
 
   async function loadByDomain() {
@@ -38,6 +40,12 @@ export const useTenantStore = defineStore('tenant', () => {
       tenantCode.value = info.tenantCode
       tenantName.value = info.tenantName
       applySystemName(info.systemName)
+      applySettlementProfile({
+        currency: info.currency ?? undefined,
+        digits: info.currencyDigits ?? undefined,
+        timezone: info.timezone ?? undefined,
+        locale: info.locale ?? undefined,
+      })
     } catch {
       // 未登记或接口失败：按总台入口（不带 X-Tenant-Code）
       applyPlatformEntry()
@@ -65,6 +73,10 @@ export const useTenantStore = defineStore('tenant', () => {
     displayName,
     domainReady,
     loading,
+    currency: computed(settlementCurrency),
+    currencyDigits: computed(settlementDigits),
+    timezone: computed(settlementTimezone),
+    locale: computed(settlementLocale),
     applySystemName,
     resolveByDomain,
   }

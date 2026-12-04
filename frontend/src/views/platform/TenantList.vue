@@ -37,6 +37,12 @@
         </el-table-column>
         <el-table-column label="租户名称" prop="tenantName" min-width="160" show-overflow-tooltip />
         <el-table-column label="系统名称" prop="systemName" min-width="160" show-overflow-tooltip />
+        <el-table-column label="币种" min-width="90">
+          <template #default="{ row }">{{ row.currency || 'CNY' }}</template>
+        </el-table-column>
+        <el-table-column label="时区" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.timezone || 'Asia/Shanghai' }}</template>
+        </el-table-column>
         <el-table-column label="访问域名" prop="domain" min-width="180" show-overflow-tooltip />
         <el-table-column label="API 网关域名" prop="apiDomain" min-width="200" show-overflow-tooltip>
           <template #default="{ row }">
@@ -64,7 +70,7 @@
     </div>
 
     <!-- 新增/编辑弹窗 -->
-    <el-dialog v-model="formVisible" :title="formTitle" width="560px" destroy-on-close>
+    <el-dialog v-model="formVisible" :title="formTitle" width="640px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="120px">
         <el-form-item label="租户代码" prop="tenantCode">
           <el-input
@@ -85,6 +91,18 @@
         <el-form-item label="API 网关域名" prop="apiDomain">
           <el-input v-model="form.apiDomain" placeholder="可选，如 https://api.example.com" />
           <div class="form-hint">不填则使用平台全局默认；商户端 API 请求会优先走此域名</div>
+        </el-form-item>
+        <el-form-item label="结算币种" prop="currency">
+          <el-input v-model="form.currency" placeholder="CNY" maxlength="3" />
+          <div class="form-hint">ISO 代码，如 CNY、USD、VND。系统内金额都使用该币种。已有订单或资金流水后不能修改</div>
+        </el-form-item>
+        <el-form-item label="业务时区" prop="timezone">
+          <el-input v-model="form.timezone" placeholder="Asia/Shanghai" />
+          <div class="form-hint">如 Asia/Ho_Chi_Minh。结算、日账单和今日统计按此时区 0 点切日。订单时间仍显示北京时间</div>
+        </el-form-item>
+        <el-form-item label="界面语言" prop="locale">
+          <el-input v-model="form.locale" placeholder="zh-CN" />
+          <div class="form-hint">如 zh-CN、en-US</div>
         </el-form-item>
         <template v-if="!form.id">
           <el-form-item label="初始管理员账号" prop="initAdminUsername">
@@ -139,6 +157,9 @@ const form = reactive<TenantForm>({
   systemName: '',
   domain: '',
   apiDomain: '',
+  currency: 'CNY',
+  timezone: 'Asia/Shanghai',
+  locale: 'zh-CN',
   status: 1,
   initAdminUsername: '',
   initAdminPassword: '',
@@ -150,6 +171,30 @@ const formRules = computed<FormRules>(() => ({
   tenantName: [{ required: true, message: '请输入租户名称', trigger: 'blur' }],
   systemName: [{ required: true, message: '请输入系统名称', trigger: 'blur' }],
   domain: [{ required: true, message: '请输入访问域名', trigger: 'blur' }],
+  currency: [{
+    validator: (_rule, value: string, callback) => {
+      const text = value?.trim()
+      if (!text || /^[A-Za-z]{3}$/.test(text)) callback()
+      else callback(new Error('请填写 3 位币种代码，如 CNY、USD、VND'))
+    },
+    trigger: 'blur',
+  }],
+  timezone: [{
+    validator: (_rule, value: string, callback) => {
+      const text = value?.trim()
+      if (!text || /^[A-Za-z_]+\/[A-Za-z_+\-]+$/.test(text)) callback()
+      else callback(new Error('请填写如 Asia/Shanghai 的时区'))
+    },
+    trigger: 'blur',
+  }],
+  locale: [{
+    validator: (_rule, value: string, callback) => {
+      const text = value?.trim()
+      if (!text || /^[A-Za-z]{2}([_-][A-Za-z]{2})?$/.test(text)) callback()
+      else callback(new Error('请填写如 zh-CN、en-US'))
+    },
+    trigger: 'blur',
+  }],
   ...(!form.id
     ? {
         initAdminUsername: [{ required: true, message: '请输入初始管理员账号', trigger: 'blur' }],
@@ -185,6 +230,9 @@ function openForm(row?: Tenant) {
       systemName: row.systemName ?? '',
       domain: row.domain ?? '',
       apiDomain: row.apiDomain ?? '',
+      currency: row.currency || 'CNY',
+      timezone: row.timezone || 'Asia/Shanghai',
+      locale: row.locale || 'zh-CN',
       status: row.status,
       initAdminUsername: '',
       initAdminPassword: '',
@@ -197,6 +245,9 @@ function openForm(row?: Tenant) {
       systemName: '',
       domain: '',
       apiDomain: '',
+      currency: 'CNY',
+      timezone: 'Asia/Shanghai',
+      locale: 'zh-CN',
       status: 1,
       initAdminUsername: '',
       initAdminPassword: '',
@@ -218,6 +269,9 @@ async function handleSave() {
           systemName: form.systemName,
           domain: form.domain.trim(),
           apiDomain: form.apiDomain?.trim() || '',
+          currency: (form.currency || 'CNY').trim().toUpperCase(),
+          timezone: (form.timezone || 'Asia/Shanghai').trim(),
+          locale: (form.locale || 'zh-CN').trim().replace('_', '-'),
           status: form.status,
         }
       : {
@@ -226,6 +280,9 @@ async function handleSave() {
           systemName: form.systemName,
           domain: form.domain.trim(),
           apiDomain: form.apiDomain?.trim() || '',
+          currency: (form.currency || 'CNY').trim().toUpperCase(),
+          timezone: (form.timezone || 'Asia/Shanghai').trim(),
+          locale: (form.locale || 'zh-CN').trim().replace('_', '-'),
           status: form.status,
           initAdminUsername: form.initAdminUsername,
           initAdminPassword: form.initAdminPassword,

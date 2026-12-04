@@ -104,7 +104,7 @@
           <p class="form-hint">按百分比填写，如 0.4 表示 0.4%，须小于 100%。新费率不能高于名下商户的最低产品费率。</p>
         </el-form-item>
         <el-form-item label="U充值上浮">
-          <el-input-number v-model="form.usdtMarkup" :min="0" :step="0.01" :precision="2" style="width: 100%" placeholder="如 0.20 元/USDT" />
+          <el-input-number v-model="form.usdtMarkup" :min="0" :step="0.01" :precision="2" style="width: 100%" :placeholder="`如 0.20 ${moneyUnit()}/USDT`" />
           <div class="form-hint">在商户 U 充值上浮之上的代理加价，差值即代理利润</div>
         </el-form-item>
         <el-form-item label="状态">
@@ -144,6 +144,7 @@ import PageTable from '@/components/common/PageTable.vue'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
+import { moneyUnit } from '@/utils/settlement'
 import type { Agent, AgentForm, AgentQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { payMerchantRateError, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'

@@ -122,6 +122,30 @@
               <span class="label">账号</span>
               <span class="value mono">{{ order.accountNo || '-' }}</span>
             </div>
+            <div v-if="payeeExt?.bankCode" class="detail-row">
+              <span class="label">银行代码</span>
+              <span class="value mono">{{ payeeExt.bankCode }}</span>
+            </div>
+            <div v-if="payeeExt?.accountType" class="detail-row">
+              <span class="label">账户类型</span>
+              <span class="value">{{ payeeExt.accountType }}</span>
+            </div>
+            <div v-if="payeeExt?.idType" class="detail-row">
+              <span class="label">证件类型</span>
+              <span class="value">{{ payeeExt.idType }}</span>
+            </div>
+            <div v-if="payeeExt?.idNo" class="detail-row">
+              <span class="label">证件号</span>
+              <span class="value mono">{{ payeeExt.idNo }}</span>
+            </div>
+            <div v-if="payeeExt?.phone" class="detail-row">
+              <span class="label">手机</span>
+              <span class="value mono">{{ payeeExt.phone }}</span>
+            </div>
+            <div v-if="payeeExt?.email" class="detail-row">
+              <span class="label">邮箱</span>
+              <span class="value">{{ payeeExt.email }}</span>
+            </div>
             <div v-if="(order.cashierCancelCount ?? 0) > 0" class="detail-row">
               <span class="label">取消撮合</span>
               <span class="value cancel-count">{{ order.cashierCancelCount }} 次</span>
@@ -458,6 +482,7 @@ import { withdrawApi } from '@/api/withdraw'
 import { proofFileNames } from '@/api/pay'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
+import { parsePayeeExt } from '@/utils/payeeExt'
 import type { WithdrawOrder, WithdrawOrderSplitItem, AvailableChannel } from '@/types'
 import {
   canShowOrderForward,
@@ -483,6 +508,7 @@ const authStore = useAuthStore()
 const visible = ref(false)
 const loading = ref(false)
 const order = ref<WithdrawOrder | null>(null)
+const payeeExt = computed(() => parsePayeeExt(order.value?.requestPayload))
 const platformOrderNo = ref('')
 const retrying = ref(false)
 const urgingReject = ref(false)

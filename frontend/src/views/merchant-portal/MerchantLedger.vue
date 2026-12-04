@@ -23,7 +23,7 @@
           <el-option label="预付借款" value="prepay_borrow" />
           <el-option label="借款冲正" value="prepay_borrow_reversal" />
           <el-option label="预付还款" value="prepay_repay" />
-          <el-option label="还CNY冲正" value="prepay_repay_cny_reversal" />
+          <el-option :label="`还${moneyUnit()}冲正`" value="prepay_repay_cny_reversal" />
           <el-option label="U充值上分" value="usdt_recharge" />
         </el-select>
       </el-form-item>
@@ -118,6 +118,7 @@ import {
   formatDisplayAfter,
   shouldShowLedgerMerchantLine,
 } from '@/utils/ledgerDisplay'
+import { moneyUnit } from '@/utils/settlement'
 import type { MerchantLedgerEntry, MerchantLedgerQuery } from '@/types'
 
 const authStore = useAuthStore()
@@ -147,7 +148,7 @@ const bizTypeMap: Record<string, string> = {
   prepay_borrow: '预付借款',
   prepay_borrow_reversal: '借款冲正',
   prepay_repay: '预付还款',
-  prepay_repay_cny_reversal: '还CNY冲正',
+  prepay_repay_cny_reversal: `还${moneyUnit()}冲正`,
   usdt_recharge: 'U充值上分',
   usdt_recharge_reverse: 'U充值取消冲正',
 }

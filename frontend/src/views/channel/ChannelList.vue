@@ -213,7 +213,7 @@
       <el-form label-width="90px">
         <el-form-item label="测试金额">
           <el-input-number v-model="testAmount" :min="0.01" :precision="2" :step="1" style="width: 100%" />
-          <p class="form-hint">不传时取通道 testAmount，再不然默认 100.00 元</p>
+          <p class="form-hint">不传时取通道 testAmount，再不然默认 {{ formatBackendCnyYuan(100) }}</p>
         </el-form-item>
       </el-form>
 

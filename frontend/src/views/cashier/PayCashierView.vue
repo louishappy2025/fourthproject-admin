@@ -32,7 +32,7 @@
           <p v-if="needsMemberId" class="form-hint">该产品需要付款会员 ID，请通过商户接口下单</p>
           <p v-else-if="isAlipayUid" class="form-hint">提交后生成付款链接。付款人打开并确认姓名后才会生成订单，不支持测试单</p>
         </el-form-item>
-        <el-form-item label="金额(元)" prop="amount">
+        <el-form-item :label="`金额(${moneyUnit()})`" prop="amount">
           <el-input-number v-model="form.amount" :min="0.01" :precision="2" :step="10" style="width: 100%" />
         </el-form-item>
         <el-form-item label="商户订单号" prop="merchantOrderNo">
@@ -75,7 +75,7 @@
         <div class="result-title">下单结果</div>
         <div class="result-row"><span class="k">平台订单号</span><span class="v mono">{{ result.platformOrderNo }}</span></div>
         <div class="result-row"><span class="k">状态</span><span class="v">{{ cashierCreateStatusLabel(result.status) }}</span></div>
-        <div class="result-row"><span class="k">金额</span><span class="v">¥{{ result.amount?.toFixed?.(2) ?? result.amount }}</span></div>
+        <div class="result-row"><span class="k">金额</span><span class="v">{{ formatCnyYuan(result.amount) }}</span></div>
         <div v-if="result.payUrl" class="result-row pay-url-row">
           <span class="k">支付链接</span>
           <div class="v url-actions">
@@ -98,6 +98,8 @@ import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import type { MerchantOption, ProductOption, CashierCreateResponse } from '@/types'
+import { formatCnyYuan } from '@/utils/amountFormat'
+import { moneyUnit } from '@/utils/settlement'
 import { isAlipayUidPayMode, isCashierPayMode, payModeLabel } from '@/utils/product'
 
 const formRef = ref<FormInstance>()

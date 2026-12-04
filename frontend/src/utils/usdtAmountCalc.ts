@@ -10,9 +10,9 @@ function tryPositive(raw: string): number | null {
   return r.ok ? Number(r.value) : null
 }
 
-/** 前端计算 USDT → 输入框/提交用纯数字（无千分位） */
+/** 前端计算 USDT → 输入框/提交用纯数字（无千分位）。USDT 固定 2 位，不随结算币种变化 */
 export function formatUsdtAmount(n: number): string {
-  return toCalcAmountString(n)
+  return toCalcAmountString(n, 2)
 }
 
 /** 前端计算 CNY → 输入框/提交用纯数字（无千分位） */

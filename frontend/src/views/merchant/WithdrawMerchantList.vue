@@ -269,10 +269,10 @@
           <div class="form-hint">已建单、尚未提交的订单超过该秒数无进展时自动驳回，退回余额并通知商户。0 表示不启用。</div>
         </el-form-item>
         <el-form-item label="延迟下限">
-          <el-input v-model="form.autoForwardAmountMin" placeholder="留空不限，单位元" />
+          <el-input v-model="form.autoForwardAmountMin" :placeholder="`留空不限，单位${moneyUnit()}`" />
         </el-form-item>
         <el-form-item label="延迟上限">
-          <el-input v-model="form.autoForwardAmountMax" placeholder="留空不限，单位元" />
+          <el-input v-model="form.autoForwardAmountMax" :placeholder="`留空不限，单位${moneyUnit()}`" />
         </el-form-item>
         <el-form-item label="延迟额度">
           <el-input v-model="autoForwardFixedText" placeholder="如 100, 200, 500，留空不过滤" />
@@ -351,6 +351,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { moneyUnit } from '@/utils/settlement'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'

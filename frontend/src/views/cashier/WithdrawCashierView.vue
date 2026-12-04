@@ -54,7 +54,7 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="金额(元)" width="140">
+          <el-table-column :label="`金额(${moneyUnit()})`" width="140">
             <template #default="{ row }">
               <el-input-number
                 v-model="row.amount"
@@ -152,7 +152,7 @@
           <span class="k">第 {{ r.index + 1 }} 笔</span>
           <span class="v">
             <template v-if="r.success">
-              成功 · {{ r.platformOrderNo }} · ¥{{ r.amount?.toFixed?.(2) ?? r.amount }}
+              成功 · {{ r.platformOrderNo }} · {{ formatCnyYuan(r.amount) }}
             </template>
             <template v-else>{{ r.errorMessage || '失败' }}</template>
           </span>
@@ -198,7 +198,8 @@ import { Plus } from '@element-plus/icons-vue'
 import { withdrawApi } from '@/api/withdraw'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { WITHDRAW_PAYMENT_METHOD_OPTIONS } from '@/utils/product'
-import { formatCalcCnyYuanOrDash } from '@/utils/amountFormat'
+import { formatCalcCnyYuanOrDash, formatCnyYuan } from '@/utils/amountFormat'
+import { moneyUnit } from '@/utils/settlement'
 import type {
   MerchantOption,
   PaymentMethod,

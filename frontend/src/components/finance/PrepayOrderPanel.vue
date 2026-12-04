@@ -28,7 +28,7 @@
       <el-form-item v-if="query.orderType === 'repay'" label="还款方式">
         <el-select v-model="query.repayMethod" placeholder="全部" clearable style="width: 110px">
           <el-option label="还 U" value="usdt" />
-          <el-option label="还 CNY" value="cny" />
+          <el-option :label="`还${moneyUnit()}`" value="cny" />
         </el-select>
       </el-form-item>
       <el-form-item label="状态">
@@ -62,7 +62,7 @@
       </div>
       <div class="summary-item">
         <div class="summary-label">借款人民币</div>
-        <div class="summary-value amount-green">¥{{ displayPrepayCny(stats.borrowCnyAmount) }}</div>
+        <div class="summary-value amount-green">{{ displayPrepayCny(stats.borrowCnyAmount) }}</div>
       </div>
       <div class="summary-item">
         <div class="summary-label">还款 USDT</div>
@@ -70,7 +70,7 @@
       </div>
       <div class="summary-item">
         <div class="summary-label">还款人民币</div>
-        <div class="summary-value amount-green">¥{{ displayPrepayCny(stats.repayCnyAmount) }}</div>
+        <div class="summary-value amount-green">{{ displayPrepayCny(stats.repayCnyAmount) }}</div>
       </div>
     </div>
     <p v-if="stats && !query.status" class="stats-hint">未筛状态时统计不含已取消订单。筛选「已完成」可只看已生效金额；筛选「已取消」可查看取消单合计</p>
@@ -105,10 +105,10 @@
       <el-table-column label="实际汇率" min-width="90" align="right">
         <template #default="{ row }">{{ displayPrepayRate(row.effectiveRate) }}</template>
       </el-table-column>
-      <el-table-column label="CNY" min-width="100" align="right">
+      <el-table-column :label="moneyUnit()" min-width="100" align="right">
         <template #default="{ row }">
           <span v-if="row.cnyAmount != null" :class="row.orderType === 'repay' ? 'amount-warn' : 'amount-green'">
-            ¥{{ displayPrepayCny(row.cnyAmount) }}
+            {{ displayPrepayCny(row.cnyAmount) }}
           </span>
           <span v-else>-</span>
         </template>
@@ -160,7 +160,7 @@
             <span v-else-if="rateFormCnyLocked" class="markup-hint">（填写基础汇率后反算）</span>
           </el-form-item>
           <el-form-item :label="rateFormCnyLabel">
-            <span :class="currentOrder?.orderType === 'repay' ? 'amount-warn' : 'amount-green'">¥{{ rateFormPreviewCny }}</span>
+            <span :class="currentOrder?.orderType === 'repay' ? 'amount-warn' : 'amount-green'">{{ withMoney(rateFormPreviewCny) }}</span>
             <span v-if="rateFormCnyLocked" class="markup-hint">（商户已填，不变）</span>
           </el-form-item>
         </template>
@@ -213,15 +213,15 @@
         <el-form-item label="金额方式">
           <el-radio-group v-model="createBorrowMode">
             <el-radio value="usdt">按 USDT</el-radio>
-            <el-radio value="cny">按期望 CNY</el-radio>
+            <el-radio value="cny">按期望{{ moneyUnit() }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="createBorrowMode === 'usdt'" label="USDT 数量" prop="usdtAmount">
           <el-input v-model="createBorrowForm.usdtAmount" placeholder="如 100" />
         </el-form-item>
-        <el-form-item v-else label="期望 CNY" prop="cnyAmount">
+        <el-form-item v-else :label="`期望${moneyUnit()}`" prop="cnyAmount">
           <el-input v-model="createBorrowForm.cnyAmount" placeholder="如 710">
-            <template #prefix>¥</template>
+            <template #prefix>{{ moneyAdornment() }}</template>
           </el-input>
         </el-form-item>
         <el-form-item label="基础汇率" prop="usdtBaseRate">
@@ -230,8 +230,8 @@
             <el-button text type="primary" :loading="okxLoading" @click="loadOkxRates">参考欧易</el-button>
           </div>
         </el-form-item>
-        <el-form-item v-if="createBorrowPreviewCny" label="到账 CNY">
-          <span class="amount-green">¥{{ createBorrowPreviewCny }}</span>
+        <el-form-item v-if="createBorrowPreviewCny" :label="`到账${moneyUnit()}`">
+          <span class="amount-green">{{ withMoney(createBorrowPreviewCny) }}</span>
         </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="createBorrowForm.note" type="textarea" :rows="2" />
@@ -255,7 +255,7 @@
         <el-form-item label="还款方式">
           <el-radio-group v-model="createRepayForm.repayMethod">
             <el-radio value="usdt">还 U（转账）</el-radio>
-            <el-radio value="cny">还 CNY（扣余额）</el-radio>
+            <el-radio value="cny">还{{ moneyUnit() }}（扣余额）</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="商户类型" prop="merchantType">
@@ -279,15 +279,15 @@
           show-icon
           class="debt-alert"
         >
-          当前欠款 {{ formatBackendUsdt(createRepayMerchant.prepayUsdt ?? 0) }} U，可用余额 ¥{{ formatBackendCny(createRepayMerchant.balance ?? 0) }}
+          当前欠款 {{ formatBackendUsdt(createRepayMerchant.prepayUsdt ?? 0) }} U，可用余额 {{ withMoney(formatBackendCny(createRepayMerchant.balance ?? 0)) }}
         </el-alert>
         <el-form-item v-if="createRepayForm.repayMethod === 'usdt'" label="USDT 数量" prop="usdtAmount">
           <el-input v-model="createRepayForm.usdtAmount" placeholder="如 50" />
         </el-form-item>
         <template v-else>
-          <el-form-item label="扣款 CNY" prop="cnyAmount">
+          <el-form-item :label="`扣款${moneyUnit()}`" prop="cnyAmount">
             <el-input v-model="createRepayForm.cnyAmount" placeholder="如 355">
-              <template #prefix>¥</template>
+              <template #prefix>{{ moneyAdornment() }}</template>
             </el-input>
           </el-form-item>
           <el-form-item label="基础汇率" prop="usdtBaseRate">
@@ -339,6 +339,7 @@ import {
   displayPrepayRate,
 } from '@/utils/financeValidation'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
+import { moneyAdornment, moneyUnit, withMoney } from '@/utils/settlement'
 import { calcEffectiveRate, calcCnyFromUsdtWithMarkup, calcUsdtFromCny, displayCalcAmount } from '@/utils/usdtAmountCalc'
 import type { PrepayOrder, PrepayOrderQuery, PrepayOrderStats, OkxRateItem, MerchantSelectInfo } from '@/types'
 
@@ -464,8 +465,8 @@ const rateFormShowUsdtRow = computed(() => {
   return currentOrder.value.usdtAmount != null
 })
 const rateFormCnyLabel = computed(() => {
-  if (currentOrder.value?.orderType === 'repay') return '扣款 CNY'
-  return '到账 CNY'
+  if (currentOrder.value?.orderType === 'repay') return `扣款${moneyUnit()}`
+  return `到账${moneyUnit()}`
 })
 const rateFormPreviewCny = computed(() => {
   if (!currentOrder.value) return ''
@@ -555,9 +556,9 @@ async function handleConfirm(row: PrepayOrder) {
   const title = prepayConfirmLabel(row)
   const msg = isRepay
     ? (row.repayMethod === 'cny'
-      ? `确认商户 ${row.merchantAccount} 还预付，扣款 ¥${displayPrepayCny(row.cnyAmount)}？`
+      ? `确认商户 ${row.merchantAccount} 还预付，扣款 ${displayPrepayCny(row.cnyAmount)}？`
       : `确认商户 ${row.merchantAccount} 还预付 USDT ${displayPrepayUsdt(row.usdtAmount)}？`)
-    : `确认向商户 ${row.merchantAccount} 放款 ¥${displayPrepayCny(row.cnyAmount)}？`
+    : `确认向商户 ${row.merchantAccount} 放款 ${displayPrepayCny(row.cnyAmount)}？`
   await ElMessageBox.confirm(msg, title, { type: 'warning' })
   await prepayApi.confirm(row.platformOrderNo)
   ElMessage.success(isRepay ? '已确认还款' : '已确认放款')
@@ -645,7 +646,7 @@ const createBorrowRules = computed<FormRules>(() => ({
   usdtBaseRate: [{ required: true, validator: positiveDecimalRule('基础汇率'), trigger: 'blur' }],
   usdtAmount: createBorrowMode.value === 'usdt' ? [{
     validator: (_r, v: string, cb) => {
-      if (createBorrowForm.cnyAmount.trim()) { cb(new Error('USDT 与 CNY 金额只能填写一项')); return }
+      if (createBorrowForm.cnyAmount.trim()) { cb(new Error(`USDT 与${moneyUnit()}金额只能填写一项`)); return }
       const r = parsePositiveDecimal(v ?? '', 'USDT 数量')
       cb(r.ok ? undefined : new Error(r.message))
     },
@@ -653,8 +654,8 @@ const createBorrowRules = computed<FormRules>(() => ({
   }] : [],
   cnyAmount: createBorrowMode.value === 'cny' ? [{
     validator: (_r, v: string, cb) => {
-      if (createBorrowForm.usdtAmount.trim()) { cb(new Error('USDT 与 CNY 金额只能填写一项')); return }
-      const r = parsePositiveDecimal(v ?? '', '期望 CNY 金额')
+      if (createBorrowForm.usdtAmount.trim()) { cb(new Error(`USDT 与${moneyUnit()}金额只能填写一项`)); return }
+      const r = parsePositiveDecimal(v ?? '', `期望${moneyUnit()}金额`)
       cb(r.ok ? undefined : new Error(r.message))
     },
     trigger: 'blur',
@@ -692,7 +693,7 @@ async function submitCreateBorrow() {
   const rate = parsePositiveDecimal(createBorrowForm.usdtBaseRate, '基础汇率')
   if (!rate.ok) return
   const amountField = createBorrowMode.value === 'usdt' ? 'usdtAmount' : 'cnyAmount'
-  const amountLabel = createBorrowMode.value === 'usdt' ? 'USDT 数量' : '期望 CNY 金额'
+  const amountLabel = createBorrowMode.value === 'usdt' ? 'USDT 数量' : `期望${moneyUnit()}金额`
   const parsed = parsePositiveDecimal(createBorrowForm[amountField], amountLabel)
   if (!parsed.ok) {
     ElMessage.warning(parsed.message)
@@ -749,7 +750,7 @@ const createRepayRules = computed<FormRules>(() => ({
   }] : [],
   cnyAmount: createRepayForm.repayMethod === 'cny' ? [{
     required: true,
-    validator: positiveDecimalRule('扣款 CNY'),
+    validator: positiveDecimalRule(`扣款${moneyUnit()}`),
     trigger: 'blur',
   }] : [],
   usdtBaseRate: createRepayForm.repayMethod === 'cny' ? [{
@@ -786,11 +787,11 @@ function validateCreateRepay(): boolean {
       return false
     }
   } else {
-    const cny = parsePositiveDecimal(createRepayForm.cnyAmount, '扣款 CNY')
+    const cny = parsePositiveDecimal(createRepayForm.cnyAmount, `扣款${moneyUnit()}`)
     if (!cny.ok) return false
     const balance = Number(m.balance ?? 0)
     if (Number(cny.value) > balance + 1e-6) {
-      ElMessage.warning(`扣款 CNY 不能超过可用余额 ¥${formatBackendCny(balance)}`)
+      ElMessage.warning(`扣款${moneyUnit()}不能超过可用余额 ${withMoney(formatBackendCny(balance))}`)
       return false
     }
   }
@@ -822,7 +823,7 @@ async function submitCreateRepay() {
     if (!usdt.ok) return
     amountPayload = { usdtAmount: usdt.value }
   } else {
-    const cny = parsePositiveDecimal(createRepayForm.cnyAmount, '扣款 CNY')
+    const cny = parsePositiveDecimal(createRepayForm.cnyAmount, `扣款${moneyUnit()}`)
     const rate = parsePositiveDecimal(createRepayForm.usdtBaseRate, '基础汇率')
     if (!cny.ok || !rate.ok) return
     amountPayload = { cnyAmount: cny.value, usdtBaseRate: rate.value }

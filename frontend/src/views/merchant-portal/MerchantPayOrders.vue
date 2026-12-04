@@ -58,8 +58,8 @@
         <div class="order-stat-title">{{ card.title }}</div>
         <div class="order-stat-metrics">
           <span><strong>{{ card.group.count }}</strong> 笔</span>
-          <span>金额 <em class="amount-text">¥{{ formatMoney(card.group.totalAmount) }}</em></span>
-          <span>手续费 <em class="fee-text">¥{{ formatMoney(card.group.totalFee) }}</em></span>
+          <span>金额 <em class="amount-text">{{ formatMoney(card.group.totalAmount) }}</em></span>
+          <span>手续费 <em class="fee-text">{{ formatMoney(card.group.totalFee) }}</em></span>
         </div>
       </div>
     </div>
@@ -130,6 +130,7 @@ import { useAuthStore } from '@/stores/auth'
 import { dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
 import type { MerchantPayOrder, MerchantOrderQuery, MerchantPayOrderStats, MerchantOrderStatsQuery } from '@/types'
 import { formatBackendCny, formatCnyYuan } from '@/utils/amountFormat'
+import { withMoney } from '@/utils/settlement'
 
 const authStore = useAuthStore()
 const canExport = computed(() => authStore.hasPermission('merchant.order.export'))
@@ -178,7 +179,7 @@ const statCards = computed(() => [
 ])
 
 function formatMoney(n: number | string) {
-  return formatBackendCny(Number(n ?? 0))
+  return withMoney(formatBackendCny(Number(n ?? 0)))
 }
 
 function buildStatsParams(): MerchantOrderStatsQuery {

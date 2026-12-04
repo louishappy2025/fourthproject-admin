@@ -1,7 +1,10 @@
+import { digitsForCurrency, settlementDigits, withMoney } from '@/utils/settlement'
+
 /**
- * 金额展示规范（CNY / USDT 均适用）：
- * - 后端返回值：截断至 2 位小数（不四舍五入）
- * - 前端计算值：四舍五入至 2 位小数
+ * 金额展示规范：
+ * - 后端返回值：按结算币种小数位截断（不四舍五入）
+ * - 前端计算值：按结算币种小数位四舍五入
+ * - 人民币展示 ¥，其他币种在数字后加币种代码
  * - 展示时整数部分加千分位逗号
  * - 表单 v-model / 提交值：禁止加千分位或货币符号
  */
@@ -30,8 +33,9 @@ export function addThousandsSeparator(numStr: string): string {
 function truncateToDecimals(n: number, digits: number): string {
   const negative = n < 0
   const abs = Math.abs(n)
-  const [, frac = ''] = abs.toFixed(Math.max(digits + 6, 10)).split('.')
   const intPart = Math.trunc(abs).toString()
+  if (digits <= 0) return negative ? `-${intPart}` : intPart
+  const [, frac = ''] = abs.toFixed(Math.max(digits + 6, 10)).split('.')
   const truncatedFrac = frac.slice(0, digits).padEnd(digits, '0')
   const s = `${intPart}.${truncatedFrac}`
   return negative ? `-${s}` : s
@@ -50,7 +54,7 @@ function roundToDecimals(n: number, digits: number): string {
  * 前端计算结果 → 可写入输入框 / 提交 API 的纯数字字符串（四舍五入，无千分位）。
  * 切勿用于列表展示；展示请用 formatCalcCny / formatCalcUsdt。
  */
-export function toCalcAmountString(n: number, digits = AMOUNT_DECIMALS): string {
+export function toCalcAmountString(n: number, digits = settlementDigits()): string {
   if (!Number.isFinite(n)) return ''
   return roundToDecimals(n, digits)
 }
@@ -59,14 +63,14 @@ function formatDecimalString(raw: string): string {
   return addThousandsSeparator(raw)
 }
 
-/** 展示后端返回的 CNY 金额（截断 2 位 + 千分位） */
-export function formatBackendCny(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
+/** 展示后端返回的结算金额（按币种小数位截断 + 千分位，不含符号） */
+export function formatBackendCny(n: number | null | undefined, digits = settlementDigits()): string {
   if (n == null || Number.isNaN(n)) return ''
   return formatDecimalString(truncateToDecimals(n, digits))
 }
 
-/** 展示前端计算得到的 CNY 金额（四舍五入 2 位 + 千分位） */
-export function formatCalcCny(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
+/** 展示前端计算得到的结算金额（按币种小数位四舍五入 + 千分位，不含符号） */
+export function formatCalcCny(n: number | null | undefined, digits = settlementDigits()): string {
   if (n == null || Number.isNaN(n)) return ''
   return formatDecimalString(roundToDecimals(n, digits))
 }
@@ -83,26 +87,26 @@ export function formatCalcUsdt(n: number | null | undefined, digits = AMOUNT_DEC
   return formatDecimalString(roundToDecimals(n, digits))
 }
 
-/** 带 ¥ 前缀的后端 CNY 展示 */
-export function formatBackendCnyYuan(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
-  const s = formatBackendCny(n, digits)
-  return s ? `¥${s}` : ''
+/** 带币种符号的后端金额。人民币为 ¥，其他币种为数字加代码 */
+export function formatBackendCnyYuan(n: number | null | undefined, digits = settlementDigits(), currency?: string | null): string {
+  const s = formatBackendCny(n, digits ?? digitsForCurrency(currency))
+  return s ? withMoney(s, currency) : ''
 }
 
-/** 带 ¥ 前缀的计算 CNY 展示 */
-export function formatCalcCnyYuan(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
-  const s = formatCalcCny(n, digits)
-  return s ? `¥${s}` : ''
+/** 带币种符号的计算金额。人民币为 ¥，其他币种为数字加代码 */
+export function formatCalcCnyYuan(n: number | null | undefined, digits = settlementDigits(), currency?: string | null): string {
+  const s = formatCalcCny(n, digits ?? digitsForCurrency(currency))
+  return s ? withMoney(s, currency) : ''
 }
 
-/** 带 ¥ 前缀的后端 CNY 展示，空值显示 '-'（模板常用） */
-export function formatCnyYuan(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
+/** 带币种符号的后端金额，空值显示 '-'（模板常用） */
+export function formatCnyYuan(n: number | null | undefined, digits = settlementDigits(), currency?: string | null): string {
   if (n == null || Number.isNaN(n)) return '-'
-  return formatBackendCnyYuan(n, digits)
+  return formatBackendCnyYuan(n, digits, currency)
 }
 
-/** 带 ¥ 前缀的计算 CNY 展示，空值显示 '-' */
-export function formatCalcCnyYuanOrDash(n: number | null | undefined, digits = AMOUNT_DECIMALS): string {
+/** 带币种符号的计算金额，空值显示 '-' */
+export function formatCalcCnyYuanOrDash(n: number | null | undefined, digits = settlementDigits(), currency?: string | null): string {
   if (n == null || Number.isNaN(n)) return '-'
-  return formatCalcCnyYuan(n, digits)
+  return formatCalcCnyYuan(n, digits, currency)
 }

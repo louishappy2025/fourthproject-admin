@@ -472,6 +472,9 @@ async function getHomePathForRole(): Promise<string> {
 }
 
 router.beforeEach(async (to) => {
+  const { useTenantStore } = await import('@/stores/tenant')
+  await useTenantStore().resolveByDomain()
+
   const token = localStorage.getItem('token')
 
   if ((to.name === 'Login' || to.name === 'AgentLogin') && token) {

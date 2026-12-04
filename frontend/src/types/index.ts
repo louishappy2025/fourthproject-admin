@@ -34,7 +34,7 @@ export interface LoginResp {
   qrCodeUri?: string
 }
 
-/** GET /api/public/tenant-info，登录前按域名识别租户 */
+  /** GET /api/public/tenant-info，登录前按域名识别当前系统 */
 export interface PublicTenantInfo {
   id: number
   tenantCode: string
@@ -42,6 +42,14 @@ export interface PublicTenantInfo {
   systemName: string
   domain: string
   status: number
+  /** 结算币种，未下发时按 CNY */
+  currency?: string | null
+  /** 0 或 2 */
+  currencyDigits?: number | null
+  /** 业务日切分时区，展示时间仍是北京时间 */
+  timezone?: string | null
+  /** 界面语言 */
+  locale?: string | null
 }
 
 /** GET /api/public/cashier/{token} */
@@ -250,6 +258,14 @@ export interface Tenant {
   domain: string
   /** 租户专属 API 网关域名；空则使用平台全局默认 */
   apiDomain?: string | null
+  /** 结算币种 */
+  currency?: string | null
+  /** 币种小数位 */
+  currencyDigits?: number | null
+  /** 业务时区 */
+  timezone?: string | null
+  /** 界面语言 */
+  locale?: string | null
   status: number
   statusName?: string
   createdAt?: string
@@ -266,6 +282,12 @@ export interface TenantForm {
   domain: string
   /** 可选；商户端 API 请求优先走此域名 */
   apiDomain?: string
+  /** 结算币种，新建默认 CNY */
+  currency?: string
+  /** 业务时区，新建默认 Asia/Shanghai */
+  timezone?: string
+  /** 界面语言，新建默认 zh-CN */
+  locale?: string
   status: number
   /** 新建租户必填：首个管理员账号；编辑时不传 */
   initAdminUsername?: string

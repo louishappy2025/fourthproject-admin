@@ -42,7 +42,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="限额（元）" min-width="160" align="center" show-overflow-tooltip>
+        <el-table-column :label="`限额（${moneyUnit()}）`" min-width="160" align="center" show-overflow-tooltip>
           <template #default="{ row }">
             <span :class="{ 'text-muted': isOpenAmountLimit(row) }">{{ formatAmountLimit(row) }}</span>
           </template>
@@ -164,6 +164,7 @@ import PageTable from '@/components/common/PageTable.vue'
 import AmountLimitFields from '@/components/common/AmountLimitFields.vue'
 import PayProductMerchantRateDialog from '@/components/product/PayProductMerchantRateDialog.vue'
 import { payProductApi } from '@/api/product'
+import { moneyUnit } from '@/utils/settlement'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { isAlipayUidPayMode, isCashierPayMode, PAY_MODE_OPTIONS, PAYMENT_METHOD_OPTIONS, payModeLabel } from '@/utils/product'
 import type { Product, ProductForm, ProductQuery } from '@/types'

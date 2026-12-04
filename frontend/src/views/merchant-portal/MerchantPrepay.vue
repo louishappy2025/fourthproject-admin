@@ -27,7 +27,7 @@
       <el-form-item v-if="query.orderType === 'repay'" label="还款方式">
         <el-select v-model="query.repayMethod" placeholder="全部" clearable style="width: 110px">
           <el-option label="还 U" value="usdt" />
-          <el-option label="还 CNY" value="cny" />
+          <el-option :label="`还${moneyUnit()}`" value="cny" />
         </el-select>
       </el-form-item>
       <el-form-item label="状态">
@@ -85,10 +85,10 @@
           </template>
           <template #default="{ row }">{{ displayPrepayRate(row.effectiveRate) }}</template>
         </el-table-column>
-        <el-table-column label="CNY" min-width="100" align="right">
+        <el-table-column :label="moneyUnit()" min-width="100" align="right">
           <template #default="{ row }">
             <span v-if="row.cnyAmount != null" :class="row.orderType === 'repay' ? 'amount-warn' : 'amount-green'">
-              ¥{{ displayPrepayCny(row.cnyAmount) }}
+              {{ displayPrepayCny(row.cnyAmount) }}
             </span>
             <span v-else>-</span>
           </template>
@@ -130,13 +130,13 @@
         <el-form-item label="填写方式">
           <el-radio-group v-model="borrowMode">
             <el-radio value="usdt">USDT 数量</el-radio>
-            <el-radio value="cny">期望到账 CNY</el-radio>
+            <el-radio value="cny">期望到账{{ moneyUnit() }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="borrowMode === 'usdt'" label="USDT 数量" prop="usdtAmount">
           <el-input v-model="borrowForm.usdtAmount" placeholder="如 100" />
         </el-form-item>
-        <el-form-item v-else label="期望 CNY" prop="cnyAmount">
+        <el-form-item v-else :label="`期望${moneyUnit()}`" prop="cnyAmount">
           <el-input v-model="borrowForm.cnyAmount" placeholder="如 710" />
         </el-form-item>
         <el-form-item label="备注">
@@ -154,7 +154,7 @@
         <el-form-item label="还款方式">
           <el-radio-group v-model="repayForm.repayMethod">
             <el-radio value="usdt">还 U（转账）</el-radio>
-            <el-radio value="cny">还 CNY（扣余额）</el-radio>
+            <el-radio value="cny">还{{ moneyUnit() }}（扣余额）</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="账户" prop="merchantType">
@@ -172,15 +172,15 @@
         >
           当前 USDT 欠款：{{ formatBackendUsdt(currentPrepayDebt) }}
           <template v-if="repayForm.repayMethod === 'cny'">
-            ，可用余额 ¥{{ formatBackendCny(currentBalance) }}
+            ，可用余额 {{ withMoney(formatBackendCny(currentBalance)) }}
           </template>
         </el-alert>
         <el-form-item v-if="repayForm.repayMethod === 'usdt'" label="USDT 数量" prop="usdtAmount">
           <el-input v-model="repayForm.usdtAmount" placeholder="如 50" />
         </el-form-item>
-        <el-form-item v-else label="还款金额 CNY" prop="cnyAmount">
+        <el-form-item v-else :label="`还款金额${moneyUnit()}`" prop="cnyAmount">
           <el-input v-model="repayForm.cnyAmount" placeholder="如 355">
-            <template #prefix>¥</template>
+            <template #prefix>{{ moneyAdornment() }}</template>
           </el-input>
         </el-form-item>
         <el-form-item label="备注">
@@ -234,6 +234,7 @@ import {
   displayPrepayRate,
 } from '@/utils/financeValidation'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
+import { moneyAdornment, moneyUnit, withMoney } from '@/utils/settlement'
 import type { MerchantPrepayQuery, MerchantSelf, PrepayOrder } from '@/types'
 
 const authStore = useAuthStore()
@@ -338,7 +339,7 @@ const borrowRules = computed<FormRules>(() => ({
   }],
   usdtAmount: borrowMode.value === 'usdt' ? [{
     validator: (_r, v: string, cb) => {
-      if (borrowForm.cnyAmount.trim()) { cb(new Error('USDT 与 CNY 金额只能填写一项')); return }
+      if (borrowForm.cnyAmount.trim()) { cb(new Error(`USDT 与${moneyUnit()}金额只能填写一项`)); return }
       const r = parsePositiveDecimal(v ?? '', 'USDT 数量')
       cb(r.ok ? undefined : new Error(r.message))
     },
@@ -346,8 +347,8 @@ const borrowRules = computed<FormRules>(() => ({
   }] : [],
   cnyAmount: borrowMode.value === 'cny' ? [{
     validator: (_r, v: string, cb) => {
-      if (borrowForm.usdtAmount.trim()) { cb(new Error('USDT 与 CNY 金额只能填写一项')); return }
-      const r = parsePositiveDecimal(v ?? '', '期望 CNY 金额')
+      if (borrowForm.usdtAmount.trim()) { cb(new Error(`USDT 与${moneyUnit()}金额只能填写一项`)); return }
+      const r = parsePositiveDecimal(v ?? '', `期望${moneyUnit()}金额`)
       cb(r.ok ? undefined : new Error(r.message))
     },
     trigger: 'blur',
@@ -369,7 +370,7 @@ async function submitBorrow() {
   const valid = await borrowFormRef.value?.validate().catch(() => false)
   if (!valid) return
   const amountField = borrowMode.value === 'usdt' ? 'usdtAmount' : 'cnyAmount'
-  const amountLabel = borrowMode.value === 'usdt' ? 'USDT 数量' : '期望 CNY 金额'
+  const amountLabel = borrowMode.value === 'usdt' ? 'USDT 数量' : `期望${moneyUnit()}金额`
   const parsed = parsePositiveDecimal(borrowForm[amountField], amountLabel)
   if (!parsed.ok) {
     ElMessage.warning(parsed.message)
@@ -427,7 +428,7 @@ const repayRules = computed<FormRules>(() => ({
   }] : [],
   cnyAmount: repayForm.repayMethod === 'cny' ? [{
     validator: (_r, v: string, cb) => {
-      const r = parsePositiveDecimal(v ?? '', '还款金额 CNY')
+      const r = parsePositiveDecimal(v ?? '', `还款金额${moneyUnit()}`)
       cb(r.ok ? undefined : new Error(r.message))
     },
     trigger: 'blur',
@@ -464,7 +465,7 @@ function validateRepayAmount(parsedValue: number, mode: 'usdt' | 'cny'): boolean
   } else {
     const balance = getBalance(repayForm.merchantType)
     if (parsedValue > balance + 1e-6) {
-      ElMessage.warning(`扣款 CNY 不能超过可用余额 ¥${formatBackendCny(balance)}`)
+      ElMessage.warning(`扣款${moneyUnit()}不能超过可用余额 ${withMoney(formatBackendCny(balance))}`)
       return false
     }
   }
@@ -476,7 +477,7 @@ async function submitRepay() {
   if (!valid) return
   const mode = repayForm.repayMethod === 'cny' ? 'cny' : 'usdt'
   const amountField = mode === 'usdt' ? 'usdtAmount' : 'cnyAmount'
-  const amountLabel = mode === 'usdt' ? 'USDT 数量' : '还款金额 CNY'
+  const amountLabel = mode === 'usdt' ? 'USDT 数量' : `还款金额${moneyUnit()}`
   const parsed = parsePositiveDecimal(repayForm[amountField], amountLabel)
   if (!parsed.ok) {
     ElMessage.warning(parsed.message)

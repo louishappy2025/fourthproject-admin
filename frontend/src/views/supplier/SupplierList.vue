@@ -103,6 +103,9 @@
             <el-tooltip v-if="canSyncBalance && row.callbackType === 'huangchao_pay'" content="皇朝余额接口使用后台登录账号密码，暂不支持同步" placement="top">
               <span><el-button text type="info" size="small" disabled>同步余额</el-button></span>
             </el-tooltip>
+            <el-tooltip v-else-if="canSyncBalance && row.callbackType === 'aipowerpay'" content="AIPowerPay 暂不支持同步余额" placement="top">
+              <span><el-button text type="info" size="small" disabled>同步余额</el-button></span>
+            </el-tooltip>
             <el-button v-else-if="canSyncBalance" text type="primary" size="small" :loading="row._syncing" @click="handleSyncBalance(row)">同步余额</el-button>
             <el-button v-if="canAdjustPrepay" text type="primary" size="small" @click="openAdjustDialog(row)">调额</el-button>
             <el-button v-if="canSettle" text type="primary" size="small" :loading="settlingId === row.id" @click="handleSettle(row)">结算</el-button>
@@ -168,6 +171,22 @@
             <li>回调地址留空时自动补全为 <code>/api/thirdparty/pay/huangchao_pay/callback</code>，不要附加查询参数</li>
             <li>通道三方产品编号填 productId（如 8000 支付宝、8001 微信）。金额按分提交</li>
             <li>余额接口凭证是后台登录账号密码，与下单密钥不同，<strong>暂不支持同步余额</strong></li>
+          </ul>
+        </el-alert>
+        <el-alert
+          v-if="isAipowerPay"
+          type="info"
+          :closable="false"
+          show-icon
+          class="mock-pay-alert"
+          title="AIPowerPay（aipowerpay）配置"
+        >
+          <ul class="mock-pay-hints">
+            <li><strong>商户标识</strong>填 appKey，<strong>密钥</strong>填 secretKey。下单和查单用 Basic 认证，回调用 HMAC-SHA256，共用这对凭证</li>
+            <li>下单地址填 <code>{host}/payment/gateway/order/createVirtualOrder</code>，查单地址填 <code>{host}/payment/gateway/order</code>（系统自动追加平台订单号）</li>
+            <li>测试 host 为 <code>https://testapi.aipowerpay.com</code>，生产为 <code>https://api.aipowerpay.com</code></li>
+            <li>通道三方产品编号填已报备的站点域名，如 <code>https://shop.example.com</code>。走钱包时写成 <code>站点域名|钱包代码</code>，如 <code>https://shop.example.com|APPLE_PAY</code></li>
+            <li>币种使用系统结算币种。支付失败回调不改订单，退款回调只记日志。<strong>不支持同步余额</strong></li>
           </ul>
         </el-alert>
         <el-alert
@@ -382,6 +401,7 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   mock_pay: 'mock_pay（模拟代收·仅测试）',
   abpay: 'abpay（AB支付）',
   huangchao_pay: 'huangchao_pay（皇朝）',
+  aipowerpay: 'aipowerpay（AIPowerPay）',
   shenlong_pay: 'shenlong_pay（圣龙）',
   pn_pay: 'pn_pay（PN 代收）',
   jinbo_pay: 'jinbo_pay（金博代收）',
@@ -412,12 +432,14 @@ function callbackTypeLabel(code?: string | null): string {
 }
 const isMockPay = computed(() => form.callbackType === 'mock_pay')
 const isHuangchaoPay = computed(() => form.callbackType === 'huangchao_pay')
+const isAipowerPay = computed(() => form.callbackType === 'aipowerpay')
 const isShenlongPay = computed(() => form.callbackType === 'shenlong_pay')
 const isPnPay = computed(() => form.callbackType === 'pn_pay')
 const isJinboPay = computed(() => form.callbackType === 'jinbo_pay')
 const isXinghePay = computed(() => form.callbackType === 'xinghe_pay')
 const merchantIdentifierPlaceholder = computed(() => {
   if (isPnPay.value) return 'mchNo|appId，如 M1621873433953|60cc09bce4b0f1c0b83761c9'
+  if (isAipowerPay.value) return 'appKey'
   if (isXinghePay.value) return 'mchNo'
   if (isJinboPay.value || isShenlongPay.value || isHuangchaoPay.value) return 'mchId'
   return '请输入'

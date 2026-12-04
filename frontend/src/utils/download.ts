@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { trimOrderSearchParams } from '@/utils/query'
+import { shiftBusinessDayParams } from '@/utils/settlement'
 
 /** 导出请求参数：去掉分页与空值 */
 export function toExportParams<T extends object>(query: T): Record<string, unknown> {
@@ -40,7 +41,7 @@ export async function downloadExcelExport(
   try {
     const res = await axios.get(url, {
       baseURL: import.meta.env.VITE_API_BASE_URL ?? '',
-      params,
+      params: shiftBusinessDayParams(params),
       responseType: 'blob',
       timeout: 120_000,
       headers: token ? { Authorization: `Bearer ${token}` } : {},

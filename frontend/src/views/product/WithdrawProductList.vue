@@ -30,7 +30,7 @@
         <el-table-column label="支付方式" prop="paymentMethodName" min-width="120" align="center">
           <template #default="{ row }">{{ row.paymentMethodName || '—' }}</template>
         </el-table-column>
-        <el-table-column label="限额（元）" min-width="160" align="center" show-overflow-tooltip>
+        <el-table-column :label="`限额（${moneyUnit()}）`" min-width="160" align="center" show-overflow-tooltip>
           <template #default="{ row }">
             <span :class="{ 'text-muted': isOpenAmountLimit(row) }">{{ formatAmountLimit(row) }}</span>
           </template>
@@ -114,6 +114,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import AmountLimitFields from '@/components/common/AmountLimitFields.vue'
 import { withdrawProductApi } from '@/api/product'
+import { moneyUnit } from '@/utils/settlement'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { WITHDRAW_PAYMENT_METHOD_OPTIONS } from '@/utils/product'
 import type { Product, ProductForm, ProductQuery } from '@/types'

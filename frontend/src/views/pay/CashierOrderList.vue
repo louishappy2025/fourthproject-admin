@@ -106,8 +106,8 @@
         <div class="order-stat-title">{{ card.title }}</div>
         <div class="order-stat-metrics">
           <span><strong>{{ card.group.count }}</strong> 笔</span>
-          <span>金额 <em class="amount-text">¥{{ formatMoney(card.group.totalAmount) }}</em></span>
-          <span>手续费 <em class="fee-text">¥{{ formatMoney(card.group.totalFee) }}</em></span>
+          <span>金额 <em class="amount-text">{{ formatMoney(card.group.totalAmount) }}</em></span>
+          <span>手续费 <em class="fee-text">{{ formatMoney(card.group.totalFee) }}</em></span>
           <span v-if="card.key === 'success'">平均速度 <em>{{ formatAvgSuccessSeconds(stats.avgSuccessSeconds) }}</em></span>
         </div>
       </div>
@@ -361,6 +361,7 @@ import {
 } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCny, formatCnyYuan } from '@/utils/amountFormat'
+import { withMoney } from '@/utils/settlement'
 import { parseCstMs } from '@/utils/serverClock'
 
 const authStore = useAuthStore()
@@ -412,7 +413,7 @@ const statCards = computed(() => [
 ])
 
 function formatMoney(n: number) {
-  return formatBackendCny(Number(n ?? 0))
+  return withMoney(formatBackendCny(Number(n ?? 0)))
 }
 
 function buildStatsParams(): CashierOrderStatsQuery {

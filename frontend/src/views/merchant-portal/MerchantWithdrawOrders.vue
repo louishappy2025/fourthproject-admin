@@ -79,8 +79,8 @@
         <div class="order-stat-title">{{ card.title }}</div>
         <div class="order-stat-metrics">
           <span><strong>{{ card.group.count }}</strong> 笔</span>
-          <span>金额 <em class="amount-text">¥{{ formatMoney(card.group.totalAmount) }}</em></span>
-          <span>手续费 <em class="fee-text">¥{{ formatMoney(card.group.totalFee) }}</em></span>
+          <span>金额 <em class="amount-text">{{ formatMoney(card.group.totalAmount) }}</em></span>
+          <span>手续费 <em class="fee-text">{{ formatMoney(card.group.totalFee) }}</em></span>
         </div>
       </div>
     </div>
@@ -197,7 +197,7 @@
             <el-input v-model="row.accountName" size="small" placeholder="姓名" />
           </template>
         </el-table-column>
-        <el-table-column label="金额(元)" width="110">
+        <el-table-column :label="`金额(${moneyUnit()})`" width="110">
           <template #default="{ row }">
             <el-input v-model="row.amount" size="small" placeholder="1000.00" />
           </template>
@@ -254,6 +254,7 @@ import type {
   MerchantWithdrawSubmitItem,
 } from '@/types'
 import { formatBackendCny, formatCnyYuan } from '@/utils/amountFormat'
+import { withMoney, moneyUnit } from '@/utils/settlement'
 
 interface SubmitRow {
   paymentType: MerchantWithdrawPaymentType
@@ -321,7 +322,7 @@ const statCards = computed(() => [
 ])
 
 function formatMoney(n: number | string) {
-  return formatBackendCny(Number(n ?? 0))
+  return withMoney(formatBackendCny(Number(n ?? 0)))
 }
 
 function buildStatsParams(): MerchantOrderStatsQuery {

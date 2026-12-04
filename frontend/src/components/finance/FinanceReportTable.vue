@@ -4,10 +4,10 @@
     <el-table-column label="类型" prop="orderType" width="80" align="center" />
     <el-table-column label="总笔数" prop="totalCount" width="90" align="right" />
     <el-table-column label="总金额" min-width="110" align="right">
-      <template #default="{ row }"><span class="amount-text">¥{{ formatMoney(row.totalAmount) }}</span></template>
+      <template #default="{ row }"><span class="amount-text">{{ formatMoney(row.totalAmount) }}</span></template>
     </el-table-column>
     <el-table-column :label="feeTotalLabel" min-width="110" align="right">
-      <template #default="{ row }"><span class="fee-text">¥{{ formatMoney(row.totalFee) }}</span></template>
+      <template #default="{ row }"><span class="fee-text">{{ formatMoney(row.totalFee) }}</span></template>
     </el-table-column>
     <el-table-column :label="feeAvgLabel" min-width="120" align="right">
       <template #default="{ row }">{{ formatMoney(row.avgFee, 4) }}</template>
@@ -19,19 +19,19 @@
       align="right"
     >
       <template #default="{ row }">
-        <span v-if="row.totalChannelSingleFee != null" class="fee-text">¥{{ formatMoney(row.totalChannelSingleFee) }}</span>
+        <span v-if="row.totalChannelSingleFee != null" class="fee-text">{{ formatMoney(row.totalChannelSingleFee) }}</span>
         <span v-else>-</span>
       </template>
     </el-table-column>
     <el-table-column v-if="feeMode === 'agent'" label="入款金额" min-width="110" align="right">
       <template #default="{ row }">
-        <span v-if="row.creditAmount != null" class="amount-green">¥{{ formatMoney(row.creditAmount) }}</span>
+        <span v-if="row.creditAmount != null" class="amount-green">{{ formatMoney(row.creditAmount) }}</span>
         <span v-else>-</span>
       </template>
     </el-table-column>
     <el-table-column v-if="feeMode !== 'channel'" label="出款金额" min-width="110" align="right">
       <template #default="{ row }">
-        <span v-if="row.debitAmount != null" class="amount-orange">¥{{ formatMoney(row.debitAmount) }}</span>
+        <span v-if="row.debitAmount != null" class="amount-orange">{{ formatMoney(row.debitAmount) }}</span>
         <span v-else>-</span>
       </template>
     </el-table-column>
@@ -41,6 +41,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { formatBackendCny } from '@/utils/amountFormat'
+import { withMoney } from '@/utils/settlement'
 import type { FinanceReportRow } from '@/types'
 
 const props = withDefaults(defineProps<{
@@ -64,8 +65,8 @@ const feeAvgLabel = computed(() => {
 })
 
 /** 报表金额为后端汇总，截断展示 */
-function formatMoney(n: number | string | null | undefined, digits = 2) {
-  return formatBackendCny(Number(n ?? 0), digits)
+function formatMoney(n: number | string | null | undefined, digits?: number) {
+  return withMoney(formatBackendCny(Number(n ?? 0), digits))
 }
 </script>
 

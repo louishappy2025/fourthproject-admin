@@ -64,9 +64,9 @@
           </template>
           <template #default="{ row }">{{ displayUsdtRechargeRate(row.effectiveRate) }}</template>
         </el-table-column>
-        <el-table-column label="上分CNY" min-width="100" align="right">
+        <el-table-column :label="`上分${moneyUnit()}`" min-width="100" align="right">
           <template #default="{ row }">
-            <span v-if="row.cnyAmount != null" class="amount-green">¥{{ displayUsdtRechargeCny(row.cnyAmount) }}</span>
+            <span v-if="row.cnyAmount != null" class="amount-green">{{ displayUsdtRechargeCny(row.cnyAmount) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -110,15 +110,15 @@
         <el-form-item label="填写方式">
           <el-radio-group v-model="applyMode">
             <el-radio value="usdt">USDT 数量</el-radio>
-            <el-radio value="cny">期望上分 CNY</el-radio>
+            <el-radio value="cny">期望上分{{ moneyUnit() }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="applyMode === 'usdt'" label="USDT 数量" prop="usdtAmount">
           <el-input v-model="applyForm.usdtAmount" placeholder="如 100" />
         </el-form-item>
-        <el-form-item v-else label="期望上分 CNY" prop="cnyAmount">
+        <el-form-item v-else :label="`期望上分${moneyUnit()}`" prop="cnyAmount">
           <el-input v-model="applyForm.cnyAmount" placeholder="如 710">
-            <template #prefix>¥</template>
+            <template #prefix>{{ moneyAdornment() }}</template>
           </el-input>
         </el-form-item>
         <el-form-item label="备注">
@@ -139,7 +139,7 @@
       <p v-if="currentOrder?.cnyAmount != null && currentOrder?.effectiveRate" class="dialog-hint">
         应转 USDT：{{ displayUsdtRechargeUsdt(currentOrder.usdtAmount) }}，
         实际汇率 {{ displayUsdtRechargeRate(currentOrder.effectiveRate) }}（已含上浮），
-        预计到账 ¥{{ displayUsdtRechargeCny(currentOrder.cnyAmount) }}
+        预计到账 {{ displayUsdtRechargeCny(currentOrder.cnyAmount) }}
       </p>
       <p v-else-if="currentOrder?.usdtAmount != null" class="dialog-hint">
         应转 USDT：{{ displayUsdtRechargeUsdt(currentOrder.usdtAmount) }}
@@ -179,6 +179,7 @@ import {
   displayUsdtRechargeRate,
   displayUsdtRechargeCny,
 } from '@/utils/financeValidation'
+import { moneyAdornment, moneyUnit } from '@/utils/settlement'
 import type { MerchantUsdtRechargeOrder, MerchantUsdtRechargeQuery, MerchantSelf } from '@/types'
 
 const authStore = useAuthStore()
@@ -294,7 +295,7 @@ const applyRules = computed<FormRules>(() => ({
   usdtAmount: applyMode.value === 'usdt' ? [{
     validator: (_r, v: string, cb) => {
       if (applyForm.cnyAmount.trim()) {
-        cb(new Error('USDT 与 CNY 金额只能填写一项'))
+        cb(new Error(`USDT 与${moneyUnit()}金额只能填写一项`))
         return
       }
       const r = parsePositiveDecimal(v ?? '', 'USDT 数量')
@@ -305,10 +306,10 @@ const applyRules = computed<FormRules>(() => ({
   cnyAmount: applyMode.value === 'cny' ? [{
     validator: (_r, v: string, cb) => {
       if (applyForm.usdtAmount.trim()) {
-        cb(new Error('USDT 与 CNY 金额只能填写一项'))
+        cb(new Error(`USDT 与${moneyUnit()}金额只能填写一项`))
         return
       }
-      const r = parsePositiveDecimal(v ?? '', '期望上分 CNY')
+      const r = parsePositiveDecimal(v ?? '', `期望上分${moneyUnit()}`)
       cb(r.ok ? undefined : new Error(r.message))
     },
     trigger: 'blur',
@@ -336,18 +337,18 @@ async function submitApply() {
   if (!valid) return
   const mode = applyMode.value
   const amountField = mode === 'usdt' ? 'usdtAmount' : 'cnyAmount'
-  const amountLabel = mode === 'usdt' ? 'USDT 数量' : '期望上分 CNY'
+  const amountLabel = mode === 'usdt' ? 'USDT 数量' : `期望上分${moneyUnit()}`
   const parsed = parsePositiveDecimal(applyForm[amountField], amountLabel)
   if (!parsed.ok) {
     ElMessage.warning(parsed.message)
     return
   }
   if (mode === 'usdt' && applyForm.cnyAmount.trim()) {
-    ElMessage.warning('USDT 与 CNY 金额只能填写一项')
+    ElMessage.warning(`USDT 与${moneyUnit()}金额只能填写一项`)
     return
   }
   if (mode === 'cny' && applyForm.usdtAmount.trim()) {
-    ElMessage.warning('USDT 与 CNY 金额只能填写一项')
+    ElMessage.warning(`USDT 与${moneyUnit()}金额只能填写一项`)
     return
   }
   applySaving.value = true

@@ -160,6 +160,7 @@ import { Loading, CreditCard, Money, List, Setting, Wallet, Bell, CircleCheck, C
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
+import { withMoney } from '@/utils/settlement'
 import type { MerchantSelf } from '@/types'
 
 const authStore = useAuthStore()
@@ -174,7 +175,7 @@ const self = ref<MerchantSelf | null>(null)
 
 function formatMoney(val?: number | null) {
   if (val == null) return '-'
-  return `¥${formatBackendCny(val)}`
+  return withMoney(formatBackendCny(val))
 }
 
 function formatPrepayUsdt(val?: number | null) {

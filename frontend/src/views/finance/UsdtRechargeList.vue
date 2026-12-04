@@ -58,7 +58,7 @@
       </div>
       <div class="summary-item">
         <div class="summary-label">上分人民币</div>
-        <div class="summary-value amount-green">¥{{ displayUsdtRechargeCny(stats.totalCnyAmount) }}</div>
+        <div class="summary-value amount-green">{{ displayUsdtRechargeCny(stats.totalCnyAmount) }}</div>
       </div>
     </div>
     <p v-if="stats && !query.status" class="stats-hint">未筛状态时统计不含已取消订单。筛选「已完成」可只统计实际已上分金额；筛选「已取消」可查看取消单合计</p>
@@ -88,15 +88,15 @@
         <el-table-column label="实际汇率" min-width="90" align="right">
           <template #default="{ row }">{{ displayUsdtRechargeRate(row.effectiveRate) }}</template>
         </el-table-column>
-        <el-table-column label="上分CNY" min-width="100" align="right">
+        <el-table-column :label="`上分${moneyUnit()}`" min-width="100" align="right">
           <template #default="{ row }">
-            <span v-if="row.cnyAmount != null" class="amount-green">¥{{ displayUsdtRechargeCny(row.cnyAmount) }}</span>
+            <span v-if="row.cnyAmount != null" class="amount-green">{{ displayUsdtRechargeCny(row.cnyAmount) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
         <el-table-column label="代理利润" min-width="90" align="right">
           <template #default="{ row }">
-            <span v-if="row.agentProfit != null">¥{{ formatBackendCny(row.agentProfit) }}</span>
+            <span v-if="row.agentProfit != null">{{ withMoney(formatBackendCny(row.agentProfit)) }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
@@ -152,12 +152,12 @@
           <span class="preview-amount">{{ createFormEffectiveRate }}</span>
           <span v-if="createFormMerchantMarkup > 0" class="markup-hint">（含商户上浮 {{ formatBackendCny(createFormMerchantMarkup) }}）</span>
         </el-form-item>
-        <el-form-item label="上分 CNY" prop="cnyAmount">
+        <el-form-item :label="`上分${moneyUnit()}`" prop="cnyAmount">
           <el-input v-model="createForm.cnyAmount" placeholder="如 710" @input="onCreateCnyInput">
-            <template #prefix>¥</template>
+            <template #prefix>{{ moneyAdornment() }}</template>
           </el-input>
         </el-form-item>
-        <p class="calc-hint">填写 USDT、基础汇率、CNY 任意两项，第三项按实际汇率（基础汇率 + 商户上浮）自动换算</p>
+        <p class="calc-hint">填写 USDT、基础汇率、{{ moneyUnit() }} 任意两项，第三项按实际汇率（基础汇率 + 商户上浮）自动换算</p>
         <el-form-item label="备注">
           <el-input v-model="createForm.note" type="textarea" :rows="2" />
         </el-form-item>
@@ -197,7 +197,7 @@
             <span v-else-if="rateFormCnyLocked" class="markup-hint">（填写基础汇率后反算）</span>
           </el-form-item>
           <el-form-item label="上分金额">
-            <span class="amount-green">¥{{ rateFormPreviewCny }}</span>
+            <span class="amount-green">{{ withMoney(rateFormPreviewCny) }}</span>
             <span v-if="rateFormCnyLocked" class="markup-hint">（商户已填，不变）</span>
           </el-form-item>
         </template>
@@ -268,6 +268,7 @@ import {
   type AmountCalcDriver,
 } from '@/utils/usdtAmountCalc'
 import { formatBackendCny, formatBackendUsdt } from '@/utils/amountFormat'
+import { moneyAdornment, moneyUnit, withMoney } from '@/utils/settlement'
 import type { UsdtRechargeOrder, UsdtRechargeQuery, UsdtRechargeStats, OkxRateItem, MerchantSelectInfo } from '@/types'
 
 const authStore = useAuthStore()
@@ -455,7 +456,7 @@ const createRules = computed<FormRules>(() => ({
   cnyAmount: [{
     validator: (_r, v: string, cb) => {
       if (!v?.trim()) { cb(); return }
-      const r = parsePositiveDecimal(v, '上分 CNY')
+      const r = parsePositiveDecimal(v, `上分${moneyUnit()}`)
       cb(r.ok ? undefined : new Error(r.message))
     },
     trigger: 'blur',
@@ -643,7 +644,7 @@ async function handleConfirm(row: UsdtRechargeOrder) {
     return
   }
   await ElMessageBox.confirm(
-    `确认向商户 ${row.merchantAccount} 上分 ¥${formatBackendCny(row.cnyAmount)}？`,
+    `确认向商户 ${row.merchantAccount} 上分 ${withMoney(formatBackendCny(row.cnyAmount))}？`,
     '确认上分',
     { type: 'warning' },
   )
@@ -657,7 +658,7 @@ async function handleCancel(row: UsdtRechargeOrder) {
   if (!canCancelUsdtOrder(row.status, row.purpose)) return
   if (row.status === 'completed') {
     await ElMessageBox.confirm(
-      `该订单已完成上分（¥${formatBackendCny(row.cnyAmount) ?? '-'}），取消将冲回商户余额，确认继续？`,
+      `该订单已完成上分（${withMoney(formatBackendCny(row.cnyAmount) || '-')}），取消将冲回商户余额，确认继续？`,
       '冲回上分',
       { type: 'warning' },
     )
