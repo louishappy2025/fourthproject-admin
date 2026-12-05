@@ -77,8 +77,8 @@
       </PageTable>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑支付产品' : '新增支付产品'" width="560px" :close-on-click-modal="false">
-      <el-form ref="formRef" v-loading="formLoading" :model="form" :rules="rules" label-width="90px">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑支付产品' : '新增支付产品'" width="640px" :close-on-click-modal="false">
+      <el-form ref="formRef" v-loading="formLoading" :model="form" :rules="rules" label-width="108px">
         <el-form-item label="产品名称" prop="productName">
           <el-input v-model="form.productName" placeholder="如: 快捷支付" />
         </el-form-item>
@@ -97,6 +97,20 @@
           </el-select>
           <p class="form-hint">{{ payModeHint }}</p>
         </el-form-item>
+        <template v-if="form.payMode === 'cashier_outer'">
+          <el-form-item label="新会员顺序" prop="outerNewMemberSteps">
+            <el-select v-model="form.outerNewMemberSteps" filterable placeholder="请选择" style="width: 100%">
+              <el-option v-for="opt in newStepOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+            </el-select>
+            <p class="form-hint">按顺序尝试，命中即停。代付单未命中时会先等待，再继续后面的步骤</p>
+          </el-form-item>
+          <el-form-item label="老会员顺序" prop="outerOldMemberSteps">
+            <el-select v-model="form.outerOldMemberSteps" filterable placeholder="请选择" style="width: 100%">
+              <el-option v-for="opt in oldStepOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+            </el-select>
+            <p class="form-hint">成功次数达到系统配置「老会员成功次数门槛」后，按此顺序匹配</p>
+          </el-form-item>
+        </template>
         <AmountLimitFields
           v-model:amount-type="form.amountType"
           v-model:min-amount="form.minAmount"
@@ -167,7 +181,7 @@ import { payProductApi } from '@/api/product'
 import { moneyUnit } from '@/utils/settlement'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { isAlipayUidPayMode, isCashierPayMode, PAY_MODE_OPTIONS, PAYMENT_METHOD_OPTIONS, payModeLabel } from '@/utils/product'
-import type { Product, ProductForm, ProductQuery } from '@/types'
+import type { CashierMatchStepOption, Product, ProductForm, ProductQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { applyAmountLimit, fixedAmountsToText, formatAmountLimit, isOpenAmountLimit, normalizeAmountType } from '@/utils/amountLimit'
 import { normalizePayMerchantRate, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
@@ -190,10 +204,16 @@ const form = reactive<ProductForm>({
   amountType: 'range', minAmount: null, maxAmount: null, fixedAmounts: null,
   iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
   defaultMerchantRate: null, defaultSingleFee: null,
+  outerNewMemberSteps: '', outerOldMemberSteps: '',
 })
 const formLimitRules = ref('')
 const formOpenTimeRules = ref('')
 const formFixedAmounts = ref('')
+const stepOptions = ref<CashierMatchStepOption[]>([])
+const stepDefaults = {
+  outerNewMemberSteps: 'forward',
+  outerOldMemberSteps: 'withdraw,forward',
+}
 
 const cashierPayMode = computed(() => isCashierPayMode(form.payMode))
 const alipayUidPayMode = computed(() => isAlipayUidPayMode(form.payMode))
@@ -208,6 +228,8 @@ const paymentMethodHint = computed(() => {
   return ''
 })
 const payModeHint = computed(() => PAY_MODE_OPTIONS.find(item => item.value === form.payMode)?.hint ?? '')
+const newStepOptions = computed(() => withCurrentStep(form.outerNewMemberSteps))
+const oldStepOptions = computed(() => withCurrentStep(form.outerOldMemberSteps))
 
 const defaultMerchantRatePct = computed({
   get: () => rateToPctInput(form.defaultMerchantRate),
@@ -244,6 +266,8 @@ function assignFormFromDetail(detail: Product) {
     status: detail.status,
     defaultMerchantRate: normalizePayMerchantRate(detail.defaultMerchantRate),
     defaultSingleFee: detail.defaultSingleFee ?? null,
+    outerNewMemberSteps: detail.outerNewMemberSteps ?? '',
+    outerOldMemberSteps: detail.outerOldMemberSteps ?? '',
   })
   formLimitRules.value = jsonToText(detail.limitRules)
   formOpenTimeRules.value = jsonToText(detail.openTimeRules)
@@ -256,24 +280,63 @@ function resetForm() {
     amountType: 'range', minAmount: null, maxAmount: null, fixedAmounts: null,
     iconCodes: '', limitRules: null, openTimeRules: null, status: 1,
     defaultMerchantRate: null, defaultSingleFee: null,
+    outerNewMemberSteps: '', outerOldMemberSteps: '',
   })
   formLimitRules.value = ''
   formOpenTimeRules.value = ''
   formFixedAmounts.value = ''
 }
+function withCurrentStep(current?: string | null) {
+  const value = current?.trim()
+  if (!value || stepOptions.value.some(item => item.value === value)) return stepOptions.value
+  return [...stepOptions.value, { label: value, value }]
+}
+
+async function ensureStepOptions() {
+  if (stepOptions.value.length) return
+  try {
+    const res = await payProductApi.getCashierMatchStepOptions()
+    stepOptions.value = res.options ?? []
+    if (res.defaults?.outerNewMemberSteps) stepDefaults.outerNewMemberSteps = res.defaults.outerNewMemberSteps
+    if (res.defaults?.outerOldMemberSteps) stepDefaults.outerOldMemberSteps = res.defaults.outerOldMemberSteps
+  } catch {
+    ElMessage.warning('匹配顺序选项加载失败，请稍后重试')
+  }
+}
+
+function fillOuterStepsIfEmpty() {
+  if (!form.outerNewMemberSteps) form.outerNewMemberSteps = stepDefaults.outerNewMemberSteps
+  if (!form.outerOldMemberSteps) form.outerOldMemberSteps = stepDefaults.outerOldMemberSteps
+}
+
 watch(() => form.payMode, (mode) => {
   if (isAlipayUidPayMode(mode)) {
     if (form.paymentMethod !== 'alipay') form.paymentMethod = 'alipay'
-    return
-  }
-  if (isCashierPayMode(mode) && form.paymentMethod && form.paymentMethod !== 'alipay' && form.paymentMethod !== 'bank_card') {
+  } else if (isCashierPayMode(mode) && form.paymentMethod && form.paymentMethod !== 'alipay' && form.paymentMethod !== 'bank_card') {
     form.paymentMethod = null
+  }
+  if (mode === 'cashier_outer') {
+    void ensureStepOptions().then(fillOuterStepsIfEmpty)
   }
 })
 
 const rules: FormRules = {
   productName: [{ required: true, message: '请输入产品名称' }],
   productIdentifier: [{ required: true, message: '请输入产品编码' }],
+  outerNewMemberSteps: [{
+    validator: (_rule, value: string, callback) => {
+      if (form.payMode !== 'cashier_outer' || value?.trim()) callback()
+      else callback(new Error('请选择新会员匹配顺序'))
+    },
+    trigger: 'change',
+  }],
+  outerOldMemberSteps: [{
+    validator: (_rule, value: string, callback) => {
+      if (form.payMode !== 'cashier_outer' || value?.trim()) callback()
+      else callback(new Error('请选择老会员匹配顺序'))
+    },
+    trigger: 'change',
+  }],
 }
 
 async function loadData() {
@@ -330,8 +393,15 @@ async function handleSave() {
   if (!form.paymentMethod) form.paymentMethod = null
   saving.value = true
   try {
-    const payload = { ...form }
+    const payload: ProductForm = { ...form }
     delete payload.id
+    if (payload.payMode === 'cashier_outer') {
+      payload.outerNewMemberSteps = payload.outerNewMemberSteps?.trim() || stepDefaults.outerNewMemberSteps
+      payload.outerOldMemberSteps = payload.outerOldMemberSteps?.trim() || stepDefaults.outerOldMemberSteps
+    } else {
+      delete payload.outerNewMemberSteps
+      delete payload.outerOldMemberSteps
+    }
     if (isEdit.value && form.id) {
       await payProductApi.update(form.id, payload)
     } else {

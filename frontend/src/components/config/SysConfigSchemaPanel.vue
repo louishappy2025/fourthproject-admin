@@ -151,7 +151,8 @@ function parseJson<T>(raw: string | null | undefined, fallback: T): T {
 function titleOf(item: SysConfig) {
   if (item.configKey === 'cashier.match_timeout_minutes') return '收银台订单过期时间'
   if (item.configKey === 'cashier.match.max_cancel_count') return '收银台换号次数上限'
-  if (item.configKey === 'cashier.old_member_success_count') return '老会员成功次数'
+  if (item.configKey === 'cashier.old_member_success_count') return '老会员成功次数门槛'
+  if (item.configKey === 'cashier.forward_wait_seconds') return '未撮合等待秒数'
   if (item.configKey === 'cashier.auto_blacklist_unpaid_count') return '连续未付款自动拉黑'
   return item.configName || item.configKey
 }
@@ -162,6 +163,7 @@ function descOf(item: SysConfig) {
     || item.configKey === 'cashier.match_timeout_minutes'
     || item.configKey === 'cashier.match.max_cancel_count'
     || item.configKey === 'cashier.old_member_success_count'
+    || item.configKey === 'cashier.forward_wait_seconds'
     || item.configKey === 'cashier.auto_blacklist_unpaid_count'
   ) {
     return templateHintOf(item)
@@ -260,13 +262,13 @@ function templateHintOf(item: SysConfig): string {
     return '代付单被收银台换号取消的最大次数。超过后不再参与收银台撮合，仍可手动转发。数值设得很大时等于不限制，默认 3'
   }
   if (item.configKey === 'cashier.old_member_success_count') {
-    return '收银台外层模式：累计代收成功次数达到该值视为老会员，先内部撮合，等待到期后再下单；未达到的新会员直接下单。最小为 1'
+    return '收银台外层：累计代收成功次数达到该值视为老会员，否则为新会员。两类会员分别按代收产品上的匹配顺序尝试。最小为 1'
+  }
+  if (item.configKey === 'cashier.forward_wait_seconds') {
+    return '未撮合到代付单时先等待并每秒重试，到期后继续下一步。外层按产品上的匹配顺序，标准模式再向通道下单，内层再试码商收款号。0 表示不等待，最大 300'
   }
   if (item.configKey === 'cashier.auto_blacklist_unpaid_count') {
     return '同一付款方最近连续这么多笔已结束的收银台订单都是超时或取消时，再次点开始支付会被自动拉黑，并提示联系客服。代收成功会打断连续次数，审核失败不计入。填 0 关闭。删除黑名单或解除拉黑后，从当时重新计数'
-  }
-  if (item.configKey === 'cashier.forward_wait_seconds') {
-    return '老用户未撮合到内部单时，延迟向通道下单的秒数；窗口内每秒重试撮合。0 表示立即转发，最大 300'
   }
   if (item.configKey === 'cashier.base_url') {
     return '收银台 H5 域名根路径，用于拼接付款链接（商户下单响应 payData）。与本后台同项目时填后台域名，如 https://admin.example.com'

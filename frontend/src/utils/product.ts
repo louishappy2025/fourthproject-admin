@@ -5,7 +5,7 @@ export const PAY_MODE_OPTIONS: { value: string; label: string; hint: string }[] 
   { value: 'direct', label: '普通代收', hint: '直接按通道下单' },
   { value: 'cashier', label: '收银台（标准）', hint: '新用户直接下单，老用户先内部撮合，未命中则等待后下单' },
   { value: 'cashier_inner', label: '收银台（内层）', hint: '所有用户都先内部撮合，等待到期仍未命中则订单失败' },
-  { value: 'cashier_outer', label: '收银台（外层）', hint: '新会员直接下单，老会员先内部撮合，等待到期后下单。老会员按累计成功次数判断' },
+  { value: 'cashier_outer', label: '收银台（外层）', hint: '新会员和老会员分别按下方匹配顺序尝试码商单、三方单、代付单。老会员按累计成功次数判断' },
   { value: 'alipay_uid', label: '支付宝UID', hint: '付款人每次确认姓名后分配支付宝收款号，无需上传凭证。没有可用收款号时订单立即失败' },
 ]
 

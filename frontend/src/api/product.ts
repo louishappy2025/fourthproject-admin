@@ -5,6 +5,7 @@ import type {
   ProductForm,
   ProductQuery,
   ProductOption,
+  CashierMatchStepOptions,
   OptionsQuery,
   ProductMerchantRate,
   ProductMerchantRateQuery,
@@ -15,6 +16,9 @@ import type {
 export const payProductApi = {
   getOptions: (params?: OptionsQuery) =>
     http.get<ProductOption[], ProductOption[]>('/api/pay/products/options', { params }),
+
+  getCashierMatchStepOptions: () =>
+    http.get<CashierMatchStepOptions, CashierMatchStepOptions>('/api/pay/products/cashier-match-step-options'),
 
   getList: (params: ProductQuery) =>
     http.get<PageResp<Product>, PageResp<Product>>('/api/pay/products', { params }),

@@ -1428,6 +1428,10 @@ export interface Product {
   defaultMerchantRate?: number | null
   /** 建议单笔手续费（元） */
   defaultSingleFee?: number | null
+  /** 收银台外层新会员匹配顺序，实际生效值；其他模式也会返回但不起作用 */
+  outerNewMemberSteps?: string | null
+  /** 收银台外层老会员匹配顺序，实际生效值 */
+  outerOldMemberSteps?: string | null
   createdAt?: string
 }
 
@@ -1447,6 +1451,10 @@ export interface ProductForm {
   status: number
   defaultMerchantRate?: number | null
   defaultSingleFee?: number | null
+  /** 仅 payMode=cashier_outer 时提交 */
+  outerNewMemberSteps?: string | null
+  /** 仅 payMode=cashier_outer 时提交 */
+  outerOldMemberSteps?: string | null
 }
 
 export interface ProductQuery {
@@ -1456,6 +1464,20 @@ export interface ProductQuery {
   productIdentifier?: string
   payMode?: string
   status?: number
+}
+
+/** GET /api/pay/products/cashier-match-step-options */
+export interface CashierMatchStepOption {
+  label: string
+  value: string
+}
+
+export interface CashierMatchStepOptions {
+  options: CashierMatchStepOption[]
+  defaults: {
+    outerNewMemberSteps: string
+    outerOldMemberSteps: string
+  }
 }
 
 /** 产品下本租户全部商户费率（docs/api-supply-chain.md 5.20A）；未绑定字段可为 null */
