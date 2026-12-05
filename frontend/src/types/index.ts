@@ -804,6 +804,8 @@ export interface Merchant {
   orderIpWhitelist?: string
   /** 代收下单 IP 白名单校验：1=开启（默认），0=关闭 */
   ipWhitelistEnabled?: number | null
+  /** 代收商户：1=支付宝产品不再兜底银行卡，0=允许（默认） */
+  alipayBankFallbackDisabled?: number | null
   /** 逗号分隔多个飞机群 ID（字符串，与供应商 airplaneGroupId 不同） */
   airplaneGroupIds?: string | null
   notifyPersons?: string | null
@@ -1001,6 +1003,8 @@ export interface MerchantForm {
   orderIpWhitelist?: string
   /** 代收下单 IP 白名单校验：1=开启（默认），0=关闭 */
   ipWhitelistEnabled?: number | null
+  /** 代收商户：1=支付宝产品不再兜底银行卡，0=允许（默认） */
+  alipayBankFallbackDisabled?: number | null
   /** 逗号分隔多个飞机群 ID（字符串） */
   airplaneGroupIds?: string | null
   notifyPersons?: string | null

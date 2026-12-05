@@ -172,6 +172,16 @@
           <el-switch v-model="form.ipWhitelistEnabled" :active-value="1" :inactive-value="0" />
           <div class="form-hint">开启后未配置白名单会拒绝下单，配置后只允许名单内 IP。关闭后不校验来源 IP。</div>
         </el-form-item>
+        <el-form-item label="支付宝兜底">
+          <el-switch
+            v-model="form.alipayBankFallbackDisabled"
+            :active-value="1"
+            :inactive-value="0"
+            active-text="只匹配支付宝"
+            inactive-text="允许银行卡"
+          />
+          <div class="form-hint">支付宝产品先匹配支付宝代付单或码商收款号。开启后匹配不到时不再兜底银行卡，推荐金额也只保留支付宝。银行卡产品和向通道下单不受影响。修改后立即生效。</div>
+        </el-form-item>
         <el-form-item label="提醒金额">
           <el-input-number v-model="form.remindAmount" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
@@ -373,7 +383,7 @@ const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 
 const EMPTY_FORM: MerchantForm = {
   account: '', merchantName: '', agentId: null, groupId: null, orderIpWhitelist: '',
-  ipWhitelistEnabled: 1,
+  ipWhitelistEnabled: 1, alipayBankFallbackDisabled: 0,
   airplaneGroupIds: '', notifyPersons: '', remindAmount: null, usdtMarkup: '',
   status: 1, orderEnabled: 1, realtimeEnabled: 1, remark: '',
   loginUsername: '', loginPassword: '',
@@ -390,6 +400,7 @@ function assignFormFromDetail(detail: Merchant) {
     groupId: detail.groupId ?? null,
     orderIpWhitelist: detail.orderIpWhitelist || '',
     ipWhitelistEnabled: detail.ipWhitelistEnabled === 0 ? 0 : 1,
+    alipayBankFallbackDisabled: detail.alipayBankFallbackDisabled === 1 ? 1 : 0,
     airplaneGroupIds: detail.airplaneGroupIds ?? '',
     notifyPersons: detail.notifyPersons ?? '',
     remindAmount: detail.remindAmount ?? null,
@@ -419,6 +430,7 @@ function buildSavePayload(): MerchantForm {
   }
   payload.groupId = payload.groupId ?? null
   payload.ipWhitelistEnabled = payload.ipWhitelistEnabled === 0 ? 0 : 1
+  payload.alipayBankFallbackDisabled = payload.alipayBankFallbackDisabled === 1 ? 1 : 0
   return payload
 }
 
