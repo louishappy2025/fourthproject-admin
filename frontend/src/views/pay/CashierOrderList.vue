@@ -109,6 +109,7 @@
           <span>金额 <em class="amount-text">{{ formatMoney(card.group.totalAmount) }}</em></span>
           <span>手续费 <em class="fee-text">{{ formatMoney(card.group.totalFee) }}</em></span>
           <span v-if="card.key === 'success'">平均速度 <em>{{ formatAvgSuccessSeconds(stats.avgSuccessSeconds) }}</em></span>
+          <span v-if="card.key === 'failed'">拉空单 <em>{{ stats.failedNoMatch?.count ?? 0 }}</em> 笔</span>
         </div>
       </div>
     </div>
@@ -390,6 +391,7 @@ const EMPTY_STATS: CashierOrderStats = {
   abnormal: { ...EMPTY_GROUP },
   success: { ...EMPTY_GROUP },
   failed: { ...EMPTY_GROUP },
+  failedNoMatch: { ...EMPTY_GROUP },
 }
 
 const list = ref<PayOrder[]>([])

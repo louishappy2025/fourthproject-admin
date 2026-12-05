@@ -538,6 +538,8 @@ export interface CashierOrderStats {
   abnormal: CashierOrderStatsGroup
   success: CashierOrderStatsGroup
   failed: CashierOrderStatsGroup
+  /** 收款失败中的拉空单，是 failed 的子集；只统计本功能上线后的订单 */
+  failedNoMatch?: CashierOrderStatsGroup | null
   /** 收款成功订单平均处理时长（秒）；无成功订单时为 null */
   avgSuccessSeconds?: number | null
 }
