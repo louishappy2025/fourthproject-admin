@@ -35,6 +35,7 @@
             <div class="detail-row"><span class="label">IP 白名单</span><span class="value small">{{ merchant.orderIpWhitelist || '-' }}</span></div>
             <div class="detail-row"><span class="label">超时撤单</span><span class="value">{{ merchant.cancelTimeoutMinutes != null && merchant.cancelTimeoutMinutes > 0 ? `超时 ${merchant.cancelTimeoutMinutes} 分钟` : '不处理' }}</span></div>
             <div class="detail-row"><span class="label">自动驳回</span><span class="value">{{ merchant.autoRejectSeconds != null && merchant.autoRejectSeconds > 0 ? `超时 ${merchant.autoRejectSeconds} 秒` : '未启用' }}</span></div>
+            <div class="detail-row"><span class="label">指定驳回</span><span class="value">{{ formatRejectRules(merchant.autoRejectAmountRules) }}</span></div>
             <div class="detail-row"><span class="label">延迟转发</span><span class="value">{{ formatAutoForward(merchant) }}</span></div>
             <div class="detail-row"><span class="label">订单反查</span><el-tag :type="merchant.reverseQueryEnabled ? 'success' : 'info'" size="small">{{ merchant.reverseQueryEnabled ? '开启' : '关闭' }}</el-tag></div>
             <template v-if="merchant.reverseQueryEnabled">
@@ -184,6 +185,7 @@ import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import { fixedAmountsToText } from '@/utils/amountLimit'
 import { payMerchantRateError, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 import type {
+  AutoRejectAmountRule,
   Merchant, MerchantRate, MerchantRateForm, MerchantBalanceAdjustReq,
   ProductOption, ChannelOption, MerchantProductChannel, MerchantProductChannelForm, MerchantGroup,
 } from '@/types'
@@ -199,6 +201,18 @@ const merchantId = Number(route.params.id)
 
 const loading = ref(false)
 const merchant = ref<Merchant | null>(null)
+
+function formatRejectRules(rules?: AutoRejectAmountRule[] | null) {
+  if (!rules?.length) return '未设置'
+  return rules.map(rule => {
+    const parts: string[] = []
+    if (rule.minAmount != null || rule.maxAmount != null) {
+      parts.push(`区间 ${rule.minAmount == null ? '不限' : rule.minAmount} ~ ${rule.maxAmount == null ? '不限' : rule.maxAmount}`)
+    }
+    if (rule.fixedAmounts?.length) parts.push(`固定 ${rule.fixedAmounts.join('、')}`)
+    return `${parts.join(' 或 ')}：${rule.seconds} 秒`
+  }).join('；')
+}
 
 function formatAutoForward(row: Merchant) {
   const minBlank = row.autoForwardAmountMin == null || row.autoForwardAmountMin === ''

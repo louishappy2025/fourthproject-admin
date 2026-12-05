@@ -839,6 +839,8 @@ export interface Merchant {
   cancelTimeoutMinutes?: number
   /** 代付商户：已建单未提交时的自动驳回超时（秒），null 或 0 不启用 */
   autoRejectSeconds?: number | null
+  /** 代付商户：按金额单独设置的驳回秒数，按列表顺序取第一条命中 */
+  autoRejectAmountRules?: AutoRejectAmountRule[] | null
   /** 延迟转发金额下限（元），JSON 数字，null 不限 */
   autoForwardAmountMin?: number | string | null
   /** 延迟转发金额上限（元），JSON 数字，null 不限 */
@@ -978,6 +980,18 @@ export interface WithdrawMerchantApiInfo {
   channelCodes?: string[] | null
 }
 
+/** 代付商户指定金额驳回时间。区间与固定金额命中任意一个即可，多条按顺序取第一条 */
+export interface AutoRejectAmountRule {
+  /** 金额区间下限（元，含），null 不限，须 > 0 */
+  minAmount?: number | null
+  /** 金额区间上限（元，含），null 不限，须 > 0 且不小于下限 */
+  maxAmount?: number | null
+  /** 固定金额（元），与其中某一项相等即命中 */
+  fixedAmounts?: number[] | null
+  /** 命中后的驳回时间（秒），1~604800 */
+  seconds: number
+}
+
 export interface MerchantForm {
   id?: number | null
   account: string
@@ -1003,6 +1017,8 @@ export interface MerchantForm {
   cancelTimeoutMinutes?: number | null
   /** 代付商户：已建单未提交时的自动驳回超时（秒），0 不启用 */
   autoRejectSeconds?: number | null
+  /** 代付商户：指定金额驳回时间；编辑时传空数组会清空 */
+  autoRejectAmountRules?: AutoRejectAmountRule[] | null
   /** 延迟转发金额下限（元），JSON 数字，空值提交 null */
   autoForwardAmountMin?: number | string | null
   /** 延迟转发金额上限（元），JSON 数字，空值提交 null */
