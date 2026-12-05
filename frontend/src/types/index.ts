@@ -303,6 +303,45 @@ export interface TenantQuery {
   status?: number
 }
 
+/** GET /api/platform/tenants/region-options，国家预设不入库 */
+export interface TenantCountryOption {
+  code: string
+  name: string
+  currency: string
+  timezone: string
+  locale: string
+}
+
+export interface TenantCurrencyOption {
+  code: string
+  name: string
+  fractionDigits: number
+}
+
+export interface TenantTimezoneOption {
+  id: string
+  name: string
+  /** 请求当时的 UTC 时差，夏令时地区会变 */
+  utcOffset: string
+}
+
+export interface TenantLocaleOption {
+  code: string
+  name: string
+}
+
+export interface TenantRegionOptions {
+  countries: TenantCountryOption[]
+  currencies: TenantCurrencyOption[]
+  timezones: TenantTimezoneOption[]
+  locales: TenantLocaleOption[]
+  defaults: {
+    currency: string
+    timezone: string
+    locale: string
+  }
+}
+
 // ===== 支付订单 =====
 export type OrderStatus = 'created' | 'waiting_callback' | 'forward_failed' | 'matched' | 'pending_review' | 'abnormal' | 'success' | 'failed' | 'expired' | 'cancelled' | 'reversed' | 'split'
 

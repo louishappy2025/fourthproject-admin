@@ -37,11 +37,11 @@
         </el-table-column>
         <el-table-column label="租户名称" prop="tenantName" min-width="160" show-overflow-tooltip />
         <el-table-column label="系统名称" prop="systemName" min-width="160" show-overflow-tooltip />
-        <el-table-column label="币种" min-width="90">
-          <template #default="{ row }">{{ row.currency || 'CNY' }}</template>
+        <el-table-column label="币种" min-width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ currencyText(row.currency) }}</template>
         </el-table-column>
-        <el-table-column label="时区" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.timezone || 'Asia/Shanghai' }}</template>
+        <el-table-column label="时区" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }">{{ timezoneText(row.timezone) }}</template>
         </el-table-column>
         <el-table-column label="访问域名" prop="domain" min-width="180" show-overflow-tooltip />
         <el-table-column label="API 网关域名" prop="apiDomain" min-width="200" show-overflow-tooltip>
@@ -70,7 +70,7 @@
     </div>
 
     <!-- 新增/编辑弹窗 -->
-    <el-dialog v-model="formVisible" :title="formTitle" width="640px" destroy-on-close>
+    <el-dialog v-model="formVisible" :title="formTitle" width="720px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="120px">
         <el-form-item label="租户代码" prop="tenantCode">
           <el-input
@@ -92,17 +92,69 @@
           <el-input v-model="form.apiDomain" placeholder="可选，如 https://api.example.com" />
           <div class="form-hint">不填则使用平台全局默认；商户端 API 请求会优先走此域名</div>
         </el-form-item>
+        <el-form-item label="国家">
+          <el-select
+            v-model="countryCode"
+            filterable
+            clearable
+            placeholder="选国家后自动填入币种、时区和语言"
+            style="width: 100%"
+            @change="applyCountry"
+          >
+            <el-option v-for="item in countries" :key="item.code" :label="item.name" :value="item.code" />
+          </el-select>
+          <div class="form-hint">国家只用来带出下面三项，不会单独保存。选完后仍可再改币种、时区或语言</div>
+        </el-form-item>
         <el-form-item label="结算币种" prop="currency">
-          <el-input v-model="form.currency" placeholder="CNY" maxlength="3" />
-          <div class="form-hint">ISO 代码，如 CNY、USD、VND。系统内金额都使用该币种。已有订单或资金流水后不能修改</div>
+          <el-select
+            v-model="form.currency"
+            filterable
+            placeholder="请选择结算币种"
+            style="width: 100%"
+            @change="syncCountrySelection"
+          >
+            <el-option
+              v-for="item in currencyOptions"
+              :key="item.code"
+              :label="currencyOptionLabel(item)"
+              :value="item.code"
+            />
+          </el-select>
+          <div class="form-hint">系统内金额都使用该币种。已有订单或资金流水后不能修改</div>
         </el-form-item>
         <el-form-item label="业务时区" prop="timezone">
-          <el-input v-model="form.timezone" placeholder="Asia/Shanghai" />
-          <div class="form-hint">如 Asia/Ho_Chi_Minh。结算、日账单和今日统计按此时区 0 点切日。订单时间仍显示北京时间</div>
+          <el-select
+            v-model="form.timezone"
+            filterable
+            placeholder="请选择业务时区"
+            style="width: 100%"
+            @change="syncCountrySelection"
+          >
+            <el-option
+              v-for="item in timezoneOptions"
+              :key="item.id"
+              :label="timezoneOptionLabel(item)"
+              :value="item.id"
+            />
+          </el-select>
+          <div class="form-hint">结算、日账单和今日统计按此时区 0 点切日。订单时间仍显示北京时间</div>
         </el-form-item>
         <el-form-item label="界面语言" prop="locale">
-          <el-input v-model="form.locale" placeholder="zh-CN" />
-          <div class="form-hint">如 zh-CN、en-US</div>
+          <el-select
+            v-model="form.locale"
+            filterable
+            placeholder="请选择界面语言"
+            style="width: 100%"
+            @change="syncCountrySelection"
+          >
+            <el-option
+              v-for="item in localeOptions"
+              :key="item.code"
+              :label="localeOptionLabel(item)"
+              :value="item.code"
+            />
+          </el-select>
+          <div class="form-hint">用于页面语言标记，后台文案仍为中文</div>
         </el-form-item>
         <template v-if="!form.id">
           <el-form-item label="初始管理员账号" prop="initAdminUsername">
@@ -140,7 +192,15 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { platformApi } from '@/api/platform'
-import type { Tenant, TenantForm, TenantQuery } from '@/types'
+import type {
+  Tenant,
+  TenantCurrencyOption,
+  TenantForm,
+  TenantLocaleOption,
+  TenantQuery,
+  TenantRegionOptions,
+  TenantTimezoneOption,
+} from '@/types'
 
 const list = ref<Tenant[]>([])
 const total = ref(0)
@@ -149,6 +209,9 @@ const saving = ref(false)
 const formVisible = ref(false)
 const formRef = ref<FormInstance>()
 const query = reactive<TenantQuery>({ pageNumber: 1, pageSize: 20 })
+const regionOptions = ref<TenantRegionOptions | null>(null)
+const countryCode = ref('')
+const FALLBACK_REGION = { currency: 'CNY', timezone: 'Asia/Shanghai', locale: 'zh-CN' }
 
 const form = reactive<TenantForm>({
   id: null,
@@ -165,36 +228,96 @@ const form = reactive<TenantForm>({
   initAdminPassword: '',
 })
 const formTitle = computed(() => (form.id ? '编辑租户' : '新增租户'))
+const countries = computed(() => regionOptions.value?.countries ?? [])
+const currencyOptions = computed(() => withCurrentCurrency(regionOptions.value?.currencies ?? [], form.currency))
+const timezoneOptions = computed(() => withCurrentTimezone(regionOptions.value?.timezones ?? [], form.timezone))
+const localeOptions = computed(() => withCurrentLocale(regionOptions.value?.locales ?? [], form.locale))
+
+function regionDefaults() {
+  return regionOptions.value?.defaults ?? FALLBACK_REGION
+}
+
+function currencyOptionLabel(item: TenantCurrencyOption) {
+  return item.name && item.name !== item.code ? `${item.name}（${item.code}）` : item.code
+}
+
+function timezoneOptionLabel(item: TenantTimezoneOption) {
+  if (!item.name || item.name === item.id) return item.id
+  return item.utcOffset ? `${item.name}（${item.utcOffset}）` : item.name
+}
+
+function localeOptionLabel(item: TenantLocaleOption) {
+  return item.name && item.name !== item.code ? item.name : item.code
+}
+
+function currencyText(code?: string | null) {
+  const value = code?.trim() || FALLBACK_REGION.currency
+  const hit = regionOptions.value?.currencies.find(item => item.code === value)
+  return hit ? currencyOptionLabel(hit) : value
+}
+
+function timezoneText(id?: string | null) {
+  const value = id?.trim() || FALLBACK_REGION.timezone
+  const hit = regionOptions.value?.timezones.find(item => item.id === value)
+  return hit ? timezoneOptionLabel(hit) : value
+}
+
+function withCurrentCurrency(items: TenantCurrencyOption[], current?: string) {
+  const value = current?.trim()
+  if (!value || items.some(item => item.code === value)) return items
+  return [...items, { code: value, name: value, fractionDigits: 2 }]
+}
+
+function withCurrentTimezone(items: TenantTimezoneOption[], current?: string) {
+  const value = current?.trim()
+  if (!value || items.some(item => item.id === value)) return items
+  return [...items, { id: value, name: value, utcOffset: '' }]
+}
+
+function withCurrentLocale(items: TenantLocaleOption[], current?: string) {
+  const value = current?.trim()
+  if (!value || items.some(item => item.code === value)) return items
+  return [...items, { code: value, name: value }]
+}
+
+function matchCountry(currency?: string, timezone?: string, locale?: string) {
+  return countries.value.find(item =>
+    item.currency === currency?.trim()
+    && item.timezone === timezone?.trim()
+    && item.locale === locale?.trim(),
+  )?.code ?? ''
+}
+
+function syncCountrySelection() {
+  countryCode.value = matchCountry(form.currency, form.timezone, form.locale)
+}
+
+function applyCountry(code?: string) {
+  const country = countries.value.find(item => item.code === code)
+  if (!country) return
+  form.currency = country.currency
+  form.timezone = country.timezone
+  form.locale = country.locale
+}
+
+async function loadRegionOptions() {
+  if (regionOptions.value) return true
+  try {
+    regionOptions.value = await platformApi.getRegionOptions()
+    return true
+  } catch {
+    return false
+  }
+}
 
 const formRules = computed<FormRules>(() => ({
   tenantCode: [{ required: true, message: '请输入租户代码', trigger: 'blur' }],
   tenantName: [{ required: true, message: '请输入租户名称', trigger: 'blur' }],
   systemName: [{ required: true, message: '请输入系统名称', trigger: 'blur' }],
   domain: [{ required: true, message: '请输入访问域名', trigger: 'blur' }],
-  currency: [{
-    validator: (_rule, value: string, callback) => {
-      const text = value?.trim()
-      if (!text || /^[A-Za-z]{3}$/.test(text)) callback()
-      else callback(new Error('请填写 3 位币种代码，如 CNY、USD、VND'))
-    },
-    trigger: 'blur',
-  }],
-  timezone: [{
-    validator: (_rule, value: string, callback) => {
-      const text = value?.trim()
-      if (!text || /^[A-Za-z_]+\/[A-Za-z_+\-]+$/.test(text)) callback()
-      else callback(new Error('请填写如 Asia/Shanghai 的时区'))
-    },
-    trigger: 'blur',
-  }],
-  locale: [{
-    validator: (_rule, value: string, callback) => {
-      const text = value?.trim()
-      if (!text || /^[A-Za-z]{2}([_-][A-Za-z]{2})?$/.test(text)) callback()
-      else callback(new Error('请填写如 zh-CN、en-US'))
-    },
-    trigger: 'blur',
-  }],
+  currency: [{ required: true, message: '请选择结算币种', trigger: 'change' }],
+  timezone: [{ required: true, message: '请选择业务时区', trigger: 'change' }],
+  locale: [{ required: true, message: '请选择界面语言', trigger: 'change' }],
   ...(!form.id
     ? {
         initAdminUsername: [{ required: true, message: '请输入初始管理员账号', trigger: 'blur' }],
@@ -221,7 +344,10 @@ function onReset() {
 }
 function onPageChange(p: number, s: number) { query.pageNumber = p; query.pageSize = s; loadData() }
 
-function openForm(row?: Tenant) {
+async function openForm(row?: Tenant) {
+  const loaded = await loadRegionOptions()
+  if (!loaded) ElMessage.warning('地区选项加载失败，请稍后重试')
+  const defaults = regionDefaults()
   if (row) {
     Object.assign(form, {
       id: row.id,
@@ -230,9 +356,9 @@ function openForm(row?: Tenant) {
       systemName: row.systemName ?? '',
       domain: row.domain ?? '',
       apiDomain: row.apiDomain ?? '',
-      currency: row.currency || 'CNY',
-      timezone: row.timezone || 'Asia/Shanghai',
-      locale: row.locale || 'zh-CN',
+      currency: row.currency?.trim() || defaults.currency,
+      timezone: row.timezone?.trim() || defaults.timezone,
+      locale: row.locale?.trim() || defaults.locale,
       status: row.status,
       initAdminUsername: '',
       initAdminPassword: '',
@@ -245,14 +371,15 @@ function openForm(row?: Tenant) {
       systemName: '',
       domain: '',
       apiDomain: '',
-      currency: 'CNY',
-      timezone: 'Asia/Shanghai',
-      locale: 'zh-CN',
+      currency: defaults.currency,
+      timezone: defaults.timezone,
+      locale: defaults.locale,
       status: 1,
       initAdminUsername: '',
       initAdminPassword: '',
     })
   }
+  syncCountrySelection()
   formVisible.value = true
 }
 
@@ -261,6 +388,12 @@ async function handleSave() {
   if (!valid) return
   saving.value = true
   try {
+    const defaults = regionDefaults()
+    const region = {
+      currency: (form.currency || defaults.currency).trim().toUpperCase(),
+      timezone: (form.timezone || defaults.timezone).trim(),
+      locale: (form.locale || defaults.locale).trim(),
+    }
     const payload: TenantForm = form.id
       ? {
           id: form.id,
@@ -269,9 +402,7 @@ async function handleSave() {
           systemName: form.systemName,
           domain: form.domain.trim(),
           apiDomain: form.apiDomain?.trim() || '',
-          currency: (form.currency || 'CNY').trim().toUpperCase(),
-          timezone: (form.timezone || 'Asia/Shanghai').trim(),
-          locale: (form.locale || 'zh-CN').trim().replace('_', '-'),
+          ...region,
           status: form.status,
         }
       : {
@@ -280,9 +411,7 @@ async function handleSave() {
           systemName: form.systemName,
           domain: form.domain.trim(),
           apiDomain: form.apiDomain?.trim() || '',
-          currency: (form.currency || 'CNY').trim().toUpperCase(),
-          timezone: (form.timezone || 'Asia/Shanghai').trim(),
-          locale: (form.locale || 'zh-CN').trim().replace('_', '-'),
+          ...region,
           status: form.status,
           initAdminUsername: form.initAdminUsername,
           initAdminPassword: form.initAdminPassword,
@@ -318,7 +447,10 @@ async function handleDelete(row: Tenant) {
   loadData()
 }
 
-onMounted(loadData)
+onMounted(() => {
+  void loadRegionOptions()
+  void loadData()
+})
 </script>
 
 <style scoped>
