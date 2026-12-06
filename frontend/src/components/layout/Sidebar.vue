@@ -121,6 +121,7 @@
             <span>系统监控</span>
           </template>
           <el-menu-item index="/security">IP 安全管理</el-menu-item>
+          <el-menu-item index="/security/login-whitelists">登录 IP 白名单</el-menu-item>
           <el-menu-item index="/monitor/login-logs">登录日志</el-menu-item>
           <el-menu-item index="/monitor/op-logs">操作日志</el-menu-item>
         </el-sub-menu>
