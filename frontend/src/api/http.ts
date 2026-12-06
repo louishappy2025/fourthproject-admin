@@ -98,7 +98,7 @@ http.interceptors.response.use(
     } else if (skipToast) {
       return Promise.reject(error)
     } else if (status === 403) {
-      ElMessage.error('无权限执行此操作')
+      ElMessage.error(typeof message === 'string' && message ? message : '无权限执行此操作')
       // 权限可能已被管理员修改，刷新 /api/auth/me 使 Pinia 内存同步最新权限，Vue 响应式自动隐藏失效的按钮/菜单
       import('@/stores/auth')
         .then(({ useAuthStore }) => {

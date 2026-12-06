@@ -64,10 +64,11 @@
           <el-input v-model="form.roleName" placeholder="如: 运营" />
         </el-form-item>
         <el-form-item label="角色代码" prop="roleCode">
-          <el-input v-model="form.roleCode" placeholder="如: operator" />
+          <el-input v-model="form.roleCode" placeholder="如: operator" :disabled="nameOnly" />
+          <p v-if="!nameOnly" class="form-hint">super_admin 是系统保留角色代码，不能新建，也不能把其他角色改成该代码。</p>
         </el-form-item>
         <el-form-item label="状态">
-          <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" />
+          <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="禁用" :disabled="nameOnly" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -177,11 +178,18 @@ import type { Role, RoleForm, RoleQuery, Permission } from '@/types'
 const authStore = useAuthStore()
 
 const SEALED_ROLE_CODES = new Set(['super_admin', 'merchant_user'])
+const RESERVED_SUPER_ADMIN_CODE = 'super_admin'
+const RESERVED_SUPER_ADMIN_MESSAGE = '超级管理员角色为系统保留角色，不能新建'
 
 const canCreate = computed(() => authStore.hasPermission('system.role.create'))
 
 function isSealedRole(row: Role) {
   return SEALED_ROLE_CODES.has(row.roleCode)
+}
+
+/** 内置系统级超级管理员角色：可以改名称，不能改代码、状态或删除 */
+function isBuiltinSuperAdmin(row: Pick<Role, 'roleCode' | 'tenantId'>) {
+  return row.roleCode === RESERVED_SUPER_ADMIN_CODE && row.tenantId == null
 }
 
 /** 超管仅可写系统级角色；租户管理员可写本租户角色 */
@@ -196,7 +204,9 @@ function isReadOnlyRow(row: Role) {
 }
 
 function canUpdate(row: Role) {
-  return authStore.hasPermission('system.role.update') && isWritableRole(row)
+  if (!authStore.hasPermission('system.role.update')) return false
+  if (isBuiltinSuperAdmin(row)) return authStore.isSuperAdmin
+  return isWritableRole(row)
 }
 
 function canDelete(row: Role) {
@@ -234,15 +244,31 @@ const saving = ref(false)
 const isEdit = ref(false)
 const formRef = ref<FormInstance>()
 const form = reactive<RoleForm>({ roleName: '', roleCode: '', status: 1 })
+const nameOnly = ref(false)
 const rules: FormRules = {
   roleName: [{ required: true, message: '请输入角色名称' }],
-  roleCode: [{ required: true, message: '请输入角色代码' }],
+  roleCode: [{
+    validator: (_rule, value, callback) => {
+      const code = String(value ?? '').trim()
+      if (!code) {
+        callback(new Error('请输入角色代码'))
+        return
+      }
+      if (code === RESERVED_SUPER_ADMIN_CODE && !nameOnly.value) {
+        callback(new Error(RESERVED_SUPER_ADMIN_MESSAGE))
+        return
+      }
+      callback()
+    },
+    trigger: 'blur',
+  }],
 }
 
 function openForm(row: Role | null) {
   if (row && !canUpdate(row)) return
   if (!row && !canCreate.value) return
   isEdit.value = !!row
+  nameOnly.value = !!row && isBuiltinSuperAdmin(row)
   if (row) Object.assign(form, { id: row.id, roleName: row.roleName, roleCode: row.roleCode, status: row.status })
   else Object.assign(form, { id: null, roleName: '', roleCode: '', status: 1 })
   dialogVisible.value = true
@@ -251,9 +277,14 @@ function openForm(row: Role | null) {
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
+  const roleCode = form.roleCode.trim()
+  if (roleCode === RESERVED_SUPER_ADMIN_CODE && !nameOnly.value) {
+    ElMessage.warning(RESERVED_SUPER_ADMIN_MESSAGE)
+    return
+  }
   saving.value = true
   try {
-    const payload = { roleName: form.roleName, roleCode: form.roleCode, status: form.status }
+    const payload = { roleName: form.roleName.trim(), roleCode, status: form.status }
     if (isEdit.value && form.id) {
       await roleApi.update(form.id, payload)
     } else {
@@ -775,4 +806,5 @@ onMounted(loadData)
   font-size: 13px;
   color: #334155;
 }
+.form-hint { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
 </style>
