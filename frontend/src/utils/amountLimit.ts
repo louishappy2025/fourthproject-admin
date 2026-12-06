@@ -103,3 +103,81 @@ export function applyAmountLimit<T extends {
   target.minAmount = toLimitAmount(target.minAmount)
   target.maxAmount = toLimitAmount(target.maxAmount)
 }
+
+/** 商户在产品上的下单金额：跟随产品，或单独区间/固定金额 */
+export type MerchantAmountMode = 'follow' | 'range' | 'fixed'
+
+export interface MerchantAmountLimitInput {
+  mode: MerchantAmountMode
+  minAmount?: number | string | null
+  maxAmount?: number | string | null
+  fixedText: string
+}
+
+export interface MerchantAmountLimitPayload {
+  amountType?: string | null
+  minAmount?: number | null
+  maxAmount?: number | null
+  fixedAmounts?: string | null
+}
+
+export function merchantAmountMode(amountType?: string | null): MerchantAmountMode {
+  if (amountType === 'fixed') return 'fixed'
+  if (amountType === 'range') return 'range'
+  return 'follow'
+}
+
+/** 列表展示。amountType 为空表示跟随产品，不要当成区间。 */
+export function formatMerchantAmountLimit(row: {
+  amountType?: string | null
+  minAmount?: number | string | null
+  maxAmount?: number | string | null
+  fixedAmounts?: string | null
+}): string {
+  if (row.amountType !== 'range' && row.amountType !== 'fixed') return '跟随产品'
+  return formatAmountLimit(row)
+}
+
+/** 跟随产品时返回空对象，保存即清除单独限额。 */
+export function buildMerchantAmountLimit(input: MerchantAmountLimitInput): MerchantAmountLimitPayload {
+  if (input.mode === 'follow') return {}
+  if (input.mode === 'fixed') {
+    let amounts: number[]
+    try {
+      amounts = JSON.parse(textToFixedAmounts(input.fixedText)) as number[]
+    } catch {
+      throw new Error('固定金额请填写 1~50 个大于 0 的金额')
+    }
+    const distinct: number[] = []
+    for (const amount of amounts) {
+      if (!distinct.some(item => item === amount)) distinct.push(amount)
+    }
+    if (distinct.length < 1 || distinct.length > 50) {
+      throw new Error('固定金额请填写 1~50 个大于 0 的金额')
+    }
+    return { amountType: 'fixed', minAmount: null, maxAmount: null, fixedAmounts: JSON.stringify(distinct) }
+  }
+  if (input.mode !== 'range') {
+    throw new Error('金额限制类型仅支持区间（range）或固定金额（fixed）')
+  }
+  const minAmount = parseMerchantLimitAmount(input.minAmount)
+  const maxAmount = parseMerchantLimitAmount(input.maxAmount)
+  if (minAmount == null && maxAmount == null) {
+    throw new Error('区间限额请至少填写最小金额或最大金额')
+  }
+  if (minAmount != null && maxAmount != null && minAmount > maxAmount) {
+    throw new Error('金额须大于 0，且最小金额不能大于最大金额')
+  }
+  return { amountType: 'range', minAmount, maxAmount, fixedAmounts: null }
+}
+
+function parseMerchantLimitAmount(value: unknown): number | null {
+  if (isBlankLimitAmount(value)) return null
+  const text = typeof value === 'number' ? String(value) : String(value).trim()
+  if (!text) return null
+  const amount = Number(text)
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error('金额须大于 0，且最小金额不能大于最大金额')
+  }
+  return amount
+}

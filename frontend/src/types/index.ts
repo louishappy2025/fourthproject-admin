@@ -1093,6 +1093,12 @@ export interface MerchantRate {
   productDefaultSingleFee?: number | null
   /** 所属代理代收佣金，只说明其中分给代理的部分，不加入 merchantRate */
   agentPayRate?: number | null
+  /** 商户单独下单金额：range / fixed；null 表示跟随产品 */
+  amountType?: string | null
+  minAmount?: number | null
+  maxAmount?: number | null
+  /** 固定金额 JSON 数组字符串，如 "[100,200,500]" */
+  fixedAmounts?: string | null
   createdAt?: string
 }
 
@@ -1100,6 +1106,13 @@ export interface MerchantRateForm {
   productId?: number
   merchantRate: number
   singleFee?: number
+  /** 不传表示不修改；空对象表示清除，改为跟随产品 */
+  amountLimit?: {
+    amountType?: string | null
+    minAmount?: number | null
+    maxAmount?: number | null
+    fixedAmounts?: string | null
+  } | null
 }
 
 /** 批量绑定弹窗产品行（docs/api-merchant.md 4.A.9A） */
@@ -1117,6 +1130,16 @@ export interface MerchantProductForBind {
   currentRateId: number | null
   currentMerchantRate: number | null
   currentSingleFee: number | null
+  /** 产品自身金额限制，跟随产品时用于展示 */
+  productAmountType?: string | null
+  productMinAmount?: number | null
+  productMaxAmount?: number | null
+  productFixedAmounts?: string | null
+  /** 已绑定的商户单独金额；null 表示跟随产品 */
+  currentAmountType?: string | null
+  currentMinAmount?: number | null
+  currentMaxAmount?: number | null
+  currentFixedAmounts?: string | null
 }
 
 /** 商户维度批量绑定/更新产品费率（docs/api-merchant.md 4.A.9B） */
@@ -1124,6 +1147,13 @@ export interface MerchantRateBindItem {
   productId: number
   merchantRate: number
   singleFee?: number
+  /** 不传表示不修改；空对象表示清除，改为跟随产品 */
+  amountLimit?: {
+    amountType?: string | null
+    minAmount?: number | null
+    maxAmount?: number | null
+    fixedAmounts?: string | null
+  } | null
 }
 
 export interface MerchantRateBindForm {

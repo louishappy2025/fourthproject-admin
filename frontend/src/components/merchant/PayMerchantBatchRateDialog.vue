@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="modelValue"
     :title="`绑定/解绑产品${merchantName ? ` — ${merchantName}` : ''}`"
-    width="920px"
+    width="1120px"
     :close-on-click-modal="false"
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onOpen"
@@ -70,6 +70,21 @@
               />
             </template>
           </el-table-column>
+          <el-table-column label="下单金额" min-width="240">
+            <template #default="{ row }">
+              <el-select v-model="row.amountMode" size="small" style="width: 100%">
+                <el-option label="跟随产品" value="follow" />
+                <el-option label="区间" value="range" />
+                <el-option label="固定金额" value="fixed" />
+              </el-select>
+              <p v-if="row.amountMode === 'follow'" class="limit-sub">产品：{{ row.productLimitText }}</p>
+              <div v-else-if="row.amountMode === 'range'" class="limit-row">
+                <el-input v-model="row.minAmount" size="small" placeholder="最低，留空不限" />
+                <el-input v-model="row.maxAmount" size="small" placeholder="最高，留空不限" />
+              </div>
+              <el-input v-else v-model="row.fixedText" size="small" placeholder="100, 200, 500" />
+            </template>
+          </el-table-column>
           <el-table-column label="代理" width="72" align="right">
             <template #default="{ row }">
               <span v-if="row.agentPayRate != null && row.agentPayRate > 0" class="agent-tag">
@@ -129,6 +144,9 @@
               {{ row.singleFee > 0 ? formatCnyYuan(row.singleFee) : '—' }}
             </template>
           </el-table-column>
+          <el-table-column label="下单金额" min-width="140" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.amountText }}</template>
+          </el-table-column>
           <el-table-column label="代理" width="80" align="right">
             <template #default="{ row }">
               <span v-if="row.agentPayRate != null && row.agentPayRate > 0" class="agent-tag">
@@ -181,6 +199,7 @@ import {
   suggestPayMerchantRate,
 } from '@/utils/payMerchantRate'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import { buildMerchantAmountLimit, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, type MerchantAmountMode } from '@/utils/amountLimit'
 import type { MerchantProductForBind, MerchantRateBindForm } from '@/types'
 
 interface BindRow {
@@ -193,6 +212,11 @@ interface BindRow {
   currentRateId: number | null
   merchantRate: number
   singleFee: number
+  amountMode: MerchantAmountMode
+  minAmount: string
+  maxAmount: string
+  fixedText: string
+  productLimitText: string
 }
 
 interface UnbindRow {
@@ -201,6 +225,7 @@ interface UnbindRow {
   merchantRate: number
   singleFee: number
   agentPayRate: number | null
+  amountText: string
 }
 
 const props = defineProps<{
@@ -240,6 +265,7 @@ function resolveBindRowSingleFee(item: MerchantProductForBind): number {
 }
 
 function mapBindRow(item: MerchantProductForBind): BindRow {
+  const custom = item.alreadyBound && (item.currentAmountType === 'range' || item.currentAmountType === 'fixed')
   return {
     productId: item.productId,
     productName: item.productName,
@@ -250,7 +276,26 @@ function mapBindRow(item: MerchantProductForBind): BindRow {
     currentRateId: item.currentRateId,
     merchantRate: resolveBindRowMerchantRate(item),
     singleFee: resolveBindRowSingleFee(item),
+    amountMode: custom ? merchantAmountMode(item.currentAmountType) : 'follow',
+    minAmount: custom && item.currentMinAmount != null ? String(item.currentMinAmount) : '',
+    maxAmount: custom && item.currentMaxAmount != null ? String(item.currentMaxAmount) : '',
+    fixedText: custom ? fixedAmountsToText(item.currentFixedAmounts) : '',
+    productLimitText: formatAmountLimit({
+      amountType: item.productAmountType,
+      minAmount: item.productMinAmount,
+      maxAmount: item.productMaxAmount,
+      fixedAmounts: item.productFixedAmounts,
+    }),
   }
+}
+
+function rowAmountLimit(row: BindRow) {
+  return buildMerchantAmountLimit({
+    mode: row.amountMode,
+    minAmount: row.minAmount,
+    maxAmount: row.maxAmount,
+    fixedText: row.fixedText,
+  })
 }
 
 function onBindSelectionChange(selection: BindRow[]) {
@@ -282,6 +327,12 @@ async function loadRows() {
         merchantRate: roundPayMerchantRate(p.currentMerchantRate),
         singleFee: roundPayMerchantSingleFee(p.currentSingleFee),
         agentPayRate: p.agentPayRate,
+        amountText: formatMerchantAmountLimit({
+          amountType: p.currentAmountType,
+          minAmount: p.currentMinAmount,
+          maxAmount: p.currentMaxAmount,
+          fixedAmounts: p.currentFixedAmounts,
+        }),
       }))
 
     await nextTick()
@@ -311,12 +362,19 @@ function warnRate(row: { merchantRate: number; agentPayRate: number | null; prod
 
 async function handleRowBind(row: BindRow) {
   if (warnRate(row)) return
+  try {
+    rowAmountLimit(row)
+  } catch (error) {
+    ElMessage.warning(error instanceof Error ? error.message : '下单金额不正确')
+    return
+  }
   rowActionId.value = row.productId
   try {
     await payMerchantApi.setRate(props.merchantId, {
       productId: row.productId,
       merchantRate: roundPayMerchantRate(row.merchantRate),
       singleFee: roundPayMerchantSingleFee(row.singleFee),
+      amountLimit: rowAmountLimit(row),
     })
     ElMessage.success(`「${row.productName}」绑定成功`)
     emit('success')
@@ -358,11 +416,21 @@ async function handleBind() {
   }
   const invalid = bindSelected.value.find(row => payMerchantRateError(row.merchantRate, row.agentPayRate))
   if (invalid && warnRate(invalid)) return
+  for (const row of bindSelected.value) {
+    try {
+      rowAmountLimit(row)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '下单金额不正确'
+      ElMessage.warning(`「${row.productName}」${message}`)
+      return
+    }
+  }
   const payload: MerchantRateBindForm = {
     items: bindSelected.value.map(row => ({
       productId: row.productId,
       merchantRate: roundPayMerchantRate(row.merchantRate),
       singleFee: roundPayMerchantSingleFee(row.singleFee),
+      amountLimit: rowAmountLimit(row),
     })),
   }
   saving.value = true
@@ -410,5 +478,7 @@ async function handleUnbind() {
 .rate-suffix { color: #334155; font-size: 12px; flex-shrink: 0; }
 .text-muted { color: #334155; font-size: 12px; }
 .agent-tag { font-size: 12px; color: #334155; }
+.limit-sub { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
+.limit-row { display: flex; gap: 6px; margin-top: 6px; }
 .empty-tip { margin: 12px 0 0; font-size: 13px; color: #334155; text-align: center; }
 </style>

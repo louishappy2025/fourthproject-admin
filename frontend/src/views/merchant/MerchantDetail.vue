@@ -79,6 +79,9 @@
             <el-table-column label="单笔费" min-width="80" align="right">
               <template #default="{ row }">{{ row.singleFee > 0 ? formatCnyYuan(row.singleFee) : '-' }}</template>
             </el-table-column>
+            <el-table-column label="下单金额" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">{{ formatMerchantAmountLimit(row) }}</template>
+            </el-table-column>
             <el-table-column label="操作" min-width="120" fixed="right">
               <template #default="{ row }">
                 <div class="table-actions">
@@ -124,8 +127,8 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="rateDialogVisible" :title="editingRate?.id ? '编辑费率' : '新增费率'" width="400px" :close-on-click-modal="false">
-      <el-form ref="rateFormRef" :model="rateForm" label-width="90px">
+    <el-dialog v-model="rateDialogVisible" :title="editingRate?.id ? '编辑费率' : '新增费率'" width="520px" :close-on-click-modal="false">
+      <el-form ref="rateFormRef" :model="rateForm" label-width="96px">
         <el-form-item label="支付产品" prop="productId">
           <el-select
             v-model="rateForm.productId"
@@ -155,6 +158,27 @@
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="rateForm.singleFee" :min="0" :precision="2" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="下单金额">
+          <el-select v-model="rateAmountMode" style="width: 100%">
+            <el-option label="跟随产品" value="follow" />
+            <el-option label="区间" value="range" />
+            <el-option label="固定金额" value="fixed" />
+          </el-select>
+          <p v-if="rateAmountMode === 'follow'" class="form-hint">使用产品金额{{ productLimitText ? `：${productLimitText}` : '' }}。单独设置后完全替代产品金额，可以更宽或更窄。通道单笔限额仍然生效。</p>
+        </el-form-item>
+        <template v-if="rateAmountMode === 'range'">
+          <el-form-item label="最低金额">
+            <el-input v-model="rateMinAmount" :placeholder="`留空不限，须大于 0，单位${moneyUnit()}`" />
+          </el-form-item>
+          <el-form-item label="最高金额">
+            <el-input v-model="rateMaxAmount" :placeholder="`留空不限，须大于 0，单位${moneyUnit()}`" />
+            <p class="form-hint">至少填一侧。单独设置后完全替代产品金额。通道单笔限额仍然生效。</p>
+          </el-form-item>
+        </template>
+        <el-form-item v-else-if="rateAmountMode === 'fixed'" label="固定金额">
+          <el-input v-model="rateFixedText" placeholder="如 100, 200, 500" />
+          <p class="form-hint">1~50 个大于 0 的金额，重复值会去掉。下单金额必须与其中某一档完全一致。</p>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -210,6 +234,8 @@ import CashierLineAssignDialog from '@/components/merchant/CashierLineAssignDial
 import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
+import { buildMerchantAmountLimit, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, type MerchantAmountMode } from '@/utils/amountLimit'
+import { moneyUnit } from '@/utils/settlement'
 import { parseSettleTime } from '@/utils/settleTime'
 import {
   displayPayMerchantRate,
@@ -260,6 +286,11 @@ const lineSaving = ref(false)
 const settleTime = ref('')
 const editingRate = ref<MerchantRate | null>(null)
 const rateForm = reactive<MerchantRateForm>({ productId: undefined, merchantRate: 0, singleFee: 0 })
+const rateAmountMode = ref<MerchantAmountMode>('follow')
+const rateMinAmount = ref('')
+const rateMaxAmount = ref('')
+const rateFixedText = ref('')
+const productLimitText = ref('')
 const merchantRatePct = computed({
   get: () => rateToPctInput(rateForm.merchantRate) ?? 0,
   set: (v: number | undefined | null) => {
@@ -359,6 +390,26 @@ async function handlePrepayAdjust() {
   }
 }
 
+function fillRateAmount(rate: MerchantRate | null) {
+  rateAmountMode.value = merchantAmountMode(rate?.amountType)
+  rateMinAmount.value = rate?.minAmount == null ? '' : String(rate.minAmount)
+  rateMaxAmount.value = rate?.maxAmount == null ? '' : String(rate.maxAmount)
+  rateFixedText.value = fixedAmountsToText(rate?.fixedAmounts)
+}
+
+async function loadProductLimit(productId?: number) {
+  if (!productId) {
+    productLimitText.value = ''
+    return
+  }
+  try {
+    const detail = await payProductApi.getDetail(productId)
+    productLimitText.value = formatAmountLimit(detail)
+  } catch {
+    productLimitText.value = ''
+  }
+}
+
 function openRateForm(rate: MerchantRate | null) {
   editingRate.value = rate
   if (rate) {
@@ -370,7 +421,10 @@ function openRateForm(rate: MerchantRate | null) {
   } else {
     Object.assign(rateForm, { productId: undefined, merchantRate: 0, singleFee: 0 })
   }
+  fillRateAmount(rate)
+  productLimitText.value = ''
   rateDialogVisible.value = true
+  void loadProductLimit(rateForm.productId)
 }
 
 async function onRateProductChange(productId: number) {
@@ -379,6 +433,7 @@ async function onRateProductChange(productId: number) {
     const detail = await payProductApi.getDetail(productId)
     rateForm.merchantRate = suggestPayMerchantRate(detail.defaultMerchantRate)
     rateForm.singleFee = detail.defaultSingleFee ?? 0
+    productLimitText.value = formatAmountLimit(detail)
   } catch {
     /* 预填失败不影响手动输入 */
   }
@@ -394,9 +449,21 @@ async function saveRate() {
     ElMessage.warning(rateError)
     return
   }
+  let amountLimit
+  try {
+    amountLimit = buildMerchantAmountLimit({
+      mode: rateAmountMode.value,
+      minAmount: rateMinAmount.value,
+      maxAmount: rateMaxAmount.value,
+      fixedText: rateFixedText.value,
+    })
+  } catch (error) {
+    ElMessage.warning(error instanceof Error ? error.message : '下单金额不正确')
+    return
+  }
   rateSaving.value = true
   try {
-    await payMerchantApi.setRate(merchantId, rateForm)
+    await payMerchantApi.setRate(merchantId, { ...rateForm, amountLimit })
     ElMessage.success('费率保存成功')
     rateDialogVisible.value = false
     rates.value = await payMerchantApi.getRates(merchantId)
