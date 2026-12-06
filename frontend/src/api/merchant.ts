@@ -118,6 +118,13 @@ export const payMerchantApi = {
   getApiInfo: (id: number) =>
     http.get<PayMerchantApiInfo, PayMerchantApiInfo>(`/api/pay/merchants/${id}/api-info`),
 
+  resetSecretKey: (id: number) =>
+    http.post<{ secretKey: string }, { secretKey: string }>(
+      `/api/pay/merchants/${id}/reset-secret-key`,
+      undefined,
+      { skipErrorToast: true },
+    ),
+
   settle: (id: number) =>
     http.post<Merchant, Merchant>(`/api/pay/merchants/${id}/settle`),
 
@@ -210,6 +217,13 @@ export const withdrawMerchantApi = {
 
   getApiInfo: (id: number) =>
     http.get<WithdrawMerchantApiInfo, WithdrawMerchantApiInfo>(`/api/withdraw/merchants/${id}/api-info`),
+
+  resetSecretKey: (id: number) =>
+    http.post<{ secretKey: string }, { secretKey: string }>(
+      `/api/withdraw/merchants/${id}/reset-secret-key`,
+      undefined,
+      { skipErrorToast: true },
+    ),
 }
 
 /** @deprecated 旧路径，已拆分为 payMerchantApi / withdrawMerchantApi */

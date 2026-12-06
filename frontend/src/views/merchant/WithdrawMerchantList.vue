@@ -134,6 +134,7 @@
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item v-if="canViewApiInfo" command="apiInfo">对接信息</el-dropdown-item>
+                    <el-dropdown-item v-if="canResetSecret" command="resetSecret">重置密钥</el-dropdown-item>
                     <el-dropdown-item v-if="hasDfAdminAccess" command="dfAdmin">管理员</el-dropdown-item>
                     <el-dropdown-item v-if="canUpdate" command="resetPassword">重置密码</el-dropdown-item>
                     <el-dropdown-item v-if="canLoginWhitelist" command="loginWhitelist">登录白名单</el-dropdown-item>
@@ -208,10 +209,12 @@
         </template>
       </div>
       <template #footer>
+        <el-button v-if="canResetSecret" type="warning" :disabled="!apiInfo" :loading="resettingSecret" @click="resetSecretFromInfo">重置密钥</el-button>
         <el-button @click="apiInfoDialogVisible = false">关闭</el-button>
         <el-button type="primary" :disabled="!apiInfo" @click="copyAllApiInfo">一键复制</el-button>
       </template>
     </el-dialog>
+    <MerchantNewSecretDialog ref="newSecretDialogRef" />
 
     <!-- 新增/编辑弹窗 -->
     <el-dialog
@@ -407,6 +410,8 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendUsdt, formatCnyYuan } from '@/utils/amountFormat'
 import { fixedAmountsToText, textToFixedAmounts, toLimitAmount } from '@/utils/amountLimit'
 import { rejectLongPassword } from '@/utils/password'
+import { resetMerchantApiSecret } from '@/utils/merchantSecret'
+import MerchantNewSecretDialog from '@/components/merchant/MerchantNewSecretDialog.vue'
 import type { AutoForwardDelayAmountRule, AutoRejectAmountRule, Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantGroup, WithdrawMerchantApiInfo, WithdrawMerchantStats } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -420,6 +425,7 @@ const canCreate = computed(() => canWrite.value && hasPermission('withdraw.merch
 const canUpdate = computed(() => canWrite.value && hasPermission('withdraw.merchant.update'))
 const canDelete = computed(() => canWrite.value && hasPermission('withdraw.merchant.delete'))
 const canViewApiInfo = computed(() => hasPermission('withdraw.merchant.view_api_info'))
+const canResetSecret = computed(() => canWrite.value && hasPermission('withdraw.merchant.reset_secret_key'))
 const canExport = computed(() => hasPermission('withdraw.merchant.export'))
 const exporting = ref(false)
 const canCreateMerchantUser = computed(() => hasPermission('system.user.create'))
@@ -447,7 +453,10 @@ const remarkTargetId = ref(0)
 const remarkText = ref('')
 const apiInfoDialogVisible = ref(false)
 const apiInfoLoading = ref(false)
+const apiInfoMerchantId = ref(0)
 const apiInfo = ref<WithdrawMerchantApiInfo | null>(null)
+const newSecretDialogRef = ref<InstanceType<typeof MerchantNewSecretDialog> | null>(null)
+const resettingSecret = ref(false)
 
 const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 
@@ -827,12 +836,14 @@ function buildApiInfoText(info: WithdrawMerchantApiInfo) {
 }
 
 function hasMoreActions(_row: Merchant) {
-  return canViewApiInfo.value || hasDfAdminAccess.value || canUpdate.value || canDelete.value || canLoginWhitelist.value
+  return canViewApiInfo.value || canResetSecret.value || hasDfAdminAccess.value || canUpdate.value || canDelete.value || canLoginWhitelist.value
 }
 
 function handleRowCommand(command: string, row: Merchant) {
   if (command === 'apiInfo') {
     openApiInfoDialog(row.id)
+  } else if (command === 'resetSecret') {
+    void resetSecret(row)
   } else if (command === 'dfAdmin') {
     router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })
   } else if (command === 'resetPassword') {
@@ -850,6 +861,7 @@ function handleRowCommand(command: string, row: Merchant) {
 }
 
 async function openApiInfoDialog(merchantId: number) {
+  apiInfoMerchantId.value = merchantId
   apiInfoDialogVisible.value = true
   apiInfo.value = null
   apiInfoLoading.value = true
@@ -857,6 +869,22 @@ async function openApiInfoDialog(merchantId: number) {
     apiInfo.value = await withdrawMerchantApi.getApiInfo(merchantId)
   } finally {
     apiInfoLoading.value = false
+  }
+}
+
+async function resetSecret(row: Merchant) {
+  const key = await resetMerchantApiSecret('withdraw', row.id, row.merchantName)
+  if (key) newSecretDialogRef.value?.open(key)
+}
+
+async function resetSecretFromInfo() {
+  if (!apiInfo.value || !apiInfoMerchantId.value) return
+  resettingSecret.value = true
+  try {
+    const key = await resetMerchantApiSecret('withdraw', apiInfoMerchantId.value, apiInfo.value.merchantName)
+    if (key && apiInfo.value) apiInfo.value = { ...apiInfo.value, secretKey: key }
+  } finally {
+    resettingSecret.value = false
   }
 }
 

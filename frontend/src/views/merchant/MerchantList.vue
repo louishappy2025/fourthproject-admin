@@ -123,6 +123,7 @@
             <div class="table-actions table-actions--cols-3">
               <el-button text type="primary" size="small" @click="router.push(`/pay/merchants/${row.id}`)">详情</el-button>
               <el-button v-if="canViewApiInfo" text type="primary" size="small" @click="openApiInfo(row)">对接信息</el-button>
+              <el-button v-if="canResetSecret" text type="warning" size="small" :loading="resettingSecretId === row.id" @click="resetSecret(row)">重置密钥</el-button>
               <el-button v-if="canAdjustBalance" text type="primary" size="small" @click="openPrepayAdjust(row)">调额</el-button>
               <el-button v-if="canSettle" text type="primary" size="small" :loading="settlingId === row.id" @click="handleSettle(row)">结算</el-button>
               <el-button v-if="canSetSettleTime" text type="primary" size="small" @click="openSettleTime(row)">结算时间</el-button>
@@ -237,6 +238,7 @@
       v-model="apiInfoDialogVisible"
       :merchant-id="apiInfoMerchantId"
     />
+    <MerchantNewSecretDialog ref="newSecretDialogRef" />
 
     <SettleTimeDialog
       v-model="settleTimeVisible"
@@ -310,6 +312,7 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import PayMerchantApiInfoDialog from '@/components/merchant/PayMerchantApiInfoDialog.vue'
+import MerchantNewSecretDialog from '@/components/merchant/MerchantNewSecretDialog.vue'
 import CreateMerchantUserDialog from '@/components/system/CreateMerchantUserDialog.vue'
 import MerchantLoginAccountActions from '@/components/merchant/MerchantLoginAccountActions.vue'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
@@ -323,6 +326,7 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { parseSettleCount, parseSettleTime } from '@/utils/settleTime'
 import { rejectLongPassword } from '@/utils/password'
+import { resetMerchantApiSecret } from '@/utils/merchantSecret'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantGroup, MerchantBalanceAdjustReq, PayEntityStats } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -335,6 +339,7 @@ const canViewChannels = computed(() => hasPermission('pay.merchant.view'))
 const canSetChannel = computed(() => canWrite.value && hasPermission('pay.merchant.set_channel'))
 const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.merchant.adjust_balance'))
 const canViewApiInfo = computed(() => hasPermission('pay.merchant.view_api_info'))
+const canResetSecret = computed(() => canWrite.value && hasPermission('pay.merchant.reset_secret_key'))
 const canSettle = computed(() => canWrite.value && hasPermission('pay.merchant.settle'))
 const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.merchant.set_settle_time'))
 const canExport = computed(() => hasPermission('pay.merchant.export'))
@@ -375,6 +380,8 @@ const channelMerchantName = ref('')
 const channelMerchantGroupId = ref<number | null>(null)
 const apiInfoDialogVisible = ref(false)
 const apiInfoMerchantId = ref(0)
+const newSecretDialogRef = ref<InstanceType<typeof MerchantNewSecretDialog> | null>(null)
+const resettingSecretId = ref<number | null>(null)
 const settlingAll = ref(false)
 const settlingId = ref<number | null>(null)
 const settleTimeVisible = ref(false)
@@ -602,6 +609,16 @@ function openChannelBind(row: Merchant) {
 function openApiInfo(row: Merchant) {
   apiInfoMerchantId.value = row.id
   apiInfoDialogVisible.value = true
+}
+
+async function resetSecret(row: Merchant) {
+  resettingSecretId.value = row.id
+  try {
+    const key = await resetMerchantApiSecret('pay', row.id, row.merchantName)
+    if (key) newSecretDialogRef.value?.open(key)
+  } finally {
+    resettingSecretId.value = null
+  }
 }
 
 function fetchSettleTime() {

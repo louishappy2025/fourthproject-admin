@@ -17,6 +17,7 @@
               <el-button v-if="canSettle" type="primary" plain size="small" :loading="settling" @click="handleSettle">结算</el-button>
               <el-button v-if="canSetSettleTime" type="primary" plain size="small" @click="settleTimeVisible = true">结算时间</el-button>
               <el-button v-if="canViewApiInfo" type="primary" plain size="small" @click="apiInfoDialogVisible = true">对接信息</el-button>
+              <el-button v-if="canResetSecret" type="warning" plain size="small" :loading="resettingSecret" @click="resetSecret">重置密钥</el-button>
               <el-button v-if="canUpdate" type="warning" plain size="small" @click="loginAccountRef?.openResetPassword(merchantId, merchant.merchantName)">重置密码</el-button>
               <el-button v-if="canUpdate" type="danger" plain size="small" @click="loginAccountRef?.resetGoogle(merchantId, merchant.merchantName)">重置谷歌</el-button>
             </div>
@@ -198,6 +199,7 @@
       v-model="apiInfoDialogVisible"
       :merchant-id="merchantId"
     />
+    <MerchantNewSecretDialog ref="newSecretDialogRef" />
     <MerchantLoginAccountActions ref="loginAccountRef" kind="pay" />
 
     <CashierLineAssignDialog
@@ -229,6 +231,7 @@ import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import PayMerchantBatchRateDialog from '@/components/merchant/PayMerchantBatchRateDialog.vue'
 import PayMerchantApiInfoDialog from '@/components/merchant/PayMerchantApiInfoDialog.vue'
+import MerchantNewSecretDialog from '@/components/merchant/MerchantNewSecretDialog.vue'
 import MerchantLoginAccountActions from '@/components/merchant/MerchantLoginAccountActions.vue'
 import CashierLineAssignDialog from '@/components/merchant/CashierLineAssignDialog.vue'
 import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
@@ -237,6 +240,7 @@ import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import { buildMerchantAmountLimit, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, type MerchantAmountMode } from '@/utils/amountLimit'
 import { moneyUnit } from '@/utils/settlement'
 import { parseSettleTime } from '@/utils/settleTime'
+import { resetMerchantApiSecret } from '@/utils/merchantSecret'
 import {
   displayPayMerchantRate,
   payMerchantRateError,
@@ -256,7 +260,10 @@ const canAdjustBalance = computed(() => canWrite.value && hasPermission('pay.mer
 const canSetRate = computed(() => canWrite.value && hasPermission('pay.merchant.set_rate'))
 const canUpdate = computed(() => canWrite.value && hasPermission('pay.merchant.update'))
 const canViewApiInfo = computed(() => hasPermission('pay.merchant.view_api_info'))
+const canResetSecret = computed(() => canWrite.value && hasPermission('pay.merchant.reset_secret_key'))
 const loginAccountRef = ref<InstanceType<typeof MerchantLoginAccountActions> | null>(null)
+const newSecretDialogRef = ref<InstanceType<typeof MerchantNewSecretDialog> | null>(null)
+const resettingSecret = ref(false)
 const canSettle = computed(() => canWrite.value && hasPermission('pay.merchant.settle'))
 const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.merchant.set_settle_time'))
 const route = useRoute()
@@ -530,6 +537,17 @@ async function handleSettle() {
     ElMessage.success('结算完成')
   } finally {
     settling.value = false
+  }
+}
+
+async function resetSecret() {
+  if (!merchant.value) return
+  resettingSecret.value = true
+  try {
+    const key = await resetMerchantApiSecret('pay', merchantId, merchant.value.merchantName)
+    if (key) newSecretDialogRef.value?.open(key)
+  } finally {
+    resettingSecret.value = false
   }
 }
 

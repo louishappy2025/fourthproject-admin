@@ -13,6 +13,7 @@
           <div class="detail-card-title">
             基本信息
             <div class="detail-card-actions">
+              <el-button v-if="canResetSecret" type="warning" plain size="small" :loading="resettingSecret" @click="resetSecret">重置密钥</el-button>
               <el-button v-if="canUpdate" type="warning" plain size="small" @click="loginAccountRef?.openResetPassword(merchantId, merchant.merchantName)">重置密码</el-button>
               <el-button v-if="canUpdate" type="danger" plain size="small" @click="loginAccountRef?.resetGoogle(merchantId, merchant.merchantName)">重置谷歌</el-button>
             </div>
@@ -168,6 +169,7 @@
       <p v-if="!channelLoading && productChannels.length === 0" class="channel-empty">暂无通道绑定，选路时将按系统默认规则</p>
     </el-dialog>
     <MerchantLoginAccountActions ref="loginAccountRef" kind="withdraw" />
+    <MerchantNewSecretDialog ref="newSecretDialogRef" />
   </div>
 </template>
 
@@ -179,11 +181,13 @@ import { ArrowLeft, Plus } from '@element-plus/icons-vue'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { merchantGroupApi } from '@/api/system'
 import MerchantLoginAccountActions from '@/components/merchant/MerchantLoginAccountActions.vue'
+import MerchantNewSecretDialog from '@/components/merchant/MerchantNewSecretDialog.vue'
 import { withdrawProductApi } from '@/api/product'
 import { withdrawChannelApi } from '@/api/channel'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import { fixedAmountsToText } from '@/utils/amountLimit'
+import { resetMerchantApiSecret } from '@/utils/merchantSecret'
 import { payMerchantRateError, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 import type {
   AutoForwardDelayAmountRule,
@@ -194,8 +198,11 @@ import type {
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canUpdate = computed(() => canWrite.value && hasPermission('withdraw.merchant.update'))
+const canResetSecret = computed(() => canWrite.value && hasPermission('withdraw.merchant.reset_secret_key'))
 const canAdjustBalance = computed(() => canWrite.value && hasPermission('withdraw.merchant.adjust_balance'))
 const loginAccountRef = ref<InstanceType<typeof MerchantLoginAccountActions> | null>(null)
+const newSecretDialogRef = ref<InstanceType<typeof MerchantNewSecretDialog> | null>(null)
+const resettingSecret = ref(false)
 const canSetRate = computed(() => canWrite.value && hasPermission('withdraw.merchant.set_rate'))
 const canSetChannel = computed(() => canWrite.value && hasPermission('withdraw.merchant.set_channel'))
 const route = useRoute()
@@ -448,6 +455,17 @@ async function removeChannel(row: MerchantProductChannel) {
   ElMessage.success('已解绑')
   if (editingChannel.value?.channelId === row.channelId) resetChannelForm()
   await loadProductChannels()
+}
+
+async function resetSecret() {
+  if (!merchant.value) return
+  resettingSecret.value = true
+  try {
+    const key = await resetMerchantApiSecret('withdraw', merchantId, merchant.value.merchantName)
+    if (key) newSecretDialogRef.value?.open(key)
+  } finally {
+    resettingSecret.value = false
+  }
 }
 
 onMounted(() => {

@@ -52,6 +52,7 @@
       </template>
     </div>
     <template #footer>
+      <el-button v-if="canResetSecret" type="warning" :disabled="!apiInfo" :loading="resetting" @click="resetSecret">重置密钥</el-button>
       <el-button @click="$emit('update:modelValue', false)">关闭</el-button>
       <el-button type="primary" :disabled="!apiInfo" @click="copyAllApiInfo">一键复制</el-button>
     </template>
@@ -59,9 +60,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { payMerchantApi } from '@/api/merchant'
+import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
+import { resetMerchantApiSecret } from '@/utils/merchantSecret'
 import type { PayMerchantApiInfo } from '@/types'
 
 const props = defineProps<{
@@ -74,7 +77,10 @@ defineEmits<{
 }>()
 
 const loading = ref(false)
+const resetting = ref(false)
 const apiInfo = ref<PayMerchantApiInfo | null>(null)
+const { canWrite, hasPermission } = useTenantBusinessWrite()
+const canResetSecret = computed(() => canWrite.value && hasPermission('pay.merchant.reset_secret_key'))
 
 function formatChannelCodes(codes?: string[] | null) {
   return codes?.length ? codes.join(', ') : '-'
@@ -113,6 +119,17 @@ async function copyAllApiInfo() {
     ElMessage.success('对接信息已复制')
   } catch {
     ElMessage.error('复制失败')
+  }
+}
+
+async function resetSecret() {
+  if (!apiInfo.value || !props.merchantId) return
+  resetting.value = true
+  try {
+    const key = await resetMerchantApiSecret('pay', props.merchantId, apiInfo.value.merchantName)
+    if (key && apiInfo.value) apiInfo.value = { ...apiInfo.value, secretKey: key }
+  } finally {
+    resetting.value = false
   }
 }
 </script>
