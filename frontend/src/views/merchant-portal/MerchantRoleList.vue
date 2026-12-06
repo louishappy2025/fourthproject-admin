@@ -135,6 +135,24 @@ const rules: FormRules = {
   roleCode: [{ required: true, message: '请输入角色代码' }],
 }
 
+/** 与后端 RoleCode 及 tenant_admin、root 对齐；比较时忽略大小写和首尾空格 */
+const RESERVED_ROLE_CODES = new Set([
+  'super_admin',
+  'admin',
+  'tenant_admin',
+  'root',
+  'merchant_user',
+  'merchant_api',
+  'agent_user',
+  'code_merchant',
+  'system',
+])
+const RESERVED_ROLE_CODE_MESSAGE = '该角色编码为系统保留编码，请换一个'
+
+function isReservedRoleCode(roleCode: string) {
+  return RESERVED_ROLE_CODES.has(roleCode.trim().toLowerCase())
+}
+
 function openForm(row: Role | null) {
   isEdit.value = !!row
   if (row) {
@@ -154,8 +172,13 @@ async function handleSave() {
     ElMessage.warning('请输入角色名称')
     return
   }
-  if (!isEdit.value && !form.roleCode.trim()) {
+  const roleCode = form.roleCode.trim()
+  if (!isEdit.value && !roleCode) {
     ElMessage.warning('请输入角色代码')
+    return
+  }
+  if (!isEdit.value && isReservedRoleCode(roleCode)) {
+    ElMessage.warning(RESERVED_ROLE_CODE_MESSAGE)
     return
   }
   saving.value = true
@@ -163,7 +186,7 @@ async function handleSave() {
     if (isEdit.value) {
       await merchantSystemApi.updateRole(editId.value, { roleName: form.roleName })
     } else {
-      await merchantSystemApi.createRole({ roleName: form.roleName, roleCode: form.roleCode })
+      await merchantSystemApi.createRole({ roleName: form.roleName, roleCode })
     }
     ElMessage.success('保存成功')
     dialogVisible.value = false
