@@ -306,6 +306,12 @@ const router = createRouter({
           meta: { title: 'IP 安全管理', icon: 'Lock', group: '系统监控' },
         },
         {
+          path: 'security/login-whitelists',
+          name: 'LoginWhitelists',
+          component: () => import('@/views/security/LoginWhitelistView.vue'),
+          meta: { title: '登录 IP 白名单', icon: 'Lock', group: '系统监控' },
+        },
+        {
           path: 'monitor/login-logs',
           name: 'LoginLogs',
           component: () => import('@/views/monitor/LoginLogs.vue'),

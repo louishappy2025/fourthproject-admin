@@ -169,6 +169,8 @@ function descOf(item: SysConfig) {
     || item.configKey === 'alipay_receipt.gmail_address'
     || item.configKey === 'alipay_receipt.gmail_app_password'
     || item.configKey === 'alipay_receipt.auto_approve'
+    || item.configKey === 'security.login_lock_minutes'
+    || item.configKey === 'security.login_account_max_failures'
   ) {
     return templateHintOf(item)
   }
@@ -273,6 +275,12 @@ function templateHintOf(item: SysConfig): string {
   }
   if (item.configKey === 'cashier.auto_blacklist_unpaid_count') {
     return '同一付款方最近连续这么多笔已结束的收银台订单都是超时或取消时，再次点开始支付会被自动拉黑，并提示联系客服。代收成功会打断连续次数，审核失败不计入。填 0 关闭。删除黑名单或解除拉黑后，从当时重新计数'
+  }
+  if (item.configKey === 'security.login_lock_minutes') {
+    return 'IP 被临时锁定的时长（分钟）。同一账号因密码连续错误被锁定时，锁定时长也用这个值'
+  }
+  if (item.configKey === 'security.login_account_max_failures') {
+    return '同一账号累计这么多次密码错误后锁定该账号，不区分来源 IP。锁定时长与「登录失败锁定时长」相同。换 IP 继续尝试也会被拦住'
   }
   if (item.configKey === 'alipay_receipt.enabled') {
     return '开启后每分钟读取下方 Gmail 里支付宝发来的电子回单，核对付款人、收款人、金额和时间。唯一命中待审核订单时，按下一开关决定是否自动审核通过。开启并填写邮箱后，收银台异常页才会展示该邮箱'

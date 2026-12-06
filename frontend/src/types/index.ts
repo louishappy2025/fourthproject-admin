@@ -2944,6 +2944,40 @@ export interface IpLockRecord {
   createdAt?: string
 }
 
+export type LoginWhitelistScope = 'platform' | 'tenant' | 'merchant' | 'agent' | 'code_merchant'
+
+export interface LoginWhitelist {
+  id: number
+  scopeType: LoginWhitelistScope | string
+  tenantId: number | null
+  scopeKey: string
+  ipList: string
+  remark: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface LoginWhitelistQuery {
+  pageNumber: number
+  pageSize: number
+  scopeType?: string
+  tenantId?: number
+  scopeKey?: string
+}
+
+export interface LoginWhitelistCreateReq {
+  scopeType: string
+  tenantId?: number
+  scopeKey?: string
+  ipList: string
+  remark?: string | null
+}
+
+export interface LoginWhitelistUpdateReq {
+  ipList: string
+  remark?: string | null
+}
+
 export interface IpLockListQuery {
   pageNumber?: number
   pageSize?: number

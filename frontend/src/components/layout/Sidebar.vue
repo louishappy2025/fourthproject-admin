@@ -243,6 +243,7 @@
             <span>系统监控</span>
           </template>
           <el-menu-item v-if="showIpLockPage" index="/security">IP 安全管理</el-menu-item>
+          <el-menu-item v-if="showLoginWhitelist" index="/security/login-whitelists">登录 IP 白名单</el-menu-item>
           <el-menu-item v-if="showMonitorLog" index="/monitor/login-logs">登录日志</el-menu-item>
           <el-menu-item v-if="showMonitorLog" index="/monitor/op-logs">操作日志</el-menu-item>
         </el-sub-menu>
@@ -380,6 +381,10 @@ const showSystemMenu   = computed(() =>
 const showIpLock     = computed(() => authStore.hasPermission('system.ip_lock.manage'))
 const showMonitorLog = computed(() => authStore.hasPermission('system.monitor.view'))
 const showIpLockPage = computed(() => showIpLock.value || showMonitorLog.value)
-const showMonitorMenu = computed(() => showIpLockPage.value)
+const showLoginWhitelist = computed(() =>
+  authStore.hasPermission('system.login_whitelist.view')
+  || authStore.hasPermission('system.login_whitelist.manage'),
+)
+const showMonitorMenu = computed(() => showIpLockPage.value || showLoginWhitelist.value)
 </script>
 

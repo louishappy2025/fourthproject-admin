@@ -348,6 +348,7 @@ const GROUP_LABELS: Record<string, string> = {
   'system.config': '系统配置',
   'system.robot': '机器人命令权限',
   'system.ip_lock': 'IP 封锁',
+  'system.login_whitelist': '登录 IP 白名单',
   'system.monitor': '监控日志',
   'pay.supplier': '代收供应商',
   'pay.channel': '代收通道',
@@ -587,6 +588,14 @@ function toggleCode(code: string, checked: boolean) {
         next.add(viewCode)
         const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
         ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（封锁列表依赖此权限）`)
+      }
+    }
+    if (code === 'system.login_whitelist.manage') {
+      const viewCode = 'system.login_whitelist.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（白名单列表依赖此权限）`)
       }
     }
     if (code === 'blacklist.manage') {
