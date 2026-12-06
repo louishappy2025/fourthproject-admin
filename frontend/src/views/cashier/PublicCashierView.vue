@@ -1111,6 +1111,7 @@ import QRCode from 'qrcode'
 import { ElMessage } from 'element-plus'
 import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
+import { isProofImageFile, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
 import { getApiBaseUrl } from '@/api/http'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { isHttpLink } from '@/utils/order'
@@ -1136,7 +1137,6 @@ const REMATCH_REASONS = [
 ]
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const PROOF_MAX_COUNT = 5
-const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const PAY_PHASES: CashierPhase[] = ['input_name', 'matched', 'pay_link', 'iframe']
 const INTRO_PHASES: CashierPhase[] = ['matched', 'pay_link', 'iframe']
 
@@ -2208,10 +2208,6 @@ function pickAlbum() {
   albumInputRef.value?.click()
 }
 
-function isProofImage(file: File) {
-  return PROOF_TYPES.has(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name)
-}
-
 function removeProof(id: number) {
   const index = proofItems.value.findIndex(item => item.id === id)
   if (index < 0) return
@@ -2229,6 +2225,10 @@ function onFileChange(ev: Event) {
   const picked = Array.from(input.files || [])
   input.value = ''
   if (!picked.length) return
+  void acceptProofFiles(picked)
+}
+
+async function acceptProofFiles(picked: File[]) {
   const room = PROOF_MAX_COUNT - proofItems.value.length
   if (room <= 0) {
     ElMessage.warning('最多上传5张凭证图片')
@@ -2238,8 +2238,8 @@ function onFileChange(ev: Event) {
   if (picked.length > room) ElMessage.warning('最多上传5张凭证图片')
   let added = 0
   for (const file of batch) {
-    if (!isProofImage(file)) {
-      ElMessage.warning('仅支持 jpg、png、webp 格式的图片')
+    if (!await isProofImageFile(file)) {
+      ElMessage.warning(PROOF_IMAGE_TYPE_MESSAGE)
       continue
     }
     if (file.size > PROOF_MAX_BYTES) {

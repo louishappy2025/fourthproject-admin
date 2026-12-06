@@ -347,6 +347,19 @@
             @click="handleUrgeUrgent"
           >催加急</el-button>
           <el-button
+            v-if="canManage && order && canShowOrderRepair(order.status)"
+            type="warning"
+            plain
+            :loading="repairing"
+            @click="handleRepair"
+          >人工补单</el-button>
+          <el-button
+            v-if="canViewRepairLog && platformOrderNo"
+            type="info"
+            plain
+            @click="openRepairLogs"
+          >补单记录</el-button>
+          <el-button
             v-if="canOpLog && platformOrderNo"
             type="info"
             plain
@@ -467,6 +480,7 @@
   </el-dialog>
 
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="withdrawApi.getOpLogs" />
+  <OrderRepairLogsDialog ref="repairLogsDialogRef" order-type="withdraw" />
   <ProofImageViewer ref="proofViewerRef" />
   <WithdrawFailReasonDialog ref="failReasonDialogRef" />
 </template>
@@ -476,6 +490,7 @@ import { ref, computed, onBeforeUnmount, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
+import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import WithdrawFailReasonDialog from '@/components/order/WithdrawFailReasonDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { withdrawApi } from '@/api/withdraw'
@@ -494,6 +509,8 @@ import {
   withdrawMarkSuccessConfirm,
   canShowWithdrawSplit,
   canShowWithdrawCompensateRefund,
+  canShowOrderRepair,
+  confirmOrderRepair,
   withdrawMatchControlAction,
   isOrderConcurrentConflict,
   isWithdrawForwardStatusChanged,
@@ -584,8 +601,12 @@ const canSplitMarkFailed = computed(() =>
   ),
 )
 const canOpLog = computed(() => authStore.hasPermission('withdraw.order.op_log'))
+const canManage = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.manage'))
+const canViewRepairLog = computed(() => authStore.hasPermission('withdraw.order.view'))
 
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
+const repairLogsDialogRef = ref<InstanceType<typeof OrderRepairLogsDialog> | null>(null)
+const repairing = ref(false)
 const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
 const proofUrls = ref<string[]>([])
 const failReasonDialogRef = ref<InstanceType<typeof WithdrawFailReasonDialog> | null>(null)
@@ -638,6 +659,20 @@ async function syncSplitBalance(idx: number) {
 
 function openOpLogs() {
   if (platformOrderNo.value) opLogsDialogRef.value?.open(platformOrderNo.value)
+}
+
+function openRepairLogs() {
+  if (platformOrderNo.value) repairLogsDialogRef.value?.open(platformOrderNo.value)
+}
+
+async function handleRepair() {
+  if (!order.value || !canShowOrderRepair(order.value.status)) return
+  repairing.value = true
+  try {
+    if (await confirmOrderRepair('withdraw', order.value.platformOrderNo)) reload()
+  } finally {
+    repairing.value = false
+  }
 }
 
 function revokeProof() {

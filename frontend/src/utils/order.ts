@@ -1,4 +1,5 @@
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { repairOrder } from '@/api/orderRepair'
 
 /** 支行字段在支付宝付款码时是链接 */
 export function isHttpLink(value?: string | null) {
@@ -112,6 +113,33 @@ const PAY_TERMINAL_STATUSES = ['success', 'failed', 'expired', 'cancelled', 'rev
 
 /** 代付普通订单终态（不含 split 父单专用逻辑） */
 const WITHDRAW_TERMINAL_STATUSES = ['success', 'failed', 'expired', 'cancelled', 'reversed'] as const
+
+/** 人工补单不可用于终态（docs/api-order.md 3.01，含已拆单） */
+const REPAIR_TERMINAL_STATUSES = ['success', 'failed', 'expired', 'cancelled', 'reversed', 'split'] as const
+
+export function canShowOrderRepair(status?: string | null): boolean {
+  return !!status && !(REPAIR_TERMINAL_STATUSES as readonly string[]).includes(status)
+}
+
+/** 确认后重置为等待回调。成功或并发冲突时返回 true，调用方应刷新订单。 */
+export async function confirmOrderRepair(orderType: 'pay' | 'withdraw', platformOrderNo: string): Promise<boolean> {
+  try {
+    await ElMessageBox.confirm(
+      `将订单 ${platformOrderNo} 重置为等待回调，等待上游重新通知。`,
+      '人工补单',
+      { type: 'warning', confirmButtonText: '确认补单', cancelButtonText: '取消' },
+    )
+  } catch {
+    return false
+  }
+  try {
+    await repairOrder(orderType, platformOrderNo)
+    ElMessage.success('已重置为等待回调')
+    return true
+  } catch (err) {
+    return isOrderConcurrentConflict(err)
+  }
+}
 
 export function isPayTerminalStatus(status: string): boolean {
   return (PAY_TERMINAL_STATUSES as readonly string[]).includes(status)

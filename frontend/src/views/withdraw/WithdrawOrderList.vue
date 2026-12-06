@@ -411,6 +411,14 @@
                     command="notifyRetry"
                     class="dropdown-item-warning"
                   >重推回调</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="canManage && canShowOrderRepair(row.status)"
+                    command="repair"
+                  >人工补单</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="canViewRepairLog"
+                    command="repairLogs"
+                  >补单记录</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -518,6 +526,7 @@
   <WithdrawOrderDetail ref="detailDialogRef" @refreshList="loadData" />
   <ProofImageViewer ref="proofViewerRef" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="withdrawApi.getOpLogs" />
+  <OrderRepairLogsDialog ref="repairLogsDialogRef" order-type="withdraw" />
   <WithdrawFailReasonDialog ref="failReasonDialogRef" />
 </template>
 
@@ -533,6 +542,7 @@ import { useListAutoRefresh } from '@/composables/useListAutoRefresh'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import WithdrawOrderDetail from './WithdrawOrderDetail.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
+import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import WithdrawFailReasonDialog from '@/components/order/WithdrawFailReasonDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { withdrawApi } from '@/api/withdraw'
@@ -569,6 +579,8 @@ import {
   canShowWithdrawReject,
   canShowWithdrawSplit,
   canShowWithdrawCompensateRefund,
+  canShowOrderRepair,
+  confirmOrderRepair,
   withdrawMatchControlAction,
   isOrderConcurrentConflict,
   isWithdrawForwardStatusChanged,
@@ -591,6 +603,7 @@ const canMarkFailed = computed(() => canOperateOrders.value && authStore.hasPerm
 const canReject = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.reject'))
 const canMatchControl = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.match_control'))
 const canManage = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.manage'))
+const canViewRepairLog = computed(() => authStore.hasPermission('withdraw.order.view'))
 const canReverse = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.reverse'))
 const canCompensateRefund = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.compensate_refund'))
 const canSplit = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.split'))
@@ -617,6 +630,7 @@ let proofUrls: string[] = []
 let proofGen = 0
 const exporting = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
+const repairLogsDialogRef = ref<InstanceType<typeof OrderRepairLogsDialog> | null>(null)
 const failReasonDialogRef = ref<InstanceType<typeof WithdrawFailReasonDialog> | null>(null)
 const retryingId = ref<string | null>(null)
 const urgingRejectId = ref<string | null>(null)
@@ -868,10 +882,20 @@ function openOpLogs(platformOrderNo: string) {
   opLogsDialogRef.value?.open(platformOrderNo)
 }
 
+function openRepairLogs(platformOrderNo: string) {
+  repairLogsDialogRef.value?.open(platformOrderNo)
+}
+
+async function handleRepair(platformOrderNo: string) {
+  if (await confirmOrderRepair('withdraw', platformOrderNo)) loadData()
+}
+
 function hasMoreActions(row: WithdrawOrder): boolean {
   const notifyRetryVisible = canNotifyRetry.value && canShowWithdrawNotifyRetry(row)
   return (
     canOpLog.value ||
+    canViewRepairLog.value ||
+    (canManage.value && canShowOrderRepair(row.status)) ||
     (canSplit.value && canShowWithdrawSplit(row)) ||
     (canReverse.value && row.status === 'success') ||
     (canCompensateRefund.value && canShowWithdrawCompensateRefund(row)) ||
@@ -882,6 +906,8 @@ function hasMoreActions(row: WithdrawOrder): boolean {
 function handleCommand(command: string, platformOrderNo: string) {
   const row = list.value.find(r => r.platformOrderNo === platformOrderNo)
   if (command === 'opLogs') openOpLogs(platformOrderNo)
+  else if (command === 'repairLogs') openRepairLogs(platformOrderNo)
+  else if (command === 'repair') void handleRepair(platformOrderNo)
   else if (command === 'split' && row) openSplitDialog(row)
   else if (command === 'reverse') handleReverse(platformOrderNo)
   else if (command === 'compensateRefund') handleCompensateRefund(platformOrderNo)

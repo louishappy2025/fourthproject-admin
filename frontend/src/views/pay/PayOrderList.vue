@@ -271,6 +271,14 @@
                     command="notifyRetry"
                     class="dropdown-item-warning"
                   >重推回调</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="canManage && canShowOrderRepair(row.status)"
+                    command="repair"
+                  >人工补单</el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="canViewRepairLog"
+                    command="repairLogs"
+                  >补单记录</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -284,6 +292,7 @@
   <!-- 订单详情弹窗 -->
   <PayOrderDetail ref="detailDialogRef" @refreshList="loadData" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
+  <OrderRepairLogsDialog ref="repairLogsDialogRef" order-type="pay" />
 
   <el-dialog
     v-model="adjustDialogVisible"
@@ -339,6 +348,7 @@ import { useListAutoRefresh } from '@/composables/useListAutoRefresh'
 import StatusTag from './components/StatusTag.vue'
 import PayOrderDetail from './PayOrderDetail.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
+import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
@@ -348,7 +358,7 @@ import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, isPayTestOrder, isOrderConcurrentConflict, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowOrderRepair, confirmOrderRepair, isPayTestOrder, isOrderConcurrentConflict, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
@@ -362,10 +372,12 @@ const canReverse = computed(() => canOperateOrders.value && authStore.hasPermiss
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canExport = computed(() => authStore.hasPermission('pay.order.export'))
 const canManage = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.manage'))
+const canViewRepairLog = computed(() => authStore.hasPermission('pay.order.view'))
 
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const exporting = ref(false)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
+const repairLogsDialogRef = ref<InstanceType<typeof OrderRepairLogsDialog> | null>(null)
 const retryingId = ref<string | null>(null)
 const markingId = ref<string | null>(null)
 const reversingId = ref<string | null>(null)
@@ -499,9 +511,19 @@ function openOpLogs(platformOrderNo: string) {
   opLogsDialogRef.value?.open(platformOrderNo)
 }
 
+function openRepairLogs(platformOrderNo: string) {
+  repairLogsDialogRef.value?.open(platformOrderNo)
+}
+
+async function handleRepair(platformOrderNo: string) {
+  if (await confirmOrderRepair('pay', platformOrderNo)) loadData()
+}
+
 function hasMoreActions(row: PayOrder): boolean {
   return (
     canOpLog.value ||
+    canViewRepairLog.value ||
+    (canManage.value && canShowOrderRepair(row.status)) ||
     (canMarkSuccess.value && canShowPayMarkSuccess(row)) ||
     (canMarkFailed.value && canShowPayMarkFailed(row)) ||
     (canAdjustAmount.value && canShowPayAdjustAmount(row)) ||
@@ -511,6 +533,8 @@ function hasMoreActions(row: PayOrder): boolean {
 
 function handleCommand(command: string, platformOrderNo: string) {
   if (command === 'opLogs') openOpLogs(platformOrderNo)
+  else if (command === 'repairLogs') openRepairLogs(platformOrderNo)
+  else if (command === 'repair') void handleRepair(platformOrderNo)
   else if (command === 'markSuccess') handleMarkSuccess(platformOrderNo)
   else if (command === 'markFailed') handleMarkFailed(platformOrderNo)
   else if (command === 'adjustAmount') openAdjustDialog(platformOrderNo)

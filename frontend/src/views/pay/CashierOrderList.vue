@@ -273,6 +273,14 @@
                 @click="handleDirectSuccess(row)"
               >强制成功</el-button>
               <el-button
+                v-if="canManage && canShowOrderRepair(row.status)"
+                text
+                type="warning"
+                size="small"
+                :loading="repairingId === row.platformOrderNo"
+                @click="handleRepair(row)"
+              >人工补单</el-button>
+              <el-button
                 v-if="canMatchReview && hasMatchAction(row, 'supplement')"
                 text
                 type="warning"
@@ -297,6 +305,13 @@
                 @click="handleReverse(row.platformOrderNo)"
               >冲正</el-button>
               <el-button
+                v-if="canViewRepairLog"
+                text
+                type="info"
+                size="small"
+                @click="openRepairLogs(row.platformOrderNo)"
+              >补单记录</el-button>
+              <el-button
                 v-if="canOpLog"
                 text
                 type="info"
@@ -315,6 +330,7 @@
   <CashierProofUploadDialog ref="proofUploadRef" />
   <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
+  <OrderRepairLogsDialog ref="repairLogsDialogRef" order-type="pay" />
 </template>
 
 <script setup lang="ts">
@@ -334,6 +350,7 @@ import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
+import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
@@ -354,6 +371,8 @@ import {
   isPayTestOrder,
   isOrderConcurrentConflict,
   axiosErrorMessage,
+  canShowOrderRepair,
+  confirmOrderRepair,
   isHttpLink,
   matchStatusLabel,
   withdrawSourceLabel,
@@ -370,6 +389,8 @@ const canOperateOrders = computed(() => !authStore.isSuperAdmin)
 const canMatchReview = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.match_review'))
 const canReverse = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
+const canManage = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.manage'))
+const canViewRepairLog = computed(() => authStore.hasPermission('pay.order.view'))
 const canExport = computed(() => authStore.hasPermission('pay.order.export'))
 const exporting = ref(false)
 
@@ -378,6 +399,8 @@ const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(nul
 const proofUploadRef = ref<InstanceType<typeof CashierProofUploadDialog> | null>(null)
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
+const repairLogsDialogRef = ref<InstanceType<typeof OrderRepairLogsDialog> | null>(null)
+const repairingId = ref<string | null>(null)
 const reversingId = ref<string | null>(null)
 const failingId = ref<string | null>(null)
 const uploadingId = ref<string | null>(null)
@@ -535,6 +558,19 @@ function viewDetail(platformOrderNo: string) {
 
 function openOpLogs(platformOrderNo: string) {
   opLogsDialogRef.value?.open(platformOrderNo)
+}
+
+function openRepairLogs(platformOrderNo: string) {
+  repairLogsDialogRef.value?.open(platformOrderNo)
+}
+
+async function handleRepair(row: PayOrder) {
+  repairingId.value = row.platformOrderNo
+  try {
+    if (await confirmOrderRepair('pay', row.platformOrderNo)) loadData()
+  } finally {
+    repairingId.value = null
+  }
 }
 
 function hasPayee(row: PayOrder) {

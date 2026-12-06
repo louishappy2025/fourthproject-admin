@@ -7,7 +7,7 @@
     append-to-body
     @closed="onClosed"
   >
-    <p class="hint">代会员上传转账凭证。提交后订单进入待审核。支持 JPG、PNG、WebP，最多 5 张，每张不超过 5MB。</p>
+    <p class="hint">代会员上传转账凭证。提交后订单进入待审核。仅支持 jpg、png、webp，按文件内容识别，改扩展名无效。最多 5 张，每张不超过 5MB。</p>
     <input
       ref="inputRef"
       class="file-input"
@@ -34,10 +34,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { isProofImageFile, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
 
 const PROOF_MAX_BYTES = 5 * 1024 * 1024
 const PROOF_MAX_COUNT = 5
-const PROOF_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
 interface ProofItem {
   id: number
@@ -51,10 +51,6 @@ const items = ref<ProofItem[]>([])
 let seq = 0
 let resolveFn: ((value: File[] | null) => void) | null = null
 let settled = false
-
-function isProofImage(file: File) {
-  return PROOF_TYPES.has(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name)
-}
 
 function clearItems() {
   for (const item of items.value) URL.revokeObjectURL(item.url)
@@ -82,6 +78,10 @@ function onPick(ev: Event) {
   const picked = Array.from(input.files || [])
   input.value = ''
   if (!picked.length) return
+  void acceptPicked(picked)
+}
+
+async function acceptPicked(picked: File[]) {
   const room = PROOF_MAX_COUNT - items.value.length
   if (room <= 0) {
     ElMessage.warning('最多上传 5 张凭证图片')
@@ -90,8 +90,8 @@ function onPick(ev: Event) {
   const batch = picked.slice(0, room)
   if (picked.length > room) ElMessage.warning('最多上传 5 张凭证图片')
   for (const file of batch) {
-    if (!isProofImage(file)) {
-      ElMessage.warning('仅支持 JPG、PNG、WebP 格式')
+    if (!await isProofImageFile(file)) {
+      ElMessage.warning(PROOF_IMAGE_TYPE_MESSAGE)
       continue
     }
     if (file.size > PROOF_MAX_BYTES) {

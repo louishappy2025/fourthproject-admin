@@ -372,6 +372,19 @@
             @click="openRemarkDialog"
           >备注</el-button>
           <el-button
+            v-if="canManage && order && canShowOrderRepair(order.status)"
+            type="warning"
+            plain
+            :loading="repairing"
+            @click="handleRepair"
+          >人工补单</el-button>
+          <el-button
+            v-if="canViewRepairLog && platformOrderNo"
+            type="info"
+            plain
+            @click="openRepairLogs"
+          >补单记录</el-button>
+          <el-button
             v-if="canOpLog && platformOrderNo"
             type="info"
             plain
@@ -422,6 +435,7 @@
   </el-dialog>
 
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
+  <OrderRepairLogsDialog ref="repairLogsDialogRef" order-type="pay" />
   <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
   <CashierRejectDialog ref="rejectDialogRef" />
   <CashierProofUploadDialog ref="proofUploadRef" />
@@ -475,6 +489,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { copyText } from '@/utils/clipboard'
 import StatusTag from './components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
+import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
@@ -484,7 +499,7 @@ import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, matchApproveConfirmText, matchFailConfirmText, matchRejectHint, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, canShowOrderRepair, confirmOrderRepair, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, matchApproveConfirmText, matchFailConfirmText, matchRejectHint, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -511,6 +526,7 @@ const canAdjustAmount = computed(() => canOperateOrders.value && authStore.hasPe
 const canReverse = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canManage = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.manage'))
+const canViewRepairLog = computed(() => authStore.hasPermission('pay.order.view'))
 const canMatchReview = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.match_review'))
 
 const adjustDialogVisible = ref(false)
@@ -522,6 +538,8 @@ const remarkText = ref('')
 const remarkSaving = ref(false)
 
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
+const repairLogsDialogRef = ref<InstanceType<typeof OrderRepairLogsDialog> | null>(null)
+const repairing = ref(false)
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const rejectDialogRef = ref<InstanceType<typeof CashierRejectDialog> | null>(null)
 const proofUploadRef = ref<InstanceType<typeof CashierProofUploadDialog> | null>(null)
@@ -579,6 +597,20 @@ async function loadMatchExtras(detail: PayOrder) {
 
 function openOpLogs() {
   if (platformOrderNo.value) opLogsDialogRef.value?.open(platformOrderNo.value)
+}
+
+function openRepairLogs() {
+  if (platformOrderNo.value) repairLogsDialogRef.value?.open(platformOrderNo.value)
+}
+
+async function handleRepair() {
+  if (!order.value || !canShowOrderRepair(order.value.status)) return
+  repairing.value = true
+  try {
+    if (await confirmOrderRepair('pay', order.value.platformOrderNo)) reload()
+  } finally {
+    repairing.value = false
+  }
 }
 
 async function open(orderNo: string, opts?: { cashier?: boolean }) {
