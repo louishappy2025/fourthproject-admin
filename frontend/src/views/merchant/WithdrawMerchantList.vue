@@ -180,10 +180,6 @@
               <span class="api-info-value mono secret">{{ apiInfo.secretKey }}</span>
             </div>
             <div class="api-info-row">
-              <span class="api-info-label">开户密码</span>
-              <span class="api-info-value mono secret">{{ apiInfo.loginPassword || '尚未设置' }}</span>
-            </div>
-            <div class="api-info-row">
               <span class="api-info-label">代付网关</span>
               <span class="api-info-value mono">{{ apiInfo.withdrawApiGateway }}</span>
             </div>
@@ -355,8 +351,8 @@
             <el-input v-model="form.loginUsername" placeholder="选填，填写则同步创建门户账号" />
           </el-form-item>
           <el-form-item label="开户密码" prop="loginPassword">
-            <el-input v-model="form.loginPassword" type="password" show-password placeholder="选填；创建门户账号时必填" />
-            <div class="form-hint">只填密码则写入对接信息；填写登录用户名时必须同时填密码</div>
+            <el-input v-model="form.loginPassword" type="password" show-password placeholder="创建门户账号时必填" />
+            <div class="form-hint">填写登录用户名时必须同时填密码。密码只在创建时使用，保存后无法再查看，请当场告知商户。</div>
           </el-form-item>
         </template>
         <el-row :gutter="16">
@@ -410,6 +406,7 @@ import { agentApi, merchantGroupApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendUsdt, formatCnyYuan } from '@/utils/amountFormat'
 import { fixedAmountsToText, textToFixedAmounts, toLimitAmount } from '@/utils/amountLimit'
+import { rejectLongPassword } from '@/utils/password'
 import type { AutoForwardDelayAmountRule, AutoRejectAmountRule, Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantGroup, WithdrawMerchantApiInfo, WithdrawMerchantStats } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -680,6 +677,7 @@ const rules: FormRules = {
         callback(new Error('创建门户账号时须填写开户密码'))
         return
       }
+      if (rejectLongPassword(value, callback)) return
       callback()
     },
   }],
@@ -819,7 +817,6 @@ function buildApiInfoText(info: WithdrawMerchantApiInfo) {
     `商户号：${info.account}`,
     `商户名称：${info.merchantName}`,
     `API 密钥：${info.secretKey}`,
-    `开户密码：${info.loginPassword || '尚未设置'}`,
     `代付网关：${info.withdrawApiGateway}`,
     `下单地址：${info.orderUrl || '-'}`,
     `查询地址：${info.queryUrl || '-'}`,

@@ -194,6 +194,7 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { platformApi } from '@/api/platform'
+import { rejectLongPassword } from '@/utils/password'
 import type {
   Tenant,
   TenantCurrencyOption,
@@ -331,7 +332,10 @@ const formRules = computed<FormRules>(() => ({
   ...(!form.id
     ? {
         initAdminUsername: [{ required: true, message: '请输入初始管理员账号', trigger: 'blur' }],
-        initAdminPassword: [{ required: true, message: '请输入初始管理员密码', trigger: 'blur' }],
+        initAdminPassword: [
+          { required: true, message: '请输入初始管理员密码', trigger: 'blur' },
+          { validator: (_rule, value, callback) => { if (!rejectLongPassword(value, callback)) callback() }, trigger: 'blur' },
+        ],
       }
     : {}),
 }))

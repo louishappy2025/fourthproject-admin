@@ -19,6 +19,7 @@ import { reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { payMerchantApi, withdrawMerchantApi } from '@/api/merchant'
 import ActivationCodeDialog from '@/components/common/ActivationCodeDialog.vue'
+import { rejectLongPassword } from '@/utils/password'
 
 const props = defineProps<{
   kind: 'pay' | 'withdraw'
@@ -34,7 +35,10 @@ const formRef = ref<FormInstance>()
 const activationRef = ref<InstanceType<typeof ActivationCodeDialog> | null>(null)
 const form = reactive({ newPassword: '' })
 const rules: FormRules = {
-  newPassword: [{ required: true, min: 6, message: '密码至少6位' }],
+  newPassword: [
+    { required: true, min: 6, message: '密码至少6位' },
+    { validator: (_rule, value, callback) => { if (!rejectLongPassword(value, callback)) callback() } },
+  ],
 }
 
 function openResetPassword(id: number, name: string) {
@@ -50,7 +54,7 @@ async function handleResetPassword() {
   saving.value = true
   try {
     await api().resetLoginPassword(merchantId.value, { newPassword: form.newPassword })
-    ElMessage.success('登录密码已重置')
+    ElMessage.success('登录密码已重置，该账号需要重新登录')
     pwdVisible.value = false
   } finally {
     saving.value = false

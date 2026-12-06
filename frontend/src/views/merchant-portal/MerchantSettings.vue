@@ -88,6 +88,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Loading } from '@element-plus/icons-vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { authApi } from '@/api/auth'
+import { rejectLongPassword } from '@/utils/password'
 import type { MerchantSelf } from '@/types'
 
 const loadingSelf = ref(false)
@@ -114,6 +115,7 @@ const pwdRules: FormRules = {
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
     { min: 6, message: '至少 6 位', trigger: 'blur' },
+    { validator: (_rule, value, callback) => { if (!rejectLongPassword(value, callback)) callback() }, trigger: 'blur' },
   ],
   confirmPassword: [
     { required: true, message: '请再次输入', trigger: 'blur' },

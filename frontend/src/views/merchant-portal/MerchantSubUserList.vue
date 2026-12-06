@@ -95,6 +95,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
 import ActivationCodeDialog from '@/components/common/ActivationCodeDialog.vue'
+import { rejectLongPassword } from '@/utils/password'
 import { merchantSystemApi } from '@/api/merchantSystem'
 import { useAuthStore } from '@/stores/auth'
 import type { Role, SystemUser, MerchantSubUserCreateForm } from '@/types'
@@ -141,7 +142,10 @@ const createFormRef = ref<FormInstance>()
 const createForm = reactive<MerchantSubUserCreateForm>({ username: '', password: '', roleId: undefined })
 const createRules: FormRules = {
   username: [{ required: true, message: '请输入用户名' }],
-  password: [{ required: true, message: '请输入密码' }],
+  password: [
+    { required: true, message: '请输入密码' },
+    { validator: (_rule, value, callback) => { if (!rejectLongPassword(value, callback)) callback() } },
+  ],
   roleId: [{ required: true, message: '请选择角色', trigger: 'change' }],
 }
 
@@ -193,7 +197,7 @@ async function handleIssueActivation(row: SystemUser) {
 async function toggleStatus(row: SystemUser) {
   try {
     await merchantSystemApi.updateUserStatus(row.id, { status: row.status })
-    ElMessage.success('状态已更新')
+    ElMessage.success(row.status === 0 ? '已停用，该账号需要重新登录' : '已启用')
   } catch {
     row.status = row.status === 1 ? 0 : 1
   }
@@ -204,7 +208,10 @@ const resetFormRef = ref<FormInstance>()
 const resetUserId = ref(0)
 const resetForm = reactive({ newPassword: '' })
 const resetRules: FormRules = {
-  newPassword: [{ required: true, message: '请输入新密码' }],
+  newPassword: [
+    { required: true, message: '请输入新密码' },
+    { validator: (_rule, value, callback) => { if (!rejectLongPassword(value, callback)) callback() } },
+  ],
 }
 
 function openResetPwd(row: SystemUser) {
@@ -219,7 +226,7 @@ async function handleResetPwd() {
   saving.value = true
   try {
     await merchantSystemApi.resetUserPassword(resetUserId.value, { newPassword: resetForm.newPassword })
-    ElMessage.success('密码已重置')
+    ElMessage.success('密码已重置，该子账号需要重新登录')
     resetPwdVisible.value = false
   } finally {
     saving.value = false

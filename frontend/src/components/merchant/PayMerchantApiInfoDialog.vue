@@ -24,10 +24,6 @@
             <span class="api-info-value mono secret">{{ apiInfo.secretKey }}</span>
           </div>
           <div class="api-info-row">
-            <span class="api-info-label">开户密码</span>
-            <span class="api-info-value mono secret">{{ apiInfo.loginPassword || '尚未设置' }}</span>
-          </div>
-          <div class="api-info-row">
             <span class="api-info-label">代收网关</span>
             <span class="api-info-value mono">{{ apiInfo.payApiGateway }}</span>
           </div>
@@ -89,7 +85,6 @@ function buildApiInfoText(info: PayMerchantApiInfo) {
     `商户号：${info.account}`,
     `商户名称：${info.merchantName}`,
     `API 密钥：${info.secretKey}`,
-    `开户密码：${info.loginPassword || '尚未设置'}`,
     `代收网关：${info.payApiGateway}`,
     `下单地址：${info.orderUrl || '-'}`,
     `查询地址：${info.queryUrl || '-'}`,

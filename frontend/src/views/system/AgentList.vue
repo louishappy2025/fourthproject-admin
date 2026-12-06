@@ -150,6 +150,7 @@ import { moneyUnit } from '@/utils/settlement'
 import type { Agent, AgentForm, AgentQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { payMerchantRateError, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
+import { rejectLongPassword } from '@/utils/password'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -195,7 +196,10 @@ const form = reactive({
 })
 const rules: FormRules = {
   account: [{ required: true, message: '请输入账号' }],
-  password: [{ required: true, message: '请输入密码' }],
+  password: [
+    { required: true, message: '请输入密码' },
+    { validator: (_rule, value, callback) => { if (!rejectLongPassword(value, callback)) callback() } },
+  ],
 }
 
 const payRatePct = computed({

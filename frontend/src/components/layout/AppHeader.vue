@@ -78,6 +78,7 @@ import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { authApi } from '@/api/auth'
 import { Fold, Expand, Close, ArrowDown, SwitchButton, Key } from '@element-plus/icons-vue'
+import { rejectLongPassword } from '@/utils/password'
 
 const appStore = useAppStore()
 const authStore = useAuthStore()
@@ -119,6 +120,7 @@ const pwdRules: FormRules = {
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
     { min: 6, message: '新密码至少 6 位', trigger: 'blur' },
+    { validator: (_rule, value, callback) => { if (!rejectLongPassword(value, callback)) callback() }, trigger: 'blur' },
   ],
   confirmPassword: [
     { required: true, message: '请再次输入新密码', trigger: 'blur' },

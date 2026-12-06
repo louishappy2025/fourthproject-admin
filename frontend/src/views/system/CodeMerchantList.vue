@@ -144,6 +144,7 @@ import { useAuthStore } from '@/stores/auth'
 import type { CodeMerchant, CodeMerchantAccount, CodeMerchantQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
+import { rejectLongPassword } from '@/utils/password'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -178,6 +179,7 @@ const rules: FormRules = {
   password: [{
     validator: (_r, v, cb) => {
       if (!editing.value && !String(v || '').trim()) cb(new Error('请填写登录密码'))
+      else if (rejectLongPassword(v, cb)) return
       else cb()
     },
     trigger: 'blur',

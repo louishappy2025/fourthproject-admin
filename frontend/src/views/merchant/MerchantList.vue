@@ -205,8 +205,8 @@
             <el-input v-model="form.loginUsername" placeholder="选填，填写则同步创建门户账号" />
           </el-form-item>
           <el-form-item label="开户密码" prop="loginPassword">
-            <el-input v-model="form.loginPassword" type="password" show-password placeholder="选填；创建门户账号时必填" />
-            <div class="form-hint">只填密码则写入对接信息；填写登录用户名时必须同时填密码</div>
+            <el-input v-model="form.loginPassword" type="password" show-password placeholder="创建门户账号时必填" />
+            <div class="form-hint">填写登录用户名时必须同时填密码。密码只在创建时使用，保存后无法再查看，请当场告知商户。</div>
           </el-form-item>
         </template>
         <el-row :gutter="16">
@@ -322,6 +322,7 @@ import { agentApi, merchantGroupApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { parseSettleCount, parseSettleTime } from '@/utils/settleTime'
+import { rejectLongPassword } from '@/utils/password'
 import type { Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantGroup, MerchantBalanceAdjustReq, PayEntityStats } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -451,6 +452,7 @@ const rules: FormRules = {
         callback(new Error('创建门户账号时须填写开户密码'))
         return
       }
+      if (rejectLongPassword(value, callback)) return
       callback()
     },
   }],

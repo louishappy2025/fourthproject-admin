@@ -1011,7 +1011,6 @@ export interface PayMerchantApiInfo {
   account: string
   merchantName: string
   secretKey: string
-  loginPassword?: string | null
   payApiGateway: string
   orderUrl?: string | null
   queryUrl?: string | null
@@ -1026,7 +1025,6 @@ export interface WithdrawMerchantApiInfo {
   account: string
   merchantName: string
   secretKey: string
-  loginPassword?: string | null
   withdrawApiGateway: string
   orderUrl?: string | null
   queryUrl?: string | null
@@ -1098,7 +1096,7 @@ export interface MerchantForm {
   autoForwardFixedAmounts?: string | null
   usdtMarkup?: number | string | null
   remark?: string | null
-  /** 新增时可选：开户密码，写入对接信息 */
+  /** 仅新建且同时填写登录用户名时作为初始密码，保存后无法再查看 */
   loginPassword?: string | null
   /** 新增时可选：同步创建 merchant_user；填写时必须同时提供 loginPassword */
   loginUsername?: string | null
@@ -3086,13 +3084,22 @@ export interface CashierMemberPageResp {
 // ===== 系统监控 =====
 export interface LoginLog {
   id: number
+  tenantId?: number | null
+  systemName?: string | null
   username: string
   ip: string
-  location?: string
-  osName?: string
+  location?: string | null
+  /** 操作系统 · 浏览器，或脚本客户端原文 */
+  osName?: string | null
+  userAgent?: string | null
+  /** success / fail / pending */
   loginType: string
-  userType?: string
-  remark?: string
+  loginCode?: string | null
+  loginTypeName?: string | null
+  /** 细分原因；成功时为 null */
+  remark?: string | null
+  userType?: string | null
+  userTypeName?: string | null
   loginAt: string
   createdAt?: string
 }

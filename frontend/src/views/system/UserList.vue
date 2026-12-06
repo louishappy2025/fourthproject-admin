@@ -156,6 +156,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import CreateMerchantUserDialog from '@/components/system/CreateMerchantUserDialog.vue'
 import ActivationCodeDialog from '@/components/common/ActivationCodeDialog.vue'
+import { rejectLongPassword } from '@/utils/password'
 import { userApi, roleApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { SystemUser, SystemUserForm, SystemUserQuery, RoleOption } from '@/types'
@@ -199,12 +200,18 @@ const resetForm = reactive({ newPassword: '' })
 const deleteForm = reactive({ googleCode: '' })
 const createRules: FormRules = {
   username: [{ required: true, message: '请输入用户名' }],
-  password: [{ required: true, min: 6, message: '密码至少6位' }],
+  password: [
+    { required: true, min: 6, message: '密码至少6位' },
+    { validator: (_rule, value, callback) => { if (!rejectLongPassword(value, callback)) callback() } },
+  ],
   roleId: [{ required: true, type: 'number', min: 1, message: '请选择角色' }],
 }
 
 const resetRules: FormRules = {
-  newPassword: [{ required: true, min: 6, message: '密码至少6位' }],
+  newPassword: [
+    { required: true, min: 6, message: '密码至少6位' },
+    { validator: (_rule, value, callback) => { if (!rejectLongPassword(value, callback)) callback() } },
+  ],
 }
 
 const deleteRules: FormRules = {
@@ -296,7 +303,7 @@ async function handleResetPwd() {
       leaveAfterSelfKick()
       return
     }
-    ElMessage.success('密码重置成功')
+    ElMessage.success('密码重置成功，该账号需要重新登录')
   } finally { saving.value = false }
 }
 

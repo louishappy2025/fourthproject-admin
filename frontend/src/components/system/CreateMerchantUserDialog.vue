@@ -52,6 +52,7 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { merchantUserApi, userApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import ActivationCodeDialog from '@/components/common/ActivationCodeDialog.vue'
+import { rejectLongPassword } from '@/utils/password'
 import type { MerchantUserForm } from '@/types'
 
 const props = withDefaults(defineProps<{
@@ -73,7 +74,10 @@ const form = reactive<MerchantUserForm>({ username: '', password: '', merchantAc
 const rules = computed<FormRules>(() => {
   const next: FormRules = {
     username: [{ required: true, message: '请输入用户名' }],
-    password: [{ required: true, min: 6, message: '密码至少6位' }],
+    password: [
+      { required: true, min: 6, message: '密码至少6位' },
+      { validator: (_rule, value, callback) => { if (!rejectLongPassword(value, callback)) callback() } },
+    ],
     merchantAccount: [{ required: true, message: '请输入商户账号' }],
   }
   if (authStore.isSuperAdmin) {
