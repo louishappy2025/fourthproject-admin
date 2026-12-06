@@ -31,8 +31,13 @@
             <span v-else class="text-muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="回调类型" prop="callbackType" min-width="140" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.callbackTypeName || callbackTypeLabel(row.callbackType) }}</template>
+        <el-table-column label="回调类型" prop="callbackType" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }">
+            {{ row.callbackTypeName || callbackTypeLabel(row.callbackType) }}
+            <el-tooltip v-if="missingUnsignedWhitelist(row)" content="回调不带签名，未填白名单时一律拒绝，订单停在等待回调" placement="top">
+              <el-tag type="warning" size="small" style="margin-left: 4px">未填白名单</el-tag>
+            </el-tooltip>
+          </template>
         </el-table-column>
         <el-table-column label="回调超时(分)" prop="callbackTimeoutMinutes" min-width="110" align="center" />
         <el-table-column label="状态" min-width="80" align="center">
@@ -169,8 +174,24 @@
         <el-form-item label="回调超时(分)">
           <el-input-number v-model="form.callbackTimeoutMinutes" :min="1" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="回调IP白名单">
-          <el-input v-model="form.callbackIpWhitelist" placeholder="多个 IP 英文逗号分隔，留空不校验" />
+        <el-alert
+          v-if="isBoshiDf"
+          type="warning"
+          :closable="false"
+          show-icon
+          class="adapter-alert"
+          title="博士代付（boshi_df）必须填写回调 IP 白名单"
+        >
+          <ul class="adapter-hints">
+            <li>回调可能不带签名，只能用来源 IP 确认是上游发来的</li>
+            <li>白名单为空时回调一律拒绝，订单停留在等待回调</li>
+          </ul>
+        </el-alert>
+        <el-form-item label="回调IP白名单" prop="callbackIpWhitelist" :required="isBoshiDf">
+          <el-input
+            v-model="form.callbackIpWhitelist"
+            :placeholder="isBoshiDf ? '必填，多个 IP 英文逗号分隔' : '多个 IP 英文逗号分隔，留空不校验'"
+          />
         </el-form-item>
         <el-form-item label="飞机群ID">
           <el-input-number v-model="form.airplaneGroupId" :controls="false" style="width: 100%" />
@@ -236,6 +257,7 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   xinhe_df: 'xinhe_df（信合汇通代付）',
   xinyinlian_df_v2: 'xinyinlian_df_v2（新银联代付V2）',
   g88_df: 'g88_df（G88代付）',
+  boshi_df: 'boshi_df（博士代付）',
   dongfeng_df: 'dongfeng_df（东风代付）',
   default: 'default（测试/未配置）',
 }
@@ -265,6 +287,7 @@ const isDfapiDf = computed(() => form.callbackType === 'dfapi_df')
 const isJingyingDf = computed(() => form.callbackType === 'jingying_df')
 const isV9Withdraw = computed(() => form.callbackType === 'xinyinlian_df_v2' || form.callbackType === 'g88_df')
 const isDongfengDf = computed(() => form.callbackType === 'dongfeng_df')
+const isBoshiDf = computed(() => form.callbackType === 'boshi_df')
 const v9WithdrawTitle = computed(() =>
   form.callbackType === 'g88_df' ? 'G88代付（g88_df）配置' : '新银联代付V2（xinyinlian_df_v2）配置',
 )
@@ -272,6 +295,20 @@ const v9WithdrawTitle = computed(() =>
 const rules: FormRules = {
   supplierName: [{ required: true, message: '请输入供应商名称' }],
   secretKey: [{ required: true, message: '请输入密钥', trigger: 'blur' }],
+  callbackIpWhitelist: [{
+    validator: (_rule, value, callback) => {
+      if (form.callbackType === 'boshi_df' && !String(value ?? '').trim()) {
+        callback(new Error('博士代付必须填写回调 IP 白名单'))
+        return
+      }
+      callback()
+    },
+    trigger: 'blur',
+  }],
+}
+
+function missingUnsignedWhitelist(row: WithdrawSupplier) {
+  return row.callbackType === 'boshi_df' && !row.callbackIpWhitelist?.trim()
 }
 
 async function loadData() {
