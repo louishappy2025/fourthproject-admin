@@ -1,6 +1,6 @@
 /** 列表/导出里的单号查询字段。新增单号筛选项时沿用 OrderNo 后缀，或使用 bizRef。 */
 export function isOrderSearchParam(key: string): boolean {
-  return key === 'bizRef' || key.endsWith('OrderNo')
+  return key === 'bizRef' || key === 'tradeNo' || key.endsWith('OrderNo')
 }
 
 /**

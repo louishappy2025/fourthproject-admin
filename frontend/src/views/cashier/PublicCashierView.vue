@@ -59,15 +59,15 @@
                 </svg>
               </span>
               <p>请前往支付宝账单界面，点击该笔转账<em>账单详情底部</em>，点击<em>申请电子回单</em>，发送至我们指定的邮箱！</p>
-              <div class="abnormal-guide-addr">
+              <div v-if="receiptEmail" class="abnormal-guide-addr">
                 <span class="abnormal-guide-env" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2f7bff" stroke-width="1.8">
                     <rect x="3" y="6" width="18" height="12" rx="2" />
                     <path d="M4 7.5 12 13l8-5.5" />
                   </svg>
                 </span>
-                <strong>{{ ABNORMAL_RECEIPT_EMAIL }}</strong>
-                <button type="button" @click="copyText(ABNORMAL_RECEIPT_EMAIL)">
+                <strong>{{ receiptEmail }}</strong>
+                <button type="button" @click="copyText(receiptEmail)">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">
                     <rect x="8" y="8" width="11" height="12" rx="2" />
                     <path d="M6 15V6a2 2 0 0 1 2-2h9" />
@@ -1664,6 +1664,7 @@ function applySession(next: PublicCashierSession) {
     orderNo: next.orderNo || prev?.orderNo,
     resubmitDeadline: next.phase === 'abnormal' ? (next.resubmitDeadline ?? null) : null,
     showReceiptUpload: next.phase === 'abnormal' ? next.showReceiptUpload === true : false,
+    receiptEmail: next.phase === 'abnormal' && next.showReceiptUpload === true ? (next.receiptEmail?.trim() || null) : null,
     suggestedAmounts: next.phase === 'failed' ? sanitizeSuggestedAmounts(next.suggestedAmounts) : [],
   }
   if (next.phase === 'abnormal') restoreResubmitPayee()
@@ -1752,9 +1753,9 @@ const expireAtText = computed(() => {
   const ms = parseDateMs(session.value?.expireAt) ?? parseDateMs(session.value?.matchExpireAt)
   return ms != null ? formatLocalDateTime(ms) : '-'
 })
-const ABNORMAL_RECEIPT_EMAIL = 'didipay88@gmail.com'
 const extraAbnormalRemark = computed(() => session.value?.abnormalRemark?.trim() ?? '')
 const showReceiptUpload = computed(() => session.value?.phase === 'abnormal' && session.value.showReceiptUpload === true)
+const receiptEmail = computed(() => (showReceiptUpload.value ? session.value?.receiptEmail?.trim() ?? '' : ''))
 const abnormalAtText = computed(() => {
   const ms = parseDateMs(session.value?.abnormalAt)
   return ms != null ? formatLocalDateTime(ms) : '-'

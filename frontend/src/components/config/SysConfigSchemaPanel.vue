@@ -165,6 +165,10 @@ function descOf(item: SysConfig) {
     || item.configKey === 'cashier.old_member_success_count'
     || item.configKey === 'cashier.forward_wait_seconds'
     || item.configKey === 'cashier.auto_blacklist_unpaid_count'
+    || item.configKey === 'alipay_receipt.enabled'
+    || item.configKey === 'alipay_receipt.gmail_address'
+    || item.configKey === 'alipay_receipt.gmail_app_password'
+    || item.configKey === 'alipay_receipt.auto_approve'
   ) {
     return templateHintOf(item)
   }
@@ -269,6 +273,18 @@ function templateHintOf(item: SysConfig): string {
   }
   if (item.configKey === 'cashier.auto_blacklist_unpaid_count') {
     return '同一付款方最近连续这么多笔已结束的收银台订单都是超时或取消时，再次点开始支付会被自动拉黑，并提示联系客服。代收成功会打断连续次数，审核失败不计入。填 0 关闭。删除黑名单或解除拉黑后，从当时重新计数'
+  }
+  if (item.configKey === 'alipay_receipt.enabled') {
+    return '开启后每分钟读取下方 Gmail 里支付宝发来的电子回单，核对付款人、收款人、金额和时间。唯一命中待审核订单时，按下一开关决定是否自动审核通过。开启并填写邮箱后，收银台异常页才会展示该邮箱'
+  }
+  if (item.configKey === 'alipay_receipt.gmail_address') {
+    return '付款方在支付宝申请电子回单时填写的接收邮箱，须是 Gmail。服务器需要能访问 imap.gmail.com'
+  }
+  if (item.configKey === 'alipay_receipt.gmail_app_password') {
+    return 'Google 账号开启两步验证后生成的 16 位应用专用密码。已保存的密码显示为 ***，不修改请保持原样再保存'
+  }
+  if (item.configKey === 'alipay_receipt.auto_approve') {
+    return '回单只命中一笔订单时是否自动审核通过。关闭后只留下核对通过的记录，由人工审核'
   }
   if (item.configKey === 'cashier.base_url') {
     return '收银台 H5 域名根路径，用于拼接付款链接（商户下单响应 payData）。与本后台同项目时填后台域名，如 https://admin.example.com'

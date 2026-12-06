@@ -21,7 +21,7 @@
         />
       </el-form-item>
       <el-form-item label="显示上传回单">
-        <el-checkbox v-model="showReceiptUpload">付款人异常页展示申请电子回单说明、指定邮箱和打开支付宝</el-checkbox>
+        <el-checkbox v-model="showReceiptUpload">付款人异常页展示申请电子回单说明和打开支付宝。系统已开启回单核对并填写邮箱时，页面上会显示该邮箱</el-checkbox>
       </el-form-item>
     </el-form>
     <template #footer>

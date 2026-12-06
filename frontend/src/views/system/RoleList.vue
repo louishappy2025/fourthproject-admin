@@ -342,6 +342,7 @@ const GROUP_LABELS: Record<string, string> = {
   'blacklist': '账号黑名单',
   'cashier.blacklist': '付款方黑名单',
   'cashier.member': '收银台会员',
+  'cashier.receipt_mail': '支付宝回单',
 }
 
 function moduleLabel(module: string) {

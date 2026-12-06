@@ -68,6 +68,12 @@ const router = createRouter({
           meta: { title: '收银台会员', icon: 'User', group: '支付管理' },
         },
         {
+          path: 'pay/receipt-mails',
+          name: 'ReceiptMails',
+          component: () => import('@/views/pay/ReceiptMailList.vue'),
+          meta: { title: '支付宝回单', icon: 'Message', group: '支付管理' },
+        },
+        {
           path: 'pay/cashier',
           name: 'PayCashier',
           component: () => import('@/views/cashier/PayCashierView.vue'),

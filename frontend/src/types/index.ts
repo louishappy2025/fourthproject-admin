@@ -155,8 +155,10 @@ export interface PublicCashierSession {
   abnormalRemark?: string | null
   /** 仅 phase=abnormal：标记异常时间 */
   abnormalAt?: string | null
-  /** 仅 phase=abnormal：为 true 时展示申请电子回单说明、邮箱和打开支付宝 */
+  /** 仅 phase=abnormal：为 true 时展示申请电子回单说明和打开支付宝 */
   showReceiptUpload?: boolean | null
+  /** 仅 phase=abnormal 且 showReceiptUpload=true：接收电子回单的邮箱；未开启或未配置时为 null */
+  receiptEmail?: string | null
   /** 仅 phase=abnormal：重新上传截止时间；null 表示尚未申请或已超时 */
   resubmitDeadline?: string | null
   transferAmount?: number | null
@@ -545,6 +547,46 @@ export interface CashierOrderStats {
 }
 
 export type CashierOrderStatsQuery = Omit<PayOrderQuery, 'pageNumber' | 'pageSize'>
+
+/** 支付宝电子回单邮件 GET /api/cashier/receipt-mails */
+export interface ReceiptMail {
+  id: number
+  messageId?: string | null
+  attachmentNo?: number | null
+  mailFrom?: string | null
+  mailSubject?: string | null
+  receivedAt?: string | null
+  authResults?: string | null
+  fileName?: string | null
+  /** voucher / transfer / flow_proof */
+  receiptType?: string | null
+  receiptNo?: string | null
+  tradeNo?: string | null
+  payerName?: string | null
+  payerAccount?: string | null
+  payeeName?: string | null
+  payeeAccount?: string | null
+  /** alipay / bank_card */
+  payeeAccountType?: string | null
+  payeeInstitution?: string | null
+  amount?: number | null
+  payTime?: string | null
+  result?: string | null
+  resultDetail?: string | null
+  payOrderNo?: string | null
+  createdAt?: string | null
+  updatedAt?: string | null
+}
+
+export interface ReceiptMailQuery {
+  pageNumber: number
+  pageSize: number
+  result?: string
+  payOrderNo?: string
+  tradeNo?: string
+  startTime?: string
+  endTime?: string
+}
 
 /** 代付订单统计分组 GET /api/withdraw/orders/stats */
 export interface WithdrawOrderStatsGroup {

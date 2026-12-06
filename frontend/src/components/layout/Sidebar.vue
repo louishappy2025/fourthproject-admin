@@ -50,6 +50,7 @@
           <el-menu-item index="/pay/cashier-review">实时审单</el-menu-item>
           <el-menu-item index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
           <el-menu-item index="/pay/cashier-members">收银台会员</el-menu-item>
+          <el-menu-item index="/pay/receipt-mails">支付宝回单</el-menu-item>
           <el-menu-item index="/pay/merchants">支付商户</el-menu-item>
           <el-menu-item index="/pay/cashier-lines">收银台线路</el-menu-item>
           <el-menu-item index="/pay/suppliers">支付供应商</el-menu-item>
@@ -157,6 +158,7 @@
           <el-menu-item v-if="showCashierReview" index="/pay/cashier-review">实时审单</el-menu-item>
           <el-menu-item v-if="showCashierBlacklist" index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
           <el-menu-item v-if="showCashierMember" index="/pay/cashier-members">收银台会员</el-menu-item>
+          <el-menu-item v-if="showReceiptMail" index="/pay/receipt-mails">支付宝回单</el-menu-item>
           <el-menu-item v-if="showPayMerchants" index="/pay/merchants">支付商户</el-menu-item>
           <el-menu-item v-if="showCashierLines" index="/pay/cashier-lines">收银台线路</el-menu-item>
           <el-menu-item v-if="showPaySuppliers" index="/pay/suppliers">支付供应商</el-menu-item>
@@ -302,11 +304,12 @@ const showCashierMember = computed(() =>
   authStore.hasPermission('cashier.member.view') ||
   authStore.hasPermission('cashier.member.manage'),
 )
+const showReceiptMail = computed(() => authStore.hasPermission('cashier.receipt_mail.view'))
 const showPayMenu = computed(() =>
   showPayOrders.value || showPayCashier.value || showPayMerchants.value ||
   showPaySuppliers.value || showPayChannels.value || showPayProducts.value ||
   showCashierBlacklist.value || showCashierMember.value || showCashierReview.value ||
-  showCashierLines.value,
+  showCashierLines.value || showReceiptMail.value,
 )
 
 // 代付管理
