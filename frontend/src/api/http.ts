@@ -29,14 +29,43 @@ function formatDates(val: unknown): unknown {
   return val
 }
 
+const DEFAULT_API_BASE = import.meta.env.VITE_API_BASE_URL ?? ''
+let apiBaseUrl = DEFAULT_API_BASE
+
 const http: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? '',
+  baseURL: DEFAULT_API_BASE,
   timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
 })
 
+/** 当前接口根地址。识别到专属网关后会改掉，导出也走这里。 */
+export function getApiBaseUrl() {
+  return apiBaseUrl
+}
+
+/** 登录前拿到 apiDomain 后，后续请求改走该域名。只接受 http(s)。 */
+export function applyApiBaseUrl(next: string | null | undefined) {
+  const trimmed = next?.trim().replace(/\/+$/, '') ?? ''
+  if (!trimmed) return
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return
+  apiBaseUrl = parsed.origin
+  http.defaults.baseURL = apiBaseUrl
+}
+
 http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (config.params) config.params = shiftBusinessDayParams(trimOrderSearchParams(config.params))
+  // 域名识别必须是简单跨域 GET。带上 Content-Type 或旧登录令牌会触发预检，
+  // iPad Safari 会沿用之前只允许 content-type 的预检缓存，把这次请求直接拦掉。
+  if ((config.url ?? '').includes('/api/public/tenant-info')) {
+    config.skipAuth = true
+    config.headers.delete('Content-Type')
+  }
   if (!config.skipAuth) {
     const token = localStorage.getItem('token')
     if (token) {

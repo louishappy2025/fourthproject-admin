@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { getApiBaseUrl } from '@/api/http'
 import { trimOrderSearchParams } from '@/utils/query'
 import { shiftBusinessDayParams } from '@/utils/settlement'
 
@@ -40,7 +41,7 @@ export async function downloadExcelExport(
   const token = localStorage.getItem('token')
   try {
     const res = await axios.get(url, {
-      baseURL: import.meta.env.VITE_API_BASE_URL ?? '',
+      baseURL: getApiBaseUrl(),
       params: shiftBusinessDayParams(params),
       responseType: 'blob',
       timeout: 120_000,

@@ -12,10 +12,16 @@ async function withServerClock<T extends { serverNow?: string | null }>(request:
 }
 
 export const publicApi = {
-  /** 登录前按访问域名识别租户；无需 JWT / 租户头 */
-  getTenantInfo: (domain: string) =>
+  /**
+   * 登录前按访问域名识别当前系统。
+   * baseURL 用于先试当前域名的专属网关（如 api.didi1.com），失败再走默认网关。
+   * `_t` 避免 Safari 把上一次失败的 GET 缓存下来。
+   */
+  getTenantInfo: (domain: string, baseURL?: string) =>
     http.get<PublicTenantInfo, PublicTenantInfo>('/api/public/tenant-info', {
-      params: { domain },
+      ...(baseURL ? { baseURL, timeout: 8000 } : {}),
+      params: { domain, _t: Date.now() },
+      skipAuth: true,
       skipErrorToast: true,
     }),
 

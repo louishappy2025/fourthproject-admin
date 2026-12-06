@@ -175,6 +175,7 @@ import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import StatusTag from './components/StatusTag.vue'
 import { payApi } from '@/api/pay'
+import { getApiBaseUrl } from '@/api/http'
 import { useAppStore } from '@/stores/app'
 import type { PayOrder } from '@/types'
 import { canShowPayMatchReview, formatCashierStatsTime, withdrawSourceLabel } from '@/utils/order'
@@ -405,7 +406,7 @@ function onVoiceGesture() {
 
 async function readReviewEvents(signal: AbortSignal) {
   const token = localStorage.getItem('token')
-  const base = import.meta.env.VITE_API_BASE_URL ?? ''
+  const base = getApiBaseUrl()
   const res = await fetch(`${base}/api/pay/cashier-orders/review-events`, {
     headers: {
       Accept: 'text/event-stream',

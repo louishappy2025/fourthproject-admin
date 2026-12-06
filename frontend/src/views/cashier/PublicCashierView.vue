@@ -1111,6 +1111,7 @@ import QRCode from 'qrcode'
 import { ElMessage } from 'element-plus'
 import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
+import { getApiBaseUrl } from '@/api/http'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { isHttpLink } from '@/utils/order'
 import { nowMsWithSkew } from '@/utils/serverClock'
@@ -1257,7 +1258,7 @@ const codeQrImageUrl = computed(() => {
   const path = session.value?.qrImageUrl?.trim() || ''
   if (!path) return ''
   if (/^https?:\/\//i.test(path)) return path
-  return `${import.meta.env.VITE_API_BASE_URL ?? ''}${path}`
+  return `${getApiBaseUrl()}${path}`
 })
 const showAccountRow = computed(() => {
   if (proofNotRequired.value) return !!session.value?.accountNo?.trim()

@@ -48,6 +48,8 @@ export interface PublicTenantInfo {
   tenantName: string
   systemName: string
   domain: string
+  /** 专属接口域名；有值时后续请求改走这里 */
+  apiDomain?: string | null
   status: number
   /** 结算币种，未下发时按 CNY */
   currency?: string | null
