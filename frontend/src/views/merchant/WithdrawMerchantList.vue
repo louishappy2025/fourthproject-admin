@@ -299,7 +299,30 @@
         </el-form-item>
         <el-form-item label="延迟额度">
           <el-input v-model="autoForwardFixedText" placeholder="如 100, 200, 500，留空不过滤" />
-          <div class="form-hint">与系统配置的延迟秒数配合。三项都留空并保存，会清除金额条件，全部订单按系统延迟。填了区间或固定额度后，只有命中的订单才延迟；没命中时，系统开启了代付立即自动转发就马上转发，关闭则留着人工处理。延迟秒数为 0 时这些条件不生效。</div>
+          <div class="form-hint">与系统配置的延迟秒数配合。三项都留空并保存，会清除金额条件，全部订单按系统延迟。填了区间或固定额度后，只有命中的订单才延迟；没命中时，系统开启了代付立即自动转发就马上转发，关闭则留着人工处理。延迟秒数为 0 时这些条件不生效。指定延迟规则命中的订单不看这三项。</div>
+        </el-form-item>
+        <el-form-item label="指定延迟">
+          <div class="reject-rules">
+            <div v-for="(rule, index) in delayRules" :key="rule.key" class="reject-rule">
+              <div class="reject-rule-head">
+                <span>规则 {{ index + 1 }}</span>
+                <el-button text size="small" :disabled="index === 0" @click="moveDelayRule(index, -1)">上移</el-button>
+                <el-button text size="small" :disabled="index === delayRules.length - 1" @click="moveDelayRule(index, 1)">下移</el-button>
+                <el-button text type="danger" size="small" @click="removeDelayRule(index)">删除</el-button>
+              </div>
+              <div class="reject-rule-row">
+                <el-input v-model="rule.minAmount" :placeholder="`下限，留空不限，单位${moneyUnit()}`" />
+                <el-input v-model="rule.maxAmount" :placeholder="`上限，留空不限，单位${moneyUnit()}`" />
+              </div>
+              <el-input v-model="rule.fixedText" placeholder="固定金额，如 3000，留空表示不按固定金额" />
+              <div class="reject-rule-seconds">
+                <el-input-number v-model="rule.seconds" :min="1" :max="86400" :precision="0" :step="60" style="width: 180px" />
+                <span>秒后转发</span>
+              </div>
+            </div>
+            <el-button size="small" :disabled="delayRules.length >= 20" @click="addDelayRule">添加规则</el-button>
+            <div class="form-hint">按从上到下取第一条命中的规则，区间重叠时把更具体的放前面。每条至少填区间或固定金额，都填时命中任意一个即可。命中后按这里的秒数延迟，系统延迟为 0 也生效。没命中的订单仍按系统延迟和上面的金额条件处理。须开启实时通知；订单金额超过系统自动转发金额上限时仍转人工。最多 20 条，秒数 1~86400。修改只影响之后新建的订单。</div>
+          </div>
         </el-form-item>
         <el-form-item label="订单反查">
           <el-switch v-model="form.reverseQueryEnabled" :active-value="1" :inactive-value="0" />
@@ -386,7 +409,7 @@ import { agentApi, merchantGroupApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendUsdt, formatCnyYuan } from '@/utils/amountFormat'
 import { fixedAmountsToText, textToFixedAmounts, toLimitAmount } from '@/utils/amountLimit'
-import type { AutoRejectAmountRule, Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantGroup, WithdrawMerchantApiInfo, WithdrawMerchantStats } from '@/types'
+import type { AutoForwardDelayAmountRule, AutoRejectAmountRule, Merchant, MerchantForm, MerchantQuery, AgentOption, MerchantGroup, WithdrawMerchantApiInfo, WithdrawMerchantStats } from '@/types'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const hasDfAdminAccess = computed(() =>
@@ -443,6 +466,7 @@ const EMPTY_FORM: MerchantForm = {
 const form = reactive<MerchantForm>({ ...EMPTY_FORM })
 const autoForwardFixedText = ref('')
 const rejectRules = ref<RejectRuleDraft[]>([])
+const delayRules = ref<RejectRuleDraft[]>([])
 let rejectRuleSeq = 0
 
 interface RejectRuleDraft {
@@ -479,8 +503,8 @@ function fixedListToText(raw?: number[] | null): string {
   return raw.map(item => String(item)).join(', ')
 }
 
-function assignRejectRules(rules?: AutoRejectAmountRule[] | null) {
-  rejectRules.value = (rules ?? []).map(rule => {
+function toRuleDrafts(rules?: AutoRejectAmountRule[] | null): RejectRuleDraft[] {
+  return (rules ?? []).map(rule => {
     rejectRuleSeq += 1
     return {
       key: rejectRuleSeq,
@@ -490,6 +514,26 @@ function assignRejectRules(rules?: AutoRejectAmountRule[] | null) {
       seconds: rule.seconds ?? null,
     }
   })
+}
+
+function assignRejectRules(rules?: AutoRejectAmountRule[] | null) {
+  rejectRules.value = toRuleDrafts(rules)
+}
+
+function addDelayRule() {
+  if (delayRules.value.length >= 20) return
+  delayRules.value.push(blankRejectRule())
+}
+
+function removeDelayRule(index: number) {
+  delayRules.value.splice(index, 1)
+}
+
+function moveDelayRule(index: number, offset: number) {
+  const target = index + offset
+  if (target < 0 || target >= delayRules.value.length) return
+  const [item] = delayRules.value.splice(index, 1)
+  delayRules.value.splice(target, 0, item)
 }
 
 function assignFormFromDetail(detail: Merchant) {
@@ -527,6 +571,7 @@ function assignFormFromDetail(detail: Merchant) {
   })
   autoForwardFixedText.value = fixedAmountsToText(detail.autoForwardFixedAmounts)
   assignRejectRules(detail.autoRejectAmountRules)
+  delayRules.value = toRuleDrafts(detail.autoForwardDelayAmountRules)
 }
 
 function isMaskedSecret(value?: string | null) {
@@ -568,6 +613,7 @@ function buildSavePayload(): MerchantForm {
   const fixedText = autoForwardFixedText.value.trim()
   payload.autoForwardFixedAmounts = fixedText ? textToFixedAmounts(fixedText) : null
   payload.autoRejectAmountRules = buildRejectRules()
+  payload.autoForwardDelayAmountRules = buildDelayRules()
   return payload
 }
 
@@ -579,14 +625,19 @@ function parseRuleAmount(value: string): number | null {
   return amount
 }
 
-function buildRejectRules(): AutoRejectAmountRule[] {
-  if (rejectRules.value.length > 20) throw new Error('指定金额驳回规则最多 20 条')
-  return rejectRules.value.map((rule, index) => {
+function buildAmountRules(
+  drafts: RejectRuleDraft[],
+  label: string,
+  maxSeconds: number,
+  secondsLabel: string,
+): AutoRejectAmountRule[] {
+  if (drafts.length > 20) throw new Error(`${label}最多 20 条`)
+  return drafts.map((rule, index) => {
     const no = index + 1
     const minAmount = parseRuleAmount(rule.minAmount)
     const maxAmount = parseRuleAmount(rule.maxAmount)
     if (Number.isNaN(minAmount) || Number.isNaN(maxAmount) || (minAmount != null && maxAmount != null && minAmount > maxAmount)) {
-      throw new Error(`第 ${no} 条指定金额驳回规则：金额须大于 0，且最小金额不能大于最大金额`)
+      throw new Error(`第 ${no} 条${label}：金额须大于 0，且最小金额不能大于最大金额`)
     }
     let fixedAmounts: number[] | null = null
     const fixedText = rule.fixedText.trim()
@@ -594,18 +645,26 @@ function buildRejectRules(): AutoRejectAmountRule[] {
       try {
         fixedAmounts = JSON.parse(textToFixedAmounts(fixedText)) as number[]
       } catch {
-        throw new Error(`第 ${no} 条指定金额驳回规则：金额须大于 0，且最小金额不能大于最大金额`)
+        throw new Error(`第 ${no} 条${label}：金额须大于 0，且最小金额不能大于最大金额`)
       }
     }
     if (minAmount == null && maxAmount == null && !fixedAmounts?.length) {
-      throw new Error(`第 ${no} 条指定金额驳回规则：请填写金额区间或固定金额`)
+      throw new Error(`第 ${no} 条${label}：请填写金额区间或固定金额`)
     }
     const seconds = rule.seconds
-    if (seconds == null || !Number.isInteger(seconds) || seconds < 1 || seconds > 604800) {
-      throw new Error(`第 ${no} 条指定金额驳回规则：驳回时间须为 1~604800 秒`)
+    if (seconds == null || !Number.isInteger(seconds) || seconds < 1 || seconds > maxSeconds) {
+      throw new Error(`第 ${no} 条${label}：${secondsLabel}须为 1~${maxSeconds} 秒`)
     }
     return { minAmount, maxAmount, fixedAmounts, seconds }
   })
+}
+
+function buildRejectRules(): AutoRejectAmountRule[] {
+  return buildAmountRules(rejectRules.value, '指定金额驳回规则', 604800, '驳回时间')
+}
+
+function buildDelayRules(): AutoForwardDelayAmountRule[] {
+  return buildAmountRules(delayRules.value, '指定金额延迟转发规则', 86400, '延迟时间')
 }
 
 const rules: FormRules = {
@@ -711,6 +770,7 @@ async function openForm(row: Merchant | null) {
     Object.assign(form, { ...EMPTY_FORM, id: null })
     autoForwardFixedText.value = ''
     rejectRules.value = []
+    delayRules.value = []
   }
 }
 
