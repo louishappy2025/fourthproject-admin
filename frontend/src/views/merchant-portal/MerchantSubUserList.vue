@@ -34,12 +34,20 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="谷歌" width="90" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.googleBound ? 'success' : 'warning'" size="small">
+              {{ row.googleBound ? '已绑定' : '未绑定' }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="最后登录" prop="lastLoginAt" min-width="160">
           <template #default="{ row }">{{ row.lastLoginAt || '-' }}</template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column v-if="canResetPassword" label="操作" width="110" fixed="right">
+        <el-table-column v-if="canResetPassword" label="操作" width="200" fixed="right">
           <template #default="{ row }">
+            <el-button v-if="!row.googleBound" text type="warning" size="small" @click="handleIssueActivation(row)">签发激活码</el-button>
             <el-button text type="warning" size="small" @click="openResetPwd(row)">重置密码</el-button>
           </template>
         </el-table-column>
@@ -77,14 +85,16 @@
         <el-button type="primary" :loading="saving" @click="handleResetPwd">确定</el-button>
       </template>
     </el-dialog>
+    <ActivationCodeDialog ref="activationRef" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
-import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
+import ActivationCodeDialog from '@/components/common/ActivationCodeDialog.vue'
 import { merchantSystemApi } from '@/api/merchantSystem'
 import { useAuthStore } from '@/stores/auth'
 import type { Role, SystemUser, MerchantSubUserCreateForm } from '@/types'
@@ -99,6 +109,7 @@ const total = ref(0)
 const loading = ref(false)
 const saving = ref(false)
 const roleOptions = ref<Role[]>([])
+const activationRef = ref<InstanceType<typeof ActivationCodeDialog> | null>(null)
 
 const query = reactive({ pageNumber: 1, pageSize: 20 })
 
@@ -144,13 +155,39 @@ async function handleCreate() {
   if (!valid) return
   saving.value = true
   try {
-    await merchantSystemApi.createUser(createForm)
+    const created = await merchantSystemApi.createUser(createForm)
     ElMessage.success('创建成功')
     createVisible.value = false
     loadData()
+    if (canResetPassword.value && created?.id) {
+      const issued = await merchantSystemApi.issueGoogleActivation(created.id)
+      await activationRef.value?.open({
+        activationCode: issued.activationCode,
+        expiresAt: issued.expiresAt,
+        username: created.username,
+      })
+    }
   } finally {
     saving.value = false
   }
+}
+
+async function handleIssueActivation(row: SystemUser) {
+  try {
+    await ElMessageBox.confirm(
+      `将为「${row.username}」签发新的激活码，之前的激活码立即作废。请线下转交本人，关闭后无法再次查看。`,
+      '签发激活码',
+      { type: 'warning', confirmButtonText: '签发', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  const issued = await merchantSystemApi.issueGoogleActivation(row.id)
+  await activationRef.value?.open({
+    activationCode: issued.activationCode,
+    expiresAt: issued.expiresAt,
+    username: row.username,
+  })
 }
 
 async function toggleStatus(row: SystemUser) {

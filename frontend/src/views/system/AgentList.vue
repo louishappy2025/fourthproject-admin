@@ -45,12 +45,13 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="120" fixed="right">
+        <el-table-column label="操作" min-width="200" fixed="right">
           <template #default="{ row }">
+            <el-button v-if="canLoginWhitelist" text type="primary" size="small" @click="openLoginWhitelist(row)">登录白名单</el-button>
             <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canUpdate" text type="info" size="small" @click="openRemarkDialog(row)">备注</el-button>
             <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
-            <span v-if="!canUpdate && !canDelete" class="text-muted">—</span>
+            <span v-if="!canLoginWhitelist && !canUpdate && !canDelete" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -142,6 +143,7 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { agentApi } from '@/api/system'
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { moneyUnit } from '@/utils/settlement'
@@ -150,12 +152,23 @@ import { formatCnyYuan } from '@/utils/amountFormat'
 import { payMerchantRateError, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
 const authStore = useAuthStore()
+const router = useRouter()
 const { canWrite } = useTenantBusinessWrite()
 
 const canCreate = computed(() => canWrite.value && authStore.hasPermission('system.agent.create'))
 const canUpdate = computed(() => canWrite.value && authStore.hasPermission('system.agent.update'))
 const canDelete = computed(() => canWrite.value && authStore.hasPermission('system.agent.delete'))
 const canToggleStatus = computed(() => canWrite.value && authStore.hasPermission('system.agent.toggle_status'))
+const canLoginWhitelist = computed(() =>
+  authStore.hasPermission('system.login_whitelist.view') || authStore.hasPermission('system.login_whitelist.manage'),
+)
+
+function openLoginWhitelist(row: Agent) {
+  router.push({
+    path: '/security/login-whitelists',
+    query: { scopeType: 'agent', scopeKey: String(row.id) },
+  })
+}
 
 const list = ref<Agent[]>([])
 const total = ref(0)

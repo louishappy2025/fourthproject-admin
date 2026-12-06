@@ -136,6 +136,7 @@
                     <el-dropdown-item v-if="canViewApiInfo" command="apiInfo">对接信息</el-dropdown-item>
                     <el-dropdown-item v-if="hasDfAdminAccess" command="dfAdmin">管理员</el-dropdown-item>
                     <el-dropdown-item v-if="canUpdate" command="resetPassword">重置密码</el-dropdown-item>
+                    <el-dropdown-item v-if="canLoginWhitelist" command="loginWhitelist">登录白名单</el-dropdown-item>
                     <el-dropdown-item v-if="canUpdate" command="resetGoogle">重置谷歌</el-dropdown-item>
                     <el-dropdown-item v-if="canDelete" command="delete" class="dropdown-item-danger">删除</el-dropdown-item>
                   </el-dropdown-menu>
@@ -425,6 +426,9 @@ const canViewApiInfo = computed(() => hasPermission('withdraw.merchant.view_api_
 const canExport = computed(() => hasPermission('withdraw.merchant.export'))
 const exporting = ref(false)
 const canCreateMerchantUser = computed(() => hasPermission('system.user.create'))
+const canLoginWhitelist = computed(() =>
+  hasPermission('system.login_whitelist.view') || hasPermission('system.login_whitelist.manage'),
+)
 const merchantUserDialogRef = ref<InstanceType<typeof CreateMerchantUserDialog> | null>(null)
 const loginAccountRef = ref<InstanceType<typeof MerchantLoginAccountActions> | null>(null)
 const router = useRouter()
@@ -826,7 +830,7 @@ function buildApiInfoText(info: WithdrawMerchantApiInfo) {
 }
 
 function hasMoreActions(_row: Merchant) {
-  return canViewApiInfo.value || hasDfAdminAccess.value || canUpdate.value || canDelete.value
+  return canViewApiInfo.value || hasDfAdminAccess.value || canUpdate.value || canDelete.value || canLoginWhitelist.value
 }
 
 function handleRowCommand(command: string, row: Merchant) {
@@ -836,6 +840,11 @@ function handleRowCommand(command: string, row: Merchant) {
     router.push({ path: '/withdraw/df-admins', query: { merchantId: String(row.id) } })
   } else if (command === 'resetPassword') {
     loginAccountRef.value?.openResetPassword(row.id, row.merchantName)
+  } else if (command === 'loginWhitelist') {
+    router.push({
+      path: '/security/login-whitelists',
+      query: { scopeType: 'merchant', scopeKey: row.account },
+    })
   } else if (command === 'resetGoogle') {
     loginAccountRef.value?.resetGoogle(row.id, row.merchantName)
   } else if (command === 'delete') {

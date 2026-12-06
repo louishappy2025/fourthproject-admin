@@ -43,13 +43,15 @@
       <el-button type="primary" :loading="saving" @click="handleCreate">创建</el-button>
     </template>
   </el-dialog>
+  <ActivationCodeDialog ref="activationRef" />
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { merchantUserApi } from '@/api/system'
+import { merchantUserApi, userApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
+import ActivationCodeDialog from '@/components/common/ActivationCodeDialog.vue'
 import type { MerchantUserForm } from '@/types'
 
 const props = withDefaults(defineProps<{
@@ -61,6 +63,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ created: [] }>()
 
 const authStore = useAuthStore()
+const canIssueActivation = computed(() => authStore.hasPermission('system.user.reset_google'))
+const activationRef = ref<InstanceType<typeof ActivationCodeDialog> | null>(null)
 const visible = ref(false)
 const saving = ref(false)
 const formRef = ref<FormInstance>()
@@ -101,10 +105,18 @@ async function handleCreate() {
     if (authStore.isSuperAdmin) {
       payload.tenantId = form.tenantId
     }
-    await merchantUserApi.create(payload)
+    const created = await merchantUserApi.create(payload)
     ElMessage.success('商户登录账号创建成功')
     visible.value = false
     emit('created')
+    if (canIssueActivation.value && created?.id) {
+      const issued = await userApi.issueGoogleActivation(created.id)
+      await activationRef.value?.open({
+        activationCode: issued.activationCode,
+        expiresAt: issued.expiresAt,
+        username: created.username,
+      })
+    }
   } finally {
     saving.value = false
   }

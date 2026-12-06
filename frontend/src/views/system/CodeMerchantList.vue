@@ -49,8 +49,9 @@
           <template #default="{ row }">{{ row.remark || '-' }}</template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="220" fixed="right">
+        <el-table-column label="操作" min-width="280" fixed="right">
           <template #default="{ row }">
+            <el-button v-if="canLoginWhitelist" text type="primary" size="small" @click="openLoginWhitelist(row)">登录白名单</el-button>
             <el-button text type="primary" size="small" @click="openAccounts(row)">收款号</el-button>
             <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canAdjust" text type="success" size="small" @click="openAdjust(row)">加减款</el-button>
@@ -133,6 +134,7 @@
 <script setup lang="ts">
 defineOptions({ name: 'CodeMerchants' })
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -144,10 +146,21 @@ import { formatCnyYuan } from '@/utils/amountFormat'
 import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
 const authStore = useAuthStore()
+const router = useRouter()
 const canCreate = computed(() => authStore.hasPermission('system.code_merchant.create'))
 const canUpdate = computed(() => authStore.hasPermission('system.code_merchant.update'))
 const canToggle = computed(() => authStore.hasPermission('system.code_merchant.toggle_status'))
 const canDelete = computed(() => authStore.hasPermission('system.code_merchant.delete'))
+const canLoginWhitelist = computed(() =>
+  authStore.hasPermission('system.login_whitelist.view') || authStore.hasPermission('system.login_whitelist.manage'),
+)
+
+function openLoginWhitelist(row: CodeMerchant) {
+  router.push({
+    path: '/security/login-whitelists',
+    query: { scopeType: 'code_merchant', scopeKey: String(row.id) },
+  })
+}
 const canAdjust = computed(() => authStore.hasPermission('system.code_merchant.adjust_balance'))
 
 const loading = ref(false)

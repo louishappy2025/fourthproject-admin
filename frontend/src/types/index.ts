@@ -15,10 +15,17 @@ export interface LoginReq {
   password: string
   /** 已绑定 Google Authenticator 时必填；首次未绑定可不传 */
   googleCode?: string
+  /** 未绑定谷歌时必填，管理员签发的 8 位激活码 */
+  activationCode?: string
 }
 
-/** 登录/绑定响应状态：OK=已拿到 JWT；NEED_BIND_GOOGLE=需先扫码绑定 */
-export type LoginStatus = 'OK' | 'NEED_BIND_GOOGLE'
+/** 登录/绑定响应状态：OK=已拿到 JWT；NEED_ACTIVATION_CODE=须先填激活码；NEED_BIND_GOOGLE=需先扫码绑定 */
+export type LoginStatus = 'OK' | 'NEED_ACTIVATION_CODE' | 'NEED_BIND_GOOGLE'
+
+export interface GoogleActivationIssued {
+  activationCode: string
+  expiresAt: string
+}
 
 export interface LoginResp {
   status: LoginStatus
@@ -2332,6 +2339,8 @@ export interface SystemUser {
   status: number
   lastLoginAt?: string
   createdAt?: string
+  /** 是否已绑定谷歌验证器 */
+  googleBound?: boolean
 }
 
 export interface SystemUserForm {

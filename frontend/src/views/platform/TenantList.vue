@@ -60,9 +60,10 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="130" fixed="right">
+        <el-table-column label="操作" min-width="220" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="openForm(row)">编辑</el-button>
+            <el-button text type="primary" size="small" @click="openBackendWhitelist(row)">后台登录白名单</el-button>
             <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -187,6 +188,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -207,6 +209,14 @@ const total = ref(0)
 const loading = ref(false)
 const saving = ref(false)
 const formVisible = ref(false)
+const router = useRouter()
+
+function openBackendWhitelist(row: Tenant) {
+  router.push({
+    path: '/security/login-whitelists',
+    query: { scopeType: 'tenant', tenantId: String(row.id) },
+  })
+}
 const formRef = ref<FormInstance>()
 const query = reactive<TenantQuery>({ pageNumber: 1, pageSize: 20 })
 const regionOptions = ref<TenantRegionOptions | null>(null)

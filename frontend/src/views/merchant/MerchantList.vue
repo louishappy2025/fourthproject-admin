@@ -131,6 +131,7 @@
               <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
               <el-button v-if="canUpdate" text type="warning" size="small" @click="openLineDialog([row])">线路</el-button>
               <el-button v-if="canUpdate" text type="warning" size="small" @click="loginAccountRef?.openResetPassword(row.id, row.merchantName)">重置密码</el-button>
+              <el-button v-if="canLoginWhitelist" text type="primary" size="small" @click="openLoginWhitelist('merchant', row.account)">登录白名单</el-button>
               <el-button v-if="canUpdate" text type="danger" size="small" @click="loginAccountRef?.resetGoogle(row.id, row.merchantName)">重置谷歌</el-button>
               <el-button v-if="canDelete" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
             </div>
@@ -338,6 +339,13 @@ const canSetSettleTime = computed(() => canWrite.value && hasPermission('pay.mer
 const canExport = computed(() => hasPermission('pay.merchant.export'))
 const canAssignLine = computed(() => canWrite.value && hasPermission('pay.cashier_line.manage'))
 const canCreateMerchantUser = computed(() => hasPermission('system.user.create'))
+const canLoginWhitelist = computed(() =>
+  hasPermission('system.login_whitelist.view') || hasPermission('system.login_whitelist.manage'),
+)
+
+function openLoginWhitelist(scopeType: string, scopeKey: string) {
+  router.push({ path: '/security/login-whitelists', query: { scopeType, scopeKey } })
+}
 const merchantUserDialogRef = ref<InstanceType<typeof CreateMerchantUserDialog> | null>(null)
 const loginAccountRef = ref<InstanceType<typeof MerchantLoginAccountActions> | null>(null)
 const exporting = ref(false)

@@ -138,16 +138,23 @@ export const useAuthStore = defineStore('auth', () => {
   /**
    * 管理员/商户登录。
    * - status=OK：写入 token 并返回
+   * - status=NEED_ACTIVATION_CODE：不写 token，由登录页收集激活码后重试
    * - status=NEED_BIND_GOOGLE：不写 token，由登录页引导扫码绑定
    */
-  async function login(username: string, password: string, googleCode?: string): Promise<LoginResp> {
+  async function login(
+    username: string,
+    password: string,
+    googleCode?: string,
+    activationCode?: string,
+  ): Promise<LoginResp> {
     const payload = {
       username,
       password,
       ...(googleCode?.trim() ? { googleCode: googleCode.trim() } : {}),
+      ...(activationCode?.trim() ? { activationCode: activationCode.trim().toUpperCase() } : {}),
     }
     const resp = await authApi.login(payload, useTenantStore().tenantCode)
-    if (resp.status === 'NEED_BIND_GOOGLE') return resp
+    if (resp.status === 'NEED_ACTIVATION_CODE' || resp.status === 'NEED_BIND_GOOGLE') return resp
     applyLoginSuccess(resp)
     return resp
   }

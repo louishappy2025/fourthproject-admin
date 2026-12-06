@@ -29,6 +29,7 @@ import type {
   SettleTimeConfig,
   PayEntityStats,
   WithdrawMerchantStats,
+  GoogleActivationIssued,
 } from '@/types'
 
 export const payMerchantApi = {
@@ -67,7 +68,7 @@ export const payMerchantApi = {
     http.put(`/api/pay/merchants/${id}/login-account/password`, data),
 
   resetLoginGoogle: (id: number) =>
-    http.delete(`/api/pay/merchants/${id}/login-account/google`),
+    http.delete<GoogleActivationIssued, GoogleActivationIssued>(`/api/pay/merchants/${id}/login-account/google`),
 
   getRates: (id: number) =>
     http.get<MerchantRate[], MerchantRate[]>(`/api/pay/merchants/${id}/rates`),
@@ -176,7 +177,7 @@ export const withdrawMerchantApi = {
     http.put(`/api/withdraw/merchants/${id}/login-account/password`, data),
 
   resetLoginGoogle: (id: number) =>
-    http.delete(`/api/withdraw/merchants/${id}/login-account/google`),
+    http.delete<GoogleActivationIssued, GoogleActivationIssued>(`/api/withdraw/merchants/${id}/login-account/google`),
 
   getRates: (id: number) =>
     http.get<MerchantRate[], MerchantRate[]>(`/api/withdraw/merchants/${id}/rates`),

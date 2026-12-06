@@ -112,8 +112,7 @@
         <el-form-item label="备注">
           <el-input v-model="form.remark" placeholder="可选" />
         </el-form-item>
-        <p v-if="showPlatformHint" class="form-hint">保存后必须仍包含当前 IP，否则无法继续访问。</p>
-        <p v-else-if="!editing" class="form-hint">同一范围可以有多条，登录时取并集。未配置时不限制登录 IP。</p>
+        <p v-if="formHint" class="form-hint">{{ formHint }}</p>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
@@ -125,6 +124,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
@@ -145,16 +145,17 @@ const SCOPE_LABELS: Record<string, string> = {
 }
 
 const authStore = useAuthStore()
+const route = useRoute()
 const canManage = computed(() => authStore.hasPermission('system.login_whitelist.manage'))
 const scopeHint = computed(() =>
   authStore.isSuperAdmin
-    ? '总台范围未配置时无法登录；其他范围未配置时不限制。改动下一次请求即生效。'
-    : '只能维护本系统的商户、代理和码商。未配置时不限制登录 IP。',
+    ? '总台和系统后台未配置时无法登录；商户、代理、码商未配置时不限制。各系统白名单互不影响。改动下一次请求即生效。'
+    : '可维护本系统后台，以及本系统的商户、代理和码商。本系统后台未配置时无法登录；商户、代理、码商未配置时不限制。',
 )
 const scopeOptions = computed(() => {
   const all = Object.entries(SCOPE_LABELS).map(([value, label]) => ({ value, label }))
   if (authStore.isSuperAdmin) return all
-  return all.filter(item => item.value === 'merchant' || item.value === 'agent' || item.value === 'code_merchant')
+  return all.filter(item => item.value !== 'platform')
 })
 
 const list = ref<LoginWhitelist[]>([])
@@ -163,9 +164,9 @@ const loading = ref(false)
 const query = reactive({
   pageNumber: 1,
   pageSize: 20,
-  scopeType: '',
-  tenantId: undefined as number | undefined,
-  scopeKey: '',
+  scopeType: typeof route.query.scopeType === 'string' ? route.query.scopeType : '',
+  tenantId: Number(route.query.tenantId) > 0 ? Number(route.query.tenantId) : undefined as number | undefined,
+  scopeKey: typeof route.query.scopeKey === 'string' ? route.query.scopeKey : '',
 })
 
 const tenantOptions = ref<{ id: number; label: string }[]>([])
@@ -295,15 +296,25 @@ const targetOptions = computed(() => {
   if (form.scopeType === 'code_merchant') return codeMerchantOptions.value
   return []
 })
-const showPlatformHint = computed(() =>
-  (editing.value?.scopeType ?? form.scopeType) === 'platform',
-)
+const formHint = computed(() => {
+  const scope = editing.value?.scopeType ?? form.scopeType
+  if (scope === 'platform') return '保存后必须仍包含当前 IP，否则无法继续访问。总台未配置白名单时无法登录。'
+  if (scope === 'tenant' && !authStore.isSuperAdmin) {
+    return '保存后必须仍包含当前 IP，否则无法继续访问。本系统后台未配置白名单时无法登录。'
+  }
+  if (scope === 'tenant') return '该系统后台未配置白名单时无法登录。'
+  if (!editing.value) return '同一范围可以有多条，登录时取并集。未配置时不限制登录 IP。'
+  return ''
+})
 
 function openCreate() {
   editing.value = null
-  form.scopeType = authStore.isSuperAdmin ? 'platform' : 'merchant'
-  form.tenantId = undefined
-  form.scopeKey = ''
+  const preset = query.scopeType && scopeOptions.value.some(item => item.value === query.scopeType)
+    ? query.scopeType
+    : (authStore.isSuperAdmin ? 'platform' : 'tenant')
+  form.scopeType = preset
+  form.tenantId = authStore.isSuperAdmin && query.tenantId != null ? query.tenantId : undefined
+  form.scopeKey = query.scopeKey
   form.ipList = ''
   form.remark = ''
   dialogVisible.value = true
@@ -366,9 +377,14 @@ async function handleSave() {
 }
 
 async function handleDelete(row: LoginWhitelist) {
-  const message = row.scopeType === 'platform'
-    ? '删除后若没有其他总台白名单覆盖当前 IP，当前账号将无法继续访问。确认删除？'
-    : `确认删除这条${scopeLabel(row.scopeType)}白名单？该范围没有其他记录时，登录将不再限制 IP。`
+  let message = `确认删除这条${scopeLabel(row.scopeType)}白名单？该范围没有其他记录时，登录将不再限制 IP。`
+  if (row.scopeType === 'platform') {
+    message = '删除后若没有其他总台白名单覆盖当前 IP，当前账号将无法继续访问。确认删除？'
+  } else if (row.scopeType === 'tenant' && !authStore.isSuperAdmin) {
+    message = '删除后若没有其他本系统后台白名单覆盖当前 IP，将无法继续访问。确认删除？'
+  } else if (row.scopeType === 'tenant') {
+    message = '删除后若该系统没有其他后台白名单，该系统账号将无法登录。确认删除？'
+  }
   try {
     await ElMessageBox.confirm(message, '删除白名单', {
       type: 'warning',

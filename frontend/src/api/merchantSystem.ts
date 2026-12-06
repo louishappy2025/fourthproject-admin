@@ -8,6 +8,7 @@ import type {
   MerchantRoleCreateForm,
   MerchantRoleUpdateForm,
   MerchantSubUserCreateForm,
+  GoogleActivationIssued,
 } from '@/types'
 
 export const merchantSystemApi = {
@@ -43,4 +44,7 @@ export const merchantSystemApi = {
 
   resetUserPassword: (id: number, data: { newPassword: string }) =>
     http.put(`/api/merchant/system/users/${id}/password`, data),
+
+  issueGoogleActivation: (id: number) =>
+    http.post<GoogleActivationIssued, GoogleActivationIssued>(`/api/merchant/system/users/${id}/google-activation`),
 }

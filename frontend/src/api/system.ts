@@ -6,7 +6,7 @@ import type {
   MerchantGroup, MerchantGroupQuery, MerchantGroupForm, MerchantGroupChannel,
   MerchantGroupPayChannelBindReq, MerchantGroupWithdrawChannelBindReq,
   MerchantGroupWithdrawChannelUnbindReq,
-  CashierSupportStaff, CashierSupportStaffForm,
+  CashierSupportStaff, CashierSupportStaffForm, GoogleActivationIssued,
 } from '@/types'
 
 export const permissionApi = {
@@ -63,9 +63,13 @@ export const userApi = {
   resetPassword: (id: number, data: { newPassword: string }) =>
     http.put(`/api/system/users/${id}/reset-password`, data),
 
-  /** 重置谷歌验证（清除绑定，下次登录重新扫码）；需 system.user.reset_google */
+  /** 重置谷歌验证并签发新激活码；需 system.user.reset_google */
   resetGoogle: (id: number) =>
-    http.delete(`/api/system/users/${id}/google`),
+    http.delete<GoogleActivationIssued, GoogleActivationIssued>(`/api/system/users/${id}/google`),
+
+  /** 为未绑定谷歌的账号签发激活码；需 system.user.reset_google */
+  issueGoogleActivation: (id: number) =>
+    http.post<GoogleActivationIssued, GoogleActivationIssued>(`/api/system/users/${id}/google-activation`),
 
   /** 删除管理员账号；需 system.user.delete，请求体为操作人自己的谷歌验证码 */
   delete: (id: number, data: DeleteSystemUserReq) =>
