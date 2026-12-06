@@ -133,8 +133,8 @@ const showBelongCol = computed(() =>
 )
 const scopeHint = computed(() =>
   authStore.isSuperAdmin
-    ? '全局生效；解封会清除该 IP 下的全部封锁记录'
-    : '仅作用于本系统；解封只解除本系统名下的封锁',
+    ? '封锁对全部后台登录生效。解封会清除该 IP 的全部封锁记录。'
+    : '只拦截登录本系统。登录失败次数只在本系统累计。解封只解除本系统的封锁。',
 )
 
 const lockMode = ref<'minutes' | 'until' | 'permanent'>('minutes')
@@ -249,6 +249,7 @@ onMounted(() => {
 .page-title-text {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 12px;
   min-width: 0;
 }
@@ -257,6 +258,7 @@ onMounted(() => {
   font-size: 13px;
   font-weight: 500;
   color: #334155;
+  line-height: 1.5;
 }
 
 .action-card {

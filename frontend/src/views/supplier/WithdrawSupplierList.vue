@@ -69,7 +69,7 @@
           <el-input v-model="form.secretKey" placeholder="请输入" show-password />
         </el-form-item>
         <el-form-item v-else label="密钥">
-          <span class="text-muted" style="font-size:12px">编辑时密钥不可修改，请使用「改密钥」功能</span>
+          <span class="text-muted" style="font-size:12px">密钥保存后不再显示。如需更换，请使用「改密钥」。</span>
         </el-form-item>
         <el-form-item label="提单地址">
           <el-input v-model="form.orderSubmitUrl" placeholder="https://" />

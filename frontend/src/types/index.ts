@@ -880,6 +880,7 @@ export interface Merchant {
   manualSubmitEnabled?: number
   manualSubmitEnabledName?: string
   notifyUrl?: string
+  /** 列表和详情不再返回。查看请走对接信息接口 */
   secretKey?: string
   /** 1 表示测试商户；收银台可与测试产品联动 testOrder */
   isTest?: number
@@ -1303,6 +1304,7 @@ export interface Supplier {
   supplierName: string
   serviceName?: string
   merchantIdentifier?: string
+  /** 列表和详情一律为脱敏值，不能当真实密钥回写。更换走改密钥接口 */
   secretKey?: string
   orderSubmitUrl?: string
   queryStatusUrl?: string
@@ -1363,6 +1365,7 @@ export interface WithdrawSupplier {
   supplierName: string
   serviceName?: string
   merchantIdentifier?: string
+  /** 列表和详情一律为脱敏值，不能当真实密钥回写。更换走改密钥接口 */
   secretKey?: string
   orderSubmitUrl?: string
   queryStatusUrl?: string
