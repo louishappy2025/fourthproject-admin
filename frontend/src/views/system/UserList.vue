@@ -2,9 +2,10 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>用户管理</h2>
-      <div v-if="canCreate" style="display: flex; gap: 10px">
-        <el-button type="success" :icon="Plus" @click="merchantUserDialogRef?.open()">新增商户账号</el-button>
-        <el-button type="primary" :icon="Plus" @click="openCreateForm">新增用户</el-button>
+      <div class="title-actions">
+        <el-button v-if="canKickAll" type="danger" plain @click="handleKickAll">强制所有账号下线</el-button>
+        <el-button v-if="canCreate" type="success" :icon="Plus" @click="merchantUserDialogRef?.open()">新增商户账号</el-button>
+        <el-button v-if="canCreate" type="primary" :icon="Plus" @click="openCreateForm">新增用户</el-button>
       </div>
     </div>
 
@@ -55,12 +56,13 @@
         </el-table-column>
         <el-table-column label="最后登录" prop="lastLoginAt" min-width="160" />
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="260" fixed="right">
+        <el-table-column label="操作" min-width="340" fixed="right">
           <template #default="{ row }">
+            <el-button v-if="canToggleStatus" text type="danger" size="small" @click="handleKick(row)">强制下线</el-button>
             <el-button v-if="canResetPassword" text type="warning" size="small" @click="openResetPwd(row)">重置密码</el-button>
             <el-button v-if="canResetGoogle" text type="danger" size="small" @click="handleResetGoogle(row)">重置谷歌</el-button>
             <el-button v-if="canDeleteRow(row)" text type="danger" size="small" @click="openDelete(row)">删除</el-button>
-            <span v-if="!canResetPassword && !canResetGoogle && !canDeleteRow(row)" class="text-muted">—</span>
+            <span v-if="!canToggleStatus && !canResetPassword && !canResetGoogle && !canDeleteRow(row)" class="text-muted">—</span>
           </template>
         </el-table-column>
       </PageTable>
@@ -138,6 +140,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -148,9 +151,11 @@ import { useAuthStore } from '@/stores/auth'
 import type { SystemUser, SystemUserForm, SystemUserQuery, RoleOption } from '@/types'
 
 const authStore = useAuthStore()
+const router = useRouter()
 
 const canCreate = computed(() => authStore.hasPermission('system.user.create'))
 const canToggleStatus = computed(() => authStore.hasPermission('system.user.toggle_status'))
+const canKickAll = computed(() => canToggleStatus.value && authStore.isSuperAdmin)
 const canResetPassword = computed(() => authStore.hasPermission('system.user.reset_password'))
 const canResetGoogle = computed(() => authStore.hasPermission('system.user.reset_google'))
 const canDelete = computed(() => authStore.hasPermission('system.user.delete'))
@@ -248,6 +253,10 @@ async function handleCreate() {
 
 async function toggleStatus(row: SystemUser) {
   await userApi.updateStatus(row.id, { status: row.status })
+  if (row.status === 0 && isCurrentUser(row)) {
+    leaveAfterSelfKick()
+    return
+  }
   ElMessage.success('状态已更新')
 }
 
@@ -263,15 +272,19 @@ async function handleResetPwd() {
   saving.value = true
   try {
     await userApi.resetPassword(currentUserId.value, { newPassword: resetForm.newPassword })
-    ElMessage.success('密码重置成功')
     resetPwdVisible.value = false
+    if (authStore.user?.adminUserId === currentUserId.value) {
+      leaveAfterSelfKick()
+      return
+    }
+    ElMessage.success('密码重置成功')
   } finally { saving.value = false }
 }
 
 async function handleResetGoogle(row: SystemUser) {
   try {
     await ElMessageBox.confirm(
-      `确认重置用户「${row.username}」的谷歌验证？重置后该用户下次登录需重新扫码绑定。`,
+      `确认重置用户「${row.username}」的谷歌验证？重置后该用户下次登录需重新扫码绑定，当前登录也会立即失效。`,
       '重置谷歌验证',
       { type: 'warning', confirmButtonText: '确认重置', cancelButtonText: '取消' },
     )
@@ -280,6 +293,59 @@ async function handleResetGoogle(row: SystemUser) {
   }
   await userApi.resetGoogle(row.id)
   ElMessage.success('谷歌验证已重置')
+  if (isCurrentUser(row)) leaveAfterSelfKick()
+}
+
+function isCurrentUser(row: SystemUser) {
+  return authStore.user?.adminUserId === row.id
+}
+
+function leaveAfterSelfKick() {
+  authStore.clearAuth()
+  ElMessage.success('登录已失效，请重新登录')
+  router.replace({ name: 'Login' })
+}
+
+function kickErrorMessage(error: unknown) {
+  const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message
+  return message || '强制下线失败'
+}
+
+async function handleKick(row: SystemUser) {
+  try {
+    await ElMessageBox.confirm(
+      `确定强制「${row.username}」下线？该账号当前的登录会立即失效，需要重新登录。`,
+      '强制下线',
+      { type: 'warning', confirmButtonText: '确认下线', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await userApi.kick(row.id)
+  } catch (error) {
+    ElMessage.error(kickErrorMessage(error))
+    return
+  }
+  if (isCurrentUser(row)) {
+    leaveAfterSelfKick()
+    return
+  }
+  ElMessage.success(`「${row.username}」已强制下线`)
+}
+
+async function handleKickAll() {
+  try {
+    await ElMessageBox.confirm(
+      '所有后台账号当前的登录都会立即失效，包括当前账号。确认后将返回登录页。',
+      '强制所有账号下线',
+      { type: 'warning', confirmButtonText: '确认下线', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  await userApi.kickAll()
+  leaveAfterSelfKick()
 }
 
 function openDelete(row: SystemUser) {
@@ -304,7 +370,7 @@ onMounted(() => { loadData(); loadRoleOptions() })
 </script>
 
 <style scoped>
-.text-muted { color: #334155; font-size: 13px; }
+.title-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .form-hint { font-size: 12px; color: #334155; margin-top: 6px; line-height: 1.4; }
 .delete-warning { margin: 0 0 16px; color: #374151; line-height: 1.5; }
 </style>

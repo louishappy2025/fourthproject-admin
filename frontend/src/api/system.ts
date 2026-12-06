@@ -70,6 +70,14 @@ export const userApi = {
   /** 删除管理员账号；需 system.user.delete，请求体为操作人自己的谷歌验证码 */
   delete: (id: number, data: DeleteSystemUserReq) =>
     http.delete(`/api/system/users/${id}`, { data }),
+
+  /** 强制单个账号下线；需 system.user.toggle_status，此前签发的令牌立即失效 */
+  kick: (id: number) =>
+    http.post(`/api/system/users/${id}/kick`, undefined, { skipErrorToast: true }),
+
+  /** 强制所有后台账号下线；仅总台，成功后当前登录也会失效 */
+  kickAll: () =>
+    http.post('/api/system/users/kick-all'),
 }
 
 export const merchantUserApi = {
