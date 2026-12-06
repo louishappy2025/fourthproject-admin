@@ -5,6 +5,7 @@
     </div>
 
     <div class="table-card cashier-card">
+      <el-alert type="info" show-icon :closable="false" class="hint-alert" title="后台下单入口已关闭。商户仍可通过商户接口或商户门户提交代付。" />
       <el-alert v-if="testOrder" type="warning" show-icon :closable="false" class="hint-alert">
         当前为<strong>测试单</strong>，提交后不会真实出款。
       </el-alert>
@@ -137,7 +138,7 @@
       </div>
 
       <div class="batch-actions">
-        <el-button type="primary" size="large" :loading="submitting" @click="submit">提交下单</el-button>
+        <el-button type="primary" size="large" :loading="submitting" disabled @click="submit">提交下单</el-button>
         <el-button size="large" @click="reset">重置</el-button>
       </div>
 
@@ -336,30 +337,7 @@ function applyResults(batchResults: CashierBatchItemResult[]) {
 }
 
 async function submit() {
-  if (merchantId.value == null) {
-    ElMessage.warning('请选择代付商户')
-    return
-  }
-  if (rows.value.length === 0) {
-    ElMessage.warning('请至少添加一行')
-    return
-  }
-
-  rows.value.forEach((row) => {
-    row.errorMessage = undefined
-  })
-  results.value = []
-
-  for (let i = 0; i < rows.value.length; i++) {
-    const err = validateRow(rows.value[i], i)
-    if (err) {
-      ElMessage.warning(err)
-      return
-    }
-  }
-
-  googleCode.value = ''
-  confirmVisible.value = true
+  ElMessage.warning('后台下单入口已关闭。商户仍可通过商户接口或商户门户提交代付')
 }
 
 function buildSubmitPayload(): Parameters<typeof withdrawApi.cashierBatch>[0] {
@@ -387,24 +365,8 @@ function buildSubmitPayload(): Parameters<typeof withdrawApi.cashierBatch>[0] {
 }
 
 async function confirmSubmit() {
-  submitting.value = true
-  try {
-    const res = await withdrawApi.cashierBatch(buildSubmitPayload())
-    applyResults(res.results ?? [])
-    const okCount = (res.results ?? []).filter((r) => r.success).length
-    const failCount = (res.results ?? []).length - okCount
-    if (failCount === 0) {
-      ElMessage.success(`全部下单成功，共 ${okCount} 笔`)
-      confirmVisible.value = false
-    } else if (okCount > 0) {
-      ElMessage.warning(`成功 ${okCount} 笔，失败 ${failCount} 笔`)
-      confirmVisible.value = false
-    } else {
-      ElMessage.error('全部下单失败')
-    }
-  } finally {
-    submitting.value = false
-  }
+  ElMessage.warning('后台下单入口已关闭。商户仍可通过商户接口或商户门户提交代付')
+  confirmVisible.value = false
 }
 
 function reset() {

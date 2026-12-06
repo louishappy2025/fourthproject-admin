@@ -5,6 +5,7 @@
     </div>
 
     <div class="table-card cashier-card">
+      <el-alert type="info" show-icon :closable="false" class="hint-alert" title="后台下单入口已关闭，请通过商户接口下单。" />
       <el-alert v-if="isTestContext" type="warning" show-icon :closable="false" class="hint-alert">
         当前为<strong>测试单</strong>，提交后不会真实收款。正式业务请勿勾选测试单或使用测试产品。
       </el-alert>
@@ -66,7 +67,7 @@
         </el-form-item>
 
         <el-form-item>
-          <el-button type="primary" :loading="submitting" :disabled="needsMemberId" @click="submit">提交下单</el-button>
+          <el-button type="primary" :loading="submitting" disabled @click="submit">提交下单</el-button>
           <el-button @click="reset">重置</el-button>
         </el-form-item>
       </el-form>
@@ -94,7 +95,6 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { payApi } from '@/api/pay'
 import { payMerchantApi } from '@/api/merchant'
 import { payProductApi } from '@/api/product'
 import type { MerchantOption, ProductOption, CashierCreateResponse } from '@/types'
@@ -194,41 +194,7 @@ async function loadOptions() {
 }
 
 async function submit() {
-  const valid = await formRef.value?.validate().catch(() => false)
-  if (!valid) return
-  if (needsMemberId.value) {
-    ElMessage.warning('该产品需要付款会员 ID，请通过商户接口下单')
-    return
-  }
-  if (isPagePayMode.value && form.testOrder) {
-    ElMessage.warning('收银台类产品不支持测试单')
-    return
-  }
-
-  const extraParams = form.extraParams.trim() ? validateExtraParams() : undefined
-  if (form.extraParams.trim() && extraParams === undefined) return
-
-  submitting.value = true
-  result.value = null
-  try {
-    const payload: Parameters<typeof payApi.cashier>[0] = {
-      merchantId: form.merchantId!,
-      productId: form.productId!,
-      amount: form.amount,
-      merchantOrderNo: form.merchantOrderNo.trim(),
-      testOrder: form.testOrder,
-    }
-    const notifyUrl = form.notifyUrl.trim()
-    if (notifyUrl) payload.notifyUrl = notifyUrl
-    if (form.clientIp.trim()) payload.clientIp = form.clientIp.trim()
-    if (extraParams) payload.extraParams = extraParams
-
-    const res = await payApi.cashier(payload)
-    result.value = res
-    ElMessage.success(res.payUrl && res.status === 'created' ? '已生成付款链接' : '下单成功')
-  } finally {
-    submitting.value = false
-  }
+  ElMessage.warning('后台下单入口已关闭，请通过商户接口下单')
 }
 
 function reset() {

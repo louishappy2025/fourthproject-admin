@@ -27,7 +27,7 @@
             <span>付款人</span>
             <span class="payer-name-cell">
               <strong class="emph">{{ order.payerRealName || '-' }}</strong>
-              <el-button link type="primary" size="small" :loading="renaming" @click="editPayerName">修改</el-button>
+              <el-button v-if="canOperateOrders" link type="primary" size="small" :loading="renaming" @click="editPayerName">修改</el-button>
             </span>
           </div>
           <div v-if="order.payerStats" class="payer-stats">
@@ -162,10 +162,11 @@ const emit = defineEmits<{ success: [] }>()
 
 const appStore = useAppStore()
 const authStore = useAuthStore()
-const canBlacklistUser = computed(() => authStore.hasPermission('cashier.blacklist.manage'))
-const canApprove = computed(() => !!order.value && hasMatchReviewAction(order.value, 'approve'))
-const canReject = computed(() => !!order.value && hasMatchReviewAction(order.value, 'reject'))
-const canMarkAbnormal = computed(() => !!order.value && hasMatchReviewAction(order.value, 'mark-abnormal'))
+const canOperateOrders = computed(() => !authStore.isSuperAdmin)
+const canBlacklistUser = computed(() => canOperateOrders.value && authStore.hasPermission('cashier.blacklist.manage'))
+const canApprove = computed(() => canOperateOrders.value && !!order.value && hasMatchReviewAction(order.value, 'approve'))
+const canReject = computed(() => canOperateOrders.value && !!order.value && hasMatchReviewAction(order.value, 'reject'))
+const canMarkAbnormal = computed(() => canOperateOrders.value && !!order.value && hasMatchReviewAction(order.value, 'mark-abnormal'))
 
 const visible = ref(false)
 const loading = ref(false)

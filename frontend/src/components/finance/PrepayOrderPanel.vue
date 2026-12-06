@@ -344,7 +344,7 @@ import { calcEffectiveRate, calcCnyFromUsdtWithMarkup, calcUsdtFromCny, displayC
 import type { PrepayOrder, PrepayOrderQuery, PrepayOrderStats, OkxRateItem, MerchantSelectInfo } from '@/types'
 
 const authStore = useAuthStore()
-const canManage = computed(() => authStore.hasPermission('finance.prepay.manage'))
+const canManage = computed(() => !authStore.isSuperAdmin && authStore.hasPermission('finance.prepay.manage'))
 const canExport = computed(() => authStore.hasPermission('finance.prepay.export'))
 const exporting = ref(false)
 

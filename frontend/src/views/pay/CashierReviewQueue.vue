@@ -56,7 +56,7 @@
           @click="copyText(row.cashierUrl)"
         >复制链接</el-button>
         <el-button
-          v-if="canShowPayMatchReview(row)"
+          v-if="canOperateOrders && canShowPayMatchReview(row)"
           type="primary"
           class="review-card-btn"
           @click="openReview(row)"
@@ -141,7 +141,7 @@
           <template #default="{ row }">
             <div v-if="canShowPayMatchReview(row) || row.cashierUrl" class="review-ops">
               <el-button
-                v-if="canShowPayMatchReview(row)"
+                v-if="canOperateOrders && canShowPayMatchReview(row)"
                 text
                 type="primary"
                 size="small"
@@ -168,6 +168,7 @@
 <script setup lang="ts">
 defineOptions({ name: 'PayCashierReview' })
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import { Refresh } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
@@ -182,6 +183,8 @@ import { formatCnyYuan } from '@/utils/amountFormat'
 import { nowMsWithSkew, parseCstMs, syncServerClock } from '@/utils/serverClock'
 
 const appStore = useAppStore()
+const authStore = useAuthStore()
+const canOperateOrders = computed(() => !authStore.isSuperAdmin)
 const list = ref<PayOrder[]>([])
 const total = ref(0)
 const loading = ref(false)

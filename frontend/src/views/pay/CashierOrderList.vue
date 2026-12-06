@@ -366,8 +366,9 @@ import { withMoney } from '@/utils/settlement'
 import { parseCstMs } from '@/utils/serverClock'
 
 const authStore = useAuthStore()
-const canMatchReview = computed(() => authStore.hasPermission('pay.order.match_review'))
-const canReverse = computed(() => authStore.hasPermission('pay.order.reverse'))
+const canOperateOrders = computed(() => !authStore.isSuperAdmin)
+const canMatchReview = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.match_review'))
+const canReverse = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canExport = computed(() => authStore.hasPermission('pay.order.export'))
 const exporting = ref(false)

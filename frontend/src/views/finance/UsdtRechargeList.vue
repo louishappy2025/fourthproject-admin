@@ -272,7 +272,7 @@ import { moneyAdornment, moneyUnit, withMoney } from '@/utils/settlement'
 import type { UsdtRechargeOrder, UsdtRechargeQuery, UsdtRechargeStats, OkxRateItem, MerchantSelectInfo } from '@/types'
 
 const authStore = useAuthStore()
-const canManage = computed(() => authStore.hasPermission('finance.usdt_recharge.manage'))
+const canManage = computed(() => !authStore.isSuperAdmin && authStore.hasPermission('finance.usdt_recharge.manage'))
 const canExport = computed(() => authStore.hasPermission('finance.usdt_recharge.export'))
 const exporting = ref(false)
 

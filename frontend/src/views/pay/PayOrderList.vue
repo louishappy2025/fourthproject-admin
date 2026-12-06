@@ -352,15 +352,16 @@ import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canS
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
 const authStore = useAuthStore()
-const canNotifyRetry = computed(() => authStore.hasPermission('pay.order.notify_retry'))
-const canForward = computed(() => authStore.hasPermission('pay.order.forward'))
-const canMarkSuccess = computed(() => authStore.hasPermission('pay.order.mark_success'))
-const canMarkFailed = computed(() => authStore.hasPermission('pay.order.mark_failed'))
-const canAdjustAmount = computed(() => authStore.hasPermission('pay.order.adjust_amount'))
-const canReverse = computed(() => authStore.hasPermission('pay.order.reverse'))
+const canOperateOrders = computed(() => !authStore.isSuperAdmin)
+const canNotifyRetry = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.notify_retry'))
+const canForward = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.forward'))
+const canMarkSuccess = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.mark_success'))
+const canMarkFailed = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.mark_failed'))
+const canAdjustAmount = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.adjust_amount'))
+const canReverse = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.reverse'))
 const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canExport = computed(() => authStore.hasPermission('pay.order.export'))
-const canManage = computed(() => authStore.hasPermission('pay.order.manage'))
+const canManage = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.manage'))
 
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 const exporting = ref(false)

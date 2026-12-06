@@ -581,26 +581,31 @@ import { formatBackendCny, formatBackendCnyYuan, formatCalcCnyYuanOrDash, format
 import { withMoney } from '@/utils/settlement'
 
 const authStore = useAuthStore()
-const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
-const canUrgeReject = computed(() => authStore.hasPermission('withdraw.order.urge_reject'))
-const canUrgeUrgent = computed(() => authStore.hasPermission('withdraw.order.urge_urgent'))
-const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
-const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
-const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
-const canReject = computed(() => authStore.hasPermission('withdraw.order.reject'))
-const canMatchControl = computed(() => authStore.hasPermission('withdraw.order.match_control'))
-const canManage = computed(() => authStore.hasPermission('withdraw.order.manage'))
-const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
-const canCompensateRefund = computed(() => authStore.hasPermission('withdraw.order.compensate_refund'))
-const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
+const canOperateOrders = computed(() => !authStore.isSuperAdmin)
+const canNotifyRetry = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.notify_retry'))
+const canUrgeReject = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.urge_reject'))
+const canUrgeUrgent = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.urge_urgent'))
+const canForward = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.forward'))
+const canMarkSuccess = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.mark_success'))
+const canMarkFailed = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.mark_failed'))
+const canReject = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.reject'))
+const canMatchControl = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.match_control'))
+const canManage = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.manage'))
+const canReverse = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.reverse'))
+const canCompensateRefund = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.compensate_refund'))
+const canSplit = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.split'))
 // 父单标记：优先用独立权限，兜底复用普通 mark 权限（后端未配置新权限时仍可用）
 const canSplitMarkSuccess = computed(() =>
-  authStore.hasPermission('withdraw.order.split_mark_success') ||
-  authStore.hasPermission('withdraw.order.mark_success'),
+  canOperateOrders.value && (
+    authStore.hasPermission('withdraw.order.split_mark_success') ||
+    authStore.hasPermission('withdraw.order.mark_success')
+  ),
 )
 const canSplitMarkFailed = computed(() =>
-  authStore.hasPermission('withdraw.order.split_mark_failed') ||
-  authStore.hasPermission('withdraw.order.mark_failed'),
+  canOperateOrders.value && (
+    authStore.hasPermission('withdraw.order.split_mark_failed') ||
+    authStore.hasPermission('withdraw.order.mark_failed')
+  ),
 )
 const canOpLog = computed(() => authStore.hasPermission('withdraw.order.op_log'))
 const canExport = computed(() => authStore.hasPermission('withdraw.order.export'))

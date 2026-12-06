@@ -203,7 +203,7 @@ import { calcCnyFromUsdt } from '@/utils/usdtAmountCalc'
 import type { SupplierOption, SupplierPrepayOrder, SupplierPrepayQuery, SupplierPrepayCreateReq } from '@/types'
 
 const authStore = useAuthStore()
-const canManage = computed(() => authStore.hasPermission('finance.supplier_prepay.manage'))
+const canManage = computed(() => !authStore.isSuperAdmin && authStore.hasPermission('finance.supplier_prepay.manage'))
 
 const loading = ref(false)
 const list = ref<SupplierPrepayOrder[]>([])

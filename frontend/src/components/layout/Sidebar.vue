@@ -56,7 +56,6 @@
           <el-menu-item index="/pay/suppliers">支付供应商</el-menu-item>
           <el-menu-item index="/pay/channels">支付通道</el-menu-item>
           <el-menu-item index="/pay/products">支付产品</el-menu-item>
-          <el-menu-item index="/pay/cashier">收银台(支付)</el-menu-item>
         </el-sub-menu>
 
         <!-- 代付管理（只读）-->
@@ -71,7 +70,6 @@
           <el-menu-item index="/withdraw/suppliers">代付供应商</el-menu-item>
           <el-menu-item index="/withdraw/channels">代付通道</el-menu-item>
           <el-menu-item index="/withdraw/products">代付产品</el-menu-item>
-          <el-menu-item index="/withdraw/cashier">收银台(代付)</el-menu-item>
           <el-menu-item index="/withdraw/blacklist">账号黑名单</el-menu-item>
         </el-sub-menu>
 
@@ -164,7 +162,6 @@
           <el-menu-item v-if="showPaySuppliers" index="/pay/suppliers">支付供应商</el-menu-item>
           <el-menu-item v-if="showPayChannels"  index="/pay/channels">支付通道</el-menu-item>
           <el-menu-item v-if="showPayProducts"  index="/pay/products">支付产品</el-menu-item>
-          <el-menu-item v-if="showPayCashier"   index="/pay/cashier">收银台(支付)</el-menu-item>
         </el-sub-menu>
 
         <!-- 代付管理 -->
@@ -179,7 +176,6 @@
           <el-menu-item v-if="showWithdrawSuppliers" index="/withdraw/suppliers">代付供应商</el-menu-item>
           <el-menu-item v-if="showWithdrawChannels"  index="/withdraw/channels">代付通道</el-menu-item>
           <el-menu-item v-if="showWithdrawProducts"  index="/withdraw/products">代付产品</el-menu-item>
-          <el-menu-item v-if="showWithdrawCashier"   index="/withdraw/cashier">收银台(代付)</el-menu-item>
           <el-menu-item v-if="showBlacklist"         index="/withdraw/blacklist">账号黑名单</el-menu-item>
         </el-sub-menu>
 
@@ -290,7 +286,6 @@ const showWithdrawDfAdminMenu = computed(
 // 支付管理
 const showPayOrders    = computed(() => authStore.hasPermission('pay.order.view'))
 const showCashierReview = computed(() => authStore.hasPermission('pay.order.match_review'))
-const showPayCashier   = computed(() => authStore.hasPermission('pay.order.manage'))
 const showPayMerchants = computed(() => authStore.hasPermission('pay.merchant.view'))
 const showCashierLines = computed(() => authStore.hasPermission('pay.cashier_line.view'))
 const showPaySuppliers = computed(() => authStore.hasPermission('pay.supplier.view'))
@@ -306,7 +301,7 @@ const showCashierMember = computed(() =>
 )
 const showReceiptMail = computed(() => authStore.hasPermission('cashier.receipt_mail.view'))
 const showPayMenu = computed(() =>
-  showPayOrders.value || showPayCashier.value || showPayMerchants.value ||
+  showPayOrders.value || showPayMerchants.value ||
   showPaySuppliers.value || showPayChannels.value || showPayProducts.value ||
   showCashierBlacklist.value || showCashierMember.value || showCashierReview.value ||
   showCashierLines.value || showReceiptMail.value,
@@ -314,7 +309,6 @@ const showPayMenu = computed(() =>
 
 // 代付管理
 const showWithdrawOrders    = computed(() => authStore.hasPermission('withdraw.order.view'))
-const showWithdrawCashier   = computed(() => authStore.hasPermission('withdraw.order.manage'))
 const showWithdrawMerchants = computed(() => authStore.hasPermission('withdraw.merchant.view'))
 const showWithdrawSuppliers = computed(() => authStore.hasPermission('withdraw.supplier.view'))
 const showWithdrawChannels  = computed(() => authStore.hasPermission('withdraw.channel.view'))
@@ -329,7 +323,7 @@ const showBlacklist = computed(() =>
   authStore.hasPermission('blacklist.manage'),
 )
 const showWithdrawMenu = computed(() =>
-  showWithdrawOrders.value || showWithdrawCashier.value || showWithdrawMerchants.value ||
+  showWithdrawOrders.value || showWithdrawMerchants.value ||
   showWithdrawSuppliers.value || showWithdrawChannels.value || showWithdrawProducts.value ||
   showWithdrawDfAdmin.value || showBlacklist.value,
 )

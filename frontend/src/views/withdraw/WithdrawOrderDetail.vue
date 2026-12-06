@@ -560,23 +560,28 @@ function onSplitAmountChange(changedIdx: number) {
   tail.forEach((item, i) => { item.amount = amounts[i] ?? 0 })
 }
 
-const canNotifyRetry = computed(() => authStore.hasPermission('withdraw.order.notify_retry'))
-const canUrgeReject = computed(() => authStore.hasPermission('withdraw.order.urge_reject'))
-const canUrgeUrgent = computed(() => authStore.hasPermission('withdraw.order.urge_urgent'))
-const canForward = computed(() => authStore.hasPermission('withdraw.order.forward'))
-const canMatchControl = computed(() => authStore.hasPermission('withdraw.order.match_control'))
-const canMarkSuccess = computed(() => authStore.hasPermission('withdraw.order.mark_success'))
-const canMarkFailed = computed(() => authStore.hasPermission('withdraw.order.mark_failed'))
-const canReverse = computed(() => authStore.hasPermission('withdraw.order.reverse'))
-const canCompensateRefund = computed(() => authStore.hasPermission('withdraw.order.compensate_refund'))
-const canSplit = computed(() => authStore.hasPermission('withdraw.order.split'))
+const canOperateOrders = computed(() => !authStore.isSuperAdmin)
+const canNotifyRetry = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.notify_retry'))
+const canUrgeReject = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.urge_reject'))
+const canUrgeUrgent = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.urge_urgent'))
+const canForward = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.forward'))
+const canMatchControl = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.match_control'))
+const canMarkSuccess = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.mark_success'))
+const canMarkFailed = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.mark_failed'))
+const canReverse = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.reverse'))
+const canCompensateRefund = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.compensate_refund'))
+const canSplit = computed(() => canOperateOrders.value && authStore.hasPermission('withdraw.order.split'))
 const canSplitMarkSuccess = computed(() =>
-  authStore.hasPermission('withdraw.order.split_mark_success') ||
-  authStore.hasPermission('withdraw.order.mark_success'),
+  canOperateOrders.value && (
+    authStore.hasPermission('withdraw.order.split_mark_success') ||
+    authStore.hasPermission('withdraw.order.mark_success')
+  ),
 )
 const canSplitMarkFailed = computed(() =>
-  authStore.hasPermission('withdraw.order.split_mark_failed') ||
-  authStore.hasPermission('withdraw.order.mark_failed'),
+  canOperateOrders.value && (
+    authStore.hasPermission('withdraw.order.split_mark_failed') ||
+    authStore.hasPermission('withdraw.order.mark_failed')
+  ),
 )
 const canOpLog = computed(() => authStore.hasPermission('withdraw.order.op_log'))
 
