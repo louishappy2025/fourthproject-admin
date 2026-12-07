@@ -105,18 +105,19 @@ export const payApi = {
   matchFail: (platformOrderNo: string, reason: string, expectedStatus?: string | null) =>
     http.post(`/api/pay/orders/${platformOrderNo}/match-fail`, { reason }, orderWriteConfig(expectedStatus)),
 
-  matchDirectSuccess: (platformOrderNo: string) =>
-    http.post(`/api/pay/orders/${platformOrderNo}/match-direct-success`),
+  matchDirectSuccess: (platformOrderNo: string, expectedStatus?: string | null) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/match-direct-success`, {}, orderWriteConfig(expectedStatus)),
 
-  supplement: (platformOrderNo: string) =>
-    http.post(`/api/pay/orders/${platformOrderNo}/supplement`),
+  supplement: (platformOrderNo: string, expectedStatus?: string | null) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/supplement`, {}, orderWriteConfig(expectedStatus)),
 
-  matchUploadProof: (platformOrderNo: string, files: File[]) => {
+  matchUploadProof: (platformOrderNo: string, files: File[], expectedStatus?: string | null) => {
     const data = new FormData()
     for (const file of files) data.append('files', file)
     return http.post(`/api/pay/orders/${platformOrderNo}/match-upload-proof`, data, {
       headers: { 'Content-Type': 'multipart/form-data' },
       timeout: 60000,
+      ...orderWriteConfig(expectedStatus),
     })
   },
 

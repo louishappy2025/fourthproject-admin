@@ -611,7 +611,7 @@ async function handleUploadProof(row: PayOrder) {
   if (!files?.length) return
   uploadingId.value = row.platformOrderNo
   try {
-    await payApi.matchUploadProof(row.platformOrderNo, files)
+    await payApi.matchUploadProof(row.platformOrderNo, files, row.status)
     ElMessage.success('凭证已上传，订单进入待审核')
     loadData()
   } catch (err) {
@@ -634,7 +634,7 @@ async function handleDirectSuccess(row: PayOrder) {
   }
   directingId.value = row.platformOrderNo
   try {
-    await payApi.matchDirectSuccess(row.platformOrderNo)
+    await payApi.matchDirectSuccess(row.platformOrderNo, row.status)
     ElMessage.success('已强制标记成功')
     loadData()
   } catch (err) {
@@ -657,7 +657,7 @@ async function handleSupplement(row: PayOrder) {
   }
   supplementingId.value = row.platformOrderNo
   try {
-    await payApi.supplement(row.platformOrderNo)
+    await payApi.supplement(row.platformOrderNo, row.status)
     ElMessage.success('补单成功')
     loadData()
   } catch (err) {

@@ -678,7 +678,7 @@ async function handleUploadProof() {
   if (!files?.length) return
   reviewing.value = 'upload'
   try {
-    await payApi.matchUploadProof(platformOrderNo.value, files)
+    await payApi.matchUploadProof(platformOrderNo.value, files, order.value.status)
     ElMessage.success('凭证已上传，订单进入待审核')
     reload()
   } catch (err) {
@@ -701,7 +701,7 @@ async function handleDirectSuccess() {
   }
   reviewing.value = 'direct'
   try {
-    await payApi.matchDirectSuccess(platformOrderNo.value)
+    await payApi.matchDirectSuccess(platformOrderNo.value, order.value.status)
     ElMessage.success('已强制标记成功')
     reload()
   } catch (err) {
@@ -724,7 +724,7 @@ async function handleSupplement() {
   }
   reviewing.value = 'supplement'
   try {
-    await payApi.supplement(platformOrderNo.value)
+    await payApi.supplement(platformOrderNo.value, order.value.status)
     ElMessage.success('补单成功')
     reload()
   } catch (err) {
