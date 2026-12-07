@@ -49,7 +49,15 @@
             {{ row.apiDomain || '—' }}
           </template>
         </el-table-column>
-        <el-table-column label="状态" min-width="120" align="center">
+        <el-table-column label="登录 IP" width="96" align="center">
+          <template #default="{ row }">
+            <el-tooltip v-if="row.loginIpCheckEnabled === false" content="该系统登录不再校验 IP 白名单" placement="top">
+              <el-tag type="warning" size="small" effect="plain">未校验</el-tag>
+            </el-tooltip>
+            <span v-else class="text-muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="80" align="center">
           <template #default="{ row }">
             <el-switch
               v-model="row.status"
@@ -57,7 +65,6 @@
               :inactive-value="0"
               @change="toggleStatus(row)"
             />
-            <div v-if="row.loginIpCheckEnabled === false" class="ip-check-off">未校验 IP</div>
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
@@ -490,13 +497,6 @@ onMounted(() => {
   margin-top: 4px;
   font-size: 12px;
   color: var(--el-text-color-secondary);
-  line-height: 1.4;
-}
-.ip-check-off {
-  margin-top: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #b45309;
   line-height: 1.4;
 }
 </style>
