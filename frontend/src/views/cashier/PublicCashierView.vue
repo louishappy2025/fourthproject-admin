@@ -247,7 +247,7 @@
                 <p>支付宝申请电子回单，</p>
                 <p class="receipt-nudge-fast">
                   更快到账
-                  <svg viewBox="0 0 28 28" width="22" height="22" aria-hidden="true">
+                  <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
                     <path d="M6 18c6-1 9-6 10-12" fill="none" stroke="#ff8a00" stroke-width="2.4" stroke-linecap="round" />
                     <path d="M13 5.5h7.5V13" fill="none" stroke="#ff8a00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
@@ -3209,12 +3209,18 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  padding: 8px 10px calc(6px + env(safe-area-inset-bottom));
   background: linear-gradient(180deg, #f4f6fb 0%, #eaf4ff 48%, #d4ebff 100%);
 }
 
 .page-review .wait-hero {
-  margin-bottom: 10px;
+  margin-bottom: 6px;
+  padding: 10px 10px 8px;
+}
+
+.page-review .wait-hero-amount {
+  margin-bottom: 2px;
+  font-size: 28px;
 }
 
 .review-banner {
@@ -3222,8 +3228,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 10px;
-  padding: 12px 14px;
+  margin: 0 0 6px;
+  padding: 8px 12px;
   background: #fff1f0;
   border-radius: 12px;
   color: #e11d2e;
@@ -3242,26 +3248,30 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   background: #fff;
   border-radius: 16px;
-  padding: 12px 14px 10px;
-  margin-bottom: 10px;
+  padding: 8px 12px 4px;
+  margin-bottom: 6px;
 }
 
 .review-card .step-title {
   margin-bottom: 6px;
 }
 
+.page-review .pay-row {
+  padding: 6px 0;
+}
+
 .review-proof {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 0 6px;
+  gap: 10px;
+  padding: 2px 0 4px;
 }
 
 .review-receipt {
   position: relative;
   flex-shrink: 0;
-  width: 92px;
-  height: 108px;
+  width: 64px;
+  height: 74px;
   border-radius: 12px;
   background: #f4f9ff;
   border: 1px solid #d6e4ff;
@@ -3327,7 +3337,7 @@ onBeforeUnmount(() => {
 .review-progress {
   display: flex;
   align-items: center;
-  margin: 12px 2px 6px;
+  margin: 6px 2px 2px;
 }
 
 .review-progress span {
@@ -3370,12 +3380,29 @@ onBeforeUnmount(() => {
 
 .review-tips {
   margin-top: 0;
+  padding: 8px 12px 4px;
+}
+
+.page-review .wait-tips h3 {
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+
+.page-review .wait-tips li {
+  padding-bottom: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.page-review .review-cs {
+  height: 36px;
+  margin-top: 6px;
 }
 
 .receipt-nudge {
   flex-shrink: 0;
-  margin: 0 0 10px;
-  padding: 0 8px 8px;
+  margin: 0 0 6px;
+  padding: 0 6px 6px;
   border-radius: 18px;
   background: linear-gradient(180deg, #0b78f1 0%, #5eb6fb 100%);
   box-shadow: 0 8px 18px rgba(31, 124, 242, 0.22);
@@ -3384,20 +3411,23 @@ onBeforeUnmount(() => {
 .receipt-nudge-hero {
   display: flex;
   align-items: center;
-  gap: 0;
-  height: 108px;
-  margin: 0 -8px;
-  padding-right: 8px;
+  gap: 2px;
+  min-height: 88px;
+  margin: 0 -6px;
+  padding: 2px 8px 2px 0;
   border-radius: 18px 18px 0 0;
   background: linear-gradient(180deg, #0b78f1 0%, #7dc3fe 100%);
   overflow: hidden;
 }
 
 .receipt-nudge-art {
-  height: 108px;
-  width: auto;
+  height: 88px;
+  width: 40%;
+  max-width: 148px;
   flex-shrink: 0;
   display: block;
+  object-fit: cover;
+  object-position: left center;
 }
 
 .receipt-nudge-title {
@@ -3408,10 +3438,10 @@ onBeforeUnmount(() => {
 
 .receipt-nudge-title p {
   margin: 0;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 800;
-  line-height: 1.35;
-  letter-spacing: 0.2px;
+  line-height: 1.2;
+  letter-spacing: 0;
   text-shadow: 0 1px 2px rgba(10, 60, 150, 0.28);
 }
 
@@ -3419,17 +3449,18 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-top: 2px !important;
-  font-size: 20px !important;
+  margin-top: 4px !important;
+  font-size: 30px !important;
   font-weight: 900 !important;
   font-style: italic;
-  letter-spacing: 1px;
+  line-height: 1.05;
+  letter-spacing: 0.5px;
   color: #ffe14a;
   text-shadow: 0 2px 0 #e88700, 0 4px 8px rgba(160, 70, 0, 0.28);
 }
 
 .receipt-nudge-panel {
-  padding: 10px 10px 12px;
+  padding: 8px 8px 8px;
   border-radius: 14px;
   background: #fff;
 }
@@ -3438,8 +3469,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  margin-bottom: 10px;
+  min-height: 28px;
+  margin-bottom: 6px;
 }
 
 .receipt-mail-ico {
@@ -3488,11 +3519,11 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 52px;
+  min-height: 44px;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.2;
   cursor: pointer;
 }
 
@@ -3515,8 +3546,8 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 6px;
   width: 100%;
-  height: 44px;
-  margin-top: 10px;
+  height: 38px;
+  margin-top: 6px;
   border: 0;
   border-radius: 22px;
   background: linear-gradient(90deg, #ff9a1a 0%, #ff7a00 100%);
