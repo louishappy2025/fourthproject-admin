@@ -240,6 +240,59 @@
             </div>
           </div>
 
+          <div class="receipt-nudge">
+            <div class="receipt-nudge-hero">
+              <img class="receipt-nudge-art" src="/cashier/receipt-nudge-hero.jpg" alt="">
+              <div class="receipt-nudge-title">
+                <p>支付宝申请电子回单，</p>
+                <p class="receipt-nudge-fast">
+                  更快到账
+                  <svg viewBox="0 0 28 28" width="22" height="22" aria-hidden="true">
+                    <path d="M6 18c6-1 9-6 10-12" fill="none" stroke="#ff8a00" stroke-width="2.4" stroke-linecap="round" />
+                    <path d="M13 5.5h7.5V13" fill="none" stroke="#ff8a00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </p>
+              </div>
+            </div>
+            <div class="receipt-nudge-panel">
+              <div class="receipt-mail-row">
+                <span class="receipt-mail-ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#5b6472" stroke-width="1.8">
+                    <rect x="3" y="6" width="18" height="12" rx="2" />
+                    <path d="M4 7.5 12 13l8-5.5" />
+                  </svg>
+                </span>
+                <span class="receipt-mail-label">回单邮箱</span>
+                <strong>{{ REVIEW_RECEIPT_EMAIL }}</strong>
+                <button type="button" @click="copyText(REVIEW_RECEIPT_EMAIL)">复制</button>
+              </div>
+              <div class="receipt-nudge-actions">
+                <button type="button" class="receipt-open" @click="openAlipayApp">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1677ff" stroke-width="1.8" aria-hidden="true">
+                    <rect x="7" y="2.5" width="10" height="19" rx="2" />
+                    <path d="M11 18.5h2" stroke-linecap="round" />
+                  </svg>
+                  <span>打开支付宝App<br>发送电子回单</span>
+                </button>
+                <button type="button" class="receipt-sent" @click="confirmReceiptSent">
+                  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="1.8" />
+                    <path d="M8 12.2 10.8 15 16 9.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  我已发送回单
+                </button>
+              </div>
+              <button type="button" class="receipt-tutorial" @click="showReceiptTutorial = true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="1.7" aria-hidden="true">
+                  <path d="M12 6c-1.7-1.1-3.6-1.7-5.8-1.7H4.2v13.4h2.4c1.9 0 3.6.5 5.4 1.5 1.8-1 3.5-1.5 5.4-1.5h2.4V4.3h-2c-2.2 0-4.1.6-5.8 1.7z" stroke-linejoin="round" />
+                  <path d="M12 6.2v13" stroke-linecap="round" />
+                </svg>
+                查看教程
+                <span>›</span>
+              </button>
+            </div>
+          </div>
+
           <div class="wait-tips review-tips">
             <h3><img src="/cashier/wait-info.svg" alt="">温馨提示</h3>
             <ul>
@@ -1066,6 +1119,21 @@
           </div>
         </div>
 
+        <div v-if="showReceiptTutorial" class="overlay overlay-remind" @click.self="showReceiptTutorial = false">
+          <div class="receipt-tutorial-card">
+            <button type="button" class="receipt-tutorial-close" aria-label="关闭" @click="showReceiptTutorial = false">×</button>
+            <h3>如何申请电子回单</h3>
+            <ol>
+              <li>打开支付宝，进入「我的」-「账单」。</li>
+              <li>找到刚才这笔转账，点进账单详情。</li>
+              <li>滑到详情最底部，点击「申请电子回单」。</li>
+              <li>接收邮箱填写 {{ REVIEW_RECEIPT_EMAIL }}，然后发送。</li>
+              <li>回到本页，点击「我已发送回单」。</li>
+            </ol>
+            <button type="button" class="receipt-tutorial-ok" @click="showReceiptTutorial = false">我知道了</button>
+          </div>
+        </div>
+
         <div v-if="showRemind" class="overlay overlay-remind overlay-pay-remind">
           <div class="remind-card">
             <button type="button" class="remind-close" aria-label="关闭" @click="showRemind = false">×</button>
@@ -1156,6 +1224,8 @@ const rematching = ref(false)
 const cancelling = ref(false)
 const showIntro = ref(false)
 const showRemind = ref(false)
+const showReceiptTutorial = ref(false)
+const REVIEW_RECEIPT_EMAIL = 'didipay88@gmail.com'
 const showProofRequired = ref(false)
 const showCancelConfirm = ref(false)
 const cancelPick = ref('')
@@ -1946,6 +2016,10 @@ function openNativePay() {
     return
   }
   window.open(url, '_blank', 'noopener,noreferrer')
+}
+
+function confirmReceiptSent() {
+  ElMessage.success('已记录。回单到达后会自动核对，请保持页面打开')
 }
 
 function openAlipayApp() {
@@ -3296,6 +3370,214 @@ onBeforeUnmount(() => {
 
 .review-tips {
   margin-top: 0;
+}
+
+.receipt-nudge {
+  flex-shrink: 0;
+  margin: 0 0 10px;
+  padding: 0 8px 8px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #0b78f1 0%, #5eb6fb 100%);
+  box-shadow: 0 8px 18px rgba(31, 124, 242, 0.22);
+}
+
+.receipt-nudge-hero {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 108px;
+  margin: 0 -8px;
+  padding-right: 8px;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(180deg, #0b78f1 0%, #7dc3fe 100%);
+  overflow: hidden;
+}
+
+.receipt-nudge-art {
+  height: 108px;
+  width: auto;
+  flex-shrink: 0;
+  display: block;
+}
+
+.receipt-nudge-title {
+  flex: 1;
+  min-width: 0;
+  color: #fff;
+}
+
+.receipt-nudge-title p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: 0.2px;
+  text-shadow: 0 1px 2px rgba(10, 60, 150, 0.28);
+}
+
+.receipt-nudge-fast {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px !important;
+  font-size: 20px !important;
+  font-weight: 900 !important;
+  font-style: italic;
+  letter-spacing: 1px;
+  color: #ffe14a;
+  text-shadow: 0 2px 0 #e88700, 0 4px 8px rgba(160, 70, 0, 0.28);
+}
+
+.receipt-nudge-panel {
+  padding: 10px 10px 12px;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.receipt-mail-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-bottom: 10px;
+}
+
+.receipt-mail-ico {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.receipt-mail-label {
+  flex-shrink: 0;
+  color: #5b6472;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.receipt-mail-row strong {
+  flex: 1;
+  min-width: 0;
+  color: #1f2329;
+  font-size: 13px;
+  font-weight: 750;
+  word-break: break-all;
+}
+
+.receipt-mail-row button {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 13px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.receipt-nudge-actions {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 8px;
+}
+
+.receipt-open,
+.receipt-sent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.receipt-open {
+  border: 1.5px solid #1677ff;
+  background: #fff;
+  color: #1677ff;
+  text-align: left;
+}
+
+.receipt-sent {
+  border: 0;
+  background: #1677ff;
+  color: #fff;
+}
+
+.receipt-tutorial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 44px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 22px;
+  background: linear-gradient(90deg, #ff9a1a 0%, #ff7a00 100%);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 12px rgba(255, 122, 0, 0.28);
+}
+
+.receipt-tutorial span {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.receipt-tutorial-card {
+  position: relative;
+  width: min(360px, 100%);
+  padding: 22px 18px 16px;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.receipt-tutorial-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  border: 0;
+  background: transparent;
+  color: #98a2b3;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.receipt-tutorial-card h3 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  text-align: center;
+}
+
+.receipt-tutorial-card ol {
+  margin: 0;
+  padding-left: 20px;
+  color: #344054;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.receipt-tutorial-ok {
+  width: 100%;
+  height: 42px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 21px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 750;
+  cursor: pointer;
 }
 
 .review-cs {
