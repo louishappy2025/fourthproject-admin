@@ -75,6 +75,11 @@
           <el-option v-for="m in merchantOptions" :key="m.id" :label="m.merchantName" :value="m.id" />
         </el-select>
       </el-form-item>
+      <el-form-item label="产品">
+        <el-select v-model="query.productId" placeholder="全部" clearable filterable style="width: 140px">
+          <el-option v-for="p in productOptions" :key="p.id" :label="p.productName" :value="p.id" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="代理">
         <el-select v-model="query.agentId" placeholder="全部" clearable filterable style="width: 160px">
           <el-option v-for="a in agentOptions" :key="a.id" :label="a.account" :value="a.id" />
@@ -126,7 +131,19 @@
         <el-table-column label="订单号" min-width="240">
           <template #default="{ row }">
             <div class="order-nos cashier-order-nos">
-              <span class="order-no-platform">{{ row.platformOrderNo }}</span>
+              <span class="order-no-title-row">
+                <span class="order-no-platform">{{ row.platformOrderNo }}</span>
+                <el-button
+                  v-if="row.receiptMailId && canViewReceipt"
+                  text
+                  type="primary"
+                  class="receipt-mail-btn"
+                  title="查看支付宝回单"
+                  @click="openReceipt(row)"
+                >
+                  <el-icon :size="16"><Message /></el-icon>
+                </el-button>
+              </span>
               <span class="order-no-sub">商户 {{ row.merchantOrderNo || '-' }}</span>
               <span class="order-no-sub">代付 {{ row.withdrawOrderNo || '-' }}</span>
               <span v-if="withdrawSourceLabel(row)" class="order-no-sub">代付来源 {{ withdrawSourceLabel(row) }}</span>
@@ -161,6 +178,9 @@
           </template>
         </el-table-column>
         <el-table-column label="商户" prop="merchantName" min-width="96" show-overflow-tooltip />
+        <el-table-column label="产品" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.productName || '-' }}</template>
+        </el-table-column>
         <el-table-column label="订单金额" prop="amount" min-width="100" align="right">
           <template #default="{ row }">
             <span class="amount-text">{{ formatCnyYuan(row.amount) }}</span>
@@ -331,6 +351,7 @@
   <CashierAbnormalReasonDialog ref="abnormalReasonDialogRef" />
   <OrderOpLogsDialog ref="opLogsDialogRef" :fetch-logs="payApi.getOpLogs" />
   <OrderRepairLogsDialog ref="repairLogsDialogRef" order-type="pay" />
+  <ReceiptMailPreviewDialog ref="receiptMailRef" />
 </template>
 
 <script setup lang="ts">
@@ -338,7 +359,7 @@ defineOptions({ name: 'PayCashierOrders' })
 import { ref, reactive, watch, onMounted, onUnmounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { copyText } from '@/utils/clipboard'
-import { Refresh } from '@element-plus/icons-vue'
+import { Message, Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import ListAutoRefresh from '@/components/common/ListAutoRefresh.vue'
@@ -351,11 +372,13 @@ import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialo
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
+import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import { payApi } from '@/api/pay'
+import { payProductApi } from '@/api/product'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
-import type { CashierOrderStats, CashierOrderStatsQuery, PayOrder, PayOrderQuery, MerchantOption, AgentOption } from '@/types'
+import type { CashierOrderStats, CashierOrderStatsQuery, PayOrder, PayOrderQuery, MerchantOption, AgentOption, ProductOption } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, defaultDateRangeTime, todayDateRange } from '@/utils/date'
 import {
   canShowPayMatchReview,
@@ -392,6 +415,7 @@ const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canManage = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.manage'))
 const canViewRepairLog = computed(() => authStore.hasPermission('pay.order.view'))
 const canExport = computed(() => authStore.hasPermission('pay.order.export'))
+const canViewReceipt = computed(() => authStore.hasPermission('cashier.receipt_mail.view'))
 const exporting = ref(false)
 
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
@@ -400,6 +424,7 @@ const proofUploadRef = ref<InstanceType<typeof CashierProofUploadDialog> | null>
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const repairLogsDialogRef = ref<InstanceType<typeof OrderRepairLogsDialog> | null>(null)
+const receiptMailRef = ref<InstanceType<typeof ReceiptMailPreviewDialog> | null>(null)
 const repairingId = ref<string | null>(null)
 const reversingId = ref<string | null>(null)
 const failingId = ref<string | null>(null)
@@ -427,6 +452,7 @@ const initialCreatedRange = todayDateRange()
 const dateRange = ref<[string, string] | null>(initialCreatedRange)
 const finishedDateRange = ref<[string, string] | null>(null)
 const merchantOptions = ref<MerchantOption[]>([])
+const productOptions = ref<ProductOption[]>([])
 const agentOptions = ref<AgentOption[]>([])
 const sourceOptions = ref<{ id: number; label: string }[]>([])
 
@@ -530,6 +556,7 @@ function onReset() {
     amountMin: undefined,
     amountMax: undefined,
     merchantId: undefined,
+    productId: undefined,
     agentId: undefined,
     payerUserName: '',
     payerRealName: '',
@@ -550,6 +577,11 @@ function onPageChange(page: number, size: number) {
   query.pageNumber = page
   query.pageSize = size
   loadData()
+}
+
+function openReceipt(row: PayOrder) {
+  if (!row.receiptMailId) return
+  receiptMailRef.value?.open(row.receiptMailId, row.platformOrderNo)
 }
 
 function viewDetail(platformOrderNo: string) {
@@ -735,13 +767,15 @@ async function loadOptions() {
   const opts = { includeDisabled: true }
   const results = await Promise.allSettled([
     payMerchantApi.getOptions(opts),
+    payProductApi.getOptions(opts),
     agentApi.getOptions(opts),
     payApi.listWithdrawSourceTenants(),
   ])
   if (results[0].status === 'fulfilled') merchantOptions.value = (results[0].value as MerchantOption[]) || []
-  if (results[1].status === 'fulfilled') agentOptions.value = (results[1].value as AgentOption[]) || []
-  if (results[2].status === 'fulfilled') {
-    sourceOptions.value = (results[2].value || [])
+  if (results[1].status === 'fulfilled') productOptions.value = (results[1].value as ProductOption[]) || []
+  if (results[2].status === 'fulfilled') agentOptions.value = (results[2].value as AgentOption[]) || []
+  if (results[3].status === 'fulfilled') {
+    sourceOptions.value = (results[3].value || [])
       .map(item => ({
         id: item.id,
         label: sourceSystemLabel(item.id, item.tenantName, authStore.tenantId),
@@ -825,6 +859,11 @@ onUnmounted(() => {
   align-items: center;
   gap: 4px;
   flex-wrap: wrap;
+}
+
+.receipt-mail-btn {
+  height: 22px;
+  padding: 0;
 }
 
 .cashier-order-nos .order-no-platform,

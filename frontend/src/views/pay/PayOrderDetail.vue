@@ -15,7 +15,18 @@
           <div class="detail-rows">
             <div class="detail-row">
               <span class="label">平台订单号</span>
-              <span class="value mono">{{ order.platformOrderNo }}</span>
+              <span class="value mono order-no-with-mail">
+                {{ order.platformOrderNo }}
+                <el-button
+                  v-if="order.receiptMailId && canViewReceipt"
+                  link
+                  type="primary"
+                  title="查看支付宝回单"
+                  @click="receiptMailRef?.open(order.receiptMailId, order.platformOrderNo)"
+                >
+                  <el-icon :size="16"><Message /></el-icon>
+                </el-button>
+              </span>
             </div>
             <div class="detail-row">
               <span class="label">商户订单号</span>
@@ -193,7 +204,7 @@
             </div>
             <div class="detail-row">
               <span class="label">产品</span>
-              <span class="value">{{ order.productName || order.productId }}</span>
+              <span class="value">{{ order.productName || (order.productId != null ? order.productId : '-') }}</span>
             </div>
             <div class="detail-row">
               <span class="label">代理</span>
@@ -481,11 +492,14 @@
       <el-button type="primary" :loading="remarkSaving" @click="handleSaveRemark">保存</el-button>
     </template>
   </el-dialog>
+
+  <ReceiptMailPreviewDialog ref="receiptMailRef" />
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Message } from '@element-plus/icons-vue'
 import { copyText } from '@/utils/clipboard'
 import StatusTag from './components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
@@ -495,6 +509,7 @@ import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReaso
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
+import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
@@ -506,10 +521,12 @@ import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 const emit = defineEmits<{ refreshList: [] }>()
 
 const authStore = useAuthStore()
+const canViewReceipt = computed(() => authStore.hasPermission('cashier.receipt_mail.view'))
 const visible = ref(false)
 const loading = ref(false)
 const cashierOrder = ref(false)
 const order = ref<PayOrder | null>(null)
+const receiptMailRef = ref<InstanceType<typeof ReceiptMailPreviewDialog> | null>(null)
 const platformOrderNo = ref('')
 const retrying = ref(false)
 const marking = ref<'success' | 'failed' | null>(null)
@@ -1002,6 +1019,12 @@ defineExpose({ open })
 </script>
 
 <style scoped>
+.order-no-with-mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .detail-body {
   max-height: 65vh;
   overflow-y: auto;

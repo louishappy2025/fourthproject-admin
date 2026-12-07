@@ -416,6 +416,8 @@ export interface PayOrder {
   payerRealName?: string | null
   /** 下单时保存的收银台页面链接；非收银台订单为 null */
   cashierUrl?: string | null
+  /** 支付宝回单自动审核通过时所依据的回单记录；其他订单为 null */
+  receiptMailId?: number | null
   /** locked / proof_submitted / success / failed / released */
   matchStatus?: string | null
   matchProofPath?: string | null
