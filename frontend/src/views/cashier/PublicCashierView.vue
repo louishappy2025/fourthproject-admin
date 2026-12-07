@@ -1136,6 +1136,22 @@
           </div>
         </div>
 
+        <div v-if="showReceiptPopup" class="overlay overlay-remind overlay-receipt-pop" @click.self="showReceiptPopup = false">
+          <div class="receipt-pop">
+            <img src="/cashier/receipt-popup.webp" class="receipt-pop-art" alt="支付宝申请电子回单，加速到账">
+            <button type="button" class="receipt-pop-hit receipt-pop-close" aria-label="关闭" @click="showReceiptPopup = false"></button>
+            <div class="receipt-pop-mail">
+              <span>回单邮箱</span>
+              <i></i>
+              <strong>{{ REVIEW_RECEIPT_EMAIL }}</strong>
+              <button type="button" @click="copyText(REVIEW_RECEIPT_EMAIL)">复制</button>
+            </div>
+            <button type="button" class="receipt-pop-hit receipt-pop-open" aria-label="打开支付宝App发送电子回单" @click="openAlipayApp"></button>
+            <button type="button" class="receipt-pop-hit receipt-pop-sent" aria-label="我已发送回单" @click="confirmPopupReceiptSent"></button>
+            <button type="button" class="receipt-pop-hit receipt-pop-tutorial" aria-label="查看操作教程" @click="showReceiptTutorial = true"></button>
+          </div>
+        </div>
+
         <div v-if="showReceiptTutorial" class="overlay overlay-remind" @click.self="showReceiptTutorial = false">
           <div class="receipt-tutorial-card">
             <button type="button" class="receipt-tutorial-close" aria-label="关闭" @click="showReceiptTutorial = false">×</button>
@@ -1242,6 +1258,7 @@ const cancelling = ref(false)
 const showIntro = ref(false)
 const showRemind = ref(false)
 const showReceiptTutorial = ref(false)
+const showReceiptPopup = ref(false)
 const REVIEW_RECEIPT_EMAIL = 'didipay88@gmail.com'
 const showProofRequired = ref(false)
 const showCancelConfirm = ref(false)
@@ -1326,6 +1343,9 @@ const failProofAtText = computed(() => {
   return '-'
 })
 const proofSubmitted = computed(() => session.value?.phase === 'pending_review')
+watch(proofSubmitted, (submitted) => {
+  showReceiptPopup.value = submitted
+})
 const displayPayerName = computed(() => {
   const typed = realName.value.trim()
   if (typed) return typed
@@ -2037,6 +2057,11 @@ function openNativePay() {
 
 function confirmReceiptSent() {
   ElMessage.success('已记录。回单到达后会自动核对，请保持页面打开')
+}
+
+function confirmPopupReceiptSent() {
+  showReceiptPopup.value = false
+  confirmReceiptSent()
 }
 
 function openAlipayApp() {
@@ -4326,6 +4351,121 @@ onBeforeUnmount(() => {
 
 .overlay-pay-remind {
   z-index: 46;
+}
+
+.overlay-receipt-pop {
+  padding: 16px 0;
+  overflow: hidden;
+}
+
+.receipt-pop {
+  position: relative;
+  flex-shrink: 0;
+  container-type: inline-size;
+  width: min(118vw, 540px);
+  aspect-ratio: 1024 / 682;
+}
+
+.receipt-pop-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.receipt-pop-hit {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 2cqw;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.receipt-pop-hit:active {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.receipt-pop-close {
+  left: 82%;
+  top: 5%;
+  width: 7.5%;
+  height: 11%;
+  border-radius: 50%;
+}
+
+.receipt-pop-open {
+  left: 13.7%;
+  top: 50.1%;
+  width: 35.6%;
+  height: 14.1%;
+}
+
+.receipt-pop-sent {
+  left: 50.8%;
+  top: 50.1%;
+  width: 35.6%;
+  height: 14.1%;
+}
+
+.receipt-pop-tutorial {
+  left: 13.4%;
+  top: 68.6%;
+  width: 73.3%;
+  height: 11.7%;
+  border-radius: 6cqw;
+}
+
+.receipt-pop-mail {
+  position: absolute;
+  left: 21.7%;
+  top: 37.7%;
+  width: 63.5%;
+  height: 7.9%;
+  display: flex;
+  align-items: center;
+  gap: 2.3cqw;
+  padding: 0 2cqw 0 1cqw;
+  box-sizing: border-box;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+}
+
+.receipt-pop-mail span {
+  flex-shrink: 0;
+  color: #1f2a44;
+  font-size: 3.05cqw;
+  font-weight: 500;
+}
+
+.receipt-pop-mail i {
+  flex-shrink: 0;
+  width: 1.5px;
+  height: 3.4cqw;
+  background: #2b3245;
+}
+
+.receipt-pop-mail strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #111827;
+  font-size: 2.95cqw;
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.receipt-pop-mail button {
+  flex-shrink: 0;
+  padding: 1cqw 0 1cqw 2cqw;
+  border: 0;
+  background: transparent;
+  color: #1b5cff;
+  font-size: 3.05cqw;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .cancel-card {
