@@ -242,14 +242,13 @@
 
           <div class="receipt-nudge">
             <div class="receipt-nudge-hero">
-              <img class="receipt-nudge-art" src="/cashier/receipt-nudge-hero.jpg" alt="">
               <div class="receipt-nudge-title">
                 <p>支付宝申请电子回单，</p>
                 <p class="receipt-nudge-fast">
                   更快到账
-                  <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
-                    <path d="M6 18c6-1 9-6 10-12" fill="none" stroke="#ff8a00" stroke-width="2.4" stroke-linecap="round" />
-                    <path d="M13 5.5h7.5V13" fill="none" stroke="#ff8a00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                  <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+                    <path d="M5 21c8-1.2 12-7 14.5-15" fill="none" stroke="#ff8a00" stroke-width="4.2" stroke-linecap="round" />
+                    <path d="M14.2 5.2 27 3.2 22.6 16.2" fill="#ff8a00" stroke="#ff8a00" stroke-width="1.5" stroke-linejoin="round" />
                   </svg>
                 </p>
               </div>
@@ -3215,7 +3214,8 @@ onBeforeUnmount(() => {
 
 .page-review .wait-hero {
   margin-bottom: 6px;
-  padding: 10px 10px 8px;
+  padding: 12px 10px 10px;
+  background: #1677ff url('/cashier/review-amount-bg.jpg') center 72% / cover no-repeat;
 }
 
 .page-review .wait-hero-amount {
@@ -3402,61 +3402,53 @@ onBeforeUnmount(() => {
 .receipt-nudge {
   flex-shrink: 0;
   margin: 0 0 6px;
-  padding: 0 6px 6px;
+  padding: 0 7px 7px;
   border-radius: 18px;
-  background: linear-gradient(180deg, #0b78f1 0%, #5eb6fb 100%);
-  box-shadow: 0 8px 18px rgba(31, 124, 242, 0.22);
+  background: #1a7dff;
+  box-shadow: 0 8px 18px rgba(26, 125, 255, 0.22);
 }
 
 .receipt-nudge-hero {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 88px;
-  margin: 0 -6px;
-  padding: 2px 8px 2px 0;
+  position: relative;
+  height: 104px;
+  margin: 0 -7px;
   border-radius: 18px 18px 0 0;
-  background: linear-gradient(180deg, #0b78f1 0%, #7dc3fe 100%);
+  background: #1a7dff url('/cashier/receipt-banner-art.jpg') left center / 100% auto no-repeat;
   overflow: hidden;
 }
 
-.receipt-nudge-art {
-  height: 88px;
-  width: 40%;
-  max-width: 148px;
-  flex-shrink: 0;
-  display: block;
-  object-fit: cover;
-  object-position: left center;
-}
-
 .receipt-nudge-title {
-  flex: 1;
-  min-width: 0;
+  position: absolute;
+  left: 34%;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-52%);
   color: #fff;
 }
 
 .receipt-nudge-title p {
   margin: 0;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.15;
   letter-spacing: 0;
-  text-shadow: 0 1px 2px rgba(10, 60, 150, 0.28);
+  text-shadow: 0 1px 0 rgba(10, 70, 170, 0.25);
 }
 
 .receipt-nudge-fast {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-top: 4px !important;
-  font-size: 30px !important;
+  gap: 1px;
+  margin-top: 3px !important;
+  font-size: 26px !important;
   font-weight: 900 !important;
   font-style: italic;
-  line-height: 1.05;
+  line-height: 1;
   letter-spacing: 0.5px;
   color: #ffe14a;
-  text-shadow: 0 2px 0 #e88700, 0 4px 8px rgba(160, 70, 0, 0.28);
+  -webkit-text-stroke: 1px #1a1a1a;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #d56e00;
 }
 
 .receipt-nudge-panel {
@@ -3480,17 +3472,17 @@ onBeforeUnmount(() => {
 
 .receipt-mail-label {
   flex-shrink: 0;
-  color: #5b6472;
-  font-size: 13px;
+  color: #8b93a1;
+  font-size: 12px;
   font-weight: 650;
 }
 
 .receipt-mail-row strong {
   flex: 1;
   min-width: 0;
-  color: #1f2329;
-  font-size: 13px;
-  font-weight: 750;
+  color: #1a1a1a;
+  font-size: 14px;
+  font-weight: 800;
   word-break: break-all;
 }
 
