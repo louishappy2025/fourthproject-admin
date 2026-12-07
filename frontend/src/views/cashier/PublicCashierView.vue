@@ -260,8 +260,8 @@
                         <stop offset="1" stop-color="#ff8a00" />
                       </linearGradient>
                     </defs>
-                    <path d="M4 30Q90 34 166 10.5" fill="none" stroke="url(#receiptSwooshGrad)" stroke-width="3.6" stroke-linecap="round" />
-                    <path d="M181.3 5.8 168.1 17.2 163.9 3.8z" fill="#ff8a00" />
+                    <path d="M2 32Q104 30 170 2" fill="none" stroke="url(#receiptSwooshGrad)" stroke-width="3.2" stroke-linecap="round" />
+                    <path d="M184 -5.5 173.7 9.3 167.8 -2.9z" fill="#ff8a00" />
                   </svg>
                 </p>
               </div>
@@ -3506,11 +3506,12 @@ onBeforeUnmount(() => {
 
 .receipt-nudge {
   flex-shrink: 0;
+  container-type: inline-size;
   margin: 0 0 6px;
-  padding: 0 10px 9px;
+  padding: 0 7px 8px;
   border: 1.5px solid rgba(255, 255, 255, 0.95);
   border-radius: 18px;
-  background: linear-gradient(180deg, #e8f1ff 0%, #f3f8ff 100%);
+  background: linear-gradient(180deg, #dcebff 0%, #eef5ff 60%, #f4f8ff 100%);
   box-shadow: 0 6px 18px rgba(38, 96, 225, 0.16);
   overflow: hidden;
 }
@@ -3518,8 +3519,9 @@ onBeforeUnmount(() => {
 .receipt-nudge-hero {
   position: relative;
   height: 100px;
-  margin: 0 -10px;
-  background: #2a8cff url('/cashier/receipt-banner-art.jpg?v=4') left center / cover no-repeat;
+  height: 27.5cqw;
+  margin: 0 -7px;
+  background: #2a8cff url('/cashier/receipt-banner-art.jpg?v=5') left top / 100% auto no-repeat;
 }
 
 .receipt-nudge-hero::after {
@@ -3528,87 +3530,97 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 16px;
-  background: linear-gradient(180deg, rgba(232, 241, 255, 0) 0%, #e8f1ff 100%);
+  height: 7cqw;
+  background: linear-gradient(180deg, rgba(220, 235, 255, 0) 0%, rgba(220, 235, 255, 0.85) 100%);
   pointer-events: none;
 }
 
 .receipt-nudge-title {
   position: absolute;
   z-index: 1;
-  left: 36%;
-  right: 6px;
-  top: 12px;
+  left: 35.5%;
+  right: 4%;
+  top: 3.2cqw;
   text-align: center;
+  transform: skewX(-8deg);
 }
 
 .receipt-nudge-title p {
   margin: 0;
   color: #fff;
   font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  font-size: 20px;
+  font-size: 21px;
+  font-size: 5.9cqw;
   font-weight: 900;
   line-height: 1.2;
-  letter-spacing: 0.5px;
+  letter-spacing: 0;
   white-space: nowrap;
-  text-shadow: 0 2px 3px rgba(12, 52, 160, 0.35);
+  -webkit-text-stroke: 0.22cqw #fff;
+  text-shadow: 0 0.5cqw 0.8cqw rgba(12, 52, 160, 0.4);
 }
 
 .receipt-nudge-title .receipt-nudge-fast {
   position: relative;
   display: inline-block;
-  margin-top: 3px;
-  padding: 0 4px 10px;
-  color: #ffe41c;
+  margin-top: 0.6cqw;
+  padding: 0 1cqw 2.6cqw;
   font-size: 34px;
-  font-weight: 900;
+  font-size: 9.5cqw;
   line-height: 1;
-  letter-spacing: 2px;
-  transform: skewX(-6deg);
-  text-shadow:
-    -1.5px -1.5px 0 #10307a,
-    1.5px -1.5px 0 #10307a,
-    -1.5px 1.5px 0 #10307a,
-    1.5px 1.5px 0 #10307a,
-    0 1.5px 0 #10307a,
-    0 4px 3px rgba(6, 28, 90, 0.45);
+  letter-spacing: 0.2cqw;
+  text-shadow: none;
 }
 
 .receipt-nudge-fast span {
   position: relative;
   z-index: 1;
+  display: inline-block;
+  color: #ffe41c;
+  background: linear-gradient(180deg, #fff66a 0%, #ffe41c 45%, #ffcc00 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0.28cqw 0 0 #14306f)
+    drop-shadow(-0.28cqw 0 0 #14306f)
+    drop-shadow(0 -0.28cqw 0 #14306f)
+    drop-shadow(0 0.7cqw 0 #0d2766)
+    drop-shadow(0 0.8cqw 0.8cqw rgba(6, 28, 90, 0.4));
 }
 
 .receipt-swoosh {
   position: absolute;
-  left: -14px;
-  bottom: -6px;
-  width: calc(100% + 40px);
-  height: 34px;
-  transform: skewX(6deg);
+  left: -3%;
+  bottom: -2.4cqw;
+  width: 120%;
+  height: 9cqw;
   overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 1px 1px rgba(10, 40, 120, 0.35));
+  filter: drop-shadow(0 0.3cqw 0.3cqw rgba(10, 40, 120, 0.35));
 }
 
 .receipt-nudge-panel {
   position: relative;
   z-index: 1;
-  padding: 0;
-  background: transparent;
+  margin-top: -2.6cqw;
+  padding: 3cqw 3.2cqw 3cqw;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.5);
 }
 
 .receipt-mail-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 33px;
-  margin-bottom: 7px;
-  padding: 0 12px;
+  gap: 2.2cqw;
+  height: 30px;
+  height: 8.2cqw;
+  margin-bottom: 2.6cqw;
+  padding: 0 3.6cqw;
   border: 1px solid #fff;
   border-radius: 10px;
-  background: linear-gradient(180deg, #f9fbff 0%, #edf3fd 100%);
-  box-shadow: 0 2px 6px rgba(36, 72, 216, 0.06);
+  background: linear-gradient(180deg, #f9fbff 0%, #eef3fc 100%);
+  box-shadow: 0 1px 4px rgba(36, 72, 216, 0.06);
 }
 
 .receipt-mail-ico {
@@ -3616,18 +3628,24 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
+.receipt-mail-ico svg {
+  width: 5.4cqw;
+  height: 5.4cqw;
+}
+
 .receipt-mail-label {
   flex-shrink: 0;
   color: #1f2a44;
-  font-size: 14px;
+  font-size: 13.5px;
+  font-size: 3.7cqw;
   font-weight: 700;
 }
 
 .receipt-mail-split {
   flex-shrink: 0;
   width: 1px;
-  height: 16px;
-  margin: 0 4px;
+  height: 4cqw;
+  margin: 0 1.6cqw;
   background: #cfd6e3;
 }
 
@@ -3636,7 +3654,8 @@ onBeforeUnmount(() => {
   min-width: 0;
   overflow: hidden;
   color: #1a2233;
-  font-size: 14px;
+  font-size: 12.5px;
+  font-size: 3.45cqw;
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -3648,15 +3667,16 @@ onBeforeUnmount(() => {
   border: 0;
   background: transparent;
   color: #2448d8;
-  font-size: 14px;
+  font-size: 13.5px;
+  font-size: 3.7cqw;
   font-weight: 700;
   cursor: pointer;
 }
 
 .receipt-nudge-actions {
   display: grid;
-  grid-template-columns: 1.08fr 1fr;
-  gap: 10px;
+  grid-template-columns: 1.09fr 1fr;
+  gap: 3cqw;
 }
 
 .receipt-open,
@@ -3664,28 +3684,41 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 43px;
-  border-radius: 10px;
+  gap: 2.4cqw;
+  height: 40px;
+  height: 10.8cqw;
+  border-radius: 12px;
   font-weight: 800;
   line-height: 1.2;
   cursor: pointer;
 }
 
 .receipt-open {
-  border: 1.5px solid #2f4fe0;
+  border: 1.5px solid #2f45d8;
   background: #fff;
-  color: #2448d8;
-  font-size: 14px;
+  color: #2440d0;
+  font-size: 13.5px;
+  font-size: 3.7cqw;
   text-align: center;
+}
+
+.receipt-open svg {
+  width: 6.6cqw;
+  height: 6.6cqw;
 }
 
 .receipt-sent {
   border: 0;
-  background: linear-gradient(180deg, #3d72ff 0%, #1f44dc 100%);
-  box-shadow: 0 5px 12px rgba(31, 68, 220, 0.3);
+  background: linear-gradient(180deg, #3a7bff 0%, #1f5af2 55%, #1747e6 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 10px rgba(31, 68, 220, 0.28);
   color: #fff;
   font-size: 16px;
+  font-size: 4.4cqw;
+}
+
+.receipt-sent svg {
+  width: 6cqw;
+  height: 6cqw;
 }
 
 .receipt-tutorial {
@@ -3693,32 +3726,44 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 3.4cqw;
   width: 100%;
-  height: 42px;
-  margin-top: 8px;
+  height: 40px;
+  height: 10.6cqw;
+  margin-top: 3.2cqw;
   border: 0;
-  border-radius: 21px;
-  background: linear-gradient(180deg, #ffad4d 0%, #ff8a1c 45%, #ff6400 100%);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffab45 0%, #ff8616 48%, #ff6000 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -2px 0 rgba(200, 70, 0, 0.25),
-    0 6px 14px rgba(255, 106, 0, 0.35);
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 0 rgba(190, 60, 0, 0.25),
+    0 5px 12px rgba(255, 106, 0, 0.35);
   color: #fff;
-  font-size: 20px;
+  font-size: 18px;
+  font-size: 5cqw;
   font-weight: 800;
-  letter-spacing: 2px;
+  letter-spacing: 0.5cqw;
   cursor: pointer;
+}
+
+.receipt-tutorial > svg {
+  width: 7.6cqw;
+  height: 7.6cqw;
 }
 
 .receipt-tutorial-go {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 5.8cqw;
+  height: 5.8cqw;
   border-radius: 50%;
   background: #fff;
+}
+
+.receipt-tutorial-go svg {
+  width: 3.4cqw;
+  height: 3.4cqw;
 }
 
 .receipt-tutorial-card {
