@@ -4362,7 +4362,7 @@ onBeforeUnmount(() => {
   position: relative;
   flex-shrink: 0;
   container-type: inline-size;
-  width: min(118vw, 540px);
+  width: min(calc((100vw - 48px) / 0.8), 475px);
   aspect-ratio: 1024 / 682;
 }
 
