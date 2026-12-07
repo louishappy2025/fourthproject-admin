@@ -3521,7 +3521,7 @@ onBeforeUnmount(() => {
   height: 100px;
   height: 27.5cqw;
   margin: 0 -7px;
-  background: #2a8cff url('/cashier/receipt-banner-art.jpg?v=5') left top / 100% auto no-repeat;
+  background: #2a8cff url('/cashier/receipt-banner-art.jpg?v=6') left top / 100% auto no-repeat;
 }
 
 .receipt-nudge-hero::after {
@@ -3619,8 +3619,8 @@ onBeforeUnmount(() => {
   padding: 0 3.6cqw;
   border: 1px solid #fff;
   border-radius: 10px;
-  background: linear-gradient(180deg, #f9fbff 0%, #eef3fc 100%);
-  box-shadow: 0 1px 4px rgba(36, 72, 216, 0.06);
+  background: linear-gradient(180deg, #e8effc 0%, #dce6f8 100%);
+  box-shadow: 0 1px 4px rgba(36, 72, 216, 0.08);
 }
 
 .receipt-mail-ico {
@@ -3653,10 +3653,10 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: #1a2233;
+  color: #111827;
   font-size: 12.5px;
   font-size: 3.45cqw;
-  font-weight: 600;
+  font-weight: 800;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
