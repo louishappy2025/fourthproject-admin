@@ -260,8 +260,8 @@
                         <stop offset="1" stop-color="#ff8a00" />
                       </linearGradient>
                     </defs>
-                    <path d="M2 32Q104 30 170 2" fill="none" stroke="url(#receiptSwooshGrad)" stroke-width="3.2" stroke-linecap="round" />
-                    <path d="M184 -5.5 173.7 9.3 167.8 -2.9z" fill="#ff8a00" />
+                    <path d="M2 31Q100 31 170 26" fill="none" stroke="url(#receiptSwooshGrad)" stroke-width="3.2" stroke-linecap="round" />
+                    <path d="M184 24.6 168.6 32.2 167.4 20.2z" fill="#ff8a00" />
                   </svg>
                 </p>
               </div>
@@ -3530,8 +3530,8 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 7cqw;
-  background: linear-gradient(180deg, rgba(220, 235, 255, 0) 0%, rgba(220, 235, 255, 0.85) 100%);
+  height: 3.5cqw;
+  background: linear-gradient(180deg, rgba(220, 235, 255, 0) 0%, rgba(220, 235, 255, 0.5) 100%);
   pointer-events: none;
 }
 
@@ -3563,7 +3563,7 @@ onBeforeUnmount(() => {
   position: relative;
   display: inline-block;
   margin-top: 0.6cqw;
-  padding: 0 1cqw 2.6cqw;
+  padding: 0 1cqw 3.2cqw;
   font-size: 34px;
   font-size: 9.5cqw;
   line-height: 1;
@@ -3575,8 +3575,8 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   display: inline-block;
-  color: #ffe41c;
-  background: linear-gradient(180deg, #fff66a 0%, #ffe41c 45%, #ffcc00 100%);
+  color: #ffc800;
+  background: linear-gradient(180deg, #ffe22a 0%, #ffc800 50%, #ffa800 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -3591,7 +3591,7 @@ onBeforeUnmount(() => {
 .receipt-swoosh {
   position: absolute;
   left: -3%;
-  bottom: -2.4cqw;
+  bottom: -2.2cqw;
   width: 120%;
   height: 9cqw;
   overflow: visible;
@@ -3602,7 +3602,7 @@ onBeforeUnmount(() => {
 .receipt-nudge-panel {
   position: relative;
   z-index: 1;
-  margin-top: -2.6cqw;
+  margin-top: 0;
   padding: 3cqw 3.2cqw 3cqw;
   border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 16px;
