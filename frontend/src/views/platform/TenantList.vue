@@ -49,7 +49,7 @@
             {{ row.apiDomain || '—' }}
           </template>
         </el-table-column>
-        <el-table-column label="状态" min-width="90" align="center">
+        <el-table-column label="状态" min-width="120" align="center">
           <template #default="{ row }">
             <el-switch
               v-model="row.status"
@@ -57,6 +57,7 @@
               :inactive-value="0"
               @change="toggleStatus(row)"
             />
+            <div v-if="row.loginIpCheckEnabled === false" class="ip-check-off">未校验 IP</div>
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
@@ -171,6 +172,10 @@
             />
           </el-form-item>
         </template>
+        <el-form-item label="校验登录 IP">
+          <el-switch v-model="form.loginIpCheckEnabled" />
+          <div class="form-hint">关闭后，该系统下后台、商户、代理和码商登录不再校验 IP 白名单。已有白名单会保留，重新开启后立即生效。不影响总台账号，登录失败锁定仍然有效。</div>
+        </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
             <el-radio :value="1">启用</el-radio>
@@ -235,6 +240,7 @@ const form = reactive<TenantForm>({
   timezone: 'Asia/Shanghai',
   locale: 'zh-CN',
   status: 1,
+  loginIpCheckEnabled: true,
   initAdminUsername: '',
   initAdminPassword: '',
 })
@@ -374,6 +380,7 @@ async function openForm(row?: Tenant) {
       timezone: row.timezone?.trim() || defaults.timezone,
       locale: row.locale?.trim() || defaults.locale,
       status: row.status,
+      loginIpCheckEnabled: row.loginIpCheckEnabled !== false,
       initAdminUsername: '',
       initAdminPassword: '',
     })
@@ -389,6 +396,7 @@ async function openForm(row?: Tenant) {
       timezone: defaults.timezone,
       locale: defaults.locale,
       status: 1,
+      loginIpCheckEnabled: true,
       initAdminUsername: '',
       initAdminPassword: '',
     })
@@ -418,6 +426,7 @@ async function handleSave() {
           apiDomain: form.apiDomain?.trim() || '',
           ...region,
           status: form.status,
+          loginIpCheckEnabled: form.loginIpCheckEnabled !== false,
         }
       : {
           tenantCode: form.tenantCode,
@@ -427,6 +436,7 @@ async function handleSave() {
           apiDomain: form.apiDomain?.trim() || '',
           ...region,
           status: form.status,
+          loginIpCheckEnabled: form.loginIpCheckEnabled !== false,
           initAdminUsername: form.initAdminUsername,
           initAdminPassword: form.initAdminPassword,
         }
@@ -480,6 +490,13 @@ onMounted(() => {
   margin-top: 4px;
   font-size: 12px;
   color: var(--el-text-color-secondary);
+  line-height: 1.4;
+}
+.ip-check-off {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b45309;
   line-height: 1.4;
 }
 </style>

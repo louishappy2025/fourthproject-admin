@@ -3,7 +3,7 @@
     <div class="page-title-bar">
       <div>
         <h2>登录日志</h2>
-        <p class="page-hint">谷歌验证码或激活码错误表示密码已经正确。若不是本人操作，应立即修改密码。</p>
+        <p class="page-hint">谷歌验证码错误表示密码已经正确。若不是本人操作，应立即修改密码。</p>
       </div>
       <el-button type="primary" :icon="Refresh" @click="loadData">刷新</el-button>
     </div>
@@ -91,7 +91,7 @@ const loginResultGroups = [
     label: '具体原因',
     options: [
       { value: 'login_success', label: '登录成功' },
-      { value: 'login_need_activation', label: '等待输入激活码' },
+      { value: 'login_need_activation', label: '等待输入激活码（旧记录）' },
       { value: 'login_need_bind_google', label: '等待扫码绑定' },
       { value: 'login_fail_ip_locked', label: 'IP 已被锁定' },
       { value: 'login_fail_ip_not_whitelisted', label: 'IP 不在登录白名单' },
@@ -108,7 +108,7 @@ const loginResultGroups = [
       { value: 'login_fail_code_merchant_disabled', label: '所属码商已禁用' },
       { value: 'login_fail_google_missing', label: '未填写谷歌验证码' },
       { value: 'login_fail_google_invalid', label: '谷歌验证码错误' },
-      { value: 'login_fail_activation_invalid', label: '激活码错误或已过期' },
+      { value: 'login_fail_activation_invalid', label: '激活码错误或已过期（旧记录）' },
       { value: 'login_fail_bind_code_invalid', label: '绑定验证码错误' },
       { value: 'login_fail_bind_conflict', label: '谷歌验证已被其他会话绑定' },
       { value: 'login_fail', label: '失败（未区分原因）' },

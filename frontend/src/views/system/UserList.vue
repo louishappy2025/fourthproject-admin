@@ -67,7 +67,6 @@
           <template #default="{ row }">
             <el-button v-if="canToggleStatus" text type="danger" size="small" @click="handleKick(row)">强制下线</el-button>
             <el-button v-if="canResetPassword" text type="warning" size="small" @click="openResetPwd(row)">重置密码</el-button>
-            <el-button v-if="canResetGoogle && !row.googleBound" text type="warning" size="small" @click="handleIssueActivation(row)">签发激活码</el-button>
             <el-button v-if="canResetGoogle && row.googleBound" text type="danger" size="small" @click="handleResetGoogle(row)">重置谷歌</el-button>
             <el-button v-if="canDeleteRow(row)" text type="danger" size="small" @click="openDelete(row)">删除</el-button>
             <span v-if="!canToggleStatus && !canResetPassword && !canResetGoogle && !canDeleteRow(row)" class="text-muted">—</span>
@@ -109,7 +108,6 @@
     </el-dialog>
 
     <CreateMerchantUserDialog ref="merchantUserDialogRef" @created="loadData" />
-    <ActivationCodeDialog ref="activationDialogRef" />
 
     <!-- 删除用户 -->
     <el-dialog v-model="deleteVisible" title="删除管理员账号" width="420px" :close-on-click-modal="false">
@@ -155,7 +153,6 @@ import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import CreateMerchantUserDialog from '@/components/system/CreateMerchantUserDialog.vue'
-import ActivationCodeDialog from '@/components/common/ActivationCodeDialog.vue'
 import { rejectLongPassword } from '@/utils/password'
 import { userApi, roleApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
@@ -191,7 +188,6 @@ const createFormRef = ref<FormInstance>()
 const resetFormRef = ref<FormInstance>()
 const deleteFormRef = ref<FormInstance>()
 const merchantUserDialogRef = ref<InstanceType<typeof CreateMerchantUserDialog> | null>(null)
-const activationDialogRef = ref<InstanceType<typeof ActivationCodeDialog> | null>(null)
 const query = reactive<SystemUserQuery>({ pageNumber: 1, pageSize: 20 })
 const roleOptions = ref<RoleOption[]>([])
 
@@ -262,18 +258,10 @@ async function handleCreate() {
     if (authStore.isSuperAdmin && createForm.tenantId != null && createForm.tenantId >= 1) {
       payload.tenantId = createForm.tenantId
     }
-    const created = await userApi.create(payload)
+    await userApi.create(payload)
     ElMessage.success('用户创建成功')
     createVisible.value = false
     loadData()
-    if (canResetGoogle.value && created?.id) {
-      const issued = await userApi.issueGoogleActivation(created.id)
-      await activationDialogRef.value?.open({
-        activationCode: issued.activationCode,
-        expiresAt: issued.expiresAt,
-        username: created.username,
-      })
-    }
   } finally { saving.value = false }
 }
 
@@ -307,44 +295,22 @@ async function handleResetPwd() {
   } finally { saving.value = false }
 }
 
-async function handleIssueActivation(row: SystemUser) {
-  try {
-    await ElMessageBox.confirm(
-      `将为「${row.username}」签发新的激活码，之前的激活码立即作废。请线下转交本人，关闭后无法再次查看。`,
-      '签发激活码',
-      { type: 'warning', confirmButtonText: '签发', cancelButtonText: '取消' },
-    )
-  } catch {
-    return
-  }
-  const issued = await userApi.issueGoogleActivation(row.id)
-  await activationDialogRef.value?.open({
-    activationCode: issued.activationCode,
-    expiresAt: issued.expiresAt,
-    username: row.username,
-  })
-}
-
 async function handleResetGoogle(row: SystemUser) {
   try {
     await ElMessageBox.confirm(
-      `确认重置用户「${row.username}」的谷歌验证？当前登录会立即失效，并得到新的激活码。下次登录须先输入激活码再扫码绑定。`,
+      `确认重置用户「${row.username}」的谷歌验证？当前登录会立即失效。下次用账号密码登录时直接重新扫码绑定。`,
       '重置谷歌验证',
       { type: 'warning', confirmButtonText: '确认重置', cancelButtonText: '取消' },
     )
   } catch {
     return
   }
-  const issued = await userApi.resetGoogle(row.id)
-  await activationDialogRef.value?.open({
-    activationCode: issued.activationCode,
-    expiresAt: issued.expiresAt,
-    username: row.username,
-  })
+  await userApi.resetGoogle(row.id)
   if (isCurrentUser(row)) {
     leaveAfterSelfKick()
     return
   }
+  ElMessage.success('已重置谷歌验证，该账号需要重新登录并扫码绑定')
   loadData()
 }
 

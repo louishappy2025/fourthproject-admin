@@ -95,6 +95,46 @@ export async function alertWithdrawUpstreamAcceptedIfNeeded(err: unknown): Promi
   return true
 }
 
+const UPSTREAM_RESULT_UNKNOWN_PREFIX = 'upstream_result_unknown:'
+
+/** 提交三方时读超时、连接中断或响应无法解析，上游可能已经出款 */
+export function isUpstreamResultUnknown(failReason?: string | null) {
+  return (failReason ?? '').trim().startsWith(UPSTREAM_RESULT_UNKNOWN_PREFIX)
+}
+
+export function upstreamResultUnknownText(failReason?: string | null) {
+  const detail = (failReason ?? '').trim().slice(UPSTREAM_RESULT_UNKNOWN_PREFIX.length).trim()
+  const base = '提交通道时读超时或连接中断，上游可能已经出款。订单保持等待回调，余额不退，不能再转发。请等待回调，或先与通道核实后再标记成功或失败。'
+  return detail ? `${base}（${detail}）` : base
+}
+
+/** 转发接口 409：出款结果未知，禁止自动重试 */
+export function isWithdrawUpstreamResultUnknownConflict(err: unknown): boolean {
+  const status = (err as { response?: { status?: number } })?.response?.status
+  if (status !== 409) return false
+  return axiosErrorMessage(err).includes('出款结果未知')
+}
+
+export async function alertWithdrawUpstreamResultUnknownIfNeeded(err: unknown): Promise<boolean> {
+  if (!isWithdrawUpstreamResultUnknownConflict(err)) return false
+  const msg = axiosErrorMessage(err) || '通道响应异常，出款结果未知。请勿重复转发或标记失败。'
+  await ElMessageBox.alert(msg, '出款结果未知', { type: 'error', confirmButtonText: '我知道了' })
+  return true
+}
+
+export async function confirmUpstreamResultUnknownFail(): Promise<boolean> {
+  try {
+    await ElMessageBox.confirm(
+      '这笔订单提交通道时结果未知，上游可能已经出款。未与通道核实前不要标记失败。确认已经核实并继续？',
+      '出款结果未知',
+      { type: 'warning', confirmButtonText: '已核实，继续', cancelButtonText: '取消' },
+    )
+    return true
+  } catch {
+    return false
+  }
+}
+
 const MATCH_STATUS_LABEL: Record<string, string> = {
   locked: '已锁定',
   proof_submitted: '已上传凭证',
@@ -211,8 +251,10 @@ export function canShowOrderForward(row: {
   status: string
   channelId?: number | null
   matchPaused?: boolean | null
+  failReason?: string | null
 }): boolean {
   if (row.matchPaused === true) return false
+  if (isUpstreamResultUnknown(row.failReason)) return false
   if (row.status === 'created' || row.status === 'forward_failed') return true
   return row.status === 'waiting_callback' && row.channelId == null
 }
@@ -426,7 +468,11 @@ export function canShowWithdrawReject(row: {
 export function withdrawMarkSuccessConfirm(row: {
   status?: string | null
   parentOrderNo?: string | null
+  failReason?: string | null
 }): string {
+  if (isUpstreamResultUnknown(row.failReason)) {
+    return '这笔订单提交通道时结果未知，上游可能已经出款。请先与通道核实后再标记成功。确认继续？'
+  }
   if (row.status === 'matched') {
     return '确认将此代付单标记为成功？此操作不可逆。收银台订单会继续按自己的付款和审核流程处理。'
   }

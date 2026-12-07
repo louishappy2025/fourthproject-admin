@@ -11,14 +11,12 @@
       <el-button type="primary" :loading="saving" @click="handleResetPassword">确认重置</el-button>
     </template>
   </el-dialog>
-  <ActivationCodeDialog ref="activationRef" />
 </template>
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { payMerchantApi, withdrawMerchantApi } from '@/api/merchant'
-import ActivationCodeDialog from '@/components/common/ActivationCodeDialog.vue'
 import { rejectLongPassword } from '@/utils/password'
 
 const props = defineProps<{
@@ -32,7 +30,6 @@ const saving = ref(false)
 const merchantId = ref(0)
 const merchantName = ref('')
 const formRef = ref<FormInstance>()
-const activationRef = ref<InstanceType<typeof ActivationCodeDialog> | null>(null)
 const form = reactive({ newPassword: '' })
 const rules: FormRules = {
   newPassword: [
@@ -64,19 +61,15 @@ async function handleResetPassword() {
 async function resetGoogle(id: number, name: string) {
   try {
     await ElMessageBox.confirm(
-      `确认重置商户「${name}」的谷歌验证？该账号当前登录会立即失效，并得到新的激活码。下次登录须先输入激活码再扫码绑定。`,
+      `确认重置商户「${name}」的谷歌验证？该账号当前登录会立即失效。下次用账号密码登录时直接重新扫码绑定。`,
       '重置谷歌验证',
       { type: 'warning', confirmButtonText: '确认重置', cancelButtonText: '取消' },
     )
   } catch {
     return
   }
-  const issued = await api().resetLoginGoogle(id)
-  await activationRef.value?.open({
-    activationCode: issued.activationCode,
-    expiresAt: issued.expiresAt,
-    username: name,
-  })
+  await api().resetLoginGoogle(id)
+  ElMessage.success('已重置谷歌验证，该账号需要重新登录并扫码绑定')
 }
 
 defineExpose({ openResetPassword, resetGoogle })

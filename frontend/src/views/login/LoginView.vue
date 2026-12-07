@@ -65,16 +65,6 @@
                 clearable
               />
             </el-form-item>
-            <el-form-item v-if="needActivation" prop="activationCode">
-              <el-input
-                v-model="form.activationCode"
-                placeholder="激活码"
-                :prefix-icon="Key"
-                maxlength="8"
-                clearable
-              />
-              <p class="activation-hint">首次登录请输入管理员提供的激活码</p>
-            </el-form-item>
             <el-form-item>
               <el-button
                 type="primary"
@@ -170,11 +160,10 @@ const formRef = ref<FormInstance>()
 const bindFormRef = ref<FormInstance>()
 const loading = ref(false)
 const bindMode = ref(false)
-const needActivation = ref(false)
 const bindToken = ref('')
 const qrDataUrl = ref('')
 
-const form = reactive({ username: '', password: '', googleCode: '', activationCode: '' })
+const form = reactive({ username: '', password: '', googleCode: '' })
 const bindForm = reactive({ googleCode: '' })
 
 const rules: FormRules = {
@@ -221,19 +210,10 @@ async function afterLoginSuccess() {
 async function handleLogin() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
-  if (needActivation.value && !/^[A-Za-z0-9]{8}$/.test(form.activationCode.trim())) {
-    ElMessage.warning('请输入 8 位激活码')
-    return
-  }
 
   loading.value = true
   try {
-    const resp = await authStore.login(form.username, form.password, form.googleCode, form.activationCode)
-    if (resp.status === 'NEED_ACTIVATION_CODE') {
-      needActivation.value = true
-      ElMessage.info('首次登录请输入管理员提供的激活码')
-      return
-    }
+    const resp = await authStore.login(form.username, form.password, form.googleCode)
     if (resp.status === 'NEED_BIND_GOOGLE') {
       if (!resp.bindToken || !resp.qrCodeUri) {
         ElMessage.error('未返回绑定信息，请重试')
@@ -464,13 +444,6 @@ async function handleBind() {
 .login-btn:hover {
   opacity: 0.9;
   transform: translateY(-1px);
-}
-
-.activation-hint {
-  margin: 6px 0 0;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #b45309;
 }
 
 .login-btn:active {

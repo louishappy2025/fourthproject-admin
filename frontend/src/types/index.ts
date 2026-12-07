@@ -15,17 +15,10 @@ export interface LoginReq {
   password: string
   /** 已绑定 Google Authenticator 时必填；首次未绑定可不传 */
   googleCode?: string
-  /** 未绑定谷歌时必填，管理员签发的 8 位激活码 */
-  activationCode?: string
 }
 
-/** 登录/绑定响应状态：OK=已拿到 JWT；NEED_ACTIVATION_CODE=须先填激活码；NEED_BIND_GOOGLE=需先扫码绑定 */
-export type LoginStatus = 'OK' | 'NEED_ACTIVATION_CODE' | 'NEED_BIND_GOOGLE'
-
-export interface GoogleActivationIssued {
-  activationCode: string
-  expiresAt: string
-}
+/** 登录/绑定响应状态：OK=已拿到 JWT；NEED_BIND_GOOGLE=需先扫码绑定 */
+export type LoginStatus = 'OK' | 'NEED_BIND_GOOGLE'
 
 export interface LoginResp {
   status: LoginStatus
@@ -279,6 +272,8 @@ export interface Tenant {
   locale?: string | null
   status: number
   statusName?: string
+  /** 是否校验登录 IP 白名单；false 时该系统账号不再校验，记录仍保留 */
+  loginIpCheckEnabled?: boolean
   createdAt?: string
   updatedAt?: string
   /** 仅新建时返回 */
@@ -300,6 +295,8 @@ export interface TenantForm {
   /** 界面语言，新建默认 zh-CN */
   locale?: string
   status: number
+  /** 是否校验登录 IP 白名单；新建默认 true，编辑不传则保持原值 */
+  loginIpCheckEnabled?: boolean
   /** 新建租户必填：首个管理员账号；编辑时不传 */
   initAdminUsername?: string
   /** 新建租户必填：首个管理员初始密码；编辑时不传 */

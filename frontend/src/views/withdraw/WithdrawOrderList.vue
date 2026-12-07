@@ -183,11 +183,14 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" prop="status" min-width="96" align="center" class-name="order-status-col">
+        <el-table-column label="状态" prop="status" min-width="120" align="center" class-name="order-status-col">
           <template #default="{ row }">
             <div class="status-with-pause">
               <StatusTag :status="row.status" :status-name="row.statusName" :fail-reason="row.failReason" :split-summary="row.splitSummary" />
               <span v-if="row.matchPaused" class="match-paused">撮合与转发已暂停</span>
+              <el-tooltip v-if="isUpstreamResultUnknown(row.failReason)" :content="upstreamResultUnknownText(row.failReason)" placement="top">
+                <span class="result-unknown">结果未知</span>
+              </el-tooltip>
             </div>
           </template>
         </el-table-column>
@@ -586,6 +589,10 @@ import {
   isWithdrawForwardStatusChanged,
   isWithdrawForwardPaused,
   alertWithdrawUpstreamAcceptedIfNeeded,
+  alertWithdrawUpstreamResultUnknownIfNeeded,
+  isUpstreamResultUnknown,
+  upstreamResultUnknownText,
+  confirmUpstreamResultUnknownFail,
   formatAvgSuccessSeconds,
   sourceSystemLabel,
 } from '@/utils/order'
@@ -1013,7 +1020,8 @@ async function confirmForward(platformOrderNo: string, channelId?: number) {
     forwardChannelId.value = undefined
     loadData()
   } catch (err) {
-    if (await alertWithdrawUpstreamAcceptedIfNeeded(err)) loadData()
+    if (await alertWithdrawUpstreamResultUnknownIfNeeded(err)) loadData()
+    else if (await alertWithdrawUpstreamAcceptedIfNeeded(err)) loadData()
     else if (isOrderConcurrentConflict(err) || isWithdrawForwardStatusChanged(err) || isWithdrawForwardPaused(err)) loadData()
     else ElMessage.error('转发失败，请稍后重试')
   } finally {
@@ -1047,6 +1055,7 @@ async function handleMarkSuccess(platformOrderNo: string) {
 
 async function handleMarkFailed(platformOrderNo: string) {
   const row = list.value.find(item => item.platformOrderNo === platformOrderNo)
+  if (isUpstreamResultUnknown(row?.failReason) && !await confirmUpstreamResultUnknownFail()) return
   const reason = await failReasonDialogRef.value?.prompt({ child: row?.parentOrderNo != null })
   if (!reason) return
   markingId.value = platformOrderNo + '_failed'
@@ -1337,6 +1346,7 @@ onUnmounted(() => { revokeProofUrls() })
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
 .text-muted { color: #334155; font-size: 13px; }
 .match-paused { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #b45309; line-height: 1.4; }
+.result-unknown { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #b45309; line-height: 1.4; cursor: help; }
 .status-with-pause { display: flex; flex-direction: column; align-items: center; }
 
 /* order-nos / order-no-* 已移至全局 style.css */
