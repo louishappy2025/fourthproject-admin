@@ -4,7 +4,7 @@
       <h2>支付宝回单</h2>
     </div>
 
-    <p class="page-desc">付款方把支付宝电子回单发到系统配置的邮箱后，系统会自动核对。这里可以查看每封回单的处理结果，并打开原件。自动审核通过的效果与人工审核通过相同。</p>
+    <p class="page-desc">回单到达邮箱后大约 1 分钟内出结果。「处理中」表示正在排队核对，本页会自动刷新。转银行卡时，回单金额可以等于订单金额，也可以等于订单金额加上 0.1% 手续费（最低 0.10 元）。姓名比对会忽略空格和间隔点；卡号尾号对得上时不再比较银行名称。订单已经审核完成的，说明里会写明不再自动审核。</p>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
       <el-form-item label="处理结果">
@@ -37,7 +37,10 @@
         <el-table-column label="记录时间" prop="createdAt" min-width="160" />
         <el-table-column label="处理结果" min-width="130">
           <template #default="{ row }">
-            <el-tag :type="resultTag(row.result)" size="small">{{ resultLabel(row.result) }}</el-tag>
+            <el-tooltip v-if="row.result === 'processing'" content="正在排队核对，通常 1 分钟内会变成最终结果" placement="top">
+              <el-tag :type="resultTag(row.result)" size="small">{{ resultLabel(row.result) }}</el-tag>
+            </el-tooltip>
+            <el-tag v-else :type="resultTag(row.result)" size="small">{{ resultLabel(row.result) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="说明" prop="resultDetail" min-width="200" show-overflow-tooltip />
@@ -97,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
@@ -163,15 +166,32 @@ function accountTypeLabel(value?: string | null) {
   return value || '-'
 }
 
-async function loadData() {
-  loading.value = true
+async function loadData(silent = false) {
+  if (!silent) loading.value = true
   try {
     const res = await receiptMailApi.getList(query)
     list.value = res.records || []
     total.value = res.totalRow || 0
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
+    scheduleProcessingPoll()
   }
+}
+
+let processingPoll: ReturnType<typeof setInterval> | null = null
+
+function scheduleProcessingPoll() {
+  const pending = list.value.some(row => row.result === 'processing')
+  if (!pending) {
+    if (processingPoll) clearInterval(processingPoll)
+    processingPoll = null
+    return
+  }
+  if (processingPoll) return
+  processingPoll = setInterval(() => {
+    if (document.visibilityState !== 'visible') return
+    void loadData(true)
+  }, 15000)
 }
 
 function onSearch() {
@@ -252,6 +272,9 @@ async function openPdf(row: ReceiptMail) {
 }
 
 onMounted(loadData)
+onUnmounted(() => {
+  if (processingPoll) clearInterval(processingPoll)
+})
 </script>
 
 <style scoped>
