@@ -245,10 +245,10 @@
               <div class="receipt-nudge-title">
                 <p>支付宝申请电子回单，</p>
                 <p class="receipt-nudge-fast">
-                  更快到账
-                  <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-                    <path d="M5 21c8-1.2 12-7 14.5-15" fill="none" stroke="#ff8a00" stroke-width="4.2" stroke-linecap="round" />
-                    <path d="M14.2 5.2 27 3.2 22.6 16.2" fill="#ff8a00" stroke="#ff8a00" stroke-width="1.5" stroke-linejoin="round" />
+                  <span>更快到账</span>
+                  <svg class="receipt-swoosh" viewBox="0 0 240 40" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M6 28C70 34 150 24 196 12" fill="none" stroke="#ff8c00" stroke-width="7" stroke-linecap="round" />
+                    <path d="M178 6l52 4-28 22z" fill="#ff8c00" />
                   </svg>
                 </p>
               </div>
@@ -256,12 +256,13 @@
             <div class="receipt-nudge-panel">
               <div class="receipt-mail-row">
                 <span class="receipt-mail-ico" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#5b6472" stroke-width="1.8">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#3b82f6" stroke-width="1.8">
                     <rect x="3" y="6" width="18" height="12" rx="2" />
                     <path d="M4 7.5 12 13l8-5.5" />
                   </svg>
                 </span>
                 <span class="receipt-mail-label">回单邮箱</span>
+                <i class="receipt-mail-split"></i>
                 <strong>{{ REVIEW_RECEIPT_EMAIL }}</strong>
                 <button type="button" @click="copyText(REVIEW_RECEIPT_EMAIL)">复制</button>
               </div>
@@ -287,7 +288,7 @@
                   <path d="M12 6.2v13" stroke-linecap="round" />
                 </svg>
                 查看教程
-                <span>›</span>
+                <span class="receipt-tutorial-go" aria-hidden="true">›</span>
               </button>
             </div>
           </div>
@@ -3402,58 +3403,73 @@ onBeforeUnmount(() => {
 .receipt-nudge {
   flex-shrink: 0;
   margin: 0 0 6px;
-  padding: 0 7px 7px;
-  border-radius: 18px;
-  background: #1a7dff;
+  padding: 0 8px 8px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #1c86ff 0%, #5eb6ff 100%);
   box-shadow: 0 8px 18px rgba(26, 125, 255, 0.22);
 }
 
 .receipt-nudge-hero {
   position: relative;
-  height: 104px;
-  margin: 0 -7px;
-  border-radius: 18px 18px 0 0;
-  background: #1a7dff url('/cashier/receipt-banner-art.jpg') left center / 100% auto no-repeat;
+  height: 118px;
+  margin: 0 -8px;
+  border-radius: 20px 20px 0 0;
+  background: #1c86ff url('/cashier/receipt-banner-art.jpg?v=3') left center / 100% 100% no-repeat;
   overflow: hidden;
 }
 
 .receipt-nudge-title {
   position: absolute;
-  left: 34%;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-52%);
+  left: 43%;
+  right: 6px;
+  top: 46%;
+  transform: translateY(-50%);
   color: #fff;
 }
 
 .receipt-nudge-title p {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1.15;
-  letter-spacing: 0;
-  text-shadow: 0 1px 0 rgba(10, 70, 170, 0.25);
+  letter-spacing: 0.3px;
+  color: #fff;
+  text-shadow: none;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
 }
 
 .receipt-nudge-fast {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  margin-top: 3px !important;
-  font-size: 26px !important;
+  position: relative;
+  display: inline-block;
+  margin-top: 2px !important;
+  padding: 0 16px 10px 0;
+  font-size: 32px !important;
   font-weight: 900 !important;
   font-style: italic;
+  font-family: "Arial Black", "PingFang SC", "Noto Sans SC", sans-serif;
   line-height: 1;
-  letter-spacing: 0.5px;
-  color: #ffe14a;
-  -webkit-text-stroke: 1px #1a1a1a;
+  letter-spacing: 1px;
+  color: #ffe200;
+  -webkit-text-stroke: 1.4px #141414;
   paint-order: stroke fill;
-  text-shadow: 0 2px 0 #d56e00;
+  text-shadow: none;
+  transform: skewX(-10deg);
+}
+
+.receipt-swoosh {
+  position: absolute;
+  left: -4%;
+  bottom: 0;
+  width: 118%;
+  height: 16px;
+  transform: skewX(10deg);
+  overflow: visible;
+  pointer-events: none;
 }
 
 .receipt-nudge-panel {
-  padding: 8px 8px 8px;
-  border-radius: 14px;
+  padding: 10px 8px 8px;
+  border-radius: 16px;
   background: #fff;
 }
 
@@ -3461,8 +3477,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 28px;
-  margin-bottom: 6px;
+  min-height: 32px;
+  margin-bottom: 8px;
+  padding: 0 2px;
 }
 
 .receipt-mail-ico {
@@ -3472,29 +3489,37 @@ onBeforeUnmount(() => {
 
 .receipt-mail-label {
   flex-shrink: 0;
-  color: #8b93a1;
-  font-size: 12px;
+  color: #4b5563;
+  font-size: 13px;
   font-weight: 650;
+}
+
+.receipt-mail-split {
+  flex-shrink: 0;
+  width: 1px;
+  height: 14px;
+  background: #d5dbe3;
 }
 
 .receipt-mail-row strong {
   flex: 1;
   min-width: 0;
-  color: #1a1a1a;
+  color: #111;
   font-size: 14px;
   font-weight: 800;
+  letter-spacing: 0;
   word-break: break-all;
 }
 
 .receipt-mail-row button {
   flex-shrink: 0;
-  height: 26px;
-  padding: 0 10px;
+  height: auto;
+  padding: 0 2px;
   border: 0;
-  border-radius: 13px;
-  background: #1677ff;
-  color: #fff;
-  font-size: 12px;
+  border-radius: 0;
+  background: transparent;
+  color: #1677ff;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -3533,27 +3558,36 @@ onBeforeUnmount(() => {
 }
 
 .receipt-tutorial {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
-  height: 38px;
-  margin-top: 6px;
+  height: 44px;
+  margin-top: 8px;
   border: 0;
   border-radius: 22px;
-  background: linear-gradient(90deg, #ff9a1a 0%, #ff7a00 100%);
+  background: linear-gradient(180deg, #ffb24a 0%, #ff8a1a 42%, #ff6a00 100%);
   color: #fff;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 800;
+  letter-spacing: 1px;
   cursor: pointer;
-  box-shadow: 0 6px 12px rgba(255, 122, 0, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
-.receipt-tutorial span {
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 1;
+.receipt-tutorial-go {
+  position: absolute;
+  right: 12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
 }
 
 .receipt-tutorial-card {
