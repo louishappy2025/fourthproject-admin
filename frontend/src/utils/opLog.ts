@@ -136,6 +136,15 @@ export function formatOpLogUserTypeName(row: { userTypeName?: string | null }): 
   return row.userTypeName?.trim() || '-'
 }
 
+/** 操作人：系统自动审核不展示内部账号 */
+export function formatOpLogUsername(username?: string | null): string {
+  const name = username?.trim()
+  if (!name) return '-'
+  if (name === 'system:alipay_receipt') return '系统（支付宝回单）'
+  if (name === 'system' || name.startsWith('system:')) return '系统'
+  return name
+}
+
 /** 业务操作列：仅展示 bizTypeName，勿暴露 bizType code */
 export function formatOpLogBizTypeName(row: { bizTypeName?: string | null }): string {
   return row.bizTypeName?.trim() || '-'

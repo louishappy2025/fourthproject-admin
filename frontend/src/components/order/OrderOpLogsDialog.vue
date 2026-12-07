@@ -3,7 +3,9 @@
     <p v-if="orderNo" class="op-logs-tip">订单号：<b>{{ orderNo }}</b></p>
     <el-table v-loading="loading" :data="list" max-height="480" empty-text="暂无操作记录">
       <el-table-column label="操作时间" prop="operatedAt" min-width="160" />
-      <el-table-column label="操作人" prop="username" min-width="100" />
+      <el-table-column label="操作人" min-width="140">
+        <template #default="{ row }">{{ formatOpLogUsername(row.username) }}</template>
+      </el-table-column>
       <el-table-column label="用户类型" min-width="100">
         <template #default="{ row }">{{ formatOpLogUserTypeName(row) }}</template>
       </el-table-column>
@@ -44,7 +46,7 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { OpLog } from '@/types'
-import { formatOpLogRemark, formatOpLogResponseResult, formatOpLogUserTypeName, formatOpLogBizTypeName, isOpLogRemarkLegacyRaw } from '@/utils/opLog'
+import { formatOpLogRemark, formatOpLogResponseResult, formatOpLogUserTypeName, formatOpLogBizTypeName, formatOpLogUsername, isOpLogRemarkLegacyRaw } from '@/utils/opLog'
 
 const props = defineProps<{
   fetchLogs: (platformOrderNo: string) => Promise<OpLog[]>

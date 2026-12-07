@@ -4,7 +4,7 @@
       <h2>支付宝回单</h2>
     </div>
 
-    <p class="page-desc">回单到达邮箱后大约 1 分钟内出结果。「处理中」表示正在排队核对，本页会自动刷新。转银行卡时，回单金额可以等于订单金额，也可以等于订单金额加上 0.1% 手续费（最低 0.10 元）。姓名比对会忽略空格和间隔点；卡号尾号对得上时不再比较银行名称。订单已经审核完成的，说明里会写明不再自动审核。</p>
+    <p class="page-desc">回单到达邮箱后，正常大约 1 分钟内出结果，积压时可能要大约 2 分钟。「处理中」表示正在排队核对，本页会自动刷新。自动审核通过后，订单备注会追加流水号、付款人、金额和付款时间。转银行卡时，回单金额可以等于订单金额，也可以等于订单金额加上 0.1% 手续费（最低 0.10 元）。姓名比对会忽略空格和间隔点；卡号尾号对得上时不再比较银行名称。同一流水号重复发送、或订单已经审核完成的，说明里会写明原因。</p>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
       <el-form-item label="处理结果">
@@ -37,7 +37,7 @@
         <el-table-column label="记录时间" prop="createdAt" min-width="160" />
         <el-table-column label="处理结果" min-width="130">
           <template #default="{ row }">
-            <el-tooltip v-if="row.result === 'processing'" content="正在排队核对，通常 1 分钟内会变成最终结果" placement="top">
+            <el-tooltip v-if="row.result === 'processing'" content="正在排队核对。正常大约 1 分钟，积压时可能要大约 2 分钟" placement="top">
               <el-tag :type="resultTag(row.result)" size="small">{{ resultLabel(row.result) }}</el-tag>
             </el-tooltip>
             <el-tag v-else :type="resultTag(row.result)" size="small">{{ resultLabel(row.result) }}</el-tag>

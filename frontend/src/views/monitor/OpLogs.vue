@@ -36,7 +36,9 @@
     <div class="table-card">
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="80" />
-        <el-table-column label="用户名" prop="username" min-width="120" />
+        <el-table-column label="用户名" min-width="150">
+          <template #default="{ row }">{{ formatOpLogUsername(row.username) }}</template>
+        </el-table-column>
         <el-table-column label="用户类型" min-width="100">
           <template #default="{ row }">{{ formatOpLogUserTypeName(row) }}</template>
         </el-table-column>
@@ -76,7 +78,7 @@ import { monitorApi } from '@/api/monitor'
 import { useEnumsStore } from '@/stores/enums'
 import type { OpLog, OpLogQuery } from '@/types'
 import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
-import { formatOpLogRemark, formatOpLogUserTypeName, formatOpLogBizTypeName, isOpLogRemarkLegacyRaw } from '@/utils/opLog'
+import { formatOpLogRemark, formatOpLogUserTypeName, formatOpLogBizTypeName, formatOpLogUsername, isOpLogRemarkLegacyRaw } from '@/utils/opLog'
 
 const enumsStore = useEnumsStore()
 const bizTypeOptions = computed(() => enumsStore.getOptions('op_log_biz_type'))
