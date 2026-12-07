@@ -70,6 +70,20 @@
       </div>
     </template>
 
+    <!-- 重置密钥：须填写当前账号的谷歌验证码 -->
+    <el-dialog v-model="resetVisible" title="重置 API 密钥" width="460px" :close-on-click-modal="false" @closed="resetForm.googleCode = ''">
+      <p class="reset-tip">将生成新密钥，旧密钥立即失效。请填写当前账号的谷歌验证码。</p>
+      <el-form ref="resetFormRef" :model="resetForm" :rules="resetRules" label-width="110px">
+        <el-form-item label="谷歌验证码" prop="googleCode">
+          <el-input v-model="resetForm.googleCode" maxlength="6" placeholder="6 位数字" autocomplete="off" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="resetVisible = false">取消</el-button>
+        <el-button type="warning" :loading="resetSaving" @click="confirmResetSecret">确认重置</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 新密钥展示弹窗 -->
     <el-dialog v-model="secretKeyVisible" title="新 API 密钥" width="500px" :close-on-click-modal="false">
       <el-alert type="warning" title="此密钥只展示一次，关闭后无法再次查看，请立即复制并妥善保管！" :closable="false" style="margin-bottom: 16px" />
@@ -84,7 +98,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { authApi } from '@/api/auth'
@@ -107,6 +121,17 @@ const saving = reactive({
 
 const secretKeyVisible = ref(false)
 const newSecretKey = ref('')
+const resetVisible = ref(false)
+const resetSaving = ref(false)
+const resetSide = ref<'pay' | 'withdraw'>('pay')
+const resetFormRef = ref<FormInstance>()
+const resetForm = reactive({ googleCode: '' })
+const resetRules: FormRules = {
+  googleCode: [
+    { required: true, message: '请输入谷歌验证码', trigger: 'blur' },
+    { pattern: /^\d{6}$/, message: '请输入 6 位数字验证码', trigger: 'blur' },
+  ],
+}
 
 const pwdFormRef = ref<FormInstance>()
 const pwdForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
@@ -153,21 +178,29 @@ async function saveIpWhitelist(side: 'pay' | 'withdraw') {
   }
 }
 
-async function resetSecretKey(side: 'pay' | 'withdraw') {
-  await ElMessageBox.confirm(
-    `确认重置${side === 'pay' ? '代收' : '代付'} API 密钥？旧密钥将立即失效。`,
-    '警告',
-    { confirmButtonText: '确认重置', cancelButtonText: '取消', type: 'warning' },
-  )
+function resetSecretKey(side: 'pay' | 'withdraw') {
+  resetSide.value = side
+  resetForm.googleCode = ''
+  resetVisible.value = true
+}
+
+async function confirmResetSecret() {
+  const valid = await resetFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  const side = resetSide.value
   const key = side === 'pay' ? 'paySecretKey' : 'withdrawSecretKey'
+  resetSaving.value = true
   saving[key] = true
   try {
-    const res = await merchantPortalApi.resetSecretKey({ side, googleCode: '' })
+    const res = await merchantPortalApi.resetSecretKey({ side, googleCode: resetForm.googleCode.trim() })
+    resetVisible.value = false
     newSecretKey.value = res.secretKey
     secretKeyVisible.value = true
-  } catch {
-    ElMessage.error('重置失败')
+  } catch (err) {
+    const status = (err as { response?: { status?: number } })?.response?.status
+    if (status !== 400 && status !== 403) ElMessage.error('重置失败')
   } finally {
+    resetSaving.value = false
     saving[key] = false
   }
 }
@@ -241,6 +274,13 @@ onMounted(loadSelf)
   font-size: 12px;
   color: #334155;
   margin-top: 4px;
+}
+
+.reset-tip {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
 }
 
 .secret-key-box {

@@ -210,10 +210,13 @@
     </el-dialog>
 
     <!-- 修改密钥弹窗 -->
-    <el-dialog v-model="secretKeyDialogVisible" title="修改供应商密钥" width="440px" :close-on-click-modal="false">
-      <el-form ref="secretKeyFormRef" :model="secretKeyForm" :rules="secretKeyRules" label-width="80px">
+    <el-dialog v-model="secretKeyDialogVisible" title="修改供应商密钥" width="480px" :close-on-click-modal="false">
+      <el-form ref="secretKeyFormRef" :model="secretKeyForm" :rules="secretKeyRules" label-width="110px">
         <el-form-item label="新密钥" prop="secretKey">
           <el-input v-model="secretKeyForm.secretKey" placeholder="请输入新密钥" show-password clearable />
+        </el-form-item>
+        <el-form-item label="谷歌验证码" prop="googleCode">
+          <el-input v-model="secretKeyForm.googleCode" maxlength="6" placeholder="当前账号的 6 位验证码" autocomplete="off" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -269,9 +272,13 @@ const secretKeyDialogVisible = ref(false)
 const savingSecretKey = ref(false)
 const secretKeyFormRef = ref<FormInstance>()
 const secretKeyTargetId = ref<number>(0)
-const secretKeyForm = reactive({ secretKey: '' })
+const secretKeyForm = reactive({ secretKey: '', googleCode: '' })
 const secretKeyRules: FormRules = {
   secretKey: [{ required: true, message: '请输入新密钥', trigger: 'blur' }],
+  googleCode: [
+    { required: true, message: '请输入谷歌验证码', trigger: 'blur' },
+    { pattern: /^\d{6}$/, message: '请输入 6 位数字验证码', trigger: 'blur' },
+  ],
 }
 
 const EMPTY_FORM: WithdrawSupplierForm = {
@@ -364,6 +371,7 @@ async function toggleStatus(row: WithdrawSupplier) {
 function openSecretKeyDialog(row: WithdrawSupplier) {
   secretKeyTargetId.value = row.id
   secretKeyForm.secretKey = ''
+  secretKeyForm.googleCode = ''
   secretKeyDialogVisible.value = true
 }
 
@@ -372,7 +380,10 @@ async function handleUpdateSecretKey() {
   if (!valid) return
   savingSecretKey.value = true
   try {
-    await withdrawSupplierApi.updateSecretKey(secretKeyTargetId.value, { secretKey: secretKeyForm.secretKey })
+    await withdrawSupplierApi.updateSecretKey(secretKeyTargetId.value, {
+      secretKey: secretKeyForm.secretKey,
+      googleCode: secretKeyForm.googleCode.trim(),
+    })
     ElMessage.success('密钥已更新')
     secretKeyDialogVisible.value = false
   } finally { savingSecretKey.value = false }

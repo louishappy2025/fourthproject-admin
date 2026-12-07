@@ -122,6 +122,7 @@
             maxlength="6"
             autocomplete="off"
           />
+          <div class="form-hint">同一验证码不能重复使用。15 分钟内输错 5 次会暂停校验。</div>
         </el-form-item>
       </el-form>
       <template #footer>

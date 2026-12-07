@@ -33,7 +33,7 @@ export const merchantPortalApi = {
   updateIpWhitelist: (data: { side: 'pay' | 'withdraw'; ipWhitelist: string }) =>
     http.put('/api/merchant/self/ip-whitelist', data),
 
-  resetSecretKey: (data: { side: 'pay' | 'withdraw'; googleCode?: string }) =>
+  resetSecretKey: (data: { side: 'pay' | 'withdraw'; googleCode: string }) =>
     http.post<{ secretKey: string }, { secretKey: string }>('/api/merchant/self/secret-key', data),
 
   getPayOrders: (params: MerchantOrderQuery, skipErrorToast = false) =>

@@ -681,7 +681,8 @@ export interface CashierBatchItemResult {
 
 export interface WithdrawCashierBatchRequest {
   items: WithdrawCashierCreateRequest[]
-  googleCode?: string
+  /** 操作人自己的谷歌验证码，整批共用一次 */
+  googleCode: string
 }
 
 export interface CashierBatchResponse {
@@ -2448,7 +2449,8 @@ export interface MerchantWithdrawSubmitItem {
 
 export interface MerchantWithdrawSubmitReq {
   items: MerchantWithdrawSubmitItem[]
-  googleCode?: string
+  /** 当前登录账号自己的谷歌验证码，整批共用一次 */
+  googleCode: string
 }
 
 export interface MerchantWithdrawSubmitResp {

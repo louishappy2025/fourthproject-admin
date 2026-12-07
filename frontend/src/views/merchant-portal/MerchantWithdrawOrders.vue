@@ -141,10 +141,10 @@
         <el-button type="primary" plain :icon="Plus" @click="addSubmitRow">添加一行</el-button>
         <el-input
           v-model="batchGoogleCode"
-          placeholder="谷歌验证码（选填）"
+          placeholder="谷歌验证码（必填）"
           maxlength="6"
           clearable
-          style="width: 160px"
+          style="width: 180px"
         />
       </div>
       <el-table
@@ -533,9 +533,12 @@ async function handleSubmit() {
     items.push(item)
   }
 
-  const payload: Parameters<typeof merchantPortalApi.submitWithdraw>[0] = { items }
   const googleCode = batchGoogleCode.value.trim()
-  if (googleCode) payload.googleCode = googleCode
+  if (!/^\d{6}$/.test(googleCode)) {
+    ElMessage.warning('请输入 6 位谷歌验证码')
+    return
+  }
+  const payload: Parameters<typeof merchantPortalApi.submitWithdraw>[0] = { items, googleCode }
 
   submitSaving.value = true
   try {
@@ -548,11 +551,16 @@ async function handleSubmit() {
       submitVisible.value = false
       loadData()
     } else if (okCount > 0) {
-      ElMessage.warning(`成功 ${okCount} 笔，失败 ${failCount} 笔，请修正失败行后重试`)
+      batchGoogleCode.value = ''
+      ElMessage.warning(`成功 ${okCount} 笔，失败 ${failCount} 笔。请换一个新的谷歌验证码后重试失败行`)
       loadData()
     } else {
-      ElMessage.error('全部提交失败，请修正后重试')
+      batchGoogleCode.value = ''
+      ElMessage.error('全部提交失败。请换一个新的谷歌验证码后重试')
     }
+  } catch (err) {
+    const status = (err as { response?: { status?: number } })?.response?.status
+    if (status === 400 || status === 403) batchGoogleCode.value = ''
   } finally {
     submitSaving.value = false
   }

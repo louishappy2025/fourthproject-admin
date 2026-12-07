@@ -177,7 +177,7 @@
         <el-form-item label="谷歌验证码">
           <el-input
             v-model="googleCode"
-            placeholder="请输入 6 位验证码（选填）"
+            placeholder="请输入 6 位验证码（必填）"
             maxlength="6"
             clearable
             @keyup.enter="confirmSubmit"
@@ -358,9 +358,10 @@ function buildSubmitPayload(): Parameters<typeof withdrawApi.cashierBatch>[0] {
     return item
   })
 
-  const payload: Parameters<typeof withdrawApi.cashierBatch>[0] = { items }
-  const code = googleCode.value.trim()
-  if (code) payload.googleCode = code
+  const payload: Parameters<typeof withdrawApi.cashierBatch>[0] = {
+    items,
+    googleCode: googleCode.value.trim(),
+  }
   return payload
 }
 

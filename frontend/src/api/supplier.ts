@@ -12,7 +12,7 @@ export const paySupplierApi = {
   getCallbackTypes: () =>
     http.get<CallbackTypeOption[], CallbackTypeOption[]>('/api/pay/suppliers/callback-types'),
 
-  updateSecretKey: (id: number, data: { secretKey: string; googleCode?: string }) =>
+  updateSecretKey: (id: number, data: { secretKey: string; googleCode: string }) =>
     http.put(`/api/pay/suppliers/${id}/secret-key`, data),
 
   syncBalance: (id: number) =>
@@ -72,7 +72,7 @@ export const withdrawSupplierApi = {
   getCallbackTypes: () =>
     http.get<CallbackTypeOption[], CallbackTypeOption[]>('/api/withdraw/suppliers/callback-types'),
 
-  updateSecretKey: (id: number, data: { secretKey: string; googleCode?: string }) =>
+  updateSecretKey: (id: number, data: { secretKey: string; googleCode: string }) =>
     http.put(`/api/withdraw/suppliers/${id}/secret-key`, data),
 
   syncBalance: (id: number) =>
