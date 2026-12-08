@@ -373,8 +373,8 @@ export function matchActions(row: MatchReviewRow): MatchAction[] {
   if (status === 'pending_review') actions = ['approve', 'reject', 'mark-abnormal']
   else if (status === 'abnormal') {
     actions = row.matchStatus === 'locked'
-      ? ['upload-proof', 'direct-success', 'fail']
-      : ['approve', 'reject']
+      ? ['upload-proof', 'direct-success', 'fail', 'mark-abnormal']
+      : ['approve', 'reject', 'mark-abnormal']
   } else if (status === 'matched') {
     actions = row.matchStep === 5
       ? ['direct-success', 'fail']
