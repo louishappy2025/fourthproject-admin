@@ -274,7 +274,7 @@
                     <path d="M4 7.5 12 13l8-5.5" />
                   </svg>
                 </span>
-                <span class="receipt-mail-label">回单邮箱</span>
+                <span class="receipt-mail-label">AB闪付邮箱</span>
                 <i class="receipt-mail-split"></i>
                 <strong>{{ REVIEW_RECEIPT_EMAIL }}</strong>
                 <button type="button" @click="copyText(REVIEW_RECEIPT_EMAIL)">复制</button>
@@ -301,11 +301,7 @@
                   <path d="M12 6.2v13" stroke-linecap="round" />
                 </svg>
                 查看教程
-                <span class="receipt-tutorial-go" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff7a00" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9 5.5 15.5 12 9 18.5" />
-                  </svg>
-                </span>
+                <span class="receipt-tutorial-go" aria-hidden="true">›</span>
               </button>
             </div>
           </div>
@@ -3251,23 +3247,24 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  padding: 8px 10px calc(6px + env(safe-area-inset-bottom));
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
   background: linear-gradient(180deg, #eef3fb 0%, #eaf2ff 50%, #e3eeff 100%);
+  gap: 0;
 }
 
 .page-review .wait-hero {
   position: relative;
-  margin-bottom: 6px;
-  padding: 12px 10px 10px;
+  margin-bottom: 12px;
+  padding: 16px 12px 14px;
   border: 1.5px solid rgba(255, 255, 255, 0.85);
-  border-radius: 18px;
+  border-radius: 20px;
   background: #1f7bff url('/cashier/review-amount-bg.jpg') center 72% / cover no-repeat;
-  box-shadow: 0 6px 16px rgba(38, 104, 235, 0.18);
+  box-shadow: 0 6px 20px rgba(38, 104, 235, 0.18);
 }
 
 .page-review .wait-hero-amount {
-  margin-bottom: 4px;
-  font-size: 32px;
+  margin-bottom: 6px;
+  font-size: 34px;
   font-weight: 800;
   line-height: 1.1;
 }
@@ -3282,7 +3279,7 @@ onBeforeUnmount(() => {
 
 .review-hero-clip {
   position: absolute;
-  top: 12px;
+  top: 14px;
   right: 14px;
   display: flex;
   padding: 0;
@@ -3296,12 +3293,12 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 6px;
-  padding: 7px 12px;
-  border: 1.5px solid #fff;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(224, 34, 45, 0.12);
   border-radius: 14px;
-  background: linear-gradient(180deg, #ffeeee 0%, #ffe5e6 100%);
-  box-shadow: 0 4px 12px rgba(225, 29, 46, 0.08);
+  background: linear-gradient(180deg, #fff1f0 0%, #ffe8e9 100%);
+  box-shadow: 0 4px 14px rgba(225, 29, 46, 0.08);
   color: #e0222d;
   font-size: 15px;
   font-weight: 800;
@@ -3318,26 +3315,31 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   background: #fff;
   border: 1.5px solid rgba(255, 255, 255, 0.9);
-  border-radius: 16px;
-  box-shadow: 0 4px 14px rgba(38, 90, 200, 0.07);
-  padding: 8px 12px 7px;
-  margin-bottom: 6px;
+  border-radius: 18px;
+  box-shadow: 0 4px 20px rgba(38, 90, 200, 0.07);
+  padding: 12px 14px 10px;
+  margin-bottom: 12px;
 }
 
 .review-card .step-title {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 16px;
   font-weight: 800;
   color: #111;
 }
 
 .page-review .pay-row {
-  margin-top: 4px;
-  padding: 6px 10px;
-  border-bottom: 0;
-  border-radius: 6px;
-  background: #f4f7fc;
+  margin-top: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid #f0f2f5;
+  border-radius: 0;
+  background: transparent;
   font-size: 14px;
+}
+
+.page-review .pay-row:last-of-type {
+  border-bottom: 0;
+  padding-bottom: 2px;
 }
 
 .page-review .pay-row-l {
@@ -3349,6 +3351,7 @@ onBeforeUnmount(() => {
 }
 
 .page-review .copy-val em {
+  margin-left: 8px;
   font-size: 14px;
   font-weight: 700;
   color: #2448d8;
@@ -3362,16 +3365,16 @@ onBeforeUnmount(() => {
 .review-proof {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 2px 0 0;
+  gap: 14px;
+  padding: 4px 0 2px;
 }
 
 .review-receipt {
   position: relative;
   flex-shrink: 0;
-  width: 88px;
-  height: 72px;
-  border-radius: 8px;
+  width: 92px;
+  height: 76px;
+  border-radius: 10px;
   background: #f4f9ff;
   border: 1px solid #dfe7f5;
   display: flex;
@@ -3379,6 +3382,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  box-shadow: 0 2px 8px rgba(36, 72, 216, 0.08);
 }
 
 .review-receipt-img {
@@ -3417,12 +3421,13 @@ onBeforeUnmount(() => {
   border: 2px solid #fff;
   border-radius: 50%;
   box-sizing: border-box;
-  background: #22c55e;
+  background: #39b54a;
   color: #fff;
   font-size: 12px;
   font-weight: 800;
   line-height: 18px;
   text-align: center;
+  box-shadow: 0 2px 6px rgba(57, 181, 74, 0.35);
 }
 
 .review-proof-copy {
@@ -3432,21 +3437,22 @@ onBeforeUnmount(() => {
 
 .review-proof-copy p {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: #111;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .review-progress {
   display: flex;
   align-items: center;
-  margin: 8px 4px 3px;
+  margin: 12px 2px 4px;
 }
 
 .review-progress span {
-  width: 15px;
-  height: 15px;
+  position: relative;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   border: 2px solid #c9ced8;
   background: #fff;
@@ -3455,14 +3461,26 @@ onBeforeUnmount(() => {
 
 .review-progress span.is-on {
   border-color: #2448d8;
+  background: #fff;
+  box-shadow: none;
+}
+
+.review-progress span.is-on::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   background: #2448d8;
-  box-shadow: inset 0 0 0 2.5px #fff;
+  transform: translate(-50%, -50%);
 }
 
 .review-progress i {
   flex: 1;
   height: 3px;
-  background: linear-gradient(90deg, #2448d8 0 55%, #d5d9e2 55%);
+  background: #2448d8;
 }
 
 .review-progress i:last-of-type {
@@ -3472,7 +3490,7 @@ onBeforeUnmount(() => {
 .review-progress-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 12px;
   color: #a8adb7;
 }
 
@@ -3484,13 +3502,14 @@ onBeforeUnmount(() => {
 
 .page-review .review-tips {
   margin-top: 0;
-  padding: 9px 12px 5px;
+  margin-bottom: 0;
+  padding: 14px 14px 10px;
   border: 1.5px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 4px 14px rgba(38, 90, 200, 0.07);
+  box-shadow: 0 4px 20px rgba(38, 90, 200, 0.07);
 }
 
 .page-review .wait-tips h3 {
-  margin-bottom: 5px;
+  margin-bottom: 10px;
   font-size: 16px;
   color: #2448d8;
 }
@@ -3501,11 +3520,15 @@ onBeforeUnmount(() => {
 }
 
 .page-review .wait-tips li {
-  padding-bottom: 3px;
+  padding-bottom: 8px;
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: #222;
   font-weight: 600;
+}
+
+.page-review .wait-tips li:last-child {
+  padding-bottom: 0;
 }
 
 .page-review .wait-tips li::before {
@@ -3514,14 +3537,15 @@ onBeforeUnmount(() => {
 }
 
 .page-review .review-cs {
-  height: 42px;
-  margin-top: 8px;
-  border: 1.5px solid #2f4fe0;
-  border-radius: 22px;
+  height: 46px;
+  margin-top: 12px;
+  border: 1.5px solid #3b6ef5;
+  border-radius: 23px;
   color: #2448d8;
   font-size: 16px;
   font-weight: 800;
-  box-shadow: 0 4px 12px rgba(36, 72, 216, 0.1);
+  box-shadow: 0 4px 14px rgba(36, 72, 216, 0.1);
+  background: #fff;
 }
 
 .page-review .review-cs span {
@@ -3532,12 +3556,12 @@ onBeforeUnmount(() => {
 .receipt-nudge {
   flex-shrink: 0;
   container-type: inline-size;
-  margin: 0 0 6px;
-  padding: 0 7px 8px;
+  margin: 0 0 12px;
+  padding: 0 8px 10px;
   border: 1.5px solid rgba(255, 255, 255, 0.95);
-  border-radius: 18px;
+  border-radius: 20px;
   background: linear-gradient(180deg, #dcebff 0%, #eef5ff 60%, #f4f8ff 100%);
-  box-shadow: 0 6px 18px rgba(38, 96, 225, 0.16);
+  box-shadow: 0 6px 20px rgba(38, 96, 225, 0.16);
   overflow: hidden;
 }
 
@@ -3628,23 +3652,24 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   margin-top: 0;
-  padding: 3cqw 3.2cqw 3cqw;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  padding: 3.4cqw 3.4cqw 3.2cqw;
+  border: 1px solid rgba(255, 255, 255, 0.95);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 2px 10px rgba(36, 72, 216, 0.06);
 }
 
 .receipt-mail-row {
   display: flex;
   align-items: center;
-  gap: 2.2cqw;
-  height: 30px;
-  height: 8.2cqw;
-  margin-bottom: 2.6cqw;
+  gap: 2cqw;
+  height: 34px;
+  height: 9cqw;
+  margin-bottom: 3cqw;
   padding: 0 3.6cqw;
   border: 1px solid #fff;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #e8effc 0%, #dce6f8 100%);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f4f7ff 0%, #e8f0fe 100%);
   box-shadow: 0 1px 4px rgba(36, 72, 216, 0.08);
 }
 
@@ -3663,25 +3688,25 @@ onBeforeUnmount(() => {
   color: #1f2a44;
   font-size: 13.5px;
   font-size: 3.7cqw;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .receipt-mail-split {
   flex-shrink: 0;
   width: 1px;
-  height: 4cqw;
-  margin: 0 1.6cqw;
-  background: #cfd6e3;
+  height: 4.2cqw;
+  margin: 0 1.2cqw;
+  background: #c5cde0;
 }
 
 .receipt-mail-row strong {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: #111827;
+  color: #374151;
   font-size: 12.5px;
   font-size: 3.45cqw;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -3751,11 +3776,11 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3.4cqw;
+  gap: 2.8cqw;
   width: 100%;
-  height: 40px;
-  height: 10.6cqw;
-  margin-top: 3.2cqw;
+  height: 42px;
+  height: 11cqw;
+  margin-top: 3.4cqw;
   border: 0;
   border-radius: 999px;
   background: linear-gradient(180deg, #ffab45 0%, #ff8616 48%, #ff6000 100%);
@@ -3767,7 +3792,7 @@ onBeforeUnmount(() => {
   font-size: 18px;
   font-size: 5cqw;
   font-weight: 800;
-  letter-spacing: 0.5cqw;
+  letter-spacing: 0.4cqw;
   cursor: pointer;
 }
 
@@ -3777,18 +3802,14 @@ onBeforeUnmount(() => {
 }
 
 .receipt-tutorial-go {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 5.8cqw;
-  height: 5.8cqw;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.receipt-tutorial-go svg {
-  width: 3.4cqw;
-  height: 3.4cqw;
+  margin-left: 0.4cqw;
+  color: #fff;
+  font-size: 5.6cqw;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .receipt-tutorial-card {
