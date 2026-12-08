@@ -58,7 +58,25 @@ export function applyApiBaseUrl(next: string | null | undefined) {
   http.defaults.baseURL = apiBaseUrl
 }
 
+export const BACKGROUND_REQUEST_HEADER = 'X-Background-Request'
+
+let backgroundDepth = 0
+
+/**
+ * 定时刷新、轮询等自动请求用它包起来，请求会带上 X-Background-Request: 1，不延长登录的空闲时间。
+ * 标记是全局的：task 执行期间用户手动发出的请求也会带上，所以 task 只包自动刷新本身。
+ */
+export async function runInBackground<T>(task: () => Promise<T> | T): Promise<T> {
+  backgroundDepth += 1
+  try {
+    return await task()
+  } finally {
+    backgroundDepth -= 1
+  }
+}
+
 http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  if (backgroundDepth > 0) config.headers.set(BACKGROUND_REQUEST_HEADER, '1')
   if (config.params) config.params = shiftBusinessDayParams(trimOrderSearchParams(config.params))
   // 域名识别必须是简单跨域 GET。带上 Content-Type 或旧登录令牌会触发预检，
   // iPad Safari 会沿用之前只允许 content-type 的预检缓存，把这次请求直接拦掉。

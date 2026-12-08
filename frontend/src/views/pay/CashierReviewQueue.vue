@@ -175,7 +175,7 @@ import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import StatusTag from './components/StatusTag.vue'
 import { payApi } from '@/api/pay'
-import { getApiBaseUrl } from '@/api/http'
+import { BACKGROUND_REQUEST_HEADER, getApiBaseUrl, runInBackground } from '@/api/http'
 import { useAppStore } from '@/stores/app'
 import type { PayOrder } from '@/types'
 import { canShowPayMatchReview, formatCashierStatsTime, withdrawSourceLabel } from '@/utils/order'
@@ -283,7 +283,7 @@ function scheduleReload() {
   reloadTimer = setTimeout(() => {
     reloadTimer = null
     pageNumber.value = 1
-    void loadData({ silent: true })
+    void runInBackground(() => loadData({ silent: true }))
   }, 300)
 }
 
@@ -410,6 +410,7 @@ async function readReviewEvents(signal: AbortSignal) {
   const res = await fetch(`${base}/api/pay/cashier-orders/review-events`, {
     headers: {
       Accept: 'text/event-stream',
+      [BACKGROUND_REQUEST_HEADER]: '1',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     signal,
@@ -464,7 +465,7 @@ async function connectReviewEvents() {
 onMounted(() => {
   void loadData()
   tickTimer = setInterval(() => { nowMs.value = Date.now() }, 1000)
-  pollTimer = setInterval(() => { void loadData({ silent: true }) }, 30000)
+  pollTimer = setInterval(() => { void runInBackground(() => loadData({ silent: true })) }, 30000)
   void connectReviewEvents()
   window.addEventListener('pointerdown', onVoiceGesture)
 })

@@ -88,6 +88,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { runInBackground } from '@/api/http'
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { BarChart } from 'echarts/charts'
@@ -262,7 +263,7 @@ onMounted(() => {
     return
   }
   void load(false)
-  timer = setInterval(() => { void load(true) }, 30000)
+  timer = setInterval(() => { void runInBackground(() => load(true)) }, 30000)
 })
 
 onUnmounted(() => {

@@ -14,7 +14,7 @@
         <div class="recent-receipt-meta">
           <span>{{ formatCnyYuan(item.amount) }}</span>
           <StatusTag :status="item.status" />
-          <span>{{ item.receiptUploaded ? '已上传回单' : '未上传回单' }}</span>
+          <span>{{ item.receiptUploaded ? '已发支付宝回单' : '未发支付宝回单' }}</span>
         </div>
         <div v-if="item.createdAt" class="recent-receipt-time">下单 {{ formatCashierStatsTime(item.createdAt) }}</div>
         <div v-if="item.proofAt" class="recent-receipt-time">上传凭证 {{ formatCashierStatsTime(item.proofAt) }}</div>

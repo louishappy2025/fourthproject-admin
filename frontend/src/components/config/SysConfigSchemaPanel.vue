@@ -169,6 +169,7 @@ function descOf(item: SysConfig) {
     || item.configKey === 'alipay_receipt.gmail_address'
     || item.configKey === 'alipay_receipt.gmail_app_password'
     || item.configKey === 'alipay_receipt.auto_approve'
+    || item.configKey === 'alipay_receipt.amount_tolerance'
     || item.configKey === 'security.login_lock_minutes'
     || item.configKey === 'security.login_account_max_failures'
   ) {
@@ -202,11 +203,23 @@ function numberProps(item: SysConfig) {
       ? 1
       : undefined
   const fallbackMax = item.configKey === 'cashier.auto_blacklist_unpaid_count' ? 100 : undefined
+  const step = numberOf(p.step) ?? 1
+  const decimals = String(step).split('.')[1]?.length ?? 0
   return {
-    min: typeof p.min === 'number' ? p.min : fallbackMin,
-    max: typeof p.max === 'number' ? p.max : fallbackMax,
-    step: typeof p.step === 'number' ? p.step : 1,
+    min: numberOf(p.min) ?? fallbackMin,
+    max: numberOf(p.max) ?? fallbackMax,
+    step,
+    ...(decimals > 0 ? { precision: decimals } : {}),
   }
+}
+
+function numberOf(v: unknown): number | undefined {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined
+  if (typeof v === 'string' && v.trim() !== '') {
+    const n = Number(v)
+    return Number.isFinite(n) ? n : undefined
+  }
+  return undefined
 }
 
 function unitOf(item: SysConfig) {
@@ -283,7 +296,7 @@ function templateHintOf(item: SysConfig): string {
     return '同一账号累计这么多次密码或谷歌验证码错误后锁定该账号，不区分来源 IP。锁定时长与「登录失败锁定时长」相同。换 IP 继续尝试也会被拦住'
   }
   if (item.configKey === 'alipay_receipt.enabled') {
-    return '开启后每分钟增量拉取新邮件。正常大约 1 分钟内核对出结果，积压时大约 2 分钟。银行卡回单金额可以含 0.1% 手续费（最低 0.10 元）；姓名忽略空格和间隔点；卡号尾号对得上时不比较银行名称。唯一命中待审核订单时，按下一开关决定是否自动审核通过。已经审核完成或同一流水号重复发送的，回单说明里会写明原因。开启并填写邮箱后，收银台异常页才会展示该邮箱'
+    return '开启后每分钟增量拉取新邮件。正常大约 1 分钟内核对出结果，积压时大约 2 分钟。先按付款人姓名找订单（忽略空格和间隔点），金额最后核对；银行卡回单金额可以含 0.1% 手续费（最低 0.10 元）；卡号尾号对得上时不比较银行名称。唯一命中待审核订单时，按下一开关决定是否自动审核通过。已经审核完成或同一流水号重复发送的，回单说明里会写明原因。开启并填写邮箱后，收银台异常页才会展示该邮箱'
   }
   if (item.configKey === 'alipay_receipt.gmail_address') {
     return '付款方在支付宝申请电子回单时填写的接收邮箱，须是 Gmail。服务器需要能访问 imap.gmail.com'
@@ -292,7 +305,10 @@ function templateHintOf(item: SysConfig): string {
     return 'Google 账号开启两步验证后生成的 16 位应用专用密码。已保存的密码显示为 ***，不修改请保持原样再保存'
   }
   if (item.configKey === 'alipay_receipt.auto_approve') {
-    return '回单只命中一笔待审核订单时是否自动审核通过。通过后会在订单备注末尾追加流水号、付款人、金额和付款时间。付款人一致但收款账号、收款人、银行、账户类型或付款时间不一致，且只对应一笔订单时，也会把该订单标为异常。和人工同时点审核时，先完成的生效，后到的会提示刷新。关闭后只留下核对记录，不自动通过，也不自动标异常'
+    return '回单只命中一笔待审核订单时是否自动审核通过。通过后会在订单备注末尾追加流水号、付款人、金额和付款时间。付款人一致但收款账号、收款人、银行、账户类型、付款时间或金额不一致，且只对应一笔订单时，也会把该订单标为异常。和人工同时点审核时，先完成的生效，后到的会提示刷新。关闭后只留下核对记录，不自动通过，也不自动标异常'
+  }
+  if (item.configKey === 'alipay_receipt.amount_tolerance') {
+    return '回单金额允许比订单金额少的差额（元）。支付宝付款有优惠时实付会变少；其他信息都一致、且少付不超过该值时仍算一致，订单按订单金额入账，备注写明少了多少。0 表示金额须完全一致。银行卡回单的转账手续费不受此项影响，始终允许'
   }
   if (item.configKey === 'cashier.base_url') {
     return '收银台 H5 域名根路径，用于拼接付款链接（商户下单响应 payData）。与本后台同项目时填后台域名，如 https://admin.example.com'

@@ -1,4 +1,5 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { runInBackground } from '@/api/http'
 
 export const LIST_AUTO_REFRESH_OPTIONS = [
   { label: '5秒', value: 5 },
@@ -62,7 +63,7 @@ export function useListAutoRefresh(storageKey: string, refresh: () => Promise<vo
     if (inFlight) return
     inFlight = true
     try {
-      await refresh()
+      await runInBackground(refresh)
     } catch {
       /* 页面自己处理错误提示 */
     } finally {
