@@ -248,14 +248,23 @@
           </div>
 
           <div class="receipt-nudge">
-            <div class="receipt-nudge-hero" aria-hidden="true">
-              <img
-                class="receipt-nudge-hero-img"
-                src="/cashier/receipt-banner-hero.png?v=1"
-                alt=""
-                width="391"
-                height="104"
-              >
+            <div class="receipt-nudge-hero">
+              <div class="receipt-nudge-title">
+                <p>支付宝申请电子回单，</p>
+                <p class="receipt-nudge-fast">
+                  <span>更快到账</span>
+                  <svg class="receipt-swoosh" viewBox="0 0 190 36" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="receiptSwooshGrad" x1="0" x2="1" y1="0" y2="0">
+                        <stop offset="0" stop-color="#ffd21f" />
+                        <stop offset="1" stop-color="#ff8a00" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M2 31Q100 31 170 26" fill="none" stroke="url(#receiptSwooshGrad)" stroke-width="3.2" stroke-linecap="round" />
+                    <path d="M184 24.6 168.6 32.2 167.4 20.2z" fill="#ff8a00" />
+                  </svg>
+                </p>
+              </div>
             </div>
             <div class="receipt-nudge-panel">
               <div class="receipt-mail-row">
@@ -265,7 +274,7 @@
                     <path d="M4 7.5 12 13l8-5.5" />
                   </svg>
                 </span>
-                <span class="receipt-mail-label">AB闪付邮箱</span>
+                <span class="receipt-mail-label">回单邮箱</span>
                 <i class="receipt-mail-split"></i>
                 <strong>{{ REVIEW_RECEIPT_EMAIL }}</strong>
                 <button type="button" @click="copyText(REVIEW_RECEIPT_EMAIL)">复制</button>
@@ -293,7 +302,7 @@
                 </svg>
                 查看教程
                 <span class="receipt-tutorial-go" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff6a00" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff7a00" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M9 5.5 15.5 12 9 18.5" />
                   </svg>
                 </span>
@@ -3242,51 +3251,23 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  padding: 8px 10px calc(6px + env(safe-area-inset-bottom));
   background: linear-gradient(180deg, #eef3fb 0%, #eaf2ff 50%, #e3eeff 100%);
-  gap: 0;
 }
 
 .page-review .wait-hero {
   position: relative;
-  isolation: isolate;
-  margin-bottom: 12px;
-  padding: 18px 12px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 20px;
-  background-color: #0d6efd;
-  background-image:
-    url('/cashier/review-amount-bg.jpg'),
-    linear-gradient(145deg, #1aa0ff 0%, #1677ff 42%, #0b5fff 78%, #0846e0 100%);
-  background-position: center 78%, center;
-  background-size: cover, cover;
-  background-repeat: no-repeat;
-  box-shadow:
-    0 8px 22px rgba(18, 78, 220, 0.34),
-    0 2px 0 rgba(255, 255, 255, 0.22) inset;
-  overflow: hidden;
-}
-
-.page-review .wait-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background:
-    radial-gradient(120% 80% at 88% -10%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 55%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 42%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.page-review .wait-hero > * {
-  position: relative;
-  z-index: 1;
+  margin-bottom: 6px;
+  padding: 12px 10px 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 18px;
+  background: #1f7bff url('/cashier/review-amount-bg.jpg') center 72% / cover no-repeat;
+  box-shadow: 0 6px 16px rgba(38, 104, 235, 0.18);
 }
 
 .page-review .wait-hero-amount {
-  margin-bottom: 6px;
-  font-size: 34px;
+  margin-bottom: 4px;
+  font-size: 32px;
   font-weight: 800;
   line-height: 1.1;
 }
@@ -3301,7 +3282,7 @@ onBeforeUnmount(() => {
 
 .review-hero-clip {
   position: absolute;
-  top: 14px;
+  top: 12px;
   right: 14px;
   display: flex;
   padding: 0;
@@ -3315,12 +3296,12 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 12px;
-  padding: 10px 14px;
-  border: 1px solid rgba(224, 34, 45, 0.12);
+  margin: 0 0 6px;
+  padding: 7px 12px;
+  border: 1.5px solid #fff;
   border-radius: 14px;
-  background: linear-gradient(180deg, #fff1f0 0%, #ffe8e9 100%);
-  box-shadow: 0 4px 14px rgba(225, 29, 46, 0.08);
+  background: linear-gradient(180deg, #ffeeee 0%, #ffe5e6 100%);
+  box-shadow: 0 4px 12px rgba(225, 29, 46, 0.08);
   color: #e0222d;
   font-size: 15px;
   font-weight: 800;
@@ -3337,31 +3318,26 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   background: #fff;
   border: 1.5px solid rgba(255, 255, 255, 0.9);
-  border-radius: 18px;
-  box-shadow: 0 4px 20px rgba(38, 90, 200, 0.07);
-  padding: 12px 14px 10px;
-  margin-bottom: 12px;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(38, 90, 200, 0.07);
+  padding: 8px 12px 7px;
+  margin-bottom: 6px;
 }
 
 .review-card .step-title {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   font-size: 16px;
   font-weight: 800;
   color: #111;
 }
 
 .page-review .pay-row {
-  margin-top: 0;
-  padding: 10px 0;
-  border-bottom: 1px solid #f0f2f5;
-  border-radius: 0;
-  background: transparent;
-  font-size: 14px;
-}
-
-.page-review .pay-row:last-of-type {
+  margin-top: 4px;
+  padding: 6px 10px;
   border-bottom: 0;
-  padding-bottom: 2px;
+  border-radius: 6px;
+  background: #f4f7fc;
+  font-size: 14px;
 }
 
 .page-review .pay-row-l {
@@ -3373,7 +3349,6 @@ onBeforeUnmount(() => {
 }
 
 .page-review .copy-val em {
-  margin-left: 8px;
   font-size: 14px;
   font-weight: 700;
   color: #2448d8;
@@ -3387,16 +3362,16 @@ onBeforeUnmount(() => {
 .review-proof {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 4px 0 2px;
+  gap: 12px;
+  padding: 2px 0 0;
 }
 
 .review-receipt {
   position: relative;
   flex-shrink: 0;
-  width: 92px;
-  height: 76px;
-  border-radius: 10px;
+  width: 88px;
+  height: 72px;
+  border-radius: 8px;
   background: #f4f9ff;
   border: 1px solid #dfe7f5;
   display: flex;
@@ -3404,7 +3379,6 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(36, 72, 216, 0.08);
 }
 
 .review-receipt-img {
@@ -3443,13 +3417,12 @@ onBeforeUnmount(() => {
   border: 2px solid #fff;
   border-radius: 50%;
   box-sizing: border-box;
-  background: #39b54a;
+  background: #22c55e;
   color: #fff;
   font-size: 12px;
   font-weight: 800;
   line-height: 18px;
   text-align: center;
-  box-shadow: 0 2px 6px rgba(57, 181, 74, 0.35);
 }
 
 .review-proof-copy {
@@ -3459,22 +3432,21 @@ onBeforeUnmount(() => {
 
 .review-proof-copy p {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
   color: #111;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .review-progress {
   display: flex;
   align-items: center;
-  margin: 12px 2px 4px;
+  margin: 8px 4px 3px;
 }
 
 .review-progress span {
-  position: relative;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
   border: 2px solid #c9ced8;
   background: #fff;
@@ -3483,26 +3455,14 @@ onBeforeUnmount(() => {
 
 .review-progress span.is-on {
   border-color: #2448d8;
-  background: #fff;
-  box-shadow: none;
-}
-
-.review-progress span.is-on::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
   background: #2448d8;
-  transform: translate(-50%, -50%);
+  box-shadow: inset 0 0 0 2.5px #fff;
 }
 
 .review-progress i {
   flex: 1;
   height: 3px;
-  background: #2448d8;
+  background: linear-gradient(90deg, #2448d8 0 55%, #d5d9e2 55%);
 }
 
 .review-progress i:last-of-type {
@@ -3512,7 +3472,7 @@ onBeforeUnmount(() => {
 .review-progress-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 13px;
   color: #a8adb7;
 }
 
@@ -3524,14 +3484,13 @@ onBeforeUnmount(() => {
 
 .page-review .review-tips {
   margin-top: 0;
-  margin-bottom: 0;
-  padding: 14px 14px 10px;
+  padding: 9px 12px 5px;
   border: 1.5px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 4px 20px rgba(38, 90, 200, 0.07);
+  box-shadow: 0 4px 14px rgba(38, 90, 200, 0.07);
 }
 
 .page-review .wait-tips h3 {
-  margin-bottom: 10px;
+  margin-bottom: 5px;
   font-size: 16px;
   color: #2448d8;
 }
@@ -3542,15 +3501,11 @@ onBeforeUnmount(() => {
 }
 
 .page-review .wait-tips li {
-  padding-bottom: 8px;
+  padding-bottom: 3px;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.45;
   color: #222;
   font-weight: 600;
-}
-
-.page-review .wait-tips li:last-child {
-  padding-bottom: 0;
 }
 
 .page-review .wait-tips li::before {
@@ -3559,15 +3514,14 @@ onBeforeUnmount(() => {
 }
 
 .page-review .review-cs {
-  height: 46px;
-  margin-top: 12px;
-  border: 1.5px solid #3b6ef5;
-  border-radius: 23px;
+  height: 42px;
+  margin-top: 8px;
+  border: 1.5px solid #2f4fe0;
+  border-radius: 22px;
   color: #2448d8;
   font-size: 16px;
   font-weight: 800;
-  box-shadow: 0 4px 14px rgba(36, 72, 216, 0.1);
-  background: #fff;
+  box-shadow: 0 4px 12px rgba(36, 72, 216, 0.1);
 }
 
 .page-review .review-cs span {
@@ -3578,56 +3532,119 @@ onBeforeUnmount(() => {
 .receipt-nudge {
   flex-shrink: 0;
   container-type: inline-size;
-  margin: 0 0 12px;
-  padding: 0 0 10px;
+  margin: 0 0 6px;
+  padding: 0 7px 8px;
   border: 1.5px solid rgba(255, 255, 255, 0.95);
-  border-radius: 20px;
-  background: linear-gradient(180deg, #1f7dff 0 18%, #dcebff 18%, #eef5ff 60%, #f4f8ff 100%);
-  box-shadow: 0 6px 20px rgba(38, 96, 225, 0.16);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #dcebff 0%, #eef5ff 60%, #f4f8ff 100%);
+  box-shadow: 0 6px 18px rgba(38, 96, 225, 0.16);
   overflow: hidden;
 }
 
 .receipt-nudge-hero {
   position: relative;
-  display: block;
-  width: 100%;
-  line-height: 0;
-  background: #1677ff;
+  height: 100px;
+  height: 27.5cqw;
+  margin: 0 -7px;
+  background: #2a8cff url('/cashier/receipt-banner-art.jpg?v=6') left top / 100% auto no-repeat;
 }
 
-.receipt-nudge-hero-img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 391 / 104;
-  object-fit: cover;
-  object-position: center top;
-  user-select: none;
+.receipt-nudge-hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3.5cqw;
+  background: linear-gradient(180deg, rgba(220, 235, 255, 0) 0%, rgba(220, 235, 255, 0.5) 100%);
   pointer-events: none;
+}
+
+.receipt-nudge-title {
+  position: absolute;
+  z-index: 1;
+  left: 35.5%;
+  right: 4%;
+  top: 3.2cqw;
+  text-align: center;
+  transform: skewX(-8deg);
+}
+
+.receipt-nudge-title p {
+  margin: 0;
+  color: #fff;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  font-size: 21px;
+  font-size: 5.9cqw;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.22cqw #fff;
+  text-shadow: 0 0.5cqw 0.8cqw rgba(12, 52, 160, 0.4);
+}
+
+.receipt-nudge-title .receipt-nudge-fast {
+  position: relative;
+  display: inline-block;
+  margin-top: 0.6cqw;
+  padding: 0 1cqw 3.2cqw;
+  font-size: 34px;
+  font-size: 9.5cqw;
+  line-height: 1;
+  letter-spacing: 0.2cqw;
+  text-shadow: none;
+}
+
+.receipt-nudge-fast span {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  color: #ffc800;
+  background: linear-gradient(180deg, #ffe22a 0%, #ffc800 50%, #ffa800 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0.28cqw 0 0 #14306f)
+    drop-shadow(-0.28cqw 0 0 #14306f)
+    drop-shadow(0 -0.28cqw 0 #14306f)
+    drop-shadow(0 0.7cqw 0 #0d2766)
+    drop-shadow(0 0.8cqw 0.8cqw rgba(6, 28, 90, 0.4));
+}
+
+.receipt-swoosh {
+  position: absolute;
+  left: -3%;
+  bottom: -2.2cqw;
+  width: 120%;
+  height: 9cqw;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0.3cqw 0.3cqw rgba(10, 40, 120, 0.35));
 }
 
 .receipt-nudge-panel {
   position: relative;
   z-index: 1;
-  margin: -2cqw 8px 0;
-  padding: 3.4cqw 3.4cqw 3.2cqw;
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  margin-top: 0;
+  padding: 3cqw 3.2cqw 3cqw;
+  border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 2px 10px rgba(36, 72, 216, 0.06);
+  background: rgba(255, 255, 255, 0.5);
 }
 
 .receipt-mail-row {
   display: flex;
   align-items: center;
-  gap: 2cqw;
-  height: 34px;
-  height: 9cqw;
-  margin-bottom: 3cqw;
+  gap: 2.2cqw;
+  height: 30px;
+  height: 8.2cqw;
+  margin-bottom: 2.6cqw;
   padding: 0 3.6cqw;
   border: 1px solid #fff;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #f4f7ff 0%, #e8f0fe 100%);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #e8effc 0%, #dce6f8 100%);
   box-shadow: 0 1px 4px rgba(36, 72, 216, 0.08);
 }
 
@@ -3646,25 +3663,25 @@ onBeforeUnmount(() => {
   color: #1f2a44;
   font-size: 13.5px;
   font-size: 3.7cqw;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .receipt-mail-split {
   flex-shrink: 0;
   width: 1px;
-  height: 4.2cqw;
-  margin: 0 1.2cqw;
-  background: #c5cde0;
+  height: 4cqw;
+  margin: 0 1.6cqw;
+  background: #cfd6e3;
 }
 
 .receipt-mail-row strong {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: #374151;
+  color: #111827;
   font-size: 12.5px;
   font-size: 3.45cqw;
-  font-weight: 700;
+  font-weight: 800;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -3734,42 +3751,39 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3cqw;
+  gap: 3.4cqw;
   width: 100%;
-  height: 44px;
-  height: 11.4cqw;
-  margin-top: 3.4cqw;
+  height: 40px;
+  height: 10.6cqw;
+  margin-top: 3.2cqw;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ff9f1a 0%, #ff7a00 42%, #ff4d00 78%, #f23a00 100%);
+  background: linear-gradient(180deg, #ffab45 0%, #ff8616 48%, #ff6000 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -2px 0 rgba(180, 40, 0, 0.28),
-    0 6px 14px rgba(255, 90, 0, 0.38);
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 0 rgba(190, 60, 0, 0.25),
+    0 5px 12px rgba(255, 106, 0, 0.35);
   color: #fff;
   font-size: 18px;
   font-size: 5cqw;
   font-weight: 800;
-  letter-spacing: 0.45cqw;
+  letter-spacing: 0.5cqw;
   cursor: pointer;
 }
 
 .receipt-tutorial > svg {
   width: 7.6cqw;
   height: 7.6cqw;
-  flex-shrink: 0;
 }
 
 .receipt-tutorial-go {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 6cqw;
-  height: 6cqw;
-  margin-left: 0.6cqw;
+  width: 5.8cqw;
+  height: 5.8cqw;
   border-radius: 50%;
   background: #fff;
-  box-shadow: inset 0 1px 2px rgba(180, 70, 0, 0.18), 0 1px 2px rgba(120, 30, 0, 0.12);
 }
 
 .receipt-tutorial-go svg {
