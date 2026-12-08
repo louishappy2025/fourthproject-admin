@@ -253,15 +253,34 @@
                 <p>支付宝申请电子回单，</p>
                 <p class="receipt-nudge-fast">
                   <span>更快到账</span>
-                  <svg class="receipt-swoosh" viewBox="0 0 190 36" aria-hidden="true">
+                  <svg class="receipt-swoosh" viewBox="0 0 200 40" aria-hidden="true">
                     <defs>
-                      <linearGradient id="receiptSwooshGrad" x1="0" x2="1" y1="0" y2="0">
-                        <stop offset="0" stop-color="#ffd21f" />
-                        <stop offset="1" stop-color="#ff8a00" />
+                      <linearGradient id="receiptSwooshGrad" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#ffe566" />
+                        <stop offset="45%" stop-color="#ffc400" />
+                        <stop offset="100%" stop-color="#ff8a00" />
                       </linearGradient>
+                      <linearGradient id="receiptSwooshEdge" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#fff3a0" stop-opacity="0.95" />
+                        <stop offset="100%" stop-color="#ff9a1a" stop-opacity="0" />
+                      </linearGradient>
+                      <filter id="receiptSwooshShadow" x="-20%" y="-40%" width="140%" height="180%">
+                        <feDropShadow dx="0" dy="1.6" stdDeviation="1.2" flood-color="#0a2f8a" flood-opacity="0.45" />
+                      </filter>
                     </defs>
-                    <path d="M2 31Q100 31 170 26" fill="none" stroke="url(#receiptSwooshGrad)" stroke-width="3.2" stroke-linecap="round" />
-                    <path d="M184 24.6 168.6 32.2 167.4 20.2z" fill="#ff8a00" />
+                    <g filter="url(#receiptSwooshShadow)">
+                      <path
+                        d="M6 30C48 32 96 30 138 20C150 17 160 13 168 9L178 4L188 18L172 20C160 22 148 26 136 28C96 34 48 35 8 33Z"
+                        fill="url(#receiptSwooshGrad)"
+                      />
+                      <path
+                        d="M10 28C50 30 98 28 138 19C149 16 158 13 166 10"
+                        fill="none"
+                        stroke="url(#receiptSwooshEdge)"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                      />
+                    </g>
                   </svg>
                 </p>
               </div>
@@ -301,7 +320,11 @@
                   <path d="M12 6.2v13" stroke-linecap="round" />
                 </svg>
                 查看教程
-                <span class="receipt-tutorial-go" aria-hidden="true">›</span>
+                <span class="receipt-tutorial-go" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ff6a00" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 5.5 15.5 12 9 18.5" />
+                  </svg>
+                </span>
               </button>
             </div>
           </div>
@@ -3254,12 +3277,39 @@ onBeforeUnmount(() => {
 
 .page-review .wait-hero {
   position: relative;
+  isolation: isolate;
   margin-bottom: 12px;
-  padding: 16px 12px 14px;
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  padding: 18px 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 20px;
-  background: #1f7bff url('/cashier/review-amount-bg.jpg') center 72% / cover no-repeat;
-  box-shadow: 0 6px 20px rgba(38, 104, 235, 0.18);
+  background-color: #0d6efd;
+  background-image:
+    url('/cashier/review-amount-bg.jpg'),
+    linear-gradient(145deg, #1aa0ff 0%, #1677ff 42%, #0b5fff 78%, #0846e0 100%);
+  background-position: center 78%, center;
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  box-shadow:
+    0 8px 22px rgba(18, 78, 220, 0.34),
+    0 2px 0 rgba(255, 255, 255, 0.22) inset;
+  overflow: hidden;
+}
+
+.page-review .wait-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 80% at 88% -10%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 42%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.page-review .wait-hero > * {
+  position: relative;
+  z-index: 1;
 }
 
 .page-review .wait-hero-amount {
@@ -3611,41 +3661,41 @@ onBeforeUnmount(() => {
 .receipt-nudge-title .receipt-nudge-fast {
   position: relative;
   display: inline-block;
-  margin-top: 0.6cqw;
-  padding: 0 1cqw 3.2cqw;
-  font-size: 34px;
-  font-size: 9.5cqw;
+  margin-top: 0.2cqw;
+  padding: 0 1cqw 4.2cqw;
+  font-size: 36px;
+  font-size: 10cqw;
   line-height: 1;
-  letter-spacing: 0.2cqw;
+  letter-spacing: 0.35cqw;
   text-shadow: none;
+  -webkit-text-stroke: 0;
 }
 
 .receipt-nudge-fast span {
   position: relative;
   z-index: 1;
   display: inline-block;
-  color: #ffc800;
-  background: linear-gradient(180deg, #ffe22a 0%, #ffc800 50%, #ffa800 100%);
+  color: #ffe566;
+  background: linear-gradient(180deg, #fff9c2 0%, #ffe766 34%, #ffd84a 68%, #fff8e0 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.42cqw #ffffff;
   filter:
-    drop-shadow(0.28cqw 0 0 #14306f)
-    drop-shadow(-0.28cqw 0 0 #14306f)
-    drop-shadow(0 -0.28cqw 0 #14306f)
-    drop-shadow(0 0.7cqw 0 #0d2766)
-    drop-shadow(0 0.8cqw 0.8cqw rgba(6, 28, 90, 0.4));
+    drop-shadow(0 0.15cqw 0 rgba(255, 255, 255, 0.95))
+    drop-shadow(0 0.5cqw 0 #0f3b9a)
+    drop-shadow(0 0.95cqw 0.85cqw rgba(8, 36, 120, 0.4));
 }
 
 .receipt-swoosh {
   position: absolute;
-  left: -3%;
-  bottom: -2.2cqw;
-  width: 120%;
-  height: 9cqw;
+  left: -2%;
+  bottom: -1.2cqw;
+  width: 118%;
+  height: 11cqw;
   overflow: visible;
   pointer-events: none;
-  filter: drop-shadow(0 0.3cqw 0.3cqw rgba(10, 40, 120, 0.35));
 }
 
 .receipt-nudge-panel {
@@ -3776,40 +3826,47 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 2.8cqw;
+  gap: 3cqw;
   width: 100%;
-  height: 42px;
-  height: 11cqw;
+  height: 44px;
+  height: 11.4cqw;
   margin-top: 3.4cqw;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(180deg, #ffab45 0%, #ff8616 48%, #ff6000 100%);
+  background: linear-gradient(90deg, #ff9f1a 0%, #ff7a00 42%, #ff4d00 78%, #f23a00 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -2px 0 rgba(190, 60, 0, 0.25),
-    0 5px 12px rgba(255, 106, 0, 0.35);
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 0 rgba(180, 40, 0, 0.28),
+    0 6px 14px rgba(255, 90, 0, 0.38);
   color: #fff;
   font-size: 18px;
   font-size: 5cqw;
   font-weight: 800;
-  letter-spacing: 0.4cqw;
+  letter-spacing: 0.45cqw;
   cursor: pointer;
 }
 
 .receipt-tutorial > svg {
   width: 7.6cqw;
   height: 7.6cqw;
+  flex-shrink: 0;
 }
 
 .receipt-tutorial-go {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  margin-left: 0.4cqw;
-  color: #fff;
-  font-size: 5.6cqw;
-  font-weight: 700;
-  line-height: 1;
+  width: 6cqw;
+  height: 6cqw;
+  margin-left: 0.6cqw;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 1px 2px rgba(180, 70, 0, 0.18), 0 1px 2px rgba(120, 30, 0, 0.12);
+}
+
+.receipt-tutorial-go svg {
+  width: 3.4cqw;
+  height: 3.4cqw;
 }
 
 .receipt-tutorial-card {
