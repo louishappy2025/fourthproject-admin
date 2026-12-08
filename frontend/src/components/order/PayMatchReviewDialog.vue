@@ -55,9 +55,9 @@
             <strong>{{ withdrawSourceLabel(order) }}</strong>
           </div>
           <div v-if="order.withdrawPaymentMethod" class="review-row"><span>收款方式</span><strong>{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</strong></div>
-          <div v-if="order.withdrawAccountName" class="review-row"><span>收款户名</span><strong class="emph">{{ order.withdrawAccountName }}</strong></div>
+          <div v-if="order.withdrawAccountName" class="review-row"><span>收款户名</span><strong class="payee-emph">{{ order.withdrawAccountName }}</strong></div>
           <div v-if="order.withdrawBankName" class="review-row"><span>收款银行</span><strong>{{ order.withdrawBankName }}</strong></div>
-          <div v-if="order.withdrawAccountNo" class="review-row"><span>收款账号</span><strong class="mono emph">{{ order.withdrawAccountNo }}</strong></div>
+          <div v-if="order.withdrawAccountNo" class="review-row"><span>收款账号</span><strong class="mono payee-emph">{{ order.withdrawAccountNo }}</strong></div>
           <div v-if="order.withdrawSubbranch" class="review-row">
             <span>{{ isHttpLink(order.withdrawSubbranch) ? '付款码' : '开户支行' }}</span>
             <a
@@ -462,6 +462,7 @@ defineExpose({ open })
 .review-row strong { color: #0f172a; font-size: 16px; font-weight: 650; word-break: break-all; }
 .review-row strong.cancel-count { color: #b45309; }
 .review-row .emph { font-size: 18px; font-weight: 700; }
+.review-row .payee-emph { color: #e02020; font-size: 22px; font-weight: 800; }
 .amount-row strong { font-size: 26px; font-weight: 700; color: #b45309; letter-spacing: 0.02em; }
 .mono { font-family: 'Courier New', monospace; }
 .payee-link { color: #1d4ed8; word-break: break-all; }
