@@ -425,6 +425,38 @@ export function canShowPayReverse(row: { status: string }): boolean {
   return row.status === 'success'
 }
 
+/** 代收退款记录状态（docs 3.9B） */
+export function payRefundStatusLabel(status?: string | null): string {
+  if (status === 'refunding') return '退款中'
+  if (status === 'refunded') return '已退款'
+  if (status === 'failed') return '退款失败'
+  return status || '—'
+}
+
+export function payRefundTagType(status?: string | null): 'warning' | 'success' | 'danger' | 'info' {
+  if (status === 'refunding') return 'warning'
+  if (status === 'refunded') return 'success'
+  if (status === 'failed') return 'danger'
+  return 'info'
+}
+
+/** 支付成功且没有进行中或已完成的退款时，可以发起整单退款。测试单不支持。 */
+export function canShowPayRefund(
+  row: { status: string; isTest?: number | boolean | string | null },
+  latestRefundStatus?: string | null,
+): boolean {
+  if (row.status !== 'success' || isPayTestOrder(row.isTest)) return false
+  return !latestRefundStatus || latestRefundStatus === 'failed'
+}
+
+/** 最新退款仍在处理中时，改为同步结果，不再发起新退款。 */
+export function canShowPayRefundSync(
+  row: { status: string },
+  latestRefundStatus?: string | null,
+): boolean {
+  return row.status === 'success' && latestRefundStatus === 'refunding'
+}
+
 /** 代付撮合暂停/恢复（docs 3.11-C）。返回 pause / resume，不可操作时为 null */
 export function withdrawMatchControlAction(row: {
   status: string

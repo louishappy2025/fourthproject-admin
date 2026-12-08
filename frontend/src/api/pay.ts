@@ -5,6 +5,7 @@ import type {
   PageResp,
   PayOrder,
   PayOrderQuery,
+  PayOrderRefund,
   CashierOrderStats,
   CashierOrderStatsQuery,
   CashierReviewQueue,
@@ -76,6 +77,19 @@ export const payApi = {
       {},
       orderWriteConfig(expectedStatus, { deductMerchantBalance }),
     ),
+
+  listRefunds: (platformOrderNo: string) =>
+    http.get<PayOrderRefund[], PayOrderRefund[]>(`/api/pay/orders/${platformOrderNo}/refunds`),
+
+  refund: (platformOrderNo: string, reason: string, expectedStatus?: string | null) =>
+    http.post<PayOrderRefund, PayOrderRefund>(
+      `/api/pay/orders/${platformOrderNo}/refund`,
+      { reason },
+      orderWriteConfig(expectedStatus),
+    ),
+
+  syncRefund: (refundNo: string) =>
+    http.post<PayOrderRefund, PayOrderRefund>(`/api/pay/refunds/${refundNo}/sync`),
 
   updatePayerRealName: (platformOrderNo: string, realName: string) =>
     http.put(`/api/pay/orders/${platformOrderNo}/payer-real-name`, { realName }),

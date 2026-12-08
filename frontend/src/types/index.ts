@@ -474,6 +474,21 @@ export interface PayOrder {
   updatedAt?: string
 }
 
+/** 代收整单退款记录（docs 3.9B）。列表按新的在前。 */
+export interface PayOrderRefund {
+  refundNo: string
+  payOrderNo: string
+  amount: number
+  reason: string
+  /** refunding / refunded / failed */
+  status: string
+  supplierRefundNo?: string | null
+  resultMessage?: string | null
+  operatorUsername?: string | null
+  createdAt?: string | null
+  finishedAt?: string | null
+}
+
 export interface PayOrderQuery {
   pageNumber?: number
   pageSize?: number

@@ -194,6 +194,37 @@
           </div>
         </div>
 
+        <div v-if="!cashierOrder && refunds.length" class="detail-card full-width">
+          <div class="detail-card-title">退款记录</div>
+          <el-table :data="refunds" size="small" border>
+            <el-table-column prop="refundNo" label="退款单号" min-width="180" />
+            <el-table-column label="金额" width="110">
+              <template #default="{ row }">{{ formatCnyYuan(row.amount) }}</template>
+            </el-table-column>
+            <el-table-column label="状态" width="96">
+              <template #default="{ row }">
+                <el-tag size="small" :type="payRefundTagType(row.status)">{{ payRefundStatusLabel(row.status) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="reason" label="原因" min-width="140" show-overflow-tooltip />
+            <el-table-column label="通道退款单号" min-width="150" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.supplierRefundNo || '-' }}</template>
+            </el-table-column>
+            <el-table-column label="结果" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.resultMessage || '-' }}</template>
+            </el-table-column>
+            <el-table-column label="操作人" width="100" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.operatorUsername || '-' }}</template>
+            </el-table-column>
+            <el-table-column label="发起时间" min-width="168">
+              <template #default="{ row }">{{ formatCashierStatsTime(row.createdAt) || '-' }}</template>
+            </el-table-column>
+            <el-table-column label="完成时间" min-width="168">
+              <template #default="{ row }">{{ formatCashierStatsTime(row.finishedAt) || '-' }}</template>
+            </el-table-column>
+          </el-table>
+        </div>
+
         <!-- 关联信息 -->
         <div class="detail-card">
           <div class="detail-card-title">关联信息</div>
@@ -377,6 +408,19 @@
             @click="handleReverse"
           >冲正</el-button>
           <el-button
+            v-if="!cashierOrder && canReverse && order && canShowPayRefund(order, latestRefundStatus)"
+            type="danger"
+            plain
+            :loading="refundSubmitting"
+            @click="handleRefund"
+          >退款</el-button>
+          <el-button
+            v-if="!cashierOrder && canReverse && order && canShowPayRefundSync(order, latestRefundStatus)"
+            type="warning"
+            :loading="refundSyncing"
+            @click="handleSyncRefund"
+          >同步退款结果</el-button>
+          <el-button
             v-if="canManage && order"
             type="info"
             :loading="remarkSaving"
@@ -513,8 +557,8 @@ import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialo
 import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
-import type { PayOrder, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayMatchFail, canShowOrderRepair, confirmOrderRepair, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, matchApproveConfirmText, matchFailConfirmText, matchRejectHint, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
+import type { PayOrder, PayOrderRefund, AvailableChannel } from '@/types'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayRefund, canShowPayRefundSync, canShowPayMatchFail, canShowOrderRepair, confirmOrderRepair, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, matchApproveConfirmText, matchFailConfirmText, matchRejectHint, payRefundStatusLabel, payRefundTagType, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -533,6 +577,10 @@ const marking = ref<'success' | 'failed' | null>(null)
 const reviewing = ref<'approve' | 'reject' | 'abnormal' | 'fail' | 'upload' | 'direct' | 'supplement' | null>(null)
 const reversing = ref(false)
 const renaming = ref(false)
+const refunds = ref<PayOrderRefund[]>([])
+const refundSubmitting = ref(false)
+const refundSyncing = ref(false)
+const latestRefundStatus = computed(() => refunds.value[0]?.status ?? null)
 
 const canOperateOrders = computed(() => !authStore.isSuperAdmin)
 const canNotifyRetry = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.notify_retry'))
@@ -630,15 +678,33 @@ async function handleRepair() {
   }
 }
 
+async function loadRefunds(orderNo: string, status?: string | null) {
+  if (cashierOrder.value || (status !== 'success' && status !== 'reversed')) {
+    refunds.value = []
+    return
+  }
+  try {
+    refunds.value = await payApi.listRefunds(orderNo)
+  } catch {
+    refunds.value = []
+  }
+}
+
 async function open(orderNo: string, opts?: { cashier?: boolean }) {
   cashierOrder.value = !!opts?.cashier
   platformOrderNo.value = orderNo
   order.value = null
+  refunds.value = []
   visible.value = true
   loading.value = true
   try {
     order.value = await payApi.getOrderDetail(orderNo)
-    if (order.value) await loadMatchExtras(order.value)
+    if (order.value) {
+      await Promise.all([
+        loadMatchExtras(order.value),
+        loadRefunds(orderNo, order.value.status),
+      ])
+    }
   } catch {
     ElMessage.error('加载订单详情失败')
   } finally {
@@ -923,6 +989,69 @@ async function confirmAdjustAmount() {
   }
 }
 
+function notifyRefundResult(row: PayOrderRefund) {
+  if (row.status === 'refunded') {
+    ElMessage.success('已退款，订单已冲正')
+    return
+  }
+  if (row.status === 'failed') {
+    ElMessage.error(row.resultMessage?.trim() || '退款失败')
+    return
+  }
+  const detail = row.resultMessage?.trim()
+  ElMessage.warning(detail && detail !== 'OK' ? detail : '已提交退款，请稍后同步结果')
+}
+
+async function handleRefund() {
+  if (!order.value || refundSubmitting.value) return
+  let reason = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '确认向通道发起整单退款？通道确认后退回订单金额，订单会冲正。',
+      '退款',
+      {
+        inputPlaceholder: '请填写退款原因',
+        confirmButtonText: '确认退款',
+        cancelButtonText: '取消',
+        inputValidator: (val) => {
+          const text = (val ?? '').trim()
+          if (!text) return '请填写退款原因'
+          if (text.length > 255) return '退款原因不能超过 255 个字符'
+          return true
+        },
+      },
+    )
+    reason = value.trim()
+  } catch {
+    return
+  }
+  refundSubmitting.value = true
+  try {
+    const result = await payApi.refund(platformOrderNo.value, reason, order.value.status)
+    notifyRefundResult(result)
+    await reload()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+  } finally {
+    refundSubmitting.value = false
+  }
+}
+
+async function handleSyncRefund() {
+  const refundNo = refunds.value[0]?.refundNo
+  if (!refundNo || refundSyncing.value) return
+  refundSyncing.value = true
+  try {
+    const result = await payApi.syncRefund(refundNo)
+    notifyRefundResult(result)
+    await reload()
+  } catch (err) {
+    if (isOrderConcurrentConflict(err)) reload()
+  } finally {
+    refundSyncing.value = false
+  }
+}
+
 async function handleReverse() {
   if (order.value && isPayTestOrder(order.value.isTest)) {
     ElMessage.warning('测试订单无需冲正')
@@ -999,7 +1128,12 @@ async function reload() {
   loading.value = true
   try {
     order.value = await payApi.getOrderDetail(platformOrderNo.value)
-    if (order.value) await loadMatchExtras(order.value)
+    if (order.value) {
+      await Promise.all([
+        loadMatchExtras(order.value),
+        loadRefunds(platformOrderNo.value, order.value.status),
+      ])
+    }
     emit('refreshList')
   } catch {
     // ignore
