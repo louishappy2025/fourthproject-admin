@@ -627,7 +627,7 @@ async function handleMarkAbnormal(row: PayOrder) {
   if (!remark) return
   abnormalId.value = row.platformOrderNo
   try {
-    await payApi.matchAbnormal(row.platformOrderNo, remark, row.status, input?.showReceiptUpload)
+    await payApi.matchAbnormal(row.platformOrderNo, remark, row.status, input?.showReceiptUpload, input?.note)
     ElMessage.success('已标记异常')
     loadData()
   } catch (err) {

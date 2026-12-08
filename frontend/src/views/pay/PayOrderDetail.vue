@@ -811,7 +811,7 @@ async function handleMatchAbnormal() {
   if (!remark) return
   reviewing.value = 'abnormal'
   try {
-    await payApi.matchAbnormal(platformOrderNo.value, remark, order.value?.status, input?.showReceiptUpload)
+    await payApi.matchAbnormal(platformOrderNo.value, remark, order.value?.status, input?.showReceiptUpload, input?.note)
     ElMessage.success('已标记异常')
     reload()
   } catch (err) {

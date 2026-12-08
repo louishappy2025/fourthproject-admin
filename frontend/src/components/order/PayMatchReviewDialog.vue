@@ -391,7 +391,7 @@ async function markAbnormal() {
   if (!remark) return
   acting.value = 'abnormal'
   try {
-    await payApi.matchAbnormal(order.value.platformOrderNo, remark, order.value.status, input?.showReceiptUpload)
+    await payApi.matchAbnormal(order.value.platformOrderNo, remark, order.value.status, input?.showReceiptUpload, input?.note)
     ElMessage.success('已标记异常')
     visible.value = false
     emit('success')

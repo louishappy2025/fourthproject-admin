@@ -23,6 +23,16 @@
       <el-form-item label="显示上传回单">
         <el-checkbox v-model="showReceiptUpload">付款人异常页展示申请电子回单说明和打开支付宝。系统已开启回单核对并填写邮箱时，页面上会显示该邮箱</el-checkbox>
       </el-form-item>
+      <el-form-item label="备注">
+        <el-input
+          v-model="note"
+          type="textarea"
+          :rows="3"
+          maxlength="200"
+          show-word-limit
+          placeholder="仅内部可见，不展示给付款方"
+        />
+      </el-form-item>
     </el-form>
     <template #footer>
       <el-button @click="cancel">取消</el-button>
@@ -41,16 +51,21 @@ const ABNORMAL_REASON_OPTIONS = [
   '转账金额不对,请联系客服',
   '胡乱上传凭证',
   '收款账号或收款人与收款信息不符',
+  '您上传的转账凭证不清晰，请重新上传清晰、完整的订单详情截图。',
+  '当前转账订单处于“待领取”状态，请待转账成功后，重新上传显示转账成功的订单详情截图。',
+  '请上传完整的转账订单详情截图，以便核实您的付款信息。',
 ] as const
 
 export interface AbnormalMarkInput {
   remark: string
   showReceiptUpload: boolean
+  note: string
 }
 
 const visible = ref(false)
 const reason = ref('')
 const showReceiptUpload = ref(false)
+const note = ref('')
 let resolveFn: ((value: AbnormalMarkInput | null) => void) | null = null
 let settled = false
 
@@ -65,6 +80,7 @@ function queryReasons(query: string, cb: (items: { value: string }[]) => void) {
 function prompt(initial?: string, receiptUpload = false): Promise<AbnormalMarkInput | null> {
   reason.value = initial?.trim() || ''
   showReceiptUpload.value = receiptUpload
+  note.value = ''
   settled = false
   visible.value = true
   return new Promise((resolve) => {
@@ -89,8 +105,13 @@ function confirm() {
     ElMessage.warning('异常说明不能超过200个字')
     return
   }
+  const internalNote = note.value.trim()
+  if (internalNote.length > 200) {
+    ElMessage.warning('备注不能超过200个字')
+    return
+  }
   visible.value = false
-  settle({ remark: value, showReceiptUpload: showReceiptUpload.value })
+  settle({ remark: value, showReceiptUpload: showReceiptUpload.value, note: internalNote })
 }
 
 function cancel() {
