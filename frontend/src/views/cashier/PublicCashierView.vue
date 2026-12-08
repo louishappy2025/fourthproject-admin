@@ -219,37 +219,6 @@
             </div>
           </div>
 
-          <div class="review-card">
-            <div class="step-title"><span class="step-no">2</span>提交的付款凭证</div>
-            <div class="review-proof">
-              <div class="review-receipt">
-                <span class="review-receipt-ok">✓</span>
-                <img v-if="proofItems.length" :src="proofItems[0].url" class="review-receipt-img" alt="付款截图">
-                <template v-else>
-                  <img src="/cashier/icon-ali.svg" class="review-receipt-ali" alt="">
-                  <strong>付款成功</strong>
-                  <em>{{ formatCnyYuan(payAmount) }}</em>
-                </template>
-              </div>
-              <div class="review-proof-copy">
-                <p>您已上传付款截图</p>
-                <p>我们正在审核中...</p>
-                <div class="review-progress">
-                  <span class="is-on"></span>
-                  <i></i>
-                  <span></span>
-                  <i></i>
-                  <span></span>
-                </div>
-                <div class="review-progress-labels">
-                  <em>凭证已提交</em>
-                  <span>正在审核</span>
-                  <span>审核完成</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
           <div class="receipt-nudge">
             <div class="receipt-nudge-hero">
               <div class="receipt-nudge-title">
@@ -310,6 +279,37 @@
                   </svg>
                 </span>
               </button>
+            </div>
+          </div>
+
+          <div class="review-card">
+            <div class="step-title"><span class="step-no">2</span>提交的付款凭证</div>
+            <div class="review-proof">
+              <div class="review-receipt">
+                <span class="review-receipt-ok">✓</span>
+                <img v-if="proofItems.length" :src="proofItems[0].url" class="review-receipt-img" alt="付款截图">
+                <template v-else>
+                  <img src="/cashier/icon-ali.svg" class="review-receipt-ali" alt="">
+                  <strong>付款成功</strong>
+                  <em>{{ formatCnyYuan(payAmount) }}</em>
+                </template>
+              </div>
+              <div class="review-proof-copy">
+                <p>您已上传付款截图</p>
+                <p>我们正在审核中...</p>
+                <div class="review-progress">
+                  <span class="is-on"></span>
+                  <i></i>
+                  <span></span>
+                  <i></i>
+                  <span></span>
+                </div>
+                <div class="review-progress-labels">
+                  <em>凭证已提交</em>
+                  <span>正在审核</span>
+                  <span>审核完成</span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -3688,9 +3688,8 @@ onBeforeUnmount(() => {
   margin: 0 calc(var(--u) * -5.97) calc(var(--u) * 11.08) calc(var(--u) * -5.24);
   padding: calc(var(--u) * 96.84) calc(var(--u) * 6.37) calc(var(--u) * 0.7) calc(var(--u) * 5.63);
   border-radius: calc(var(--u) * 16);
-  background: linear-gradient(180deg, #1c74ff 0, #5aa8fc calc(var(--u) * 100), #6bb1fb calc(var(--u) * 103.5), #85bdfc calc(var(--u) * 117.3), #a5cafd calc(var(--u) * 135.8), #b2d2fb calc(var(--u) * 154.2), #c6dffd calc(var(--u) * 172.7), #d9e7fe calc(var(--u) * 191.2), #e4effe calc(var(--u) * 205), #e7f3ff 100%);
+  background: linear-gradient(180deg, rgba(90, 168, 252, 0) 0, rgba(90, 168, 252, 0) calc(var(--u) * 99), #5aa8fc calc(var(--u) * 100), #6bb1fb calc(var(--u) * 103.5), #85bdfc calc(var(--u) * 117.3), #a5cafd calc(var(--u) * 135.8), #b2d2fb calc(var(--u) * 154.2), #c6dffd calc(var(--u) * 172.7), #d9e7fe calc(var(--u) * 191.2), #e4effe calc(var(--u) * 205), #e7f3ff 100%);
   box-shadow:
-    0 0 0 calc(var(--u) * 0.46) rgba(200, 238, 255, 0.9),
     0 calc(var(--u) * -1) calc(var(--u) * 5) calc(var(--u) * 0.8) rgba(255, 255, 255, 0.75),
     0 calc(var(--u) * 8) calc(var(--u) * 13) calc(var(--u) * -3) rgba(20, 120, 255, 0.55);
   overflow: hidden;
@@ -3727,6 +3726,14 @@ onBeforeUnmount(() => {
 .receipt-nudge-title p:first-child {
   left: calc(var(--u) * 138.07);
   top: calc(var(--u) * 11.08);
+  color: transparent;
+  background: linear-gradient(180deg, #9edcff 0, #9edcff calc(var(--u) * 3.2), #d6f2ff calc(var(--u) * 5.2), #fff calc(var(--u) * 6.8), #fff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;
+  filter:
+    drop-shadow(0 calc(var(--u) * 1.4) 0 #0a2fd6)
+    drop-shadow(0 calc(var(--u) * 1.4) calc(var(--u) * 2) rgba(0, 40, 220, 0.9));
 }
 
 .receipt-nudge-title .receipt-nudge-fast {
@@ -3740,13 +3747,11 @@ onBeforeUnmount(() => {
 .receipt-nudge-fast span {
   position: relative;
   display: inline-block;
-  color: #f8f40c;
+  color: #fefa04;
   filter:
-    drop-shadow(calc(var(--u) * 0.9) 0 0 #102a78)
-    drop-shadow(calc(var(--u) * -0.9) 0 0 #102a78)
-    drop-shadow(0 calc(var(--u) * -0.9) 0 #102a78)
-    drop-shadow(0 calc(var(--u) * 2.2) 0 #0b2468)
-    drop-shadow(0 calc(var(--u) * 3) calc(var(--u) * 3) rgba(6, 28, 90, 0.35));
+    drop-shadow(0 0 calc(var(--u) * 0.35) rgba(10, 40, 140, 0.7))
+    drop-shadow(0 calc(var(--u) * 2.2) 0 #0426cc)
+    drop-shadow(0 calc(var(--u) * 1.6) calc(var(--u) * 2.2) rgba(0, 42, 212, 0.9));
 }
 
 .receipt-swoosh {
@@ -3843,7 +3848,7 @@ onBeforeUnmount(() => {
   justify-content: flex-start;
   box-sizing: border-box;
   height: calc(var(--u) * 35.56);
-  font-weight: 800;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -3895,25 +3900,30 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: flex-start;
   box-sizing: border-box;
-  width: calc(100% - calc(var(--u) * 0.9));
+  width: 100%;
   height: calc(var(--u) * 36.9);
   margin: calc(var(--u) * 12.7) 0 0 calc(var(--u) * 0.2);
   padding: 0 0 0 calc(var(--u) * 93.5);
   border: 0;
   border-radius: calc(var(--u) * 999);
   background:
-    radial-gradient(50% 45% at 50% 100%, rgba(240, 50, 10, 0.55), rgba(240, 50, 10, 0) 100%),
-    linear-gradient(180deg, #ffd99a 0%, #ffa34a 6%, #ff8f22 14%, #fe7900 26%, #fd6e00 51%, #fd5c00 80%, #fe4b01 100%);
+    linear-gradient(90deg, rgba(255, 185, 80, 0.85) 0, rgba(255, 160, 40, 0.35) calc(var(--u) * 6), rgba(255, 150, 30, 0) calc(var(--u) * 16), rgba(255, 150, 30, 0) calc(100% - calc(var(--u) * 16)), rgba(255, 160, 40, 0.35) calc(100% - calc(var(--u) * 6)), rgba(255, 185, 80, 0.85) 100%),
+    radial-gradient(16% 30% at 42% 0, rgba(255, 240, 190, 0.8), rgba(255, 240, 190, 0) 100%),
+    radial-gradient(14% 22% at 72% 0, rgba(255, 245, 200, 0.85), rgba(255, 245, 200, 0) 100%),
+    radial-gradient(7% 30% at 95% 0, rgba(255, 245, 210, 0.8), rgba(255, 245, 210, 0) 100%),
+    radial-gradient(16% 18% at 40% 100%, rgba(255, 215, 110, 1), rgba(255, 170, 40, 0) 100%),
+    radial-gradient(12% 18% at 72% 100%, rgba(255, 215, 110, 1), rgba(255, 170, 40, 0) 100%),
+    radial-gradient(26% 14% at 56% 100%, rgba(255, 190, 70, 0.6), rgba(255, 170, 40, 0) 100%),
+    linear-gradient(180deg, #ffc576 0%, #fdb25c 6%, #fb9e3c 12.5%, #fe7c02 22%, #fe7100 48%, #fd5c00 80%, #fd5500 88%, #fe5000 100%);
   box-shadow:
-    inset 0 calc(var(--u) * 1.5) 0 rgba(255, 244, 214, 0.75),
-    inset 0 calc(var(--u) * -1.6) calc(var(--u) * 1) rgba(255, 226, 150, 0.85),
-    inset calc(var(--u) * 4) 0 calc(var(--u) * 6) rgba(255, 215, 140, 0.85),
-    inset calc(var(--u) * -4) 0 calc(var(--u) * 6) rgba(255, 215, 140, 0.85),
-    0 calc(var(--u) * 4) calc(var(--u) * 4.5) rgba(124, 53, 37, 0.45);
+    0 calc(var(--u) * -0.5) calc(var(--u) * 1.4) calc(var(--u) * 0.4) rgba(255, 228, 165, 1),
+    0 calc(var(--u) * 1.2) calc(var(--u) * 1) rgba(255, 160, 100, 0.95),
+    0 calc(var(--u) * 5) calc(var(--u) * 6) rgba(120, 70, 60, 0.6);
   color: #fff;
   font-size: calc(var(--u) * 18.2);
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0;
+  text-shadow: 0 calc(var(--u) * 0.6) calc(var(--u) * 1) rgba(190, 60, 0, 0.45);
   cursor: pointer;
 }
 
@@ -3922,7 +3932,7 @@ onBeforeUnmount(() => {
   width: calc(var(--u) * 27.57);
   height: calc(var(--u) * 21.2);
   margin: calc(var(--u) * -0.46) calc(var(--u) * 17.44) 0 calc(var(--u) * -0.36);
-  filter: drop-shadow(0 calc(var(--u) * 1) calc(var(--u) * 1.2) rgba(214, 64, 0, 0.55));
+  filter: drop-shadow(0 calc(var(--u) * 0.6) calc(var(--u) * 1) rgba(190, 60, 0, 0.45));
 }
 
 .receipt-tutorial-go {
@@ -3934,6 +3944,7 @@ onBeforeUnmount(() => {
   margin-left: calc(var(--u) * 11.1);
   border-radius: 50%;
   background: #fff;
+  box-shadow: 0 calc(var(--u) * 0.6) calc(var(--u) * 1) rgba(190, 60, 0, 0.45);
 }
 
 .receipt-tutorial-go svg {
