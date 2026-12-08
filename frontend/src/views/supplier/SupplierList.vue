@@ -120,37 +120,52 @@
     </div>
 
     <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑支付供应商' : '新增支付供应商'" width="600px" :close-on-click-modal="false">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="110px" autocomplete="off" @submit.prevent>
+        <div class="autofill-trap" aria-hidden="true">
+          <input type="text" tabindex="-1" autocomplete="username" />
+          <input type="password" tabindex="-1" autocomplete="current-password" />
+        </div>
         <el-form-item label="供应商名称" prop="supplierName">
-          <el-input v-model="form.supplierName" placeholder="请输入" />
+          <el-input v-model="form.supplierName" placeholder="请输入" autocomplete="off" />
         </el-form-item>
         <el-form-item label="服务名称">
-          <el-input v-model="form.serviceName" placeholder="请输入" />
+          <el-input v-model="form.serviceName" placeholder="请输入" autocomplete="off" />
         </el-form-item>
         <el-form-item label="商户标识">
-          <el-input :placeholder="merchantIdentifierPlaceholder" v-model="form.merchantIdentifier" />
+          <el-input
+            v-model="form.merchantIdentifier"
+            :placeholder="merchantIdentifierPlaceholder"
+            autocomplete="off"
+            name="pay-supplier-merchant-id"
+            :readonly="blockAutofill"
+            @focus="blockAutofill = false"
+          />
         </el-form-item>
         <el-form-item v-if="!isEdit" label="密钥" prop="secretKey">
           <el-input
             v-model="form.secretKey"
             :placeholder="isMockPay ? '如 success、success:10、fail、none' : '请输入'"
             show-password
+            autocomplete="new-password"
+            name="pay-supplier-secret"
+            :readonly="blockAutofill"
+            @focus="blockAutofill = false"
           />
         </el-form-item>
         <el-form-item v-else label="密钥">
           <span class="text-muted" style="font-size:12px">密钥保存后不再显示。如需更换，请使用「改密钥」。</span>
         </el-form-item>
         <el-form-item label="提单地址">
-          <el-input v-model="form.orderSubmitUrl" placeholder="https://" />
+          <el-input v-model="form.orderSubmitUrl" placeholder="请输入" autocomplete="off" />
         </el-form-item>
         <el-form-item label="查询地址">
-          <el-input v-model="form.queryStatusUrl" placeholder="https://" />
+          <el-input v-model="form.queryStatusUrl" placeholder="请输入" autocomplete="off" />
         </el-form-item>
         <el-form-item label="余额查询地址">
-          <el-input v-model="form.balanceQueryUrl" placeholder="https://" />
+          <el-input v-model="form.balanceQueryUrl" placeholder="请输入" autocomplete="off" />
         </el-form-item>
         <el-form-item label="回调地址">
-          <el-input v-model="form.callbackUrl" placeholder="https://" />
+          <el-input v-model="form.callbackUrl" placeholder="请输入" autocomplete="off" />
         </el-form-item>
         <el-form-item label="回调类型">
           <el-select v-model="form.callbackType" style="width: 100%" :loading="loadingCallbackTypes" placeholder="请选择">
@@ -430,6 +445,7 @@ const EMPTY_FORM: SupplierForm = {
 }
 
 const form = reactive<SupplierForm>({ ...EMPTY_FORM })
+const blockAutofill = ref(true)
 
 const callbackTypes = ref<CallbackTypeOption[]>([])
 const loadingCallbackTypes = ref(false)
@@ -519,6 +535,7 @@ async function openForm(row: Supplier | null) {
     })
   }
   dialogVisible.value = true
+  blockAutofill.value = true
 }
 
 async function handleSave() {
@@ -719,6 +736,15 @@ onMounted(() => { loadData(); loadCallbackTypes(); loadGlobalSettleTime() })
 </script>
 
 <style scoped>
+.autofill-trap {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .summary-row {
   display: flex;
   flex-wrap: wrap;
