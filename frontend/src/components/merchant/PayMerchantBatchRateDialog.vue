@@ -82,7 +82,7 @@
                 <el-input v-model="row.minAmount" size="small" placeholder="最低，留空不限" />
                 <el-input v-model="row.maxAmount" size="small" placeholder="最高，留空不限" />
               </div>
-              <el-input v-else v-model="row.fixedText" size="small" placeholder="100, 200, 500" />
+              <el-input v-else v-model="row.fixedText" size="small" placeholder="如 100, 200, 500" />
             </template>
           </el-table-column>
           <el-table-column label="代理" width="72" align="right">

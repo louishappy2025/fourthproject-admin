@@ -41,7 +41,7 @@
           <el-input v-model="form.robotName" placeholder="请输入" />
         </el-form-item>
         <el-form-item label="Token" prop="token">
-          <el-input v-model="form.token" placeholder="bot:token_xxx" show-password />
+          <el-input v-model="form.token" placeholder="请输入，如 bot:token_xxx" show-password />
         </el-form-item>
         <el-form-item label="内部群ID">
           <el-input-number v-model="form.internalGroupId" style="width: 100%" />
@@ -53,7 +53,7 @@
           </el-select>
         </el-form-item>
         <el-form-item label="每日结算时间">
-          <el-input v-model="form.dailyCutTime" placeholder="00:00:00" />
+          <el-input v-model="form.dailyCutTime" placeholder="请输入，如 00:00:00" />
         </el-form-item>
         <el-form-item label="提醒间隔(h)">
           <el-input-number v-model="form.reminderIntervalHours" :min="0" style="width: 100%" />

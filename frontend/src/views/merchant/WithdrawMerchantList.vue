@@ -330,7 +330,7 @@
         </el-form-item>
         <template v-if="form.reverseQueryEnabled === 1">
           <el-form-item label="反查地址" prop="reverseQueryUrl">
-            <el-input v-model="form.reverseQueryUrl" placeholder="https://example.com/checkOrderNo" />
+            <el-input v-model="form.reverseQueryUrl" placeholder="请输入" autocomplete="off" />
           </el-form-item>
           <el-form-item label="反查商户号" prop="reverseQueryMerchantNo">
             <el-input v-model="form.reverseQueryMerchantNo" placeholder="请求头 merchantNo" />

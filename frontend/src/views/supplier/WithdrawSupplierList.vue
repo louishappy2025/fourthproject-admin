@@ -77,16 +77,16 @@
           <span class="text-muted" style="font-size:12px">密钥保存后不再显示。如需更换，请使用「改密钥」。</span>
         </el-form-item>
         <el-form-item label="提单地址">
-          <el-input v-model="form.orderSubmitUrl" placeholder="https://" />
+          <el-input v-model="form.orderSubmitUrl" placeholder="请输入" autocomplete="off" />
         </el-form-item>
         <el-form-item label="查询地址">
-          <el-input v-model="form.queryStatusUrl" placeholder="https://" />
+          <el-input v-model="form.queryStatusUrl" placeholder="请输入" autocomplete="off" />
         </el-form-item>
         <el-form-item label="余额查询地址">
-          <el-input v-model="form.balanceQueryUrl" placeholder="https://（可选）" />
+          <el-input v-model="form.balanceQueryUrl" placeholder="请输入，可选" autocomplete="off" />
         </el-form-item>
         <el-form-item label="回调地址">
-          <el-input v-model="form.callbackUrl" placeholder="https://" />
+          <el-input v-model="form.callbackUrl" placeholder="请输入" autocomplete="off" />
         </el-form-item>
         <el-form-item label="回调类型">
           <el-select v-model="form.callbackType" style="width: 100%" :loading="loadingCallbackTypes" placeholder="请选择">

@@ -44,7 +44,7 @@
           <el-input v-model="form.lineName" maxlength="64" placeholder="如 线路A" />
         </el-form-item>
         <el-form-item label="域名" prop="domain">
-          <el-input v-model="form.domain" placeholder="pay1.example.com" />
+          <el-input v-model="form.domain" placeholder="请输入，如 pay1.example.com" />
           <p class="field-hint">不写协议时按 https 保存，路径会被去掉。不能和已有线路使用同一个域名。</p>
         </el-form-item>
         <el-form-item label="备注">

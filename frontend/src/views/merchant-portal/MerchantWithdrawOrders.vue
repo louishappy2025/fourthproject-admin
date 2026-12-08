@@ -199,7 +199,7 @@
         </el-table-column>
         <el-table-column :label="`金额(${moneyUnit()})`" width="110">
           <template #default="{ row }">
-            <el-input v-model="row.amount" size="small" placeholder="1000.00" />
+            <el-input v-model="row.amount" size="small" placeholder="请输入金额" />
           </template>
         </el-table-column>
         <el-table-column label="商户单号" min-width="130">

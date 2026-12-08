@@ -472,9 +472,6 @@ watch(() => form.callbackType, (type) => {
   if (type !== 'mock_pay') return
   form.callbackUrl = ''
   form.callbackIpWhitelist = ''
-  if (!isEdit.value && !form.secretKey?.trim()) {
-    form.secretKey = 'success'
-  }
 })
 
 const creditLimitHint = computed(() => {
