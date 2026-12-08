@@ -248,42 +248,14 @@
           </div>
 
           <div class="receipt-nudge">
-            <div class="receipt-nudge-hero">
-              <div class="receipt-nudge-title">
-                <p>支付宝申请电子回单，</p>
-                <p class="receipt-nudge-fast">
-                  <span>更快到账</span>
-                  <svg class="receipt-swoosh" viewBox="0 0 200 40" aria-hidden="true">
-                    <defs>
-                      <linearGradient id="receiptSwooshGrad" x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0%" stop-color="#ffe566" />
-                        <stop offset="45%" stop-color="#ffc400" />
-                        <stop offset="100%" stop-color="#ff8a00" />
-                      </linearGradient>
-                      <linearGradient id="receiptSwooshEdge" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#fff3a0" stop-opacity="0.95" />
-                        <stop offset="100%" stop-color="#ff9a1a" stop-opacity="0" />
-                      </linearGradient>
-                      <filter id="receiptSwooshShadow" x="-20%" y="-40%" width="140%" height="180%">
-                        <feDropShadow dx="0" dy="1.6" stdDeviation="1.2" flood-color="#0a2f8a" flood-opacity="0.45" />
-                      </filter>
-                    </defs>
-                    <g filter="url(#receiptSwooshShadow)">
-                      <path
-                        d="M6 30C48 32 96 30 138 20C150 17 160 13 168 9L178 4L188 18L172 20C160 22 148 26 136 28C96 34 48 35 8 33Z"
-                        fill="url(#receiptSwooshGrad)"
-                      />
-                      <path
-                        d="M10 28C50 30 98 28 138 19C149 16 158 13 166 10"
-                        fill="none"
-                        stroke="url(#receiptSwooshEdge)"
-                        stroke-width="2.2"
-                        stroke-linecap="round"
-                      />
-                    </g>
-                  </svg>
-                </p>
-              </div>
+            <div class="receipt-nudge-hero" aria-hidden="true">
+              <img
+                class="receipt-nudge-hero-img"
+                src="/cashier/receipt-banner-hero.png?v=1"
+                alt=""
+                width="391"
+                height="104"
+              >
             </div>
             <div class="receipt-nudge-panel">
               <div class="receipt-mail-row">
@@ -3607,105 +3579,41 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   container-type: inline-size;
   margin: 0 0 12px;
-  padding: 0 8px 10px;
+  padding: 0 0 10px;
   border: 1.5px solid rgba(255, 255, 255, 0.95);
   border-radius: 20px;
-  background: linear-gradient(180deg, #dcebff 0%, #eef5ff 60%, #f4f8ff 100%);
+  background: linear-gradient(180deg, #1f7dff 0 18%, #dcebff 18%, #eef5ff 60%, #f4f8ff 100%);
   box-shadow: 0 6px 20px rgba(38, 96, 225, 0.16);
   overflow: hidden;
 }
 
 .receipt-nudge-hero {
   position: relative;
-  height: 100px;
-  height: 27.5cqw;
-  margin: 0 -7px;
-  background: #2a8cff url('/cashier/receipt-banner-art.jpg?v=6') left top / 100% auto no-repeat;
+  display: block;
+  width: 100%;
+  line-height: 0;
+  background: #1677ff;
 }
 
-.receipt-nudge-hero::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3.5cqw;
-  background: linear-gradient(180deg, rgba(220, 235, 255, 0) 0%, rgba(220, 235, 255, 0.5) 100%);
-  pointer-events: none;
-}
-
-.receipt-nudge-title {
-  position: absolute;
-  z-index: 1;
-  left: 35.5%;
-  right: 4%;
-  top: 3.2cqw;
-  text-align: center;
-  transform: skewX(-8deg);
-}
-
-.receipt-nudge-title p {
-  margin: 0;
-  color: #fff;
-  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  font-size: 21px;
-  font-size: 5.9cqw;
-  font-weight: 900;
-  line-height: 1.2;
-  letter-spacing: 0;
-  white-space: nowrap;
-  -webkit-text-stroke: 0.22cqw #fff;
-  text-shadow: 0 0.5cqw 0.8cqw rgba(12, 52, 160, 0.4);
-}
-
-.receipt-nudge-title .receipt-nudge-fast {
-  position: relative;
-  display: inline-block;
-  margin-top: 0.2cqw;
-  padding: 0 1cqw 4.2cqw;
-  font-size: 36px;
-  font-size: 10cqw;
-  line-height: 1;
-  letter-spacing: 0.35cqw;
-  text-shadow: none;
-  -webkit-text-stroke: 0;
-}
-
-.receipt-nudge-fast span {
-  position: relative;
-  z-index: 1;
-  display: inline-block;
-  color: #ffe566;
-  background: linear-gradient(180deg, #fff9c2 0%, #ffe766 34%, #ffd84a 68%, #fff8e0 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 0.42cqw #ffffff;
-  filter:
-    drop-shadow(0 0.15cqw 0 rgba(255, 255, 255, 0.95))
-    drop-shadow(0 0.5cqw 0 #0f3b9a)
-    drop-shadow(0 0.95cqw 0.85cqw rgba(8, 36, 120, 0.4));
-}
-
-.receipt-swoosh {
-  position: absolute;
-  left: -2%;
-  bottom: -1.2cqw;
-  width: 118%;
-  height: 11cqw;
-  overflow: visible;
+.receipt-nudge-hero-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 391 / 104;
+  object-fit: cover;
+  object-position: center top;
+  user-select: none;
   pointer-events: none;
 }
 
 .receipt-nudge-panel {
   position: relative;
   z-index: 1;
-  margin-top: 0;
+  margin: -2cqw 8px 0;
   padding: 3.4cqw 3.4cqw 3.2cqw;
   border: 1px solid rgba(255, 255, 255, 0.95);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 2px 10px rgba(36, 72, 216, 0.06);
 }
 
