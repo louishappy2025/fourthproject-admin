@@ -181,11 +181,13 @@
         <section v-else-if="proofSubmitted" class="page-body page-review">
           <div class="wait-hero">
             <button v-if="displayOrderNo" type="button" class="review-hero-clip" aria-label="复制订单号" @click="copyText(displayOrderNo)">
-              <svg viewBox="0 0 33 36" width="22" height="22" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="2.35" y="5" width="28.3" height="28.6" rx="6.5" stroke-width="4.7" />
-                <path d="M16.5 2.4V8.6" stroke-width="4.4" />
-                <path d="M8.8 10.5V30M8.8 12.8H26.8M11.8 19H26.2M8.8 26.2H22.6" stroke-width="3.6" />
-                <circle cx="27.6" cy="27.2" r="1.3" fill="#fff" stroke="none" />
+              <svg viewBox="2.6 2.6 34.4 38.9" width="22" height="22" aria-hidden="true">
+                <mask id="review-clip-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="44">
+                  <rect x="2.6" y="6.3" width="34.4" height="35.2" rx="6.5" fill="#fff" />
+                  <rect x="15.5" y="2.6" width="11" height="6" rx="3" fill="#fff" />
+                  <path d="M25.6 33.6H9V12h23v14.6M16.6 17.2v2.4H32M15.6 26H32M20.5 6v6" fill="none" stroke="#000" stroke-width="2.4" />
+                </mask>
+                <rect x="0" y="0" width="40" height="44" fill="#fff" mask="url(#review-clip-cut)" />
               </svg>
             </button>
             <p class="wait-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
@@ -282,9 +284,9 @@
               </div>
               <div class="receipt-nudge-actions">
                 <button type="button" class="receipt-open" @click="openAlipayApp">
-                  <svg viewBox="0 0 31 47" width="24" height="24" fill="none" stroke="#2448d8" stroke-width="3.4" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="1.7" y="1.7" width="27.6" height="43.6" rx="4.5" />
-                    <path d="M1.7 37H29.3M15.5 37V45.3" />
+                  <svg viewBox="0.7 1 30.1 47.1" width="24" height="24" fill="none" stroke="#2448d8" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 40.6V5.8a3.5 3.5 0 0 1 3.5-3.5H26a3.5 3.5 0 0 1 3.5 3.5v34.8" />
+                    <path d="M2 40.6h11.1v3.7a2.6 2.6 0 0 1-2.6 2.5H4.6A2.6 2.6 0 0 1 2 44.3zM29.5 40.6H18.9v3.7a2.6 2.6 0 0 0 2.6 2.5h5.4a2.6 2.6 0 0 0 2.6-2.5z" />
                   </svg>
                   <span>打开支付宝App<br>发送电子回单</span>
                 </button>
@@ -297,9 +299,9 @@
                 </button>
               </div>
               <button type="button" class="receipt-tutorial" @click="showReceiptTutorial = true">
-                <svg viewBox="0 0 58 44" width="28" height="28" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M29 9C24 5 17 3.5 9 3.5H4.6C3.2 3.5 2.2 4.5 2.2 5.9V34c0 1.3 1 2.3 2.4 2.3H10c7 0 13 1.5 19 5.2 6-3.7 12-5.2 19-5.2h5.4c1.4 0 2.4-1 2.4-2.3V5.9c0-1.4-1-2.4-2.4-2.4H49c-8 0-15 1.5-20 5.5z" />
-                  <path d="M29 9v32.5" />
+                <svg viewBox="3.6 2.1 59.7 45.9" width="28" height="28" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M33.5 10.6C30.5 8 24 5 17.2 4.8 12 4.7 6.1 5 6.1 10.4v31.4c2.9-1.2 7.4-1.9 10.4-1.9 3.5 0 7 .7 10 2 2.5 1.1 5 2.3 7 3.7 2-1.4 4.5-2.6 7-3.7 3-1.3 6.5-2 10-2 3 0 7.5.7 10.5 1.9V10.4C61 5 55 4.7 49.8 4.8 43 5 36.5 8 33.5 10.6z" />
+                  <path d="M33.5 10.6v35" />
                 </svg>
                 查看教程
                 <span class="receipt-tutorial-go" aria-hidden="true">
@@ -312,7 +314,7 @@
           </div>
 
           <div class="wait-tips review-tips">
-            <h3><img src="/cashier/review-info.svg" alt="">温馨提示</h3>
+            <h3><img src="/cashier/review-tips-info.svg" alt="">温馨提示</h3>
             <ul>
               <li>审核一般在 5 分钟内完成，请耐心等待。</li>
               <li>请保持页面畅通，审核结果将自动更新。</li>
@@ -321,7 +323,7 @@
           </div>
 
           <button type="button" class="review-cs" @click="contactCashierCs">
-            <img src="/cashier/review-cs-headset.svg" alt="">
+            <img src="/cashier/review-cs-line.svg" alt="">
             联系在线客服
             <span>›</span>
           </button>
@@ -3267,7 +3269,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   box-sizing: border-box;
   height: calc(var(--u) * 75.3);
-  margin: 0 0 calc(var(--u) * 10.9);
+  margin: 0 0 calc(var(--u) * 8.77);
   padding: calc(var(--u) * 8) 0 0;
   border-radius: calc(var(--u) * 14);
   background: #0a6cfd url('/cashier/review-hero-bg.png') center / 100% 100% no-repeat;
@@ -3305,8 +3307,8 @@ onBeforeUnmount(() => {
 
 .review-hero-clip {
   position: absolute;
-  top: calc(var(--u) * 14.3);
-  right: calc(var(--u) * 15.2);
+  top: calc(var(--u) * 13.24);
+  right: calc(var(--u) * 15.43);
   display: flex;
   padding: 0;
   border: 0;
@@ -3315,8 +3317,8 @@ onBeforeUnmount(() => {
 }
 
 .review-hero-clip svg {
-  width: calc(var(--u) * 15.7);
-  height: calc(var(--u) * 17.1);
+  width: calc(var(--u) * 15.89);
+  height: calc(var(--u) * 17.96);
 }
 
 .review-banner {
@@ -3324,13 +3326,16 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  height: calc(var(--u) * 33);
-  margin: 0 0 calc(var(--u) * 12.9);
+  height: calc(var(--u) * 36.48);
+  margin: 0 0 calc(var(--u) * 8.31);
   padding: 0 0 0 calc(var(--u) * 14.7);
-  border: calc(var(--u) * 1.5) solid rgba(255, 255, 255, 0.88);
-  border-radius: calc(var(--u) * 10);
-  background: linear-gradient(180deg, #f9e4e7 0%, #fae5e7 100%);
-  box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(66, 98, 182, 0.17);
+  border: calc(var(--u) * 0.5) solid rgba(255, 255, 255, 0.95);
+  border-radius: calc(var(--u) * 15.7);
+  background: linear-gradient(90deg, #fdeaec 0, #fae6e8 30%, #f8e5e7 100%);
+  box-shadow:
+    inset 0 0 calc(var(--u) * 2) calc(var(--u) * 0.6) rgba(255, 255, 255, 0.95),
+    inset calc(var(--u) * 3.5) 0 calc(var(--u) * 4) rgba(255, 255, 255, 0.55),
+    0 calc(var(--u) * 3.5) calc(var(--u) * 4.5) calc(var(--u) * -1) rgba(60, 100, 230, 0.3);
   color: #d20c0f;
   font-size: calc(var(--u) * 13.4);
   font-weight: 700;
@@ -3347,17 +3352,17 @@ onBeforeUnmount(() => {
 .review-card {
   flex-shrink: 0;
   box-sizing: border-box;
-  margin: 0 0 calc(var(--u) * 11.1);
-  padding: calc(var(--u) * 3.3) calc(var(--u) * 12) calc(var(--u) * 1.8);
+  margin: 0 0 calc(var(--u) * 6.23);
+  padding: calc(var(--u) * 6.24) calc(var(--u) * 12) calc(var(--u) * 3.74);
   border: calc(var(--u) * 1) solid rgba(255, 255, 255, 0.92);
-  border-radius: calc(var(--u) * 12);
-  background: linear-gradient(180deg, #f6fafd 0%, #f5f8fe 100%);
-  box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(66, 112, 214, 0.15);
+  border-radius: calc(var(--u) * 15.7);
+  background: linear-gradient(180deg, #fdfefe 0, #fafcfe calc(var(--u) * 4.2), #f6fafd calc(var(--u) * 8.3), #f5f8fe calc(var(--u) * 11.5), #f5f8fe calc(100% - calc(var(--u) * 7)), #fafcfe calc(100% - calc(var(--u) * 3.5)), #fefefe 100%);
+  box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 5) calc(var(--u) * -1) rgba(50, 110, 235, 0.4), 0 0 calc(var(--u) * 3) rgba(60, 110, 230, 0.1);
 }
 
 .review-card + .review-card {
-  margin-bottom: calc(var(--u) * 21.3);
-  padding-bottom: calc(var(--u) * 7.2);
+  margin-bottom: calc(var(--u) * 15.47);
+  padding-bottom: calc(var(--u) * 9.69);
 }
 
 .review-card .step-title {
@@ -3375,8 +3380,9 @@ onBeforeUnmount(() => {
   width: calc(var(--u) * 18);
   height: calc(var(--u) * 18);
   background: radial-gradient(circle at 50% 35%, #4fd10c 0%, #3ec400 70%, #38b800 100%);
-  box-shadow: 0 0 calc(var(--u) * 3) rgba(70, 200, 10, 0.55);
+  box-shadow: 0 0 calc(var(--u) * 1) rgba(70, 200, 10, 0.4);
   font-size: calc(var(--u) * 11.5);
+  transform: translate(calc(var(--u) * 0.5), calc(var(--u) * 0.58));
   font-weight: 800;
   line-height: 1;
 }
@@ -3389,13 +3395,27 @@ onBeforeUnmount(() => {
   padding: 0 calc(var(--u) * 7.8) 0 calc(var(--u) * 10.6);
   border-bottom: 0;
   border-radius: calc(var(--u) * 5);
-  background: #ecf3fc;
+  background: transparent;
   font-size: calc(var(--u) * 12.35);
+  isolation: isolate;
+}
+
+.page-review .pay-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(236, 243, 252, 0) 0, #ecf3fc 28%, #ecf3fc 72%, rgba(236, 243, 252, 0) 100%);
+  filter: blur(calc(var(--u) * 1.3));
 }
 
 .page-review .pay-row + .pay-row {
   margin-top: calc(var(--u) * 2.3);
-  background: rgba(236, 243, 252, 0.3);
+}
+
+.page-review .pay-row + .pay-row::after {
+  display: none;
 }
 
 .page-review .pay-row::before {
@@ -3523,7 +3543,7 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   margin: 0 calc(var(--u) * 3.9) 0 calc(var(--u) * 7.8);
-  padding: calc(var(--u) * 1.3) 0 0 calc(var(--u) * 8.2);
+  padding: calc(var(--u) * 0.38) 0 0 calc(var(--u) * 8.2);
   border-left: calc(var(--u) * 1) solid #e3eaf3;
 }
 
@@ -3538,7 +3558,7 @@ onBeforeUnmount(() => {
 .review-progress {
   display: flex;
   align-items: center;
-  margin: calc(var(--u) * 8.45) calc(var(--u) * 9.5) 0 calc(var(--u) * 13.8);
+  margin: calc(var(--u) * 10.3) calc(var(--u) * 9.5) 0 calc(var(--u) * 13.8);
 }
 
 .review-progress span {
@@ -3573,7 +3593,7 @@ onBeforeUnmount(() => {
 .review-progress-labels {
   display: flex;
   justify-content: space-between;
-  margin-top: calc(var(--u) * 3.15);
+  margin-top: calc(var(--u) * 1.07);
   color: #a3a5aa;
   font-size: calc(var(--u) * 11);
   line-height: calc(var(--u) * 14);
@@ -3587,12 +3607,12 @@ onBeforeUnmount(() => {
 
 .page-review .review-tips {
   box-sizing: border-box;
-  margin: 0 0 calc(var(--u) * 14.7);
-  padding: calc(var(--u) * 4) calc(var(--u) * 14) calc(var(--u) * 6.45);
+  margin: 0 0 calc(var(--u) * 12.07);
+  padding: calc(var(--u) * 6.91) calc(var(--u) * 14) calc(var(--u) * 9.08);
   border: calc(var(--u) * 1) solid rgba(255, 255, 255, 0.92);
   border-radius: calc(var(--u) * 12);
   background: linear-gradient(180deg, #f3f9fe 0%, #f4f7fd 60%, #f6fafd 100%);
-  box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(66, 112, 214, 0.14);
+  box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 2) rgba(66, 112, 214, 0.05);
 }
 
 .page-review .wait-tips h3 {
@@ -3606,8 +3626,9 @@ onBeforeUnmount(() => {
 }
 
 .page-review .wait-tips h3 img {
-  width: calc(var(--u) * 18);
-  height: calc(var(--u) * 18);
+  width: calc(var(--u) * 19.3);
+  height: calc(var(--u) * 19.3);
+  margin: calc(var(--u) * 0.74) calc(var(--u) * -0.4) 0 calc(var(--u) * 0.4);
 }
 
 .page-review .wait-tips li {
@@ -3629,24 +3650,24 @@ onBeforeUnmount(() => {
 .page-review .review-cs {
   box-sizing: border-box;
   gap: 0;
-  height: calc(var(--u) * 39.3);
-  margin: 0 calc(var(--u) * 2.5) 0 calc(var(--u) * 1.5);
-  padding-left: calc(var(--u) * 5);
-  border: calc(var(--u) * 1.5) solid #1935cd;
+  height: calc(var(--u) * 39.72);
+  margin: 0 calc(var(--u) * 2.5) 0 calc(var(--u) * 1.04);
+  padding-left: calc(var(--u) * 5.6);
+  border: calc(var(--u) * 0.92) solid #0d27c9;
   border-radius: calc(var(--u) * 999);
-  background: linear-gradient(180deg, #eef6ff 0%, #fafcfe 50%, #fefdff 100%);
+  background: linear-gradient(180deg, #e0f3ff 0, #dbecfd calc(var(--u) * 1.4), #e6f2fc calc(var(--u) * 2.8), #f1f7fe calc(var(--u) * 4.2), #fbfdff calc(var(--u) * 5.6), #fafbfe 100%);
   box-shadow:
-    0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(70, 135, 245, 0.38),
-    0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(70, 135, 245, 0.2);
+    0 calc(var(--u) * 6) calc(var(--u) * 7) calc(var(--u) * -3) rgba(40, 110, 245, 0.65),
+    0 0 calc(var(--u) * 10) calc(var(--u) * 3) rgba(255, 255, 255, 0.95);
   color: #0f2bd0;
   font-size: calc(var(--u) * 15);
   font-weight: 800;
 }
 
 .page-review .review-cs img {
-  width: calc(var(--u) * 24.4);
-  height: calc(var(--u) * 24.4);
-  margin: 0 calc(var(--u) * 7.5) 0 calc(var(--u) * -2.2);
+  width: calc(var(--u) * 19.35);
+  height: calc(var(--u) * 16.2);
+  margin: calc(var(--u) * -1.42) calc(var(--u) * 6.14) 0 calc(var(--u) * -0.84);
 }
 
 .page-review .review-cs span {
@@ -3664,11 +3685,14 @@ onBeforeUnmount(() => {
   position: relative;
   flex-shrink: 0;
   box-sizing: border-box;
-  margin: 0 calc(var(--u) * -5.4) calc(var(--u) * 11.8);
-  padding: calc(var(--u) * 93.5) calc(var(--u) * 5.8) calc(var(--u) * 5.8);
+  margin: 0 calc(var(--u) * -5.97) calc(var(--u) * 11.08) calc(var(--u) * -5.24);
+  padding: calc(var(--u) * 96.84) calc(var(--u) * 6.37) calc(var(--u) * 0.7) calc(var(--u) * 5.63);
   border-radius: calc(var(--u) * 16);
-  background: linear-gradient(180deg, #1c74ff 0%, #6aaefc 40%, #a3c8fb 50%, #a8ccfc 100%);
-  box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(255, 255, 255, 0.45), 0 calc(var(--u) * 6) calc(var(--u) * 14) rgba(42, 112, 232, 0.2);
+  background: linear-gradient(180deg, #1c74ff 0, #5aa8fc calc(var(--u) * 100), #6bb1fb calc(var(--u) * 103.5), #85bdfc calc(var(--u) * 117.3), #a5cafd calc(var(--u) * 135.8), #b2d2fb calc(var(--u) * 154.2), #c6dffd calc(var(--u) * 172.7), #d9e7fe calc(var(--u) * 191.2), #e4effe calc(var(--u) * 205), #e7f3ff 100%);
+  box-shadow:
+    0 0 0 calc(var(--u) * 0.46) rgba(200, 238, 255, 0.9),
+    0 calc(var(--u) * -1) calc(var(--u) * 5) calc(var(--u) * 0.8) rgba(255, 255, 255, 0.75),
+    0 calc(var(--u) * 8) calc(var(--u) * 13) calc(var(--u) * -3) rgba(20, 120, 255, 0.55);
   overflow: hidden;
 }
 
@@ -3677,8 +3701,8 @@ onBeforeUnmount(() => {
   top: 0;
   left: 0;
   right: 0;
-  height: calc(var(--u) * 100.2);
-  background: url('/cashier/receipt-hero-bg.png') left top / 100% 100% no-repeat;
+  height: calc(var(--u) * 103.44);
+  background: url('/cashier/receipt-hero-bg.png') calc(var(--u) * -0.14) top / calc(var(--u) * 372.68) 100% no-repeat;
 }
 
 .receipt-nudge-title {
@@ -3701,13 +3725,13 @@ onBeforeUnmount(() => {
 }
 
 .receipt-nudge-title p:first-child {
-  left: calc(var(--u) * 139);
-  top: calc(var(--u) * 8.9);
+  left: calc(var(--u) * 138.07);
+  top: calc(var(--u) * 11.08);
 }
 
 .receipt-nudge-title .receipt-nudge-fast {
   left: calc(var(--u) * 168);
-  top: calc(var(--u) * 37.8);
+  top: calc(var(--u) * 40.68);
   font-size: calc(var(--u) * 35.5);
   line-height: calc(var(--u) * 40);
   text-shadow: none;
@@ -3733,7 +3757,7 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   box-sizing: border-box;
-  height: calc(var(--u) * 133);
+  height: calc(var(--u) * 135.9);
   padding: calc(var(--u) * 5.56) calc(var(--u) * 14.7) 0;
   border: calc(var(--u) * 1) solid rgba(255, 255, 255, 0.85);
   border-top: 0;
@@ -3836,13 +3860,15 @@ onBeforeUnmount(() => {
 
 .receipt-open svg {
   flex-shrink: 0;
-  width: calc(var(--u) * 14);
-  height: calc(var(--u) * 21.2);
-  stroke: #0b1fc8;
+  width: calc(var(--u) * 13.9);
+  height: calc(var(--u) * 21.75);
+  margin: calc(var(--u) * -3.8) 0 0 calc(var(--u) * 1.19);
+  stroke: #1733e0;
+  stroke-width: 2.9;
 }
 
 .receipt-open span {
-  margin-left: calc(var(--u) * 16.35);
+  margin-left: calc(var(--u) * 15.16);
 }
 
 .receipt-sent {
@@ -3883,7 +3909,7 @@ onBeforeUnmount(() => {
     inset 0 calc(var(--u) * -1.6) calc(var(--u) * 1) rgba(255, 226, 150, 0.85),
     inset calc(var(--u) * 4) 0 calc(var(--u) * 6) rgba(255, 215, 140, 0.85),
     inset calc(var(--u) * -4) 0 calc(var(--u) * 6) rgba(255, 215, 140, 0.85),
-    0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(240, 110, 20, 0.3);
+    0 calc(var(--u) * 4) calc(var(--u) * 4.5) rgba(124, 53, 37, 0.45);
   color: #fff;
   font-size: calc(var(--u) * 18.2);
   font-weight: 800;
@@ -3893,9 +3919,10 @@ onBeforeUnmount(() => {
 
 .receipt-tutorial > svg {
   flex-shrink: 0;
-  width: calc(var(--u) * 27.5);
-  height: calc(var(--u) * 21);
-  margin-right: calc(var(--u) * 16.4);
+  width: calc(var(--u) * 27.57);
+  height: calc(var(--u) * 21.2);
+  margin: calc(var(--u) * -0.46) calc(var(--u) * 17.44) 0 calc(var(--u) * -0.36);
+  filter: drop-shadow(0 calc(var(--u) * 1) calc(var(--u) * 1.2) rgba(214, 64, 0, 0.55));
 }
 
 .receipt-tutorial-go {
