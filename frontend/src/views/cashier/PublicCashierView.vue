@@ -181,10 +181,11 @@
         <section v-else-if="proofSubmitted" class="page-body page-review">
           <div class="wait-hero">
             <button v-if="displayOrderNo" type="button" class="review-hero-clip" aria-label="复制订单号" @click="copyText(displayOrderNo)">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
-                <rect x="5" y="4.5" width="14" height="16.5" rx="2.2" />
-                <path d="M9 3h6v3H9z" />
-                <path d="M8.5 11h7M8.5 14.5h7M8.5 18h4" stroke-linecap="round" />
+              <svg viewBox="0 0 33 36" width="22" height="22" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2.35" y="5" width="28.3" height="28.6" rx="6.5" stroke-width="4.7" />
+                <path d="M16.5 2.4V8.6" stroke-width="4.4" />
+                <path d="M8.8 10.5V30M8.8 12.8H26.8M11.8 19H26.2M8.8 26.2H22.6" stroke-width="3.6" />
+                <circle cx="27.6" cy="27.2" r="1.3" fill="#fff" stroke="none" />
               </svg>
             </button>
             <p class="wait-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
@@ -281,9 +282,9 @@
               </div>
               <div class="receipt-nudge-actions">
                 <button type="button" class="receipt-open" @click="openAlipayApp">
-                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2448d8" stroke-width="1.7" aria-hidden="true">
-                    <rect x="7" y="2.5" width="10" height="19" rx="2" />
-                    <path d="M11 18.5h2" stroke-linecap="round" />
+                  <svg viewBox="0 0 31 47" width="24" height="24" fill="none" stroke="#2448d8" stroke-width="3.4" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="1.7" y="1.7" width="27.6" height="43.6" rx="4.5" />
+                    <path d="M1.7 37H29.3M15.5 37V45.3" />
                   </svg>
                   <span>打开支付宝App<br>发送电子回单</span>
                 </button>
@@ -296,9 +297,9 @@
                 </button>
               </div>
               <button type="button" class="receipt-tutorial" @click="showReceiptTutorial = true">
-                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="1.6" aria-hidden="true">
-                  <path d="M12 6c-1.7-1.1-3.6-1.7-5.8-1.7H4.2v13.4h2.4c1.9 0 3.6.5 5.4 1.5 1.8-1 3.5-1.5 5.4-1.5h2.4V4.3h-2c-2.2 0-4.1.6-5.8 1.7z" stroke-linejoin="round" />
-                  <path d="M12 6.2v13" stroke-linecap="round" />
+                <svg viewBox="0 0 58 44" width="28" height="28" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M29 9C24 5 17 3.5 9 3.5H4.6C3.2 3.5 2.2 4.5 2.2 5.9V34c0 1.3 1 2.3 2.4 2.3H10c7 0 13 1.5 19 5.2 6-3.7 12-5.2 19-5.2h5.4c1.4 0 2.4-1 2.4-2.3V5.9c0-1.4-1-2.4-2.4-2.4H49c-8 0-15 1.5-20 5.5z" />
+                  <path d="M29 9v32.5" />
                 </svg>
                 查看教程
                 <span class="receipt-tutorial-go" aria-hidden="true">
@@ -311,7 +312,7 @@
           </div>
 
           <div class="wait-tips review-tips">
-            <h3><img src="/cashier/wait-info.svg" alt="">温馨提示</h3>
+            <h3><img src="/cashier/review-info.svg" alt="">温馨提示</h3>
             <ul>
               <li>审核一般在 5 分钟内完成，请耐心等待。</li>
               <li>请保持页面畅通，审核结果将自动更新。</li>
@@ -320,7 +321,7 @@
           </div>
 
           <button type="button" class="review-cs" @click="contactCashierCs">
-            <img src="/cashier/review-cs.svg" alt="">
+            <img src="/cashier/review-cs-headset.svg" alt="">
             联系在线客服
             <span>›</span>
           </button>
@@ -3246,44 +3247,66 @@ onBeforeUnmount(() => {
   word-break: break-all;
 }
 
+.cashier-shell:has(> .page-review) {
+  container-type: inline-size;
+  background: #ebf2fd;
+}
+
 .page-review {
+  --u: calc(100cqw / 393);
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  padding: 8px 10px calc(6px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, #eef3fb 0%, #eaf2ff 50%, #e3eeff 100%);
+  padding: calc(var(--u) * 6.9) calc(var(--u) * 16) calc(calc(var(--u) * 12) + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #ebf2fd 0%, #e9f3fd 6.4%, #e4effe 23.4%, #e3eefc 45%, #e0edfd 74.6%, #dfecfc 88.8%, #f1f7fe 96.2%, #fafcfe 100%);
 }
 
 .page-review .wait-hero {
   position: relative;
-  margin-bottom: 6px;
-  padding: 12px 10px 10px;
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
-  border-radius: 18px;
-  background: #1f7bff url('/cashier/review-amount-bg.jpg') center 72% / cover no-repeat;
-  box-shadow: 0 6px 16px rgba(38, 104, 235, 0.18);
+  flex-shrink: 0;
+  box-sizing: border-box;
+  height: calc(var(--u) * 75.3);
+  margin: 0 0 calc(var(--u) * 10.9);
+  padding: calc(var(--u) * 8) 0 0;
+  border-radius: calc(var(--u) * 14);
+  background: #0a6cfd url('/cashier/review-hero-bg.png') center / 100% 100% no-repeat;
+  box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 10) rgba(30, 118, 248, 0.2);
+  color: #fff;
+  text-align: center;
 }
 
 .page-review .wait-hero-amount {
-  margin-bottom: 4px;
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1.1;
+  margin: 0 0 calc(var(--u) * 3.8);
+  font-size: calc(var(--u) * 26.5);
+  font-weight: 700;
+  line-height: calc(var(--u) * 35);
+  letter-spacing: calc(var(--u) * 3.2);
+  text-indent: calc(var(--u) * 3.2);
 }
 
 .page-review .wait-hero-order {
-  font-size: 13px;
+  margin: 0;
+  font-size: calc(var(--u) * 9.6);
+  letter-spacing: calc(var(--u) * 0.75);
+  line-height: calc(var(--u) * 16);
+  color: rgba(255, 255, 255, 0.94);
+  opacity: 1;
 }
 
 .page-review .wait-hero-copy {
-  font-size: 13px;
+  margin-left: calc(var(--u) * 6.2);
+  padding: 0;
+  font-size: calc(var(--u) * 10.8);
+  letter-spacing: 0;
+  line-height: calc(var(--u) * 16);
+  color: rgba(255, 255, 255, 0.94);
 }
 
 .review-hero-clip {
   position: absolute;
-  top: 12px;
-  right: 14px;
+  top: calc(var(--u) * 14.3);
+  right: calc(var(--u) * 15.2);
   display: flex;
   padding: 0;
   border: 0;
@@ -3291,361 +3314,444 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
+.review-hero-clip svg {
+  width: calc(var(--u) * 15.7);
+  height: calc(var(--u) * 17.1);
+}
+
 .review-banner {
   flex-shrink: 0;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 6px;
-  padding: 7px 12px;
-  border: 1.5px solid #fff;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #ffeeee 0%, #ffe5e6 100%);
-  box-shadow: 0 4px 12px rgba(225, 29, 46, 0.08);
-  color: #e0222d;
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 1.45;
+  height: calc(var(--u) * 33);
+  margin: 0 0 calc(var(--u) * 12.9);
+  padding: 0 0 0 calc(var(--u) * 14.7);
+  border: calc(var(--u) * 1.5) solid rgba(255, 255, 255, 0.88);
+  border-radius: calc(var(--u) * 10);
+  background: linear-gradient(180deg, #f9e4e7 0%, #fae5e7 100%);
+  box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(66, 98, 182, 0.17);
+  color: #d20c0f;
+  font-size: calc(var(--u) * 13.4);
+  font-weight: 700;
+  line-height: 1;
 }
 
 .review-banner img {
-  width: 20px;
-  height: 20px;
+  width: calc(var(--u) * 19);
+  height: calc(var(--u) * 19);
+  margin-right: calc(var(--u) * 10.4);
   flex-shrink: 0;
 }
 
 .review-card {
   flex-shrink: 0;
-  background: #fff;
-  border: 1.5px solid rgba(255, 255, 255, 0.9);
-  border-radius: 16px;
-  box-shadow: 0 4px 14px rgba(38, 90, 200, 0.07);
-  padding: 8px 12px 7px;
-  margin-bottom: 6px;
+  box-sizing: border-box;
+  margin: 0 0 calc(var(--u) * 11.1);
+  padding: calc(var(--u) * 3.3) calc(var(--u) * 12) calc(var(--u) * 1.8);
+  border: calc(var(--u) * 1) solid rgba(255, 255, 255, 0.92);
+  border-radius: calc(var(--u) * 12);
+  background: linear-gradient(180deg, #f6fafd 0%, #f5f8fe 100%);
+  box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(66, 112, 214, 0.15);
+}
+
+.review-card + .review-card {
+  margin-bottom: calc(var(--u) * 21.3);
+  padding-bottom: calc(var(--u) * 7.2);
 }
 
 .review-card .step-title {
-  margin-bottom: 6px;
-  font-size: 16px;
+  gap: calc(var(--u) * 9.5);
+  height: calc(var(--u) * 20);
+  margin: 0;
+  padding-left: calc(var(--u) * 2.7);
+  color: #000;
+  font-size: calc(var(--u) * 14.3);
   font-weight: 800;
-  color: #111;
+  line-height: calc(var(--u) * 20);
+}
+
+.review-card .step-no {
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 18);
+  background: radial-gradient(circle at 50% 35%, #4fd10c 0%, #3ec400 70%, #38b800 100%);
+  box-shadow: 0 0 calc(var(--u) * 3) rgba(70, 200, 10, 0.55);
+  font-size: calc(var(--u) * 11.5);
+  font-weight: 800;
+  line-height: 1;
 }
 
 .page-review .pay-row {
-  margin-top: 4px;
-  padding: 6px 10px;
+  position: relative;
+  box-sizing: border-box;
+  height: calc(var(--u) * 25.4);
+  margin-top: calc(var(--u) * 2.9);
+  padding: 0 calc(var(--u) * 7.8) 0 calc(var(--u) * 10.6);
   border-bottom: 0;
-  border-radius: 6px;
-  background: #f4f7fc;
-  font-size: 14px;
+  border-radius: calc(var(--u) * 5);
+  background: #ecf3fc;
+  font-size: calc(var(--u) * 12.35);
+}
+
+.page-review .pay-row + .pay-row {
+  margin-top: calc(var(--u) * 2.3);
+  background: rgba(236, 243, 252, 0.3);
+}
+
+.page-review .pay-row::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--u) * 1.5);
+  top: 50%;
+  width: calc(var(--u) * 1.5);
+  height: calc(var(--u) * 8.8);
+  margin-top: calc(var(--u) * -4.4);
+  border-radius: calc(var(--u) * 1);
+  background: #d6e5dc;
 }
 
 .page-review .pay-row-l {
-  color: #4a4f5a;
+  color: #15182b;
+  font-weight: 400;
 }
 
 .page-review .pay-row-r {
-  font-size: 15px;
+  font-size: calc(var(--u) * 12.3);
+}
+
+.page-review .pay-method {
+  gap: calc(var(--u) * 5);
+  color: #000;
+  font-weight: 800;
+}
+
+.page-review .ali-logo {
+  width: calc(var(--u) * 19);
+  height: calc(var(--u) * 19);
+  border-radius: calc(var(--u) * 4);
+}
+
+.page-review .copy-val {
+  gap: calc(var(--u) * 11.3);
+  padding: 0;
 }
 
 .page-review .copy-val em {
-  font-size: 14px;
+  color: #1235d4;
+  font-size: calc(var(--u) * 13.2);
   font-weight: 700;
-  color: #2448d8;
 }
 
 .page-review .amt-red {
-  color: #e4202a !important;
-  font-weight: 800;
+  color: #e60a0e !important;
+  font-size: calc(var(--u) * 14.5);
+  font-weight: 700;
+  letter-spacing: calc(var(--u) * 1.1);
 }
 
 .review-proof {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 2px 0 0;
+  align-items: flex-start;
+  margin-top: calc(var(--u) * 3.2);
 }
 
 .review-receipt {
   position: relative;
   flex-shrink: 0;
-  width: 88px;
-  height: 72px;
-  border-radius: 8px;
-  background: #f4f9ff;
-  border: 1px solid #dfe7f5;
+  box-sizing: border-box;
+  width: calc(var(--u) * 88);
+  height: calc(var(--u) * 82);
+  margin-left: calc(var(--u) * 5.5);
+  border: calc(var(--u) * 1) solid #e3e9f3;
+  border-radius: calc(var(--u) * 4);
+  background: #fff;
+  box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 4) rgba(60, 100, 180, 0.12);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .review-receipt-img {
   width: 100%;
   height: 100%;
+  border-radius: calc(var(--u) * 3);
   object-fit: cover;
   object-position: top;
 }
 
 .review-receipt-ali {
-  width: 28px;
-  height: 28px;
-  margin-bottom: 6px;
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 24);
+  margin-bottom: calc(var(--u) * 5);
 }
 
 .review-receipt strong {
-  font-size: 12px;
   color: #1677ff;
+  font-size: calc(var(--u) * 11);
 }
 
 .review-receipt em {
-  font-style: normal;
-  margin-top: 4px;
-  font-size: 12px;
-  font-weight: 800;
+  margin-top: calc(var(--u) * 3);
   color: #1677ff;
+  font-size: calc(var(--u) * 11);
+  font-style: normal;
+  font-weight: 800;
 }
 
 .review-receipt-ok {
   position: absolute;
   z-index: 1;
-  top: 4px;
-  right: 4px;
-  width: 22px;
-  height: 22px;
-  border: 2px solid #fff;
+  top: calc(var(--u) * 1.3);
+  right: calc(var(--u) * 1);
+  width: calc(var(--u) * 19.4);
+  height: calc(var(--u) * 19.4);
+  border: 0;
   border-radius: 50%;
   box-sizing: border-box;
-  background: #22c55e;
+  background: radial-gradient(circle at 50% 40%, #46d047 0%, #2fbf37 75%, #27b130 100%);
+  box-shadow: 0 0 calc(var(--u) * 4) rgba(46, 190, 60, 0.55);
   color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 18px;
+  font-size: calc(var(--u) * 12);
+  font-weight: 900;
+  line-height: calc(var(--u) * 19.4);
   text-align: center;
 }
 
 .review-proof-copy {
   flex: 1;
   min-width: 0;
+  margin: 0 calc(var(--u) * 3.9) 0 calc(var(--u) * 7.8);
+  padding: calc(var(--u) * 1.3) 0 0 calc(var(--u) * 8.2);
+  border-left: calc(var(--u) * 1) solid #e3eaf3;
 }
 
 .review-proof-copy p {
   margin: 0;
-  font-size: 16px;
+  color: #000;
+  font-size: calc(var(--u) * 14.3);
   font-weight: 800;
-  color: #111;
-  line-height: 1.4;
+  line-height: calc(var(--u) * 19);
 }
 
 .review-progress {
   display: flex;
   align-items: center;
-  margin: 8px 4px 3px;
+  margin: calc(var(--u) * 8.45) calc(var(--u) * 9.5) 0 calc(var(--u) * 13.8);
 }
 
 .review-progress span {
-  width: 15px;
-  height: 15px;
+  flex-shrink: 0;
+  width: calc(var(--u) * 12.7);
+  height: calc(var(--u) * 12.7);
+  border: calc(var(--u) * 2.3) solid #c9cdd2;
   border-radius: 50%;
-  border: 2px solid #c9ced8;
-  background: #fff;
   box-sizing: border-box;
+  background: #fff;
 }
 
 .review-progress span.is-on {
-  border-color: #2448d8;
-  background: #2448d8;
-  box-shadow: inset 0 0 0 2.5px #fff;
+  width: calc(var(--u) * 13.9);
+  height: calc(var(--u) * 13.9);
+  border-color: #0a4cf5;
+  background: radial-gradient(circle, #0a4cf5 0 calc(var(--u) * 2.7), #fff calc(var(--u) * 3.1));
+  box-shadow: none;
 }
 
 .review-progress i {
-  flex: 1;
-  height: 3px;
-  background: linear-gradient(90deg, #2448d8 0 55%, #d5d9e2 55%);
+  flex: 1.108;
+  height: calc(var(--u) * 3);
+  background: linear-gradient(90deg, #0a4cf5 0 47.8%, #cbced2 47.8%);
 }
 
 .review-progress i:last-of-type {
-  background: #d5d9e2;
+  flex: 1;
+  background: #cbced2;
 }
 
 .review-progress-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
-  color: #a8adb7;
+  margin-top: calc(var(--u) * 3.15);
+  color: #a3a5aa;
+  font-size: calc(var(--u) * 11);
+  line-height: calc(var(--u) * 14);
 }
 
 .review-progress-labels em {
+  color: #1340dd;
   font-style: normal;
-  color: #2448d8;
   font-weight: 800;
 }
 
 .page-review .review-tips {
-  margin-top: 0;
-  padding: 9px 12px 5px;
-  border: 1.5px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 4px 14px rgba(38, 90, 200, 0.07);
+  box-sizing: border-box;
+  margin: 0 0 calc(var(--u) * 14.7);
+  padding: calc(var(--u) * 4) calc(var(--u) * 14) calc(var(--u) * 6.45);
+  border: calc(var(--u) * 1) solid rgba(255, 255, 255, 0.92);
+  border-radius: calc(var(--u) * 12);
+  background: linear-gradient(180deg, #f3f9fe 0%, #f4f7fd 60%, #f6fafd 100%);
+  box-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(66, 112, 214, 0.14);
 }
 
 .page-review .wait-tips h3 {
-  margin-bottom: 5px;
-  font-size: 16px;
-  color: #2448d8;
+  gap: calc(var(--u) * 8.5);
+  height: calc(var(--u) * 20);
+  margin: 0 0 calc(var(--u) * 3.05);
+  color: #1239e0;
+  font-size: calc(var(--u) * 14.5);
+  font-weight: 800;
+  line-height: calc(var(--u) * 20);
 }
 
 .page-review .wait-tips h3 img {
-  width: 20px;
-  height: 20px;
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 18);
 }
 
 .page-review .wait-tips li {
-  padding-bottom: 3px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: #222;
-  font-weight: 600;
+  padding: 0 0 0 calc(var(--u) * 21.5);
+  color: #000;
+  font-size: calc(var(--u) * 12.25);
+  font-weight: 500;
+  line-height: calc(var(--u) * 20.5);
 }
 
 .page-review .wait-tips li::before {
-  top: 6px;
-  border-color: #2448d8;
+  left: calc(var(--u) * 4.6);
+  top: calc(var(--u) * 6.25);
+  width: calc(var(--u) * 8);
+  height: calc(var(--u) * 8);
+  border: calc(var(--u) * 2.3) solid #0e34f2;
 }
 
 .page-review .review-cs {
-  height: 42px;
-  margin-top: 8px;
-  border: 1.5px solid #2f4fe0;
-  border-radius: 22px;
-  color: #2448d8;
-  font-size: 16px;
+  box-sizing: border-box;
+  gap: 0;
+  height: calc(var(--u) * 39.3);
+  margin: 0 calc(var(--u) * 2.5) 0 calc(var(--u) * 1.5);
+  padding-left: calc(var(--u) * 5);
+  border: calc(var(--u) * 1.5) solid #1935cd;
+  border-radius: calc(var(--u) * 999);
+  background: linear-gradient(180deg, #eef6ff 0%, #fafcfe 50%, #fefdff 100%);
+  box-shadow:
+    0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(70, 135, 245, 0.38),
+    0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(70, 135, 245, 0.2);
+  color: #0f2bd0;
+  font-size: calc(var(--u) * 15);
   font-weight: 800;
-  box-shadow: 0 4px 12px rgba(36, 72, 216, 0.1);
+}
+
+.page-review .review-cs img {
+  width: calc(var(--u) * 24.4);
+  height: calc(var(--u) * 24.4);
+  margin: 0 calc(var(--u) * 7.5) 0 calc(var(--u) * -2.2);
 }
 
 .page-review .review-cs span {
-  font-size: 20px;
-  font-weight: 600;
+  box-sizing: border-box;
+  width: calc(var(--u) * 7.2);
+  height: calc(var(--u) * 7.2);
+  margin-left: calc(var(--u) * 13);
+  border-top: calc(var(--u) * 2.6) solid #0f2bd0;
+  border-right: calc(var(--u) * 2.6) solid #0f2bd0;
+  font-size: 0;
+  transform: rotate(45deg);
 }
 
 .receipt-nudge {
+  position: relative;
   flex-shrink: 0;
-  container-type: inline-size;
-  margin: 0 0 6px;
-  padding: 0 7px 8px;
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
-  border-radius: 18px;
-  background: linear-gradient(180deg, #dcebff 0%, #eef5ff 60%, #f4f8ff 100%);
-  box-shadow: 0 6px 18px rgba(38, 96, 225, 0.16);
+  box-sizing: border-box;
+  margin: 0 calc(var(--u) * -5.4) calc(var(--u) * 11.8);
+  padding: calc(var(--u) * 93.5) calc(var(--u) * 5.8) calc(var(--u) * 5.8);
+  border-radius: calc(var(--u) * 16);
+  background: linear-gradient(180deg, #1c74ff 0%, #6aaefc 40%, #a3c8fb 50%, #a8ccfc 100%);
+  box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(255, 255, 255, 0.45), 0 calc(var(--u) * 6) calc(var(--u) * 14) rgba(42, 112, 232, 0.2);
   overflow: hidden;
 }
 
 .receipt-nudge-hero {
-  position: relative;
-  height: 100px;
-  height: 27.5cqw;
-  margin: 0 -7px;
-  background: #2a8cff url('/cashier/receipt-banner-art.jpg?v=6') left top / 100% auto no-repeat;
-}
-
-.receipt-nudge-hero::after {
-  content: '';
   position: absolute;
+  top: 0;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 3.5cqw;
-  background: linear-gradient(180deg, rgba(220, 235, 255, 0) 0%, rgba(220, 235, 255, 0.5) 100%);
-  pointer-events: none;
+  height: calc(var(--u) * 100.2);
+  background: url('/cashier/receipt-hero-bg.png') left top / 100% 100% no-repeat;
 }
 
 .receipt-nudge-title {
   position: absolute;
-  z-index: 1;
-  left: 35.5%;
-  right: 4%;
-  top: 3.2cqw;
-  text-align: center;
-  transform: skewX(-8deg);
+  inset: 0;
 }
 
 .receipt-nudge-title p {
+  position: absolute;
   margin: 0;
   color: #fff;
   font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  font-size: 21px;
-  font-size: 5.9cqw;
+  font-size: calc(var(--u) * 22.3);
   font-weight: 900;
-  line-height: 1.2;
+  line-height: calc(var(--u) * 26);
   letter-spacing: 0;
   white-space: nowrap;
-  -webkit-text-stroke: 0.22cqw #fff;
-  text-shadow: 0 0.5cqw 0.8cqw rgba(12, 52, 160, 0.4);
+  transform: skewX(-7deg);
+  text-shadow: 0 calc(var(--u) * 1.5) calc(var(--u) * 2.5) rgba(8, 44, 150, 0.45);
+}
+
+.receipt-nudge-title p:first-child {
+  left: calc(var(--u) * 139);
+  top: calc(var(--u) * 8.9);
 }
 
 .receipt-nudge-title .receipt-nudge-fast {
-  position: relative;
-  display: inline-block;
-  margin-top: 0.6cqw;
-  padding: 0 1cqw 3.2cqw;
-  font-size: 34px;
-  font-size: 9.5cqw;
-  line-height: 1;
-  letter-spacing: 0.2cqw;
+  left: calc(var(--u) * 168);
+  top: calc(var(--u) * 37.8);
+  font-size: calc(var(--u) * 35.5);
+  line-height: calc(var(--u) * 40);
   text-shadow: none;
 }
 
 .receipt-nudge-fast span {
   position: relative;
-  z-index: 1;
   display: inline-block;
-  color: #ffc800;
-  background: linear-gradient(180deg, #ffe22a 0%, #ffc800 50%, #ffa800 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #f8f40c;
   filter:
-    drop-shadow(0.28cqw 0 0 #14306f)
-    drop-shadow(-0.28cqw 0 0 #14306f)
-    drop-shadow(0 -0.28cqw 0 #14306f)
-    drop-shadow(0 0.7cqw 0 #0d2766)
-    drop-shadow(0 0.8cqw 0.8cqw rgba(6, 28, 90, 0.4));
+    drop-shadow(calc(var(--u) * 0.9) 0 0 #102a78)
+    drop-shadow(calc(var(--u) * -0.9) 0 0 #102a78)
+    drop-shadow(0 calc(var(--u) * -0.9) 0 #102a78)
+    drop-shadow(0 calc(var(--u) * 2.2) 0 #0b2468)
+    drop-shadow(0 calc(var(--u) * 3) calc(var(--u) * 3) rgba(6, 28, 90, 0.35));
 }
 
 .receipt-swoosh {
-  position: absolute;
-  left: -3%;
-  bottom: -2.2cqw;
-  width: 120%;
-  height: 9cqw;
-  overflow: visible;
-  pointer-events: none;
-  filter: drop-shadow(0 0.3cqw 0.3cqw rgba(10, 40, 120, 0.35));
+  display: none;
 }
 
 .receipt-nudge-panel {
   position: relative;
   z-index: 1;
-  margin-top: 0;
-  padding: 3cqw 3.2cqw 3cqw;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.5);
+  box-sizing: border-box;
+  height: calc(var(--u) * 133);
+  padding: calc(var(--u) * 5.56) calc(var(--u) * 14.7) 0;
+  border: calc(var(--u) * 1) solid rgba(255, 255, 255, 0.85);
+  border-top: 0;
+  border-radius: calc(var(--u) * 13);
+  background: linear-gradient(180deg, rgba(228, 240, 253, 0) 0, rgba(228, 240, 253, 0.85) calc(var(--u) * 6), #e6f1fe calc(var(--u) * 8), #eef6ff calc(var(--u) * 14), #f3f9ff calc(var(--u) * 40), #f6fafc 100%);
 }
 
 .receipt-mail-row {
   display: flex;
   align-items: center;
-  gap: 2.2cqw;
-  height: 30px;
-  height: 8.2cqw;
-  margin-bottom: 2.6cqw;
-  padding: 0 3.6cqw;
-  border: 1px solid #fff;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #e8effc 0%, #dce6f8 100%);
-  box-shadow: 0 1px 4px rgba(36, 72, 216, 0.08);
+  box-sizing: border-box;
+  height: calc(var(--u) * 25.86);
+  margin: 0 calc(var(--u) * -1.4) calc(var(--u) * 9.7);
+  padding: 0 calc(var(--u) * 13.9) 0 calc(var(--u) * 10.5);
+  border: calc(var(--u) * 1) solid #e1e8f8;
+  border-radius: calc(var(--u) * 6);
+  background: #e9f3fd;
+  box-shadow: none;
 }
 
 .receipt-mail-ico {
@@ -3654,34 +3760,36 @@ onBeforeUnmount(() => {
 }
 
 .receipt-mail-ico svg {
-  width: 5.4cqw;
-  height: 5.4cqw;
+  width: calc(var(--u) * 22.6);
+  height: calc(var(--u) * 22.6);
+  stroke: #1438d0;
+  stroke-width: 1.45;
+  transform: scaleY(1.17);
 }
 
 .receipt-mail-label {
   flex-shrink: 0;
-  color: #1f2a44;
-  font-size: 13.5px;
-  font-size: 3.7cqw;
-  font-weight: 700;
+  margin-left: calc(var(--u) * 8.3);
+  color: #111428;
+  font-size: calc(var(--u) * 12.3);
+  font-weight: 600;
 }
 
 .receipt-mail-split {
   flex-shrink: 0;
-  width: 1px;
-  height: 4cqw;
-  margin: 0 1.6cqw;
-  background: #cfd6e3;
+  width: calc(var(--u) * 1);
+  height: calc(var(--u) * 11.5);
+  margin: 0 calc(var(--u) * 14.8) 0 calc(var(--u) * 14);
+  background: #c9d3e3;
 }
 
 .receipt-mail-row strong {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: #111827;
-  font-size: 12.5px;
-  font-size: 3.45cqw;
-  font-weight: 800;
+  color: #0d0f2c;
+  font-size: calc(var(--u) * 11.6);
+  font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -3691,104 +3799,121 @@ onBeforeUnmount(() => {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #2448d8;
-  font-size: 13.5px;
-  font-size: 3.7cqw;
+  color: #1235d4;
+  font-size: calc(var(--u) * 12);
   font-weight: 700;
   cursor: pointer;
 }
 
 .receipt-nudge-actions {
   display: grid;
-  grid-template-columns: 1.09fr 1fr;
-  gap: 3cqw;
+  grid-template-columns: 167.5fr 153.4fr;
+  gap: calc(var(--u) * 11);
+  margin: 0 calc(var(--u) * -1.55);
 }
 
 .receipt-open,
 .receipt-sent {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 2.4cqw;
-  height: 40px;
-  height: 10.8cqw;
-  border-radius: 12px;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  height: calc(var(--u) * 35.56);
   font-weight: 800;
-  line-height: 1.2;
   cursor: pointer;
 }
 
 .receipt-open {
-  border: 1.5px solid #2f45d8;
-  background: #fff;
-  color: #2440d0;
-  font-size: 13.5px;
-  font-size: 3.7cqw;
+  padding: 0 0 0 calc(var(--u) * 24.4);
+  border: calc(var(--u) * 1.5) solid #1a2cc4;
+  border-radius: calc(var(--u) * 9);
+  background: linear-gradient(180deg, #fafbfe 0%, #f6f8fd 100%);
+  color: #0d2fd6;
+  font-size: calc(var(--u) * 13.25);
+  line-height: calc(var(--u) * 14.3);
   text-align: center;
 }
 
 .receipt-open svg {
-  width: 6.6cqw;
-  height: 6.6cqw;
+  flex-shrink: 0;
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 21.2);
+  stroke: #0b1fc8;
+}
+
+.receipt-open span {
+  margin-left: calc(var(--u) * 16.35);
 }
 
 .receipt-sent {
+  padding: 0 0 0 calc(var(--u) * 21.9);
   border: 0;
-  background: linear-gradient(180deg, #3a7bff 0%, #1f5af2 55%, #1747e6 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 10px rgba(31, 68, 220, 0.28);
+  border-radius: calc(var(--u) * 10);
+  background: linear-gradient(180deg, #0675ff 0%, #0462fe 22%, #004ffa 50%, #0240fa 78%, #0532fb 100%);
+  box-shadow: inset 0 calc(var(--u) * 1) 0 rgba(255, 255, 255, 0.22), 0 calc(var(--u) * 3) calc(var(--u) * 7) rgba(10, 70, 230, 0.25);
   color: #fff;
-  font-size: 16px;
-  font-size: 4.4cqw;
+  font-size: calc(var(--u) * 15.05);
+  line-height: 1;
 }
 
 .receipt-sent svg {
-  width: 6cqw;
-  height: 6cqw;
+  flex-shrink: 0;
+  width: calc(var(--u) * 19.9);
+  height: calc(var(--u) * 19.9);
+  margin-right: calc(var(--u) * 4.8);
 }
 
 .receipt-tutorial {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 3.4cqw;
-  width: 100%;
-  height: 40px;
-  height: 10.6cqw;
-  margin-top: 3.2cqw;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  width: calc(100% - calc(var(--u) * 0.9));
+  height: calc(var(--u) * 36.9);
+  margin: calc(var(--u) * 12.7) 0 0 calc(var(--u) * 0.2);
+  padding: 0 0 0 calc(var(--u) * 93.5);
   border: 0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ffab45 0%, #ff8616 48%, #ff6000 100%);
+  border-radius: calc(var(--u) * 999);
+  background:
+    radial-gradient(50% 45% at 50% 100%, rgba(240, 50, 10, 0.55), rgba(240, 50, 10, 0) 100%),
+    linear-gradient(180deg, #ffd99a 0%, #ffa34a 6%, #ff8f22 14%, #fe7900 26%, #fd6e00 51%, #fd5c00 80%, #fe4b01 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -2px 0 rgba(190, 60, 0, 0.25),
-    0 5px 12px rgba(255, 106, 0, 0.35);
+    inset 0 calc(var(--u) * 1.5) 0 rgba(255, 244, 214, 0.75),
+    inset 0 calc(var(--u) * -1.6) calc(var(--u) * 1) rgba(255, 226, 150, 0.85),
+    inset calc(var(--u) * 4) 0 calc(var(--u) * 6) rgba(255, 215, 140, 0.85),
+    inset calc(var(--u) * -4) 0 calc(var(--u) * 6) rgba(255, 215, 140, 0.85),
+    0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(240, 110, 20, 0.3);
   color: #fff;
-  font-size: 18px;
-  font-size: 5cqw;
+  font-size: calc(var(--u) * 18.2);
   font-weight: 800;
-  letter-spacing: 0.5cqw;
+  letter-spacing: 0;
   cursor: pointer;
 }
 
 .receipt-tutorial > svg {
-  width: 7.6cqw;
-  height: 7.6cqw;
+  flex-shrink: 0;
+  width: calc(var(--u) * 27.5);
+  height: calc(var(--u) * 21);
+  margin-right: calc(var(--u) * 16.4);
 }
 
 .receipt-tutorial-go {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 5.8cqw;
-  height: 5.8cqw;
+  width: calc(var(--u) * 20.8);
+  height: calc(var(--u) * 20.8);
+  margin-left: calc(var(--u) * 11.1);
   border-radius: 50%;
   background: #fff;
 }
 
 .receipt-tutorial-go svg {
-  width: 3.4cqw;
-  height: 3.4cqw;
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+  stroke: #e8501a;
+  stroke-width: 3.6;
 }
 
 .receipt-tutorial-card {
