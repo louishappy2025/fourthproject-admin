@@ -27,3 +27,15 @@ export function callbackTypeOptionLabel(
   if (!code) return '—'
   return options.find((t) => t.code === code)?.label || fallback?.[code] || code
 }
+
+/** 编辑时当前类型可能已被币种过滤掉，仍要留在下拉里，不改类型才能保存。 */
+export function withCurrentCallbackType(
+  options: CallbackTypeOption[],
+  current: string | null | undefined,
+  currentLabel?: string | null,
+): CallbackTypeOption[] {
+  const code = current?.trim()
+  if (!code || options.some((item) => item.code === code)) return options
+  const label = currentLabel?.trim() || code
+  return [{ code, label }, ...options]
+}

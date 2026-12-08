@@ -169,8 +169,10 @@
         </el-form-item>
         <el-form-item label="回调类型">
           <el-select v-model="form.callbackType" style="width: 100%" :loading="loadingCallbackTypes" placeholder="请选择">
-            <el-option v-for="t in callbackTypes" :key="t.code" :label="t.label" :value="t.code" />
+            <el-option v-for="t in formCallbackTypes" :key="t.code" :label="t.label" :value="t.code" />
           </el-select>
+          <p v-if="!loadingCallbackTypes && callbackTypes.length === 0" class="form-hint">当前系统币种没有可用的回调类型。</p>
+          <p v-else-if="callbackTypeOutsideCurrency" class="form-hint">该回调类型与当前系统币种不一致。不修改回调类型仍可保存；改成其他类型时须与系统币种一致。</p>
         </el-form-item>
         <el-alert
           v-if="isHuangchaoPay"
@@ -385,7 +387,7 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { CallbackTypeOption, Supplier, SupplierForm, SupplierQuery, PayEntityStats } from '@/types'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import { parseSettleCount, parseSettleTime } from '@/utils/settleTime'
-import { callbackTypeOptionLabel, normalizeCallbackTypes } from '@/utils/callbackType'
+import { callbackTypeOptionLabel, normalizeCallbackTypes, withCurrentCallbackType } from '@/utils/callbackType'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canSyncBalance = computed(() => canWrite.value && hasPermission('pay.supplier.sync_balance'))
@@ -460,6 +462,14 @@ const isShenlongPay = computed(() => form.callbackType === 'shenlong_pay')
 const isPnPay = computed(() => form.callbackType === 'pn_pay')
 const isJinboPay = computed(() => form.callbackType === 'jinbo_pay')
 const isXinghePay = computed(() => form.callbackType === 'xinghe_pay')
+const formCallbackTypes = computed(() => withCurrentCallbackType(
+  callbackTypes.value,
+  form.callbackType,
+  callbackTypeLabel(form.callbackType),
+))
+const callbackTypeOutsideCurrency = computed(() =>
+  !!form.callbackType && !callbackTypes.value.some((item) => item.code === form.callbackType),
+)
 const merchantIdentifierPlaceholder = computed(() => {
   if (isPnPay.value) return 'mchNo|appId，如 M1621873433953|60cc09bce4b0f1c0b83761c9'
   if (isAipowerPay.value) return 'appKey'
@@ -528,7 +538,7 @@ async function openForm(row: Supplier | null) {
     Object.assign(form, {
       ...EMPTY_FORM,
       id: null,
-      callbackType: callbackTypes.value[0]?.code ?? 'default',
+      callbackType: callbackTypes.value[0]?.code ?? '',
     })
   }
   dialogVisible.value = true
@@ -536,6 +546,10 @@ async function openForm(row: Supplier | null) {
 }
 
 async function handleSave() {
+  if (!form.callbackType?.trim()) {
+    ElMessage.warning('当前系统币种没有可用的回调类型')
+    return
+  }
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
   saving.value = true
@@ -723,9 +737,7 @@ async function loadCallbackTypes() {
     callbackTypes.value = res
     if (!form.callbackType && res.length) form.callbackType = res[0].code
   } catch {
-    // 兜底给 default，避免新增/编辑时下拉为空
-    callbackTypes.value = [{ code: 'default', label: '测试/未配置' }]
-    if (!form.callbackType) form.callbackType = 'default'
+    callbackTypes.value = []
   } finally { loadingCallbackTypes.value = false }
 }
 
