@@ -13,7 +13,7 @@
         <div class="detail-row"><span>收款银行</span><strong>{{ mail.payeeInstitution || '-' }}</strong></div>
         <div class="detail-row"><span>金额</span><strong>{{ mail.amount == null ? '-' : formatCnyYuan(mail.amount) }}</strong></div>
       </div>
-      <p v-else-if="!loading" class="empty">没有查到已自动审核的回单解析信息，仍可查看原件。</p>
+      <p v-else-if="!loading" class="empty">没有查到该订单的回单解析信息，仍可查看原件。</p>
     </div>
     <template #footer>
       <el-button @click="visible = false">关闭</el-button>
@@ -57,7 +57,6 @@ async function open(receiptMailId: number, payOrderNo: string) {
       pageNumber: 1,
       pageSize: 20,
       payOrderNo,
-      result: 'approved',
     })
     const records = res.records || []
     mail.value = records.find(item => item.id === receiptMailId) || records[0] || null

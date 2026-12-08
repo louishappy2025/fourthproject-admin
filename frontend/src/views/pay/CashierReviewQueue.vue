@@ -3,7 +3,7 @@
     <div class="page-title-bar">
       <div class="page-title-text">
         <h2>实时审单</h2>
-        <span class="page-title-hint">只看待审核订单，最早提交凭证的排在最前</span>
+        <span class="page-title-hint">待审核，以及回单核对后推送的异常订单。最早提交凭证的排在最前</span>
       </div>
       <div class="page-title-bar-actions">
         <span class="voice-toggle">
@@ -16,14 +16,33 @@
     </div>
 
     <div v-if="appStore.isMobile" v-loading="loading" class="review-mobile">
-      <p v-if="!loading && !list.length" class="review-empty">暂无待审核订单</p>
+      <p v-if="!loading && !list.length" class="review-empty">暂无待审订单</p>
       <article v-for="(row, index) in list" :key="row.platformOrderNo" class="review-card">
         <div class="review-card-top">
           <span class="review-queue">{{ (pageNumber - 1) * pageSize + index + 1 }}</span>
           <span class="wait-time" :class="waitClass(waitedSeconds(row))">已等待 {{ formatWait(waitedSeconds(row)) }}</span>
         </div>
         <div class="review-card-amount">{{ formatCnyYuan(row.amount) }}</div>
-        <div class="review-card-line"><span>订单号</span><strong>{{ row.platformOrderNo }}</strong></div>
+        <div class="review-card-line">
+          <span>订单号</span>
+          <strong>
+            {{ row.platformOrderNo }}
+            <el-tag v-if="row.status === 'abnormal'" type="warning" size="small" effect="plain">异常</el-tag>
+            <el-button
+              v-if="row.receiptMailId && canViewReceipt"
+              text
+              type="primary"
+              class="receipt-mail-btn"
+              title="查看支付宝回单"
+              @click="openReceipt(row)"
+            >
+              <el-icon :size="16"><Message /></el-icon>
+            </el-button>
+          </strong>
+        </div>
+        <div v-if="row.status === 'abnormal' && row.matchAbnormalRemark" class="review-card-line">
+          <span>异常说明</span><strong>{{ row.matchAbnormalRemark }}</strong>
+        </div>
         <div class="review-card-line"><span>商户单号</span><strong>{{ row.merchantOrderNo || '-' }}</strong></div>
         <div class="review-card-line"><span>订单来源</span><strong>{{ row.merchantName || '-' }}</strong></div>
         <div class="review-card-line"><span>会员</span><strong>{{ row.payerUserName || '-' }}</strong></div>
@@ -96,7 +115,21 @@
         <el-table-column label="订单号" min-width="220">
           <template #default="{ row }">
             <div class="order-nos">
-              <span class="order-no-platform">{{ row.platformOrderNo }}</span>
+              <span class="order-no-title-row">
+                <span class="order-no-platform">{{ row.platformOrderNo }}</span>
+                <el-tag v-if="row.status === 'abnormal'" type="warning" size="small" effect="plain">异常</el-tag>
+                <el-button
+                  v-if="row.receiptMailId && canViewReceipt"
+                  text
+                  type="primary"
+                  class="receipt-mail-btn"
+                  title="查看支付宝回单"
+                  @click="openReceipt(row)"
+                >
+                  <el-icon :size="16"><Message /></el-icon>
+                </el-button>
+              </span>
+              <span v-if="row.status === 'abnormal' && row.matchAbnormalRemark" class="order-no-sub">{{ row.matchAbnormalRemark }}</span>
               <span class="order-no-sub">商户 {{ row.merchantOrderNo || '-' }}</span>
               <span class="order-no-sub">订单来源 {{ row.merchantName || '-' }}</span>
               <span v-if="withdrawSourceLabel(row)" class="order-no-sub">代付来源 {{ withdrawSourceLabel(row) }}</span>
@@ -162,6 +195,7 @@
     </div>
 
     <PayMatchReviewDialog ref="matchReviewRef" @success="loadData()" />
+    <ReceiptMailPreviewDialog ref="receiptMailRef" />
   </div>
 </template>
 
@@ -169,9 +203,10 @@
 defineOptions({ name: 'PayCashierReview' })
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { Refresh } from '@element-plus/icons-vue'
+import { Message, Refresh } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
+import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import StatusTag from './components/StatusTag.vue'
 import { payApi } from '@/api/pay'
@@ -186,6 +221,7 @@ import { nowMsWithSkew, parseCstMs, syncServerClock } from '@/utils/serverClock'
 const appStore = useAppStore()
 const authStore = useAuthStore()
 const canOperateOrders = computed(() => !authStore.isSuperAdmin)
+const canViewReceipt = computed(() => authStore.hasPermission('cashier.receipt_mail.view'))
 const list = ref<PayOrder[]>([])
 const total = ref(0)
 const loading = ref(false)
@@ -194,6 +230,7 @@ const pageSize = ref(20)
 const nowMs = ref(Date.now())
 const linkState = ref<'connecting' | 'live' | 'reconnecting'>('connecting')
 const matchReviewRef = ref<InstanceType<typeof PayMatchReviewDialog> | null>(null)
+const receiptMailRef = ref<InstanceType<typeof ReceiptMailPreviewDialog> | null>(null)
 const VOICE_KEY = 'cashier-review-voice'
 const voiceEnabled = ref(localStorage.getItem(VOICE_KEY) === '1')
 
@@ -276,6 +313,11 @@ function onPageChange(page: number, size: number) {
 
 function openReview(row: PayOrder) {
   matchReviewRef.value?.open(row.platformOrderNo, row.payerStats)
+}
+
+function openReceipt(row: PayOrder) {
+  if (!row.receiptMailId) return
+  receiptMailRef.value?.open(row.receiptMailId, row.platformOrderNo)
 }
 
 function scheduleReload() {
@@ -485,6 +527,18 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.order-no-title-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.receipt-mail-btn {
+  height: 22px;
+  padding: 0;
+}
+
 .page-title-text {
   display: flex;
   align-items: baseline;
