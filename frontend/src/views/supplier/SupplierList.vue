@@ -203,7 +203,8 @@
             <li>下单地址填 <code>{host}/payment/gateway/order/createVirtualOrder</code>，查单地址填 <code>{host}/payment/gateway/order</code>（系统自动追加平台订单号）</li>
             <li>测试 host 为 <code>https://testapi.aipowerpay.com</code>，生产为 <code>https://api.aipowerpay.com</code></li>
             <li>通道三方产品编号填已报备的站点域名，如 <code>https://shop.example.com</code>。走钱包时写成 <code>站点域名|钱包代码</code>，如 <code>https://shop.example.com|APPLE_PAY</code></li>
-            <li>币种使用系统结算币种。支付失败回调不改订单，退款回调只记日志。<strong>不支持同步余额</strong></li>
+            <li>实物商品追加 <code>|PHYSICAL</code>，如 <code>https://shop.example.com|PHYSICAL</code> 或 <code>https://shop.example.com|KLARNA|PHYSICAL</code>。该通道要求商户下单带齐收货邮箱、电话、地址、城市、州、国家和邮编，发货后再回传物流单号</li>
+            <li>币种使用系统结算币种。支付失败回调不改订单。整单退款在代收订单详情发起，通道确认后订单自动冲正。支付通道页可按时间查询该通道的上游订单。<strong>不支持同步余额</strong></li>
           </ul>
         </el-alert>
         <el-alert

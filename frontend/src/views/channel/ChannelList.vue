@@ -73,9 +73,10 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="260" fixed="right">
+        <el-table-column label="操作" min-width="340" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="openProducts(row)">关联产品</el-button>
+            <el-button v-if="canQueryUpstream(row)" text type="primary" size="small" @click="openUpstreamDialog(row)">上游订单</el-button>
             <el-button v-if="canTest" text type="primary" size="small" @click="openTestDialog(row)">拉单测试</el-button>
             <el-button v-if="canWrite" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
             <el-button v-if="canWrite" text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
@@ -97,7 +98,7 @@
         </el-form-item>
         <el-form-item label="三方产品编号" prop="supplierProductId">
           <el-input v-model="form.supplierProductId" placeholder="通道 supplierProductId，如 QUICK_A" />
-          <p class="form-hint">皇朝/星河填 productId；圣龙/金博填 wayCode（如 901）；PN 填 wayCode（如 ALI_QR / WX_NATIVE），均以客服或三方后台为准</p>
+          <p class="form-hint">皇朝/星河填 productId；圣龙/金博填 wayCode（如 901）；PN 填 wayCode（如 ALI_QR / WX_NATIVE）。AIPowerPay 填已报备站点域名，钱包加 |钱包代码，实物加 |PHYSICAL。均以客服或三方后台为准</p>
         </el-form-item>
         <el-form-item label="费率">
           <div class="rate-input">
@@ -254,6 +255,50 @@
       </template>
     </el-dialog>
 
+    <el-dialog
+      v-model="upstreamDialogVisible"
+      :title="upstreamChannel ? `上游订单 · ${upstreamChannel.channelName}` : '上游订单'"
+      width="860px"
+      :close-on-click-modal="false"
+      @closed="resetUpstreamDialog"
+    >
+      <p class="test-hint">按时间查询该通道在上游的订单，只用于对账，不修改本系统订单。时间跨度不超过 7 天。</p>
+      <div class="upstream-query">
+        <el-date-picker
+          v-model="upstreamRange"
+          type="datetimerange"
+          range-separator="至"
+          start-placeholder="开始"
+          end-placeholder="结束"
+          value-format="YYYY-MM-DDTHH:mm:ss"
+          style="width: 420px"
+        />
+        <el-button type="primary" :loading="upstreamLoading" @click="searchUpstream">查询</el-button>
+      </div>
+      <el-table v-loading="upstreamLoading" :data="upstreamRecords" size="small" border empty-text="没有订单">
+        <el-table-column
+          v-for="col in upstreamColumns"
+          :key="col.key"
+          :label="col.label"
+          :min-width="col.key === 'orderNo' ? 180 : 120"
+          show-overflow-tooltip
+        >
+          <template #default="{ row }">{{ upstreamCell(row[col.key]) }}</template>
+        </el-table-column>
+      </el-table>
+      <div v-if="upstreamTotal > 0" class="upstream-pager">
+        <el-pagination
+          layout="total, prev, pager, next, sizes"
+          :total="upstreamTotal"
+          :current-page="upstreamPage"
+          :page-size="upstreamSize"
+          :page-sizes="[20, 50, 100]"
+          @current-change="onUpstreamPage"
+          @size-change="onUpstreamSize"
+        />
+      </div>
+    </el-dialog>
+
     <el-dialog v-model="autoCutDialogVisible" title="通道自动日切" width="420px" :close-on-click-modal="false">
       <p class="test-hint">到达设定时间后，系统会自动关闭全部代收通道。清空时间并保存可取消日切。</p>
       <el-form label-width="90px">
@@ -288,7 +333,7 @@ import { payChannelApi } from '@/api/channel'
 import { paySupplierApi } from '@/api/supplier'
 import { payProductApi } from '@/api/product'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, PayChannelType, SupplierOption, ProductOption, ChannelTestOrderResult } from '@/types'
+import type { Channel, ChannelForm, ChannelQuery, ChannelProduct, PayChannelType, SupplierOption, ProductOption, ChannelTestOrderResult, UpstreamPayOrderPage } from '@/types'
 import { formatBackendCnyYuan } from '@/utils/amountFormat'
 import { applyAmountLimit, fixedAmountsToText, formatAmountLimit, isOpenAmountLimit, normalizeAmountType } from '@/utils/amountLimit'
 import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
@@ -309,6 +354,7 @@ const formRef = ref<FormInstance>()
 const query = reactive<ChannelQuery>({ pageNumber: 1, pageSize: 20 })
 const supplierOptions = ref<SupplierOption[]>([])
 const productOptions = ref<ProductOption[]>([])
+const supplierCallbackTypes = ref<Record<number, string>>({})
 
 function productNameById(id: number): string {
   return productOptions.value.find((p) => p.id === id)?.productName ?? `产品 #${id}`
@@ -397,6 +443,10 @@ function supplierProductIdOf(row: Channel) {
   return row.supplierProductId ?? row.channelCode ?? '—'
 }
 
+function canQueryUpstream(row: Channel) {
+  return supplierCallbackTypes.value[row.supplierId] === 'aipowerpay'
+}
+
 const productsDialogVisible = ref(false)
 const currentChannel = ref<Channel | null>(null)
 const channelProducts = ref<ChannelProduct[]>([])
@@ -464,9 +514,20 @@ async function loadData() {
 }
 
 async function loadOptions() {
-  const [s, p] = await Promise.allSettled([paySupplierApi.getOptions(), payProductApi.getOptions()])
+  const [s, p, all] = await Promise.allSettled([
+    paySupplierApi.getOptions(),
+    payProductApi.getOptions(),
+    paySupplierApi.getOptions({ includeDisabled: true }),
+  ])
   if (s.status === 'fulfilled') supplierOptions.value = s.value || []
   if (p.status === 'fulfilled') productOptions.value = p.value || []
+  if (all.status === 'fulfilled') {
+    const map: Record<number, string> = {}
+    for (const item of all.value || []) {
+      if (item.callbackType) map[item.id] = item.callbackType
+    }
+    supplierCallbackTypes.value = map
+  }
 }
 
 function onSearch() { query.pageNumber = 1; loadData() }
@@ -646,6 +707,130 @@ async function handleClearAutoCut() {
   await saveAutoCut('')
 }
 
+const UPSTREAM_LABELS: Record<string, string> = {
+  orderNo: '订单号',
+  amount: '金额',
+  currency: '币种',
+  status: '状态',
+}
+const UPSTREAM_PREFERRED = ['orderNo', 'amount', 'currency', 'status']
+const UPSTREAM_MAX_RANGE_MS = 7 * 24 * 60 * 60 * 1000
+
+const upstreamDialogVisible = ref(false)
+const upstreamChannel = ref<Channel | null>(null)
+const upstreamRange = ref<[string, string] | null>(null)
+const upstreamLoading = ref(false)
+const upstreamRecords = ref<Record<string, unknown>[]>([])
+const upstreamTotal = ref(0)
+const upstreamPage = ref(1)
+const upstreamSize = ref(20)
+
+const upstreamColumns = computed(() => {
+  const keys = new Set<string>(UPSTREAM_PREFERRED)
+  for (const row of upstreamRecords.value) {
+    if (row && typeof row === 'object') {
+      for (const key of Object.keys(row)) keys.add(key)
+    }
+  }
+  const ordered = [
+    ...UPSTREAM_PREFERRED,
+    ...[...keys].filter((key) => !UPSTREAM_PREFERRED.includes(key)).sort(),
+  ]
+  return ordered.map((key) => ({ key, label: UPSTREAM_LABELS[key] || key }))
+})
+
+function padTime(value: number) {
+  return String(value).padStart(2, '0')
+}
+
+function formatLocalDateTime(date: Date) {
+  return `${date.getFullYear()}-${padTime(date.getMonth() + 1)}-${padTime(date.getDate())}T${padTime(date.getHours())}:${padTime(date.getMinutes())}:${padTime(date.getSeconds())}`
+}
+
+function defaultUpstreamRange(): [string, string] {
+  const end = new Date()
+  const start = new Date(end.getTime() - 24 * 60 * 60 * 1000)
+  return [formatLocalDateTime(start), formatLocalDateTime(end)]
+}
+
+function upstreamCell(value: unknown) {
+  if (value == null || value === '') return '-'
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}
+
+function resetUpstreamDialog() {
+  upstreamChannel.value = null
+  upstreamRange.value = null
+  upstreamRecords.value = []
+  upstreamTotal.value = 0
+  upstreamPage.value = 1
+  upstreamSize.value = 20
+}
+
+function openUpstreamDialog(row: Channel) {
+  upstreamChannel.value = row
+  upstreamRange.value = defaultUpstreamRange()
+  upstreamRecords.value = []
+  upstreamTotal.value = 0
+  upstreamPage.value = 1
+  upstreamSize.value = 20
+  upstreamDialogVisible.value = true
+  loadUpstreamOrders()
+}
+
+function searchUpstream() {
+  upstreamPage.value = 1
+  loadUpstreamOrders()
+}
+
+function onUpstreamPage(page: number) {
+  upstreamPage.value = page
+  loadUpstreamOrders()
+}
+
+function onUpstreamSize(size: number) {
+  upstreamSize.value = size
+  upstreamPage.value = 1
+  loadUpstreamOrders()
+}
+
+async function loadUpstreamOrders() {
+  const channel = upstreamChannel.value
+  const range = upstreamRange.value
+  if (!channel || !range?.[0] || !range?.[1]) {
+    ElMessage.warning('请选择开始和结束时间')
+    return
+  }
+  const start = new Date(range[0]).getTime()
+  const end = new Date(range[1]).getTime()
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end) {
+    ElMessage.warning('开始时间必须早于结束时间')
+    return
+  }
+  if (end - start > UPSTREAM_MAX_RANGE_MS) {
+    ElMessage.warning('查询时间跨度不能超过 7 天')
+    return
+  }
+  upstreamLoading.value = true
+  try {
+    const res: UpstreamPayOrderPage = await payChannelApi.listUpstreamOrders(channel.id, {
+      startAt: range[0],
+      endAt: range[1],
+      current: upstreamPage.value,
+      size: upstreamSize.value,
+    })
+    upstreamRecords.value = Array.isArray(res?.records) ? res.records : []
+    upstreamTotal.value = Number(res?.total) || 0
+    if (res?.current) upstreamPage.value = Number(res.current) || upstreamPage.value
+  } catch {
+    upstreamRecords.value = []
+    upstreamTotal.value = 0
+  } finally {
+    upstreamLoading.value = false
+  }
+}
+
 onMounted(() => { loadData(); loadOptions(); loadAutoCutConfig() })
 </script>
 
@@ -659,6 +844,8 @@ onMounted(() => { loadData(); loadOptions(); loadAutoCutConfig() })
 .link-section { padding-top: 4px; }
 .test-hint { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
 .test-prereq { margin-bottom: 16px; }
+.upstream-query { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.upstream-pager { display: flex; justify-content: flex-end; margin-top: 12px; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
 .rate-input { display: flex; align-items: center; gap: 8px; width: 100%; }
 .rate-suffix { color: #334155; font-size: 13px; flex-shrink: 0; }

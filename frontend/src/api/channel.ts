@@ -2,6 +2,7 @@ import http from './http'
 import type {
   PageResp, Channel, ChannelForm, ChannelQuery, ChannelProduct, ChannelOption, OptionsQuery,
   ChannelTestOrderForm, ChannelTestOrderResult, ChannelBatchAffectResp, ChannelAutoCutConfig,
+  UpstreamPayOrderPage,
 } from '@/types'
 
 export const payChannelApi = {
@@ -40,6 +41,15 @@ export const payChannelApi = {
 
   testOrder: (id: number, data?: ChannelTestOrderForm) =>
     http.post<ChannelTestOrderResult, ChannelTestOrderResult>(`/api/pay/channels/${id}/test-order`, data ?? {}),
+
+  listUpstreamOrders: (
+    id: number,
+    params: { startAt: string; endAt: string; current?: number; size?: number },
+  ) =>
+    http.get<UpstreamPayOrderPage, UpstreamPayOrderPage>(
+      `/api/pay/channels/${id}/upstream-orders`,
+      { params },
+    ),
 
   closeAll: () =>
     http.put<ChannelBatchAffectResp, ChannelBatchAffectResp>('/api/pay/channels/close-all'),

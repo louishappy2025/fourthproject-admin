@@ -966,6 +966,7 @@ export interface SupplierOption {
   supplierName: string
   serviceName?: string
   status: number
+  callbackType?: string
 }
 
 /** GET /api/pay|withdraw/suppliers/callback-types */
@@ -1497,6 +1498,14 @@ export interface ChannelProduct {
   productId: number
   tenantId?: number
   createdAt?: string
+}
+
+/** 通道上游订单分页（docs/api-supply-chain.md 5.11A-1），records 原样透传 */
+export interface UpstreamPayOrderPage {
+  current?: number
+  size?: number
+  total?: number
+  records?: Record<string, unknown>[]
 }
 
 /** 代收通道拉单测试（docs/api-supply-chain.md 5.11A） */
