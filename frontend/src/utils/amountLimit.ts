@@ -1,7 +1,18 @@
+import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
+import type { PayAmountTier } from '@/types'
+
 export type AmountLimitType = 'range' | 'fixed'
+export type PayAmountLimitType = AmountLimitType | 'tiered'
 
 export function normalizeAmountType(value?: string | null): AmountLimitType {
   return value === 'fixed' ? 'fixed' : 'range'
+}
+
+/** 代收产品保留分档；通道和代付仍只认区间、固定额度。 */
+export function normalizePayAmountType(value?: string | null): PayAmountLimitType {
+  if (value === 'fixed') return 'fixed'
+  if (value === 'tiered') return 'tiered'
+  return 'range'
 }
 
 /** 把接口里的 JSON 数组展示成「100, 200, 500」 */
@@ -49,7 +60,9 @@ export function formatAmountLimit(row: {
   minAmount?: number | string | null
   maxAmount?: number | string | null
   fixedAmounts?: string | null
+  amountTiers?: PayAmountTier[] | null
 }): string {
+  if (row.amountType === 'tiered') return formatAmountTiers(row.amountTiers)
   if (normalizeAmountType(row.amountType) === 'fixed') {
     return fixedAmountsToText(row.fixedAmounts) || '未设置'
   }
@@ -64,6 +77,7 @@ export function isOpenAmountLimit(row: {
   minAmount?: number | string | null
   maxAmount?: number | string | null
 }): boolean {
+  if (row.amountType === 'tiered' || row.amountType === 'fixed') return false
   return normalizeAmountType(row.amountType) === 'range'
     && isBlankLimitAmount(row.minAmount)
     && isBlankLimitAmount(row.maxAmount)
@@ -104,14 +118,15 @@ export function applyAmountLimit<T extends {
   target.maxAmount = toLimitAmount(target.maxAmount)
 }
 
-/** 商户在产品上的下单金额：跟随产品，或单独区间/固定金额 */
-export type MerchantAmountMode = 'follow' | 'range' | 'fixed'
+/** 商户在产品上的下单金额：跟随产品，或单独区间 / 固定金额 / 分档 */
+export type MerchantAmountMode = 'follow' | 'range' | 'fixed' | 'tiered'
 
 export interface MerchantAmountLimitInput {
   mode: MerchantAmountMode
   minAmount?: number | string | null
   maxAmount?: number | string | null
   fixedText: string
+  tiers?: AmountTierDraft[]
 }
 
 export interface MerchantAmountLimitPayload {
@@ -119,11 +134,13 @@ export interface MerchantAmountLimitPayload {
   minAmount?: number | null
   maxAmount?: number | null
   fixedAmounts?: string | null
+  amountTiers?: PayAmountTier[] | null
 }
 
 export function merchantAmountMode(amountType?: string | null): MerchantAmountMode {
   if (amountType === 'fixed') return 'fixed'
   if (amountType === 'range') return 'range'
+  if (amountType === 'tiered') return 'tiered'
   return 'follow'
 }
 
@@ -133,8 +150,9 @@ export function formatMerchantAmountLimit(row: {
   minAmount?: number | string | null
   maxAmount?: number | string | null
   fixedAmounts?: string | null
+  amountTiers?: PayAmountTier[] | null
 }): string {
-  if (row.amountType !== 'range' && row.amountType !== 'fixed') return '跟随产品'
+  if (row.amountType !== 'range' && row.amountType !== 'fixed' && row.amountType !== 'tiered') return '跟随产品'
   return formatAmountLimit(row)
 }
 
@@ -157,8 +175,17 @@ export function buildMerchantAmountLimit(input: MerchantAmountLimitInput): Merch
     }
     return { amountType: 'fixed', minAmount: null, maxAmount: null, fixedAmounts: JSON.stringify(distinct) }
   }
+  if (input.mode === 'tiered') {
+    return {
+      amountType: 'tiered',
+      minAmount: null,
+      maxAmount: null,
+      fixedAmounts: null,
+      amountTiers: normalizeAmountTiers(input.tiers ?? []),
+    }
+  }
   if (input.mode !== 'range') {
-    throw new Error('金额限制类型仅支持区间（range）或固定金额（fixed）')
+    throw new Error('金额限制类型仅支持区间（range）、固定金额（fixed）或分档（tiered）')
   }
   const minAmount = parseMerchantLimitAmount(input.minAmount)
   const maxAmount = parseMerchantLimitAmount(input.maxAmount)
@@ -169,6 +196,123 @@ export function buildMerchantAmountLimit(input: MerchantAmountLimitInput): Merch
     throw new Error('金额须大于 0，且最小金额不能大于最大金额')
   }
   return { amountType: 'range', minAmount, maxAmount, fixedAmounts: null }
+}
+
+/** 表单里的一档。费率按百分比填写，留空表示用默认费率。 */
+export interface AmountTierDraft {
+  kind: 'fixed' | 'range'
+  amount: string
+  minAmount: string
+  maxAmount: string
+  ratePct: string
+}
+
+export function emptyAmountTierDraft(): AmountTierDraft {
+  return { kind: 'fixed', amount: '', minAmount: '', maxAmount: '', ratePct: '' }
+}
+
+export function amountTiersToDrafts(tiers?: PayAmountTier[] | null): AmountTierDraft[] {
+  if (!tiers?.length) return [emptyAmountTierDraft()]
+  return tiers.map(tier => ({
+    kind: tier.amount != null ? 'fixed' : 'range',
+    amount: tier.amount == null ? '' : plainAmount(tier.amount),
+    minAmount: tier.minAmount == null ? '' : plainAmount(tier.minAmount),
+    maxAmount: tier.maxAmount == null ? '' : plainAmount(tier.maxAmount),
+    ratePct: tier.rate == null ? '' : String(rateToPctInput(tier.rate) ?? ''),
+  }))
+}
+
+/** 代收产品保存。非分档时清空档位，避免沿用上一次的分档。 */
+export function applyPayProductAmountLimit<T extends {
+  amountType?: string | null
+  minAmount?: number | string | null
+  maxAmount?: number | string | null
+  fixedAmounts?: string | null
+  amountTiers?: PayAmountTier[] | null
+}>(target: T, fixedText: string, drafts: AmountTierDraft[]) {
+  if (target.amountType === 'tiered') {
+    target.amountType = 'tiered'
+    target.amountTiers = normalizeAmountTiers(drafts)
+    target.fixedAmounts = null
+    target.minAmount = null
+    target.maxAmount = null
+    return
+  }
+  applyAmountLimit(target, fixedText)
+  target.amountTiers = []
+}
+
+export function normalizeAmountTiers(drafts: AmountTierDraft[]): PayAmountTier[] {
+  if (!drafts.length) throw new Error('分档模式请至少添加一个金额档位')
+  if (drafts.length > 50) throw new Error('金额档位最多 50 个')
+  const fixed: { no: number; amount: number; rate?: number }[] = []
+  const ranges: { no: number; minAmount: number; maxAmount: number; rate?: number }[] = []
+  drafts.forEach((draft, index) => {
+    const no = index + 1
+    const amountInvalid = `第 ${no} 个档位金额填写有误：固定金额填金额，范围填最低和最高，金额须大于 0 且最低不能大于最高`
+    const rateInvalid = `第 ${no} 个档位费率须大于等于 0 且小于 100%`
+    const rate = parseTierRate(draft.ratePct, rateInvalid)
+    if (draft.kind === 'fixed') {
+      const amount = parseTierAmount(draft.amount, amountInvalid)
+      if (fixed.some(item => item.amount === amount)) {
+        throw new Error(`第 ${no} 个档位的固定金额与前面的档位重复`)
+      }
+      fixed.push({ no, amount, rate })
+      return
+    }
+    const minAmount = parseTierAmount(draft.minAmount, amountInvalid)
+    const maxAmount = parseTierAmount(draft.maxAmount, amountInvalid)
+    if (minAmount > maxAmount) throw new Error(amountInvalid)
+    const overlap = ranges.find(item => minAmount <= item.maxAmount && item.minAmount <= maxAmount)
+    if (overlap) throw new Error(`第 ${no} 个档位的金额范围与第 ${overlap.no} 个档位重叠`)
+    ranges.push({ no, minAmount, maxAmount, rate })
+  })
+  fixed.sort((a, b) => a.amount - b.amount)
+  ranges.sort((a, b) => a.minAmount - b.minAmount)
+  return [
+    ...fixed.map(item => tierPayload({ amount: item.amount }, item.rate)),
+    ...ranges.map(item => tierPayload({ minAmount: item.minAmount, maxAmount: item.maxAmount }, item.rate)),
+  ]
+}
+
+function formatAmountTiers(tiers?: PayAmountTier[] | null): string {
+  if (!tiers?.length) return '未设置'
+  return tiers.map(tier => {
+    const amount = tier.amount != null
+      ? plainAmount(tier.amount)
+      : `${plainAmount(tier.minAmount)}~${plainAmount(tier.maxAmount)}`
+    if (tier.rate == null) return amount
+    const pct = rateToPctInput(tier.rate)
+    return pct == null ? amount : `${amount}(${pct}%)`
+  }).join('、')
+}
+
+function tierPayload(amounts: Pick<PayAmountTier, 'amount' | 'minAmount' | 'maxAmount'>, rate?: number): PayAmountTier {
+  return rate == null ? amounts : { ...amounts, rate }
+}
+
+function parseTierAmount(text: string, invalid: string): number {
+  const trimmed = text.trim()
+  if (!trimmed) throw new Error(invalid)
+  const value = Number(trimmed)
+  if (!Number.isFinite(value) || value <= 0) throw new Error(invalid)
+  return Math.round(value * 100) / 100
+}
+
+function parseTierRate(text: string, invalid: string): number | undefined {
+  const trimmed = text.trim()
+  if (!trimmed) return undefined
+  const pct = Number(trimmed)
+  if (!Number.isFinite(pct) || pct < 0 || pct >= 100) throw new Error(invalid)
+  const rate = pctInputToRate(pct)
+  if (rate == null || rate < 0 || rate >= 1) throw new Error(invalid)
+  return rate
+}
+
+function plainAmount(value: number | string | null | undefined): string {
+  const amount = Number(value)
+  if (!Number.isFinite(amount)) return ''
+  return String(Math.round(amount * 100) / 100)
 }
 
 function parseMerchantLimitAmount(value: unknown): number | null {

@@ -77,7 +77,7 @@
       </PageTable>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑支付产品' : '新增支付产品'" width="640px" :close-on-click-modal="false">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑支付产品' : '新增支付产品'" width="760px" :close-on-click-modal="false">
       <el-form ref="formRef" v-loading="formLoading" :model="form" :rules="rules" label-width="108px">
         <el-form-item label="产品名称" prop="productName">
           <el-input v-model="form.productName" placeholder="如: 快捷支付" />
@@ -116,7 +116,9 @@
           v-model:min-amount="form.minAmount"
           v-model:max-amount="form.maxAmount"
           v-model:fixed-text="formFixedAmounts"
+          v-model:tiers="formAmountTiers"
           kind="product"
+          allow-tiered
         />
         <el-form-item label="默认费率">
           <div class="rate-input">
@@ -183,7 +185,7 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { isAlipayUidPayMode, isCashierPayMode, PAY_MODE_OPTIONS, PAYMENT_METHOD_OPTIONS, payModeLabel } from '@/utils/product'
 import type { CashierMatchStepOption, Product, ProductForm, ProductQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { applyAmountLimit, fixedAmountsToText, formatAmountLimit, isOpenAmountLimit, normalizeAmountType } from '@/utils/amountLimit'
+import { amountTiersToDrafts, applyPayProductAmountLimit, emptyAmountTierDraft, fixedAmountsToText, formatAmountLimit, isOpenAmountLimit, normalizePayAmountType, type AmountTierDraft } from '@/utils/amountLimit'
 import { normalizePayMerchantRate, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -209,6 +211,7 @@ const form = reactive<ProductForm>({
 const formLimitRules = ref('')
 const formOpenTimeRules = ref('')
 const formFixedAmounts = ref('')
+const formAmountTiers = ref<AmountTierDraft[]>([emptyAmountTierDraft()])
 const stepOptions = ref<CashierMatchStepOption[]>([])
 const stepDefaults = {
   outerNewMemberSteps: 'forward',
@@ -256,7 +259,7 @@ function assignFormFromDetail(detail: Product) {
     productIdentifier: detail.productIdentifier,
     paymentMethod: detail.paymentMethod ?? null,
     payMode: PAY_MODE_OPTIONS.some(item => item.value === detail.payMode) ? detail.payMode : 'direct',
-    amountType: normalizeAmountType(detail.amountType),
+    amountType: normalizePayAmountType(detail.amountType),
     minAmount: detail.minAmount ?? null,
     maxAmount: detail.maxAmount ?? null,
     fixedAmounts: detail.fixedAmounts ?? null,
@@ -272,6 +275,9 @@ function assignFormFromDetail(detail: Product) {
   formLimitRules.value = jsonToText(detail.limitRules)
   formOpenTimeRules.value = jsonToText(detail.openTimeRules)
   formFixedAmounts.value = fixedAmountsToText(detail.fixedAmounts)
+  formAmountTiers.value = detail.amountType === 'tiered'
+    ? amountTiersToDrafts(detail.amountTiers)
+    : [emptyAmountTierDraft()]
 }
 
 function resetForm() {
@@ -285,6 +291,7 @@ function resetForm() {
   formLimitRules.value = ''
   formOpenTimeRules.value = ''
   formFixedAmounts.value = ''
+  formAmountTiers.value = [emptyAmountTierDraft()]
 }
 function withCurrentStep(current?: string | null) {
   const value = current?.trim()
@@ -374,7 +381,7 @@ async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
   try {
-    applyAmountLimit(form, formFixedAmounts.value)
+    applyPayProductAmountLimit(form, formFixedAmounts.value, formAmountTiers.value)
   } catch (error) {
     ElMessage.warning(error instanceof Error ? error.message : '固定额度格式不正确')
     return

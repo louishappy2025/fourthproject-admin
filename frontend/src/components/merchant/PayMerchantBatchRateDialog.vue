@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="modelValue"
     :title="`绑定/解绑产品${merchantName ? ` — ${merchantName}` : ''}`"
-    width="1120px"
+    width="1280px"
     :close-on-click-modal="false"
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onOpen"
@@ -70,19 +70,21 @@
               />
             </template>
           </el-table-column>
-          <el-table-column label="下单金额" min-width="240">
+          <el-table-column label="下单金额" min-width="420">
             <template #default="{ row }">
               <el-select v-model="row.amountMode" size="small" style="width: 100%">
                 <el-option label="跟随产品" value="follow" />
                 <el-option label="区间" value="range" />
                 <el-option label="固定金额" value="fixed" />
+                <el-option label="分档" value="tiered" />
               </el-select>
               <p v-if="row.amountMode === 'follow'" class="limit-sub">产品：{{ row.productLimitText }}</p>
               <div v-else-if="row.amountMode === 'range'" class="limit-row">
                 <el-input v-model="row.minAmount" size="small" placeholder="最低，留空不限" />
                 <el-input v-model="row.maxAmount" size="small" placeholder="最高，留空不限" />
               </div>
-              <el-input v-else v-model="row.fixedText" size="small" placeholder="如 100, 200, 500" />
+              <el-input v-else-if="row.amountMode === 'fixed'" v-model="row.fixedText" size="small" placeholder="如 100, 200, 500" />
+              <AmountTierEditor v-else v-model="row.tiers" hint="费率留空时，产品同金额档位设了费率则用产品费率，否则用本行商户费率。" />
             </template>
           </el-table-column>
           <el-table-column label="代理" width="72" align="right">
@@ -199,7 +201,8 @@ import {
   suggestPayMerchantRate,
 } from '@/utils/payMerchantRate'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { buildMerchantAmountLimit, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, type MerchantAmountMode } from '@/utils/amountLimit'
+import AmountTierEditor from '@/components/common/AmountTierEditor.vue'
+import { amountTiersToDrafts, buildMerchantAmountLimit, emptyAmountTierDraft, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, type AmountTierDraft, type MerchantAmountMode } from '@/utils/amountLimit'
 import type { MerchantProductForBind, MerchantRateBindForm } from '@/types'
 
 interface BindRow {
@@ -216,6 +219,7 @@ interface BindRow {
   minAmount: string
   maxAmount: string
   fixedText: string
+  tiers: AmountTierDraft[]
   productLimitText: string
 }
 
@@ -265,7 +269,7 @@ function resolveBindRowSingleFee(item: MerchantProductForBind): number {
 }
 
 function mapBindRow(item: MerchantProductForBind): BindRow {
-  const custom = item.alreadyBound && (item.currentAmountType === 'range' || item.currentAmountType === 'fixed')
+  const custom = item.alreadyBound && (item.currentAmountType === 'range' || item.currentAmountType === 'fixed' || item.currentAmountType === 'tiered')
   return {
     productId: item.productId,
     productName: item.productName,
@@ -280,11 +284,15 @@ function mapBindRow(item: MerchantProductForBind): BindRow {
     minAmount: custom && item.currentMinAmount != null ? String(item.currentMinAmount) : '',
     maxAmount: custom && item.currentMaxAmount != null ? String(item.currentMaxAmount) : '',
     fixedText: custom ? fixedAmountsToText(item.currentFixedAmounts) : '',
+    tiers: item.currentAmountType === 'tiered'
+      ? amountTiersToDrafts(item.currentAmountTiers)
+      : [emptyAmountTierDraft()],
     productLimitText: formatAmountLimit({
       amountType: item.productAmountType,
       minAmount: item.productMinAmount,
       maxAmount: item.productMaxAmount,
       fixedAmounts: item.productFixedAmounts,
+      amountTiers: item.productAmountTiers,
     }),
   }
 }
@@ -295,6 +303,7 @@ function rowAmountLimit(row: BindRow) {
     minAmount: row.minAmount,
     maxAmount: row.maxAmount,
     fixedText: row.fixedText,
+    tiers: row.tiers,
   })
 }
 
@@ -332,6 +341,7 @@ async function loadRows() {
           minAmount: p.currentMinAmount,
           maxAmount: p.currentMaxAmount,
           fixedAmounts: p.currentFixedAmounts,
+          amountTiers: p.currentAmountTiers,
         }),
       }))
 

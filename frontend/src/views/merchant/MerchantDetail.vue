@@ -128,7 +128,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="rateDialogVisible" :title="editingRate?.id ? '编辑费率' : '新增费率'" width="520px" :close-on-click-modal="false">
+    <el-dialog v-model="rateDialogVisible" :title="editingRate?.id ? '编辑费率' : '新增费率'" width="720px" :close-on-click-modal="false">
       <el-form ref="rateFormRef" :model="rateForm" label-width="96px">
         <el-form-item label="支付产品" prop="productId">
           <el-select
@@ -155,7 +155,7 @@
             />
             <span class="rate-suffix">%</span>
           </div>
-          <p class="form-hint">按百分比填写，如 13 表示 13%，须小于 100%。这是商户实际支付的总费率{{ rateAgentHint ? `，${rateAgentHint}` : '' }}</p>
+          <p class="form-hint">按百分比填写，如 13 表示 13%，须小于 100%。这是商户实际支付的总费率{{ rateAgentHint ? `，${rateAgentHint}` : '' }}{{ rateAmountMode === 'tiered' ? '。分档时，这里是未单独设置费率的档位所用的默认费率' : '' }}</p>
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="rateForm.singleFee" :min="0" :precision="2" style="width: 100%" />
@@ -165,6 +165,7 @@
             <el-option label="跟随产品" value="follow" />
             <el-option label="区间" value="range" />
             <el-option label="固定金额" value="fixed" />
+            <el-option label="分档" value="tiered" />
           </el-select>
           <p v-if="rateAmountMode === 'follow'" class="form-hint">使用产品金额{{ productLimitText ? `：${productLimitText}` : '' }}。单独设置后完全替代产品金额，可以更宽或更窄。通道单笔限额仍然生效。</p>
         </el-form-item>
@@ -180,6 +181,9 @@
         <el-form-item v-else-if="rateAmountMode === 'fixed'" label="固定金额">
           <el-input v-model="rateFixedText" placeholder="如 100, 200, 500" />
           <p class="form-hint">1~50 个大于 0 的金额，重复值会去掉。下单金额必须与其中某一档完全一致。</p>
+        </el-form-item>
+        <el-form-item v-else-if="rateAmountMode === 'tiered'" label="金额档位">
+          <AmountTierEditor v-model="rateAmountTiers" hint="1~50 档。固定金额不能重复，范围不能重叠（两端都含）。下单必须命中某一档。费率留空时，若产品同金额档位设了费率则用产品费率，否则用上面的默认费率。" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -237,7 +241,8 @@ import CashierLineAssignDialog from '@/components/merchant/CashierLineAssignDial
 import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
-import { buildMerchantAmountLimit, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, type MerchantAmountMode } from '@/utils/amountLimit'
+import AmountTierEditor from '@/components/common/AmountTierEditor.vue'
+import { amountTiersToDrafts, buildMerchantAmountLimit, emptyAmountTierDraft, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, type AmountTierDraft, type MerchantAmountMode } from '@/utils/amountLimit'
 import { moneyUnit } from '@/utils/settlement'
 import { parseSettleTime } from '@/utils/settleTime'
 import { resetMerchantApiSecret } from '@/utils/merchantSecret'
@@ -297,6 +302,7 @@ const rateAmountMode = ref<MerchantAmountMode>('follow')
 const rateMinAmount = ref('')
 const rateMaxAmount = ref('')
 const rateFixedText = ref('')
+const rateAmountTiers = ref<AmountTierDraft[]>([emptyAmountTierDraft()])
 const productLimitText = ref('')
 const merchantRatePct = computed({
   get: () => rateToPctInput(rateForm.merchantRate) ?? 0,
@@ -402,6 +408,9 @@ function fillRateAmount(rate: MerchantRate | null) {
   rateMinAmount.value = rate?.minAmount == null ? '' : String(rate.minAmount)
   rateMaxAmount.value = rate?.maxAmount == null ? '' : String(rate.maxAmount)
   rateFixedText.value = fixedAmountsToText(rate?.fixedAmounts)
+  rateAmountTiers.value = rate?.amountType === 'tiered'
+    ? amountTiersToDrafts(rate.amountTiers)
+    : [emptyAmountTierDraft()]
 }
 
 async function loadProductLimit(productId?: number) {
@@ -463,6 +472,7 @@ async function saveRate() {
       minAmount: rateMinAmount.value,
       maxAmount: rateMaxAmount.value,
       fixedText: rateFixedText.value,
+      tiers: rateAmountTiers.value,
     })
   } catch (error) {
     ElMessage.warning(error instanceof Error ? error.message : '下单金额不正确')

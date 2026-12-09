@@ -1160,6 +1160,15 @@ export interface WithdrawMerchantStats {
   totalPrepayUsdt: number
 }
 
+/** 代收产品 / 商户分档金额。固定金额填 amount，范围填 minAmount 与 maxAmount，rate 不填表示用默认费率 */
+export interface PayAmountTier {
+  amount?: number | null
+  minAmount?: number | null
+  maxAmount?: number | null
+  /** 小数费率，0.045 = 4.5%；不填表示用默认费率 */
+  rate?: number | null
+}
+
 export interface MerchantRate {
   id: number
   payMerchantId?: number
@@ -1175,12 +1184,14 @@ export interface MerchantRate {
   productDefaultSingleFee?: number | null
   /** 所属代理代收佣金，只说明其中分给代理的部分，不加入 merchantRate */
   agentPayRate?: number | null
-  /** 商户单独下单金额：range / fixed；null 表示跟随产品 */
+  /** 商户单独下单金额：range / fixed / tiered；null 表示跟随产品 */
   amountType?: string | null
   minAmount?: number | null
   maxAmount?: number | null
   /** 固定金额 JSON 数组字符串，如 "[100,200,500]" */
   fixedAmounts?: string | null
+  /** amountType=tiered 时的金额档位；其他模式为空数组 */
+  amountTiers?: PayAmountTier[] | null
   createdAt?: string
 }
 
@@ -1189,12 +1200,17 @@ export interface MerchantRateForm {
   merchantRate: number
   singleFee?: number
   /** 不传表示不修改；空对象表示清除，改为跟随产品 */
-  amountLimit?: {
-    amountType?: string | null
-    minAmount?: number | null
-    maxAmount?: number | null
-    fixedAmounts?: string | null
-  } | null
+  amountLimit?: MerchantAmountLimit | null
+}
+
+/** 商户在产品上的单独金额限制。amountType 为空表示跟随产品 */
+export interface MerchantAmountLimit {
+  amountType?: string | null
+  minAmount?: number | null
+  maxAmount?: number | null
+  fixedAmounts?: string | null
+  /** amountType=tiered 时必填，1~50 档 */
+  amountTiers?: PayAmountTier[] | null
 }
 
 /** 批量绑定弹窗产品行（docs/api-merchant.md 4.A.9A） */
@@ -1222,6 +1238,10 @@ export interface MerchantProductForBind {
   currentMinAmount?: number | null
   currentMaxAmount?: number | null
   currentFixedAmounts?: string | null
+  /** 产品 amountType=tiered 时的档位；其他模式为空数组 */
+  productAmountTiers?: PayAmountTier[] | null
+  /** 已绑定时商户自己的档位；非分档为空数组 */
+  currentAmountTiers?: PayAmountTier[] | null
 }
 
 /** 商户维度批量绑定/更新产品费率（docs/api-merchant.md 4.A.9B） */
@@ -1230,12 +1250,7 @@ export interface MerchantRateBindItem {
   merchantRate: number
   singleFee?: number
   /** 不传表示不修改；空对象表示清除，改为跟随产品 */
-  amountLimit?: {
-    amountType?: string | null
-    minAmount?: number | null
-    maxAmount?: number | null
-    fixedAmounts?: string | null
-  } | null
+  amountLimit?: MerchantAmountLimit | null
 }
 
 export interface MerchantRateBindForm {
@@ -1551,7 +1566,7 @@ export interface Product {
   paymentMethodName?: string | null
   /** 下单模式：direct=普通代收（默认），cashier=收银台撮合 */
   payMode?: string | null
-  /** range=区间，fixed=固定额度 */
+  /** range=区间，fixed=固定额度，tiered=分档 */
   amountType?: string | null
   /** 最低限额（元），区间模式；JSON 数字，null 表示不限制 */
   minAmount?: number | string | null
@@ -1559,6 +1574,8 @@ export interface Product {
   maxAmount?: number | string | null
   /** 固定额度 JSON 数组字符串，如 [100,200,500] */
   fixedAmounts?: string | null
+  /** amountType=tiered 时的金额档位；其他模式为空数组 */
+  amountTiers?: PayAmountTier[] | null
   iconCodes?: string | null
   limitRules?: unknown | null
   openTimeRules?: unknown | null
@@ -1589,6 +1606,8 @@ export interface ProductForm {
   minAmount?: number | string | null
   maxAmount?: number | string | null
   fixedAmounts?: string | null
+  /** amountType=tiered 时必填 */
+  amountTiers?: PayAmountTier[] | null
   iconCodes?: string | null
   limitRules?: unknown | null
   openTimeRules?: unknown | null
