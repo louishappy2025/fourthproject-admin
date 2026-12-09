@@ -47,6 +47,20 @@
           :value-format="dateTimeValueFormat"
         />
       </el-form-item>
+      <el-form-item label="完成时间">
+        <el-date-picker
+          v-model="finishedDateRange"
+          type="datetimerange"
+          :shortcuts="dateRangeShortcuts"
+          :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
+          range-separator="至"
+          start-placeholder="开始时间"
+          end-placeholder="结束时间"
+          style="width: 360px"
+          :value-format="dateTimeValueFormat"
+        />
+      </el-form-item>
     </SearchBar>
 
     <div v-loading="statsLoading" class="order-stats order-stats--cols-3">
@@ -152,6 +166,7 @@ const stats = ref<MerchantPayOrderStats>({ ...EMPTY_PAY_STATS })
 const list = ref<MerchantPayOrder[]>([])
 const total = ref(0)
 const dateRange = ref<[string, string] | null>(null)
+const finishedDateRange = ref<[string, string] | null>(null)
 
 const query = reactive<MerchantOrderQuery>({
   pageNumber: 1,
@@ -232,6 +247,7 @@ function onReset() {
   query.amountMin = undefined
   query.amountMax = undefined
   dateRange.value = null
+  finishedDateRange.value = null
   query.pageNumber = 1
   loadData()
 }
@@ -247,6 +263,8 @@ function buildListParams(): MerchantOrderQuery {
     ...query,
     startAt: normalizeRangeStart(dateRange.value?.[0]),
     endAt: normalizeRangeEnd(dateRange.value?.[1]),
+    finishedStartAt: normalizeRangeStart(finishedDateRange.value?.[0]),
+    finishedEndAt: normalizeRangeEnd(finishedDateRange.value?.[1]),
   }
   if (!params.platformOrderNo) delete params.platformOrderNo
   if (!params.merchantOrderNo) delete params.merchantOrderNo
