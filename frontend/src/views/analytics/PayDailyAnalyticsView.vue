@@ -14,6 +14,7 @@
           type="datetimerange"
           :shortcuts="dateRangeShortcuts"
           :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
           range-separator="至"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
@@ -131,7 +132,7 @@ import { paySupplierApi } from '@/api/supplier'
 import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import {
-  dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime,
+  dateTimeValueFormat, dateTimeDisplayFormat, dateRangeShortcuts, defaultDateRangeTime,
   normalizeRangeStart, normalizeRangeEnd, todayDateRange, last30DaysDateRange,
 } from '@/utils/date'
 import { formatCnyYuan } from '@/utils/amountFormat'

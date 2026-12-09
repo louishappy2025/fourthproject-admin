@@ -44,13 +44,15 @@
       <el-form-item label="创建时间">
         <el-date-picker
           v-model="dateRange"
-          type="daterange"
+          type="datetimerange"
           :shortcuts="dateRangeShortcuts"
+          :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
           range-separator="至"
           start-placeholder="开始"
           end-placeholder="结束"
           :value-format="dateTimeValueFormat"
-          style="width: 300px"
+          style="width: 420px"
         />
       </el-form-item>
       <el-form-item label="商户">
@@ -357,7 +359,7 @@ import { payChannelApi } from '@/api/channel'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { PayOrder, PayOrderQuery, MerchantOption, ProductOption, SupplierOption, ChannelOption, AgentOption, AvailableChannel } from '@/types'
-import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
+import { dateTimeValueFormat, dateTimeDisplayFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, defaultDateRangeTime } from '@/utils/date'
 import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowOrderRepair, confirmOrderRepair, isPayTestOrder, isOrderConcurrentConflict, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 

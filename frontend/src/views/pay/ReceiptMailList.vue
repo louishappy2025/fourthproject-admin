@@ -21,13 +21,15 @@
       <el-form-item label="记录时间">
         <el-date-picker
           v-model="dateRange"
-          type="daterange"
+          type="datetimerange"
           :shortcuts="dateRangeShortcuts"
+          :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
           range-separator="至"
           start-placeholder="开始"
           end-placeholder="结束"
           :value-format="dateTimeValueFormat"
-          style="width: 300px"
+          style="width: 420px"
         />
       </el-form-item>
     </SearchBar>
@@ -109,7 +111,7 @@ import PayOrderDetail from './PayOrderDetail.vue'
 import { receiptMailApi } from '@/api/receiptMail'
 import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { dateRangeShortcuts, dateTimeValueFormat, normalizeRangeEnd, normalizeRangeStart, todayDateRange } from '@/utils/date'
+import { dateRangeShortcuts, dateTimeDisplayFormat, dateTimeValueFormat, defaultDateRangeTime, normalizeRangeEnd, normalizeRangeStart, todayDateRange } from '@/utils/date'
 import type { ReceiptMail, ReceiptMailQuery } from '@/types'
 
 const RESULT_OPTIONS = [

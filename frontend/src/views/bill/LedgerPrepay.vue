@@ -23,7 +23,7 @@
             <el-input v-model="query.bizRef" placeholder="模糊搜索" clearable style="width: 160px" />
           </el-form-item>
           <el-form-item label="时间范围">
-            <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 300px" />
+            <el-date-picker v-model="dateRange" type="datetimerange" :shortcuts="dateRangeShortcuts" :default-time="defaultDateRangeTime" :format="dateTimeDisplayFormat" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 420px" />
           </el-form-item>
         </SearchBar>
 
@@ -75,7 +75,7 @@ import { billApi } from '@/api/bill'
 import { useEnumsStore } from '@/stores/enums'
 import { useAuthStore } from '@/stores/auth'
 import type { LedgerPrepay, LedgerQuery } from '@/types'
-import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
+import { dateTimeValueFormat, dateTimeDisplayFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, defaultDateRangeTime } from '@/utils/date'
 import {
   flowTypeTagType,
   flowTypeLabel,

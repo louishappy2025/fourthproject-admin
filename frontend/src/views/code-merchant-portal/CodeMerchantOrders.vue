@@ -29,6 +29,7 @@
           type="datetimerange"
           :shortcuts="dateRangeShortcuts"
           :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
           range-separator="至"
           start-placeholder="开始"
           end-placeholder="结束"
@@ -97,7 +98,7 @@ import PageTable from '@/components/common/PageTable.vue'
 import { codeMerchantPortalApi } from '@/api/codeMerchantPortal'
 import type { CodeMerchantAccount, CodeMerchantOrder, CodeMerchantOrderQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { dateRangeShortcuts, dateTimeValueFormat, defaultDateRangeTime, normalizeRangeEnd, normalizeRangeStart } from '@/utils/date'
+import { dateRangeShortcuts, dateTimeDisplayFormat, dateTimeValueFormat, defaultDateRangeTime, normalizeRangeEnd, normalizeRangeStart } from '@/utils/date'
 
 const loading = ref(false)
 const list = ref<CodeMerchantOrder[]>([])

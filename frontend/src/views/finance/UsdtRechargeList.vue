@@ -35,6 +35,7 @@
           type="datetimerange"
           :shortcuts="dateRangeShortcuts"
           :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
           range-separator="至"
           start-placeholder="开始"
           end-placeholder="结束"
@@ -242,7 +243,7 @@ import PageTable from '@/components/common/PageTable.vue'
 import MerchantAccountSelect from '@/components/finance/MerchantAccountSelect.vue'
 import { usdtRechargeApi } from '@/api/usdtRecharge'
 import { useAuthStore } from '@/stores/auth'
-import { dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
+import { dateTimeValueFormat, dateTimeDisplayFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
 import {
   parsePositiveDecimal,
   validateOptionalHttpUrl,

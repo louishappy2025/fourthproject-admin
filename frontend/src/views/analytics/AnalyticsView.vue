@@ -5,8 +5,10 @@
       <div class="header-actions">
         <el-date-picker
           v-model="dateRange"
-          type="daterange"
+          type="datetimerange"
           :shortcuts="dateRangeShortcuts"
+          :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
           range-separator="至"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
@@ -45,7 +47,7 @@ import { ref, reactive, computed, onMounted, defineComponent, h } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { analyticsApi } from '@/api/analytics'
 import type { AnalyticsItem } from '@/types'
-import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts } from '@/utils/date'
+import { dateTimeValueFormat, dateTimeDisplayFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, defaultDateRangeTime } from '@/utils/date'
 import { formatCnyYuan } from '@/utils/amountFormat'
 
 const dateRange = ref<[string, string] | null>(null)

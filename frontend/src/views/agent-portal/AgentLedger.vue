@@ -25,6 +25,7 @@
           type="datetimerange"
           :shortcuts="dateRangeShortcuts"
           :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
           range-separator="至"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
@@ -78,7 +79,7 @@ import { ElMessage } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { agentPortalApi } from '@/api/agentPortal'
-import { dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
+import { dateTimeValueFormat, dateTimeDisplayFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
 import {
   displayAmountChangeClass,
   formatDisplayBefore,

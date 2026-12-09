@@ -27,6 +27,7 @@
           type="datetimerange"
           :shortcuts="dateRangeShortcuts"
           :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
           range-separator="至"
           start-placeholder="开始"
           end-placeholder="结束"
@@ -76,7 +77,7 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { codeMerchantPortalApi } from '@/api/codeMerchantPortal'
 import type { CodeMerchantLedgerEntry, CodeMerchantLedgerQuery } from '@/types'
-import { dateRangeShortcuts, dateTimeValueFormat, defaultDateRangeTime, normalizeRangeEnd, normalizeRangeStart } from '@/utils/date'
+import { dateRangeShortcuts, dateTimeDisplayFormat, dateTimeValueFormat, defaultDateRangeTime, normalizeRangeEnd, normalizeRangeStart } from '@/utils/date'
 import { displayAmountChangeClass, flowTypeLabel, flowTypeTagType, formatDisplayAfter, formatDisplayBefore, formatDisplayChange } from '@/utils/ledgerDisplay'
 
 const loading = ref(false)

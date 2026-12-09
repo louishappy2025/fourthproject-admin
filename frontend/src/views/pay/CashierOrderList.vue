@@ -48,26 +48,29 @@
       <el-form-item label="创建时间">
         <el-date-picker
           v-model="dateRange"
-          type="daterange"
+          type="datetimerange"
           :shortcuts="dateRangeShortcuts"
+          :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
           range-separator="至"
           start-placeholder="开始"
           end-placeholder="结束"
           :value-format="dateTimeValueFormat"
-          style="width: 300px"
+          style="width: 420px"
         />
       </el-form-item>
       <el-form-item label="完成时间">
         <el-date-picker
           v-model="finishedDateRange"
-          type="daterange"
+          type="datetimerange"
           :shortcuts="dateRangeShortcuts"
           :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
           range-separator="至"
           start-placeholder="开始"
           end-placeholder="结束"
           :value-format="dateTimeValueFormat"
-          style="width: 300px"
+          style="width: 420px"
         />
       </el-form-item>
       <el-form-item label="商户">
@@ -379,7 +382,7 @@ import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import type { CashierOrderStats, CashierOrderStatsQuery, PayOrder, PayOrderQuery, MerchantOption, AgentOption, ProductOption } from '@/types'
-import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, defaultDateRangeTime, todayDateRange } from '@/utils/date'
+import { dateTimeValueFormat, dateTimeDisplayFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, defaultDateRangeTime, todayDateRange } from '@/utils/date'
 import {
   canShowPayMatchReview,
   canShowPayMatchFail,

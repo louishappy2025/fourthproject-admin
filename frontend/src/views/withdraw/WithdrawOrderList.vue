@@ -57,10 +57,10 @@
         <el-input v-model.number="query.amountMax" placeholder="最大" style="width: 100px" />
       </el-form-item>
       <el-form-item label="创建时间">
-        <el-date-picker v-model="dateRange" type="daterange" :shortcuts="dateRangeShortcuts" :default-time="defaultDateRangeTime" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 300px" />
+        <el-date-picker v-model="dateRange" type="datetimerange" :shortcuts="dateRangeShortcuts" :default-time="defaultDateRangeTime" :format="dateTimeDisplayFormat" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 420px" />
       </el-form-item>
       <el-form-item label="完成时间">
-        <el-date-picker v-model="finishedDateRange" type="daterange" :shortcuts="dateRangeShortcuts" :default-time="defaultDateRangeTime" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 300px" />
+        <el-date-picker v-model="finishedDateRange" type="datetimerange" :shortcuts="dateRangeShortcuts" :default-time="defaultDateRangeTime" :format="dateTimeDisplayFormat" range-separator="至" start-placeholder="开始" end-placeholder="结束" :value-format="dateTimeValueFormat" style="width: 420px" />
       </el-form-item>
       <el-form-item label="商户">
         <el-select v-model="query.merchantId" placeholder="全部" clearable filterable style="width: 160px">
@@ -570,7 +570,7 @@ import type {
   AgentOption,
   AvailableChannel,
 } from '@/types'
-import { dateTimeValueFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, todayDateRange, defaultDateRangeTime } from '@/utils/date'
+import { dateTimeValueFormat, dateTimeDisplayFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, todayDateRange, defaultDateRangeTime } from '@/utils/date'
 import {
   canShowOrderForward,
   canShowWithdrawNotifyRetry,

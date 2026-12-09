@@ -39,6 +39,7 @@
           type="datetimerange"
           :shortcuts="dateRangeShortcuts"
           :default-time="defaultDateRangeTime"
+          :format="dateTimeDisplayFormat"
           range-separator="至"
           start-placeholder="开始时间"
           end-placeholder="结束时间"
@@ -127,7 +128,7 @@ import ListAutoRefresh from '@/components/common/ListAutoRefresh.vue'
 import { useListAutoRefresh } from '@/composables/useListAutoRefresh'
 import { merchantPortalApi } from '@/api/merchantPortal'
 import { useAuthStore } from '@/stores/auth'
-import { dateTimeValueFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
+import { dateTimeValueFormat, dateTimeDisplayFormat, dateRangeShortcuts, defaultDateRangeTime, normalizeRangeStart, normalizeRangeEnd } from '@/utils/date'
 import type { MerchantPayOrder, MerchantOrderQuery, MerchantPayOrderStats, MerchantOrderStatsQuery } from '@/types'
 import { formatBackendCny, formatCnyYuan } from '@/utils/amountFormat'
 import { withMoney } from '@/utils/settlement'
