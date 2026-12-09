@@ -2,15 +2,47 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>收银台线路</h2>
-      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm(null)">新增线路</el-button>
+      <div class="page-title-bar-actions">
+        <el-radio-group v-model="range" size="small" @change="loadData">
+          <el-radio-button value="today">今日</el-radio-button>
+          <el-radio-button value="1h">最近1小时</el-radio-button>
+          <el-radio-button value="24h">最近24小时</el-radio-button>
+        </el-radio-group>
+        <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm(null)">新增线路</el-button>
+      </div>
     </div>
-    <p class="hint">商户收银台下单时，启用中的线路决定链接域名。未设置或线路停用时使用系统域名。域名被拦截时可以停用该线路，使用它的商户会改用系统域名。已经发出的链接不会变。</p>
+    <p class="hint">商户收银台下单时，启用中的线路决定链接域名。未设置或线路停用时使用系统域名。域名被拦截时可以停用该线路，使用它的商户会改用系统域名。已经发出的链接不会变。打开率只统计已有结果的链接，尚未过期且未打开的不计入；低于 80% 标红。下单率只说明打开页面后有没有下单。</p>
 
     <div class="table-card">
       <el-table v-loading="loading" :data="list" stripe style="width: 100%">
         <el-table-column label="线路" prop="lineName" min-width="120" show-overflow-tooltip />
         <el-table-column label="域名" prop="domain" min-width="220" show-overflow-tooltip />
-        <el-table-column label="使用商户" prop="merchantCount" width="100" align="right" />
+        <el-table-column label="使用商户" width="90" align="right">
+          <template #default="{ row }">{{ row.merchantCount ?? 0 }}</template>
+        </el-table-column>
+        <el-table-column label="下发" width="72" align="right">
+          <template #default="{ row }">{{ row.issuedCount ?? 0 }}</template>
+        </el-table-column>
+        <el-table-column label="访问成功" width="90" align="right">
+          <template #default="{ row }">{{ row.openedCount ?? 0 }}</template>
+        </el-table-column>
+        <el-table-column label="访问失败" width="90" align="right">
+          <template #default="{ row }">{{ row.failedCount ?? 0 }}</template>
+        </el-table-column>
+        <el-table-column label="待定" width="72" align="right">
+          <template #default="{ row }">{{ row.waitingCount ?? 0 }}</template>
+        </el-table-column>
+        <el-table-column label="下单" width="72" align="right">
+          <template #default="{ row }">{{ row.orderedCount ?? 0 }}</template>
+        </el-table-column>
+        <el-table-column label="打开率" width="100" align="right">
+          <template #default="{ row }">
+            <span class="rate-open" :class="{ 'is-low': isOpenRateLow(row) }">{{ formatRate(row.openRate) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="下单率" width="90" align="right">
+          <template #default="{ row }">{{ formatRate(row.orderRate) }}</template>
+        </el-table-column>
         <el-table-column label="备注" min-width="140" show-overflow-tooltip>
           <template #default="{ row }">{{ row.remark || '-' }}</template>
         </el-table-column>
@@ -70,7 +102,7 @@ import { Plus } from '@element-plus/icons-vue'
 import { cashierLineApi } from '@/api/cashierLine'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
-import type { CashierLine, CashierLineForm } from '@/types'
+import type { CashierLine, CashierLineForm, CashierLineStatRange } from '@/types'
 
 const authStore = useAuthStore()
 const { canWrite } = useTenantBusinessWrite()
@@ -79,6 +111,17 @@ const canManage = computed(() => canWrite.value && authStore.hasPermission('pay.
 const list = ref<CashierLine[]>([])
 const loading = ref(false)
 const statusSavingId = ref<number | null>(null)
+const range = ref<CashierLineStatRange>('today')
+const OPEN_RATE_WARN = 80
+
+function formatRate(value?: number | null) {
+  if (value == null || Number.isNaN(Number(value))) return '—'
+  return `${Number(value).toFixed(2)}%`
+}
+
+function isOpenRateLow(row: CashierLine) {
+  return row.openRate != null && Number(row.openRate) < OPEN_RATE_WARN
+}
 
 const dialogVisible = ref(false)
 const saving = ref(false)
@@ -108,7 +151,7 @@ function toPayload(source: { lineName: string; domain: string; remark?: string |
 async function loadData() {
   loading.value = true
   try {
-    list.value = await cashierLineApi.list() ?? []
+    list.value = await cashierLineApi.list(range.value) ?? []
   } finally {
     loading.value = false
   }
@@ -181,4 +224,6 @@ onMounted(loadData)
 <style scoped>
 .hint { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
 .field-hint { margin: 6px 0 0; font-size: 12px; color: #334155; line-height: 1.5; }
+.rate-open { font-weight: 700; font-size: 15px; color: #0f172a; }
+.rate-open.is-low { color: #e02020; }
 </style>

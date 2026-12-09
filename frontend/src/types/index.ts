@@ -2281,6 +2281,9 @@ export interface MerchantGroupForm {
   status?: number
 }
 
+/** 收银台线路链接统计时间段 */
+export type CashierLineStatRange = 'today' | '1h' | '24h'
+
 /** 收银台线路 GET /api/pay/cashier-lines */
 export interface CashierLine {
   id: number
@@ -2291,6 +2294,20 @@ export interface CashierLine {
   remark?: string | null
   /** 仅列表接口有值 */
   merchantCount?: number
+  /** 统计时间段内下发的收银台链接数，仅列表接口 */
+  issuedCount?: number
+  /** 付款人打开过页面的链接数 */
+  openedCount?: number
+  /** 已过期且从未打开的链接数 */
+  failedCount?: number
+  /** 尚未打开、也未过期，不计入打开率 */
+  waitingCount?: number
+  /** 生成了代收订单的链接数 */
+  orderedCount?: number
+  /** 打开率（%），分母为 0 时为 null */
+  openRate?: number | null
+  /** 下单率（%），打开数为 0 时为 null */
+  orderRate?: number | null
   createdAt?: string
   updatedAt?: string
 }

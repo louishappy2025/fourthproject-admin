@@ -1,9 +1,9 @@
 import http from './http'
-import type { CashierLine, CashierLineForm } from '@/types'
+import type { CashierLine, CashierLineForm, CashierLineStatRange } from '@/types'
 
 export const cashierLineApi = {
-  list: () =>
-    http.get<CashierLine[], CashierLine[]>('/api/pay/cashier-lines'),
+  list: (range: CashierLineStatRange = 'today') =>
+    http.get<CashierLine[], CashierLine[]>('/api/pay/cashier-lines', { params: { range } }),
 
   options: () =>
     http.get<CashierLine[], CashierLine[]>('/api/pay/cashier-lines/options'),
