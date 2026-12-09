@@ -131,7 +131,7 @@ http.interceptors.response.use(
 
       const pathname = window.location.pathname
       // 已在登录页（含谷歌绑定流程）：只提示，不硬跳转，避免丢失绑定二维码状态
-      if (pathname === '/login' || pathname === '/agent/login' || pathname.startsWith('/cashier/')) {
+      if (pathname === '/login' || pathname === '/agent/login') {
         isHandling401 = false
         return Promise.reject(error)
       }

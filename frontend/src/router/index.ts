@@ -16,12 +16,6 @@ const router = createRouter({
       meta: { requiresAuth: false, title: '代理登录' },
     },
     {
-      path: '/cashier/:token',
-      name: 'PublicCashier',
-      component: () => import('@/views/cashier/PublicCashierView.vue'),
-      meta: { requiresAuth: false, title: '收银台' },
-    },
-    {
       path: '/',
       component: () => import('@/components/layout/AppLayout.vue'),
       meta: { requiresAuth: true },
@@ -526,15 +520,15 @@ router.beforeEach(async (to) => {
       })
     }
     // 代理用户只能访问 /agent/** 路由
-    if (authStore.isAgentUser && !to.path.startsWith('/agent') && !to.path.startsWith('/cashier/')) {
+    if (authStore.isAgentUser && !to.path.startsWith('/agent')) {
       return { path: '/agent/home' }
     }
     // 商户用户只能访问 /merchant/** 路由
-    if (authStore.isMerchantUser && !to.path.startsWith('/merchant') && !to.path.startsWith('/cashier/')) {
+    if (authStore.isMerchantUser && !to.path.startsWith('/merchant')) {
       return { path: '/merchant/home' }
     }
     // 码商只能访问码商控制台
-    if (authStore.isCodeMerchant && !to.path.startsWith('/code-merchant') && !to.path.startsWith('/cashier/')) {
+    if (authStore.isCodeMerchant && !to.path.startsWith('/code-merchant')) {
       return { path: '/code-merchant/home' }
     }
     const home = getPortalHomePath(authStore.userType)
