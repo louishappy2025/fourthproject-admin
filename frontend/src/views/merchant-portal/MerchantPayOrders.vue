@@ -108,6 +108,9 @@
           </template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
+        <el-table-column label="完成时间" min-width="160">
+          <template #default="{ row }">{{ row.finishedAt || '-' }}</template>
+        </el-table-column>
         <el-table-column label="回调时间" prop="callbackAt" min-width="160">
           <template #default="{ row }">{{ row.callbackAt || '-' }}</template>
         </el-table-column>

@@ -2467,6 +2467,7 @@ export interface MerchantPayOrder {
   isTest: number
   failReason?: string | null
   callbackAt?: string | null
+  /** 进入终态的时间；未完成为 null */
   finishedAt?: string | null
   createdAt: string
   updatedAt?: string
