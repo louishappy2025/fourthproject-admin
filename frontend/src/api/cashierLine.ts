@@ -17,7 +17,11 @@ export const cashierLineApi = {
   delete: (id: number) =>
     http.delete(`/api/pay/cashier-lines/${id}`),
 
-  /** lineId 为 null 时清除线路，这些商户的新订单改用系统域名 */
+  /** lineId 为 null 时清除线路，这些商户的新订单改用系统收银台域名 */
   assign: (lineId: number | null, merchantIds: number[]) =>
     http.post<{ updated: number }, { updated: number }>('/api/pay/cashier-lines/assign', { lineId, merchantIds }),
+
+  /** lineId 为 null 时清除线路，这些码商的拉单测试改用系统收银台域名 */
+  assignCodeMerchants: (lineId: number | null, codeMerchantIds: number[]) =>
+    http.post<{ updated: number }, { updated: number }>('/api/pay/cashier-lines/assign-code-merchants', { lineId, codeMerchantIds }),
 }

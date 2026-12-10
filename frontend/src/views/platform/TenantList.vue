@@ -49,6 +49,14 @@
             {{ row.apiDomain || '—' }}
           </template>
         </el-table-column>
+        <el-table-column label="收银台域名" min-width="200" show-overflow-tooltip>
+          <template #default="{ row }">
+            <el-tooltip v-if="!row.cashierDomain" content="未绑定线路的商户和码商无法生成收银台链接" placement="top">
+              <el-tag type="warning" size="small" effect="plain">未配置</el-tag>
+            </el-tooltip>
+            <span v-else>{{ row.cashierDomain }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="登录 IP" width="96" align="center">
           <template #default="{ row }">
             <el-tooltip v-if="row.loginIpCheckEnabled === false" content="该系统登录不再校验 IP 白名单" placement="top">
@@ -100,6 +108,10 @@
         <el-form-item label="API 网关域名" prop="apiDomain">
           <el-input v-model="form.apiDomain" placeholder="可选，如 https://api.example.com" />
           <div class="form-hint">不填则使用平台全局默认；商户端 API 请求会优先走此域名</div>
+        </el-form-item>
+        <el-form-item label="收银台域名" prop="cashierDomain">
+          <el-input v-model="form.cashierDomain" placeholder="可选，如 pay.example.com" />
+          <div class="form-hint">商户或码商没绑线路时，收银台链接用这个域名。清空后，这些商户和码商无法再生成新链接</div>
         </el-form-item>
         <el-form-item label="国家">
           <el-select
@@ -243,6 +255,7 @@ const form = reactive<TenantForm>({
   systemName: '',
   domain: '',
   apiDomain: '',
+  cashierDomain: '',
   currency: 'CNY',
   timezone: 'Asia/Shanghai',
   locale: 'zh-CN',
@@ -383,6 +396,7 @@ async function openForm(row?: Tenant) {
       systemName: row.systemName ?? '',
       domain: row.domain ?? '',
       apiDomain: row.apiDomain ?? '',
+      cashierDomain: row.cashierDomain ?? '',
       currency: row.currency?.trim() || defaults.currency,
       timezone: row.timezone?.trim() || defaults.timezone,
       locale: row.locale?.trim() || defaults.locale,
@@ -399,6 +413,7 @@ async function openForm(row?: Tenant) {
       systemName: '',
       domain: '',
       apiDomain: '',
+      cashierDomain: '',
       currency: defaults.currency,
       timezone: defaults.timezone,
       locale: defaults.locale,
@@ -431,6 +446,7 @@ async function handleSave() {
           systemName: form.systemName,
           domain: form.domain.trim(),
           apiDomain: form.apiDomain?.trim() || '',
+          cashierDomain: form.cashierDomain?.trim() || '',
           ...region,
           status: form.status,
           loginIpCheckEnabled: form.loginIpCheckEnabled !== false,
@@ -441,6 +457,7 @@ async function handleSave() {
           systemName: form.systemName,
           domain: form.domain.trim(),
           apiDomain: form.apiDomain?.trim() || '',
+          cashierDomain: form.cashierDomain?.trim() || '',
           ...region,
           status: form.status,
           loginIpCheckEnabled: form.loginIpCheckEnabled !== false,

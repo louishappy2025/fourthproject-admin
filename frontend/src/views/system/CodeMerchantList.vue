@@ -48,9 +48,13 @@
         <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">{{ row.remark || '-' }}</template>
         </el-table-column>
+        <el-table-column label="收银台线路" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ lineLabel(row) }}</template>
+        </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column label="操作" min-width="280" fixed="right">
+        <el-table-column label="操作" min-width="360" fixed="right">
           <template #default="{ row }">
+            <el-button v-if="canSetLine" text type="primary" size="small" @click="openLine(row)">设置线路</el-button>
             <el-button v-if="canLoginWhitelist" text type="primary" size="small" @click="openLoginWhitelist(row)">登录白名单</el-button>
             <el-button text type="primary" size="small" @click="openAccounts(row)">收款号</el-button>
             <el-button v-if="canUpdate" text type="warning" size="small" @click="openForm(row)">编辑</el-button>
@@ -136,7 +140,7 @@
       width="520px"
       :close-on-click-modal="false"
     >
-      <p class="test-hint">向名称为「测试商户」的代收商户下一笔测试单，并返回收银台链接。不扣码商押金、不发佣金。打开链接即可看到收款信息，付款后由码商确认收款。</p>
+      <p class="test-hint">向名称为「测试商户」的代收商户下一笔测试单，并返回收银台链接。链接域名优先用该码商的收银台线路，没有则用系统收银台域名。不扣码商押金、不发佣金。打开链接即可看到收款信息，付款后由码商确认收款。</p>
       <el-form label-width="88px">
         <el-form-item label="测试金额">
           <el-input-number v-model="testAmount" :min="0.01" :precision="2" :step="1" style="width: 180px" />
@@ -161,6 +165,16 @@
       </template>
     </el-dialog>
 
+    <CashierLineAssignDialog
+      v-model="lineVisible"
+      title="设置收银台线路"
+      :current-line-id="lineTarget?.cashierLineId"
+      :current-line-name="lineTarget?.cashierLineId != null ? (lineName(lineTarget) || '已停用线路') : ''"
+      hint="未设置或线路停用时，拉单测试链接使用系统收银台域名。正式订单的链接仍按代收商户的线路生成。"
+      :saving="lineSaving"
+      @confirm="saveLine"
+    />
+
     <el-dialog v-model="qrVisible" title="收款码" width="360px" @closed="revokeQr">
       <img v-if="qrUrl" class="qr-preview" :src="qrUrl" alt="收款码">
     </el-dialog>
@@ -175,9 +189,11 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import { cashierLineApi } from '@/api/cashierLine'
 import { codeMerchantApi } from '@/api/codeMerchant'
+import CashierLineAssignDialog from '@/components/merchant/CashierLineAssignDialog.vue'
 import { useAuthStore } from '@/stores/auth'
-import type { CodeAccountTestOrderResult, CodeMerchant, CodeMerchantAccount, CodeMerchantQuery } from '@/types'
+import type { CashierLine, CodeAccountTestOrderResult, CodeMerchant, CodeMerchantAccount, CodeMerchantQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { copyText } from '@/utils/clipboard'
 import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
@@ -201,6 +217,49 @@ function openLoginWhitelist(row: CodeMerchant) {
 }
 const canAdjust = computed(() => authStore.hasPermission('system.code_merchant.adjust_balance'))
 const canTestOrder = computed(() => authStore.hasPermission('system.code_merchant.test_order'))
+const canSetLine = computed(() => authStore.hasPermission('pay.cashier_line.manage'))
+const lineOptions = ref<CashierLine[]>([])
+const lineVisible = ref(false)
+const lineSaving = ref(false)
+const lineTarget = ref<CodeMerchant | null>(null)
+
+function lineName(row: CodeMerchant) {
+  if (row.cashierLineId == null) return ''
+  return lineOptions.value.find(line => line.id === row.cashierLineId)?.lineName || ''
+}
+
+function lineLabel(row: CodeMerchant) {
+  if (row.cashierLineId == null) return '系统收银台域名'
+  return lineName(row) || '已停用'
+}
+
+async function loadLineOptions() {
+  try {
+    lineOptions.value = await cashierLineApi.options() ?? []
+  } catch {
+    lineOptions.value = []
+  }
+}
+
+function openLine(row: CodeMerchant) {
+  lineTarget.value = row
+  lineVisible.value = true
+}
+
+async function saveLine(lineId: number | null) {
+  const row = lineTarget.value
+  if (!row) return
+  lineSaving.value = true
+  try {
+    await cashierLineApi.assignCodeMerchants(lineId, [row.id])
+    row.cashierLineId = lineId
+    ElMessage.success('线路已保存')
+    lineVisible.value = false
+    await loadLineOptions()
+  } finally {
+    lineSaving.value = false
+  }
+}
 
 const loading = ref(false)
 const saving = ref(false)
@@ -414,7 +473,10 @@ async function submitTestOrder() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  loadLineOptions()
+})
 </script>
 
 <style scoped>

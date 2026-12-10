@@ -60,7 +60,7 @@
           <template #default="{ row }">{{ row.groupName || '-' }}</template>
         </el-table-column>
         <el-table-column label="收银台线路" min-width="120" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.cashierLineName || '系统域名' }}</template>
+          <template #default="{ row }">{{ row.cashierLineName || '系统收银台域名' }}</template>
         </el-table-column>
         <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">

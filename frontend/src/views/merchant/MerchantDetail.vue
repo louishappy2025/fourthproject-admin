@@ -28,7 +28,7 @@
             <div class="detail-row"><span class="label">分组</span><span class="value">{{ merchant.groupName || '-' }}</span></div>
             <div class="detail-row">
               <span class="label">收银台线路</span>
-              <span class="value">{{ merchant.cashierLineName || '系统域名' }}</span>
+              <span class="value">{{ merchant.cashierLineName || '系统收银台域名' }}</span>
               <el-button v-if="canUpdate" type="primary" size="small" plain style="margin-left: 8px" @click="lineDialogVisible = true">修改</el-button>
             </div>
             <div class="detail-row"><span class="label">状态</span><el-tag :type="merchant.status ? 'success' : 'danger'" size="small">{{ merchant.status ? '启用' : '禁用' }}</el-tag></div>

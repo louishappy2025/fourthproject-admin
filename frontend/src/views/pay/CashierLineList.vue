@@ -11,7 +11,7 @@
         <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm(null)">新增线路</el-button>
       </div>
     </div>
-    <p class="hint">商户收银台下单时，启用中的线路决定链接域名。未设置或线路停用时使用系统域名。域名被拦截时可以停用该线路，使用它的商户会改用系统域名。已经发出的链接不会变。打开率只统计已有结果的链接，尚未过期且未打开的不计入；低于 80% 标红。下单率只说明打开页面后有没有下单。</p>
+    <p class="hint">商户收银台下单时，启用中的线路决定链接域名。未设置或线路停用时使用系统收银台域名；系统收银台域名也没配时，新链接无法生成。码商绑定的线路只用于拉单测试。域名被拦截时可以停用该线路，使用它的商户和码商会改用系统收银台域名。已经发出的链接不会变。打开率只统计已有结果的链接，尚未过期且未打开的不计入；低于 80% 标红。下单率只说明打开页面后有没有下单。</p>
 
     <div class="table-card">
       <el-table v-loading="loading" :data="list" stripe style="width: 100%">
@@ -19,6 +19,9 @@
         <el-table-column label="域名" prop="domain" min-width="220" show-overflow-tooltip />
         <el-table-column label="使用商户" width="90" align="right">
           <template #default="{ row }">{{ row.merchantCount ?? 0 }}</template>
+        </el-table-column>
+        <el-table-column label="使用码商" width="90" align="right">
+          <template #default="{ row }">{{ row.codeMerchantCount ?? 0 }}</template>
         </el-table-column>
         <el-table-column label="下发" width="72" align="right">
           <template #default="{ row }">{{ row.issuedCount ?? 0 }}</template>
@@ -84,7 +87,7 @@
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="停用" />
-          <p class="field-hint">停用后，使用该线路的商户新订单立即改用系统域名。重新启用后恢复。</p>
+          <p class="field-hint">停用后，使用该线路的商户新订单、码商拉单测试立即改用系统收银台域名。重新启用后恢复。</p>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -203,9 +206,14 @@ async function onToggleStatus(row: CashierLine, status: number) {
 }
 
 async function handleDelete(row: CashierLine) {
-  const using = row.merchantCount ?? 0
-  if (using > 0) {
-    ElMessage.warning(`该线路仍有 ${using} 个商户在使用，请先为这些商户更换线路`)
+  const merchants = row.merchantCount ?? 0
+  const codeMerchants = row.codeMerchantCount ?? 0
+  if (merchants > 0 || codeMerchants > 0) {
+    const parts = [
+      merchants > 0 ? `${merchants} 个商户` : '',
+      codeMerchants > 0 ? `${codeMerchants} 个码商` : '',
+    ].filter(Boolean)
+    ElMessage.warning(`该线路仍有 ${parts.join('、')}在使用，请先更换线路`)
     return
   }
   try {

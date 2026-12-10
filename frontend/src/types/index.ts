@@ -262,6 +262,8 @@ export interface Tenant {
   domain: string
   /** 租户专属 API 网关域名；空则使用平台全局默认 */
   apiDomain?: string | null
+  /** 未绑定线路时收银台链接使用的域名；空则无法生成收银台链接 */
+  cashierDomain?: string | null
   /** 结算币种 */
   currency?: string | null
   /** 币种小数位 */
@@ -288,6 +290,8 @@ export interface TenantForm {
   domain: string
   /** 可选；商户端 API 请求优先走此域名 */
   apiDomain?: string
+  /** 可选；未绑定线路时收银台链接使用。编辑传空字符串表示清除 */
+  cashierDomain?: string
   /** 结算币种，新建默认 CNY */
   currency?: string
   /** 业务时区，新建默认 Asia/Shanghai */
@@ -866,7 +870,7 @@ export interface Merchant {
   agentName?: string
   groupId?: number | null
   groupName?: string | null
-  /** 收银台线路；null 表示新订单使用系统域名 */
+  /** 收银台线路；null 表示新订单使用系统收银台域名 */
   cashierLineId?: number | null
   cashierLineName?: string | null
   orderIpWhitelist?: string
@@ -2313,6 +2317,8 @@ export interface CashierLine {
   remark?: string | null
   /** 仅列表接口有值 */
   merchantCount?: number
+  /** 使用该线路的码商数，仅列表接口有值 */
+  codeMerchantCount?: number
   /** 统计时间段内下发的收银台链接数，仅列表接口 */
   issuedCount?: number
   /** 付款人打开过页面的链接数 */
@@ -2635,6 +2641,8 @@ export interface CodeMerchant {
   status: number
   statusName?: string
   remark?: string | null
+  /** 收银台线路；null 表示拉单测试使用系统收银台域名 */
+  cashierLineId?: number | null
   createdAt?: string
   updatedAt?: string
 }

@@ -7,12 +7,12 @@
     @update:model-value="emit('update:modelValue', $event)"
     @open="loadOptions"
   >
-    <p class="hint">未设置或线路停用时，新订单使用系统域名。已经发给商户的链接不会变。</p>
+    <p class="hint">{{ hint || '未设置或线路停用时，新链接使用系统收银台域名。已经发出的链接不会变。' }}</p>
     <p v-if="disabledHint" class="hint">{{ disabledHint }}</p>
     <el-form label-width="72px">
       <el-form-item label="线路">
         <el-select v-model="choice" filterable style="width: 100%" :loading="loading">
-          <el-option label="默认（系统域名）" :value="0" />
+          <el-option label="默认（系统收银台域名）" :value="0" />
           <el-option
             v-for="line in options"
             :key="line.id"
@@ -39,6 +39,7 @@ const props = defineProps<{
   title?: string
   currentLineId?: number | null
   currentLineName?: string | null
+  hint?: string
   saving?: boolean
 }>()
 
@@ -56,7 +57,7 @@ const disabledHint = computed(() => {
   const name = props.currentLineName
   if (id == null || !name) return ''
   if (options.value.some(line => line.id === id)) return ''
-  return `当前线路「${name}」已停用，新订单已使用系统域名。保存为默认会清除这条线路。`
+  return `当前线路「${name}」已停用，新链接已使用系统收银台域名。保存为默认会清除这条线路。`
 })
 
 async function loadOptions() {
