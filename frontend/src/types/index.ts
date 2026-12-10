@@ -2727,6 +2727,18 @@ export interface CodeMerchantAccountForm {
   remark?: string | null
 }
 
+/** POST /api/code-merchants/{id}/accounts/{accountId}/test-order */
+export interface CodeAccountTestOrderResult {
+  platformOrderNo: string
+  merchantOrderNo: string
+  amount: number
+  transferAmount: number
+  cashierUrl: string
+  expireAt: string
+  accountName?: string | null
+  accountNo?: string | null
+}
+
 export interface CodeQrUploadResult {
   qrImageId: number
   qrLink?: string | null

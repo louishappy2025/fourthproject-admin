@@ -101,7 +101,7 @@
       </template>
     </el-dialog>
 
-    <el-drawer v-model="accountsVisible" :title="`${accountsOwner} 的收款号`" size="640px">
+    <el-drawer v-model="accountsVisible" :title="`${accountsOwner} 的收款号`" size="760px">
       <el-table :data="accounts" v-loading="accountsLoading">
         <el-table-column label="类型" min-width="100">
           <template #default="{ row }">{{ row.codeTypeName || row.paymentMethodName || '-' }}</template>
@@ -122,8 +122,44 @@
         <el-table-column label="今日成功" min-width="120">
           <template #default="{ row }">{{ row.todaySuccessCount ?? 0 }} / {{ formatCnyYuan(row.todaySuccessAmount) }}</template>
         </el-table-column>
+        <el-table-column v-if="canTestOrder" label="操作" width="100" fixed="right">
+          <template #default="{ row }">
+            <el-button text type="primary" size="small" @click="openTestOrder(row)">拉单测试</el-button>
+          </template>
+        </el-table-column>
       </el-table>
     </el-drawer>
+
+    <el-dialog
+      v-model="testVisible"
+      :title="`拉单测试 — ${testAccount?.accountName || ''}`"
+      width="520px"
+      :close-on-click-modal="false"
+    >
+      <p class="test-hint">向名称为「测试商户」的代收商户下一笔测试单，并返回收银台链接。不扣码商押金、不发佣金。打开链接即可看到收款信息，付款后由码商确认收款。</p>
+      <el-form label-width="88px">
+        <el-form-item label="测试金额">
+          <el-input-number v-model="testAmount" :min="0.01" :precision="2" :step="1" style="width: 180px" />
+          <p v-if="testAccount?.codeType === 'alipay_aa'" class="test-hint">这是 AA 收款号，测试金额须等于匹配金额{{ testAccount.aaMatchAmount != null ? ` ${formatCnyYuan(testAccount.aaMatchAmount)}` : '' }}。</p>
+          <p v-else class="test-hint">默认 1 元，可修改。须大于 0，最多两位小数。</p>
+        </el-form-item>
+      </el-form>
+      <div v-if="testResult" class="test-result">
+        <div class="result-row"><span>平台单号</span><strong>{{ testResult.platformOrderNo }}</strong></div>
+        <div class="result-row"><span>金额</span><strong>{{ formatCnyYuan(testResult.amount) }}</strong></div>
+        <div class="result-row"><span>应转金额</span><strong>{{ formatCnyYuan(testResult.transferAmount) }}</strong></div>
+        <div class="result-row"><span>过期时间</span><strong>{{ testResult.expireAt || '-' }}</strong></div>
+        <div class="result-row result-link">
+          <span>收银台链接</span>
+          <a :href="testResult.cashierUrl" target="_blank" rel="noopener">{{ testResult.cashierUrl }}</a>
+          <el-button text type="primary" size="small" @click="copyText(testResult.cashierUrl)">复制</el-button>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="testVisible = false">关闭</el-button>
+        <el-button type="primary" :loading="testSaving" @click="submitTestOrder">发起测试</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="qrVisible" title="收款码" width="360px" @closed="revokeQr">
       <img v-if="qrUrl" class="qr-preview" :src="qrUrl" alt="收款码">
@@ -141,8 +177,9 @@ import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import { codeMerchantApi } from '@/api/codeMerchant'
 import { useAuthStore } from '@/stores/auth'
-import type { CodeMerchant, CodeMerchantAccount, CodeMerchantQuery } from '@/types'
+import type { CodeAccountTestOrderResult, CodeMerchant, CodeMerchantAccount, CodeMerchantQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import { copyText } from '@/utils/clipboard'
 import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 import { rejectLongPassword } from '@/utils/password'
 
@@ -163,6 +200,7 @@ function openLoginWhitelist(row: CodeMerchant) {
   })
 }
 const canAdjust = computed(() => authStore.hasPermission('system.code_merchant.adjust_balance'))
+const canTestOrder = computed(() => authStore.hasPermission('system.code_merchant.test_order'))
 
 const loading = ref(false)
 const saving = ref(false)
@@ -198,6 +236,11 @@ const accountsOwner = ref('')
 const accountsMerchantId = ref<number | null>(null)
 const qrVisible = ref(false)
 const qrUrl = ref('')
+const testVisible = ref(false)
+const testSaving = ref(false)
+const testAccount = ref<CodeMerchantAccount | null>(null)
+const testAmount = ref<number | undefined>(1)
+const testResult = ref<CodeAccountTestOrderResult | null>(null)
 
 function formatRate(rate?: number | null) {
   if (rate == null) return '-'
@@ -342,10 +385,45 @@ async function openAccounts(row: CodeMerchant) {
   }
 }
 
+function openTestOrder(row: CodeMerchantAccount) {
+  testAccount.value = row
+  testAmount.value = row.codeType === 'alipay_aa' && row.aaMatchAmount != null ? Number(row.aaMatchAmount) : 1
+  testResult.value = null
+  testVisible.value = true
+}
+
+async function submitTestOrder() {
+  if (!accountsMerchantId.value || !testAccount.value) return
+  const amount = testAmount.value
+  if (amount == null || amount <= 0) {
+    ElMessage.warning('测试金额须大于 0，且最多两位小数')
+    return
+  }
+  if (testAccount.value.codeType === 'alipay_aa' && testAccount.value.aaMatchAmount != null && Number(amount) !== Number(testAccount.value.aaMatchAmount)) {
+    ElMessage.warning('AA 收款号的测试金额须等于匹配金额')
+    return
+  }
+  testSaving.value = true
+  try {
+    testResult.value = await codeMerchantApi.testOrder(accountsMerchantId.value, testAccount.value.id, amount)
+    ElMessage.success('已生成测试单')
+  } catch {
+    /* 400 等错误由请求拦截器提示 */
+  } finally {
+    testSaving.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
 <style scoped>
 .hint { margin-left: 8px; color: #334155; font-size: 12px; }
 .qr-preview { display: block; width: 280px; margin: 0 auto; }
+.test-hint { margin: 0 0 12px; color: #334155; font-size: 13px; line-height: 1.5; }
+.test-result { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #f8fafc; border-radius: 8px; }
+.result-row { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #334155; }
+.result-row span { width: 72px; flex-shrink: 0; }
+.result-row strong, .result-row a { word-break: break-all; }
+.result-link a { color: #2563eb; }
 </style>

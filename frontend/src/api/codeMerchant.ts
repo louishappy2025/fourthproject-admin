@@ -1,5 +1,5 @@
 import http from './http'
-import type { CodeMerchant, CodeMerchantAccount, CodeMerchantForm, CodeMerchantQuery, PageResp } from '@/types'
+import type { CodeAccountTestOrderResult, CodeMerchant, CodeMerchantAccount, CodeMerchantForm, CodeMerchantQuery, PageResp } from '@/types'
 
 export const codeMerchantApi = {
   getList: (params: CodeMerchantQuery) =>
@@ -30,4 +30,10 @@ export const codeMerchantApi = {
 
   adjustBalance: (id: number, data: { amount: number; remark?: string }) =>
     http.post<CodeMerchant, CodeMerchant>(`/api/code-merchants/${id}/adjust-balance`, data),
+
+  testOrder: (id: number, accountId: number, amount: number) =>
+    http.post<CodeAccountTestOrderResult, CodeAccountTestOrderResult>(
+      `/api/code-merchants/${id}/accounts/${accountId}/test-order`,
+      { amount },
+    ),
 }
