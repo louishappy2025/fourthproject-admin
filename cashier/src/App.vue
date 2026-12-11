@@ -6,11 +6,12 @@
 import { onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTenantStore } from '@/stores/tenant'
+import { todayDateText } from '@/utils/today'
 
 const route = useRoute()
 
 function applyTitle() {
-  document.title = route.name === 'Home' ? '新年快乐' : '收银台'
+  document.title = route.name === 'Home' ? todayDateText() : '收银台'
 }
 
 watch(() => route.name, applyTitle)
