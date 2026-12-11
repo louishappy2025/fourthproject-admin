@@ -2602,6 +2602,10 @@ export interface MerchantWithdrawOrderStats {
 export interface MerchantOrderStatsQuery {
   startAt?: string
   endAt?: string
+  /** 完成时间起，与列表筛选同口径 */
+  finishedStartAt?: string
+  /** 完成时间止，与列表筛选同口径 */
+  finishedEndAt?: string
 }
 
 /** 商户门户 — 自定义角色 */

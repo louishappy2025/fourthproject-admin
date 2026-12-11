@@ -206,6 +206,8 @@ function buildStatsParams(): MerchantOrderStatsQuery {
   const out: MerchantOrderStatsQuery = {}
   if (params.startAt) out.startAt = params.startAt
   if (params.endAt) out.endAt = params.endAt
+  if (params.finishedStartAt) out.finishedStartAt = params.finishedStartAt
+  if (params.finishedEndAt) out.finishedEndAt = params.finishedEndAt
   return out
 }
 
