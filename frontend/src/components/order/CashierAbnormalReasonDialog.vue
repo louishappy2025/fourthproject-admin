@@ -2,7 +2,7 @@
   <el-dialog
     v-model="visible"
     title="标记异常"
-    width="480px"
+    width="520px"
     :close-on-click-modal="false"
     append-to-body
     @closed="onClosed"
@@ -21,10 +21,10 @@
         />
       </el-form-item>
       <el-form-item label="显示上传回单">
-        <el-checkbox v-model="showReceiptUpload">付款人异常页展示申请电子回单说明和打开支付宝。系统已开启回单核对并填写邮箱时，页面上会显示该邮箱</el-checkbox>
+        <el-checkbox v-model="showReceiptUpload" class="option-check">付款人异常页展示申请电子回单说明和打开支付宝。系统已开启回单核对并填写邮箱时，页面上会显示该邮箱</el-checkbox>
       </el-form-item>
       <el-form-item label="禁止会员上传回单">
-        <el-checkbox v-model="forbidMemberUpload">勾选后付款人不能再申请重新上传凭证，只能查看异常说明。运营仍可上传凭证。再次标记时不勾选即恢复允许</el-checkbox>
+        <el-checkbox v-model="forbidMemberUpload" class="option-check">勾选后付款人不能再申请重新上传凭证，只能查看异常说明。运营仍可上传凭证。再次标记时不勾选即恢复允许</el-checkbox>
       </el-form-item>
       <el-form-item label="备注">
         <el-input
@@ -143,5 +143,22 @@ defineExpose({ prompt })
   color: var(--el-text-color-regular);
   font-size: 13px;
   line-height: 1.6;
+}
+.option-check {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  height: auto;
+  margin-right: 0;
+  white-space: normal;
+}
+.option-check :deep(.el-checkbox__input) {
+  margin-top: 2px;
+}
+.option-check :deep(.el-checkbox__label) {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.5;
 }
 </style>
