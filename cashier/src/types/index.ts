@@ -122,6 +122,8 @@ export interface PublicCashierSession {
   abnormalAt?: string | null
   /** 仅 phase=abnormal：为 true 时展示申请电子回单说明和打开支付宝 */
   showReceiptUpload?: boolean | null
+  /** 仅 phase=abnormal：false 时隐藏重新上传凭证 */
+  allowResubmit?: boolean | null
   /** 仅 phase=abnormal 且 showReceiptUpload=true：接收电子回单的邮箱；未开启或未配置时为 null */
   receiptEmail?: string | null
   /** 仅 phase=abnormal：重新上传截止时间；null 表示尚未申请或已超时 */

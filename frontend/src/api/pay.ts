@@ -110,10 +110,16 @@ export const payApi = {
     expectedStatus?: string | null,
     showReceiptUpload = false,
     note?: string,
+    forbidMemberUpload = false,
   ) =>
     http.post(
       `/api/pay/orders/${platformOrderNo}/match-abnormal`,
-      { remark, showReceiptUpload, ...(note?.trim() ? { note: note.trim() } : {}) },
+      {
+        remark,
+        showReceiptUpload,
+        forbidMemberUpload,
+        ...(note?.trim() ? { note: note.trim() } : {}),
+      },
       orderWriteConfig(expectedStatus),
     ),
 

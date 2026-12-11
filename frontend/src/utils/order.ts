@@ -6,6 +6,18 @@ export function isHttpLink(value?: string | null) {
   return /^https?:\/\//i.test((value ?? '').trim())
 }
 
+/** 会员重新上传后，当前异常说明已清空，仍展示最近一次异常说明 */
+export function lastAbnormalRemark(row: {
+  matchAbnormalRemark?: string | null
+  matchLastAbnormalRemark?: string | null
+}) {
+  const last = row.matchLastAbnormalRemark?.trim() || ''
+  if (!last) return ''
+  const current = row.matchAbnormalRemark?.trim() || ''
+  if (last === current) return ''
+  return last
+}
+
 /** 代付来源：本系统代付单显示代付商户，共享代付单显示来源系统名称；都没有则不展示 */
 export function withdrawSourceLabel(
   row: { withdrawMerchantName?: string | null; withdrawTenantName?: string | null },

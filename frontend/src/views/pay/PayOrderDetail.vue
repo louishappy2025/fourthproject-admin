@@ -176,7 +176,9 @@
             <div class="detail-row"><span class="label">上传凭证时间</span><span class="value">{{ order.matchProofAt ? formatCashierStatsTime(order.matchProofAt) : '未上传' }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">显示上传回单</span><span class="value">{{ order.matchAbnormalShowReceipt ? '是' : '否' }}</span></div>
+            <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">禁止会员上传回单</span><span class="value">{{ order.matchAbnormalForbidUpload ? '是' : '否' }}</span></div>
             <div v-if="order.matchAbnormalAt" class="detail-row"><span class="label">标记异常时间</span><span class="value">{{ order.matchAbnormalAt }}</span></div>
+            <div v-if="lastAbnormalRemark(order)" class="detail-row"><span class="label">上次异常</span><span class="value">{{ lastAbnormalRemark(order) }}</span></div>
             <div v-if="order.matchRejectRemark" class="detail-row"><span class="label">驳回内部备注</span><span class="value">{{ order.matchRejectRemark }}</span></div>
             <div v-if="order.failReason && order.status !== 'forward_failed'" class="detail-row">
               <span class="label">失败原因</span>
@@ -558,7 +560,7 @@ import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, PayOrderRefund, AvailableChannel } from '@/types'
-import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayRefund, canShowPayRefundSync, canShowPayMatchFail, canShowOrderRepair, confirmOrderRepair, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, matchApproveConfirmText, matchFailConfirmText, matchRejectHint, payRefundStatusLabel, payRefundTagType, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayRefund, canShowPayRefundSync, canShowPayMatchFail, canShowOrderRepair, confirmOrderRepair, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, lastAbnormalRemark, matchApproveConfirmText, matchFailConfirmText, matchRejectHint, payRefundStatusLabel, payRefundTagType, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -872,12 +874,12 @@ async function handleMatchApprove() {
 }
 
 async function handleMatchAbnormal() {
-  const input = await abnormalReasonDialogRef.value?.prompt(order.value?.matchAbnormalRemark || '', !!order.value?.matchAbnormalShowReceipt)
+  const input = await abnormalReasonDialogRef.value?.prompt(order.value?.matchAbnormalRemark || '', !!order.value?.matchAbnormalShowReceipt, !!order.value?.matchAbnormalForbidUpload)
   const remark = input?.remark.trim() ?? ''
   if (!remark) return
   reviewing.value = 'abnormal'
   try {
-    await payApi.matchAbnormal(platformOrderNo.value, remark, order.value?.status, input?.showReceiptUpload, input?.note)
+    await payApi.matchAbnormal(platformOrderNo.value, remark, order.value?.status, input?.showReceiptUpload, input?.note, input?.forbidMemberUpload)
     ElMessage.success('已标记异常')
     reload()
   } catch (err) {

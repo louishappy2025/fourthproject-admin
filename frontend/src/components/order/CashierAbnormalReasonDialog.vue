@@ -23,6 +23,9 @@
       <el-form-item label="显示上传回单">
         <el-checkbox v-model="showReceiptUpload">付款人异常页展示申请电子回单说明和打开支付宝。系统已开启回单核对并填写邮箱时，页面上会显示该邮箱</el-checkbox>
       </el-form-item>
+      <el-form-item label="禁止会员上传回单">
+        <el-checkbox v-model="forbidMemberUpload">勾选后付款人不能再申请重新上传凭证，只能查看异常说明。运营仍可上传凭证。再次标记时不勾选即恢复允许</el-checkbox>
+      </el-form-item>
       <el-form-item label="备注">
         <el-input
           v-model="note"
@@ -59,12 +62,14 @@ const ABNORMAL_REASON_OPTIONS = [
 export interface AbnormalMarkInput {
   remark: string
   showReceiptUpload: boolean
+  forbidMemberUpload: boolean
   note: string
 }
 
 const visible = ref(false)
 const reason = ref('')
 const showReceiptUpload = ref(false)
+const forbidMemberUpload = ref(false)
 const note = ref('')
 let resolveFn: ((value: AbnormalMarkInput | null) => void) | null = null
 let settled = false
@@ -77,9 +82,10 @@ function queryReasons(query: string, cb: (items: { value: string }[]) => void) {
   cb(list)
 }
 
-function prompt(initial?: string, receiptUpload = false): Promise<AbnormalMarkInput | null> {
+function prompt(initial?: string, receiptUpload = false, forbidUpload = false): Promise<AbnormalMarkInput | null> {
   reason.value = initial?.trim() || ''
   showReceiptUpload.value = receiptUpload
+  forbidMemberUpload.value = forbidUpload
   note.value = ''
   settled = false
   visible.value = true
@@ -111,7 +117,12 @@ function confirm() {
     return
   }
   visible.value = false
-  settle({ remark: value, showReceiptUpload: showReceiptUpload.value, note: internalNote })
+  settle({
+    remark: value,
+    showReceiptUpload: showReceiptUpload.value,
+    forbidMemberUpload: forbidMemberUpload.value,
+    note: internalNote,
+  })
 }
 
 function cancel() {

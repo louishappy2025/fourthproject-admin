@@ -43,6 +43,9 @@
         <div v-if="row.status === 'abnormal' && row.matchAbnormalRemark" class="review-card-line">
           <span>异常说明</span><strong>{{ row.matchAbnormalRemark }}</strong>
         </div>
+        <div v-if="lastAbnormalRemark(row)" class="review-card-line">
+          <span>上次异常</span><strong>{{ lastAbnormalRemark(row) }}</strong>
+        </div>
         <div class="review-card-line"><span>商户单号</span><strong>{{ row.merchantOrderNo || '-' }}</strong></div>
         <div class="review-card-line"><span>订单来源</span><strong>{{ row.merchantName || '-' }}</strong></div>
         <div class="review-card-line"><span>会员</span><strong>{{ row.payerUserName || '-' }}</strong></div>
@@ -130,6 +133,7 @@
                 </el-button>
               </span>
               <span v-if="row.status === 'abnormal' && row.matchAbnormalRemark" class="order-no-sub">{{ row.matchAbnormalRemark }}</span>
+              <span v-if="lastAbnormalRemark(row)" class="order-no-sub">上次异常 {{ lastAbnormalRemark(row) }}</span>
               <span class="order-no-sub">商户 {{ row.merchantOrderNo || '-' }}</span>
               <span class="order-no-sub">订单来源 {{ row.merchantName || '-' }}</span>
               <span v-if="withdrawSourceLabel(row)" class="order-no-sub">代付来源 {{ withdrawSourceLabel(row) }}</span>
@@ -213,7 +217,7 @@ import { payApi } from '@/api/pay'
 import { BACKGROUND_REQUEST_HEADER, getApiBaseUrl, runInBackground } from '@/api/http'
 import { useAppStore } from '@/stores/app'
 import type { PayOrder } from '@/types'
-import { canShowPayMatchReview, formatCashierStatsTime, withdrawSourceLabel } from '@/utils/order'
+import { canShowPayMatchReview, formatCashierStatsTime, lastAbnormalRemark, withdrawSourceLabel } from '@/utils/order'
 import { copyText } from '@/utils/clipboard'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { nowMsWithSkew, parseCstMs, syncServerClock } from '@/utils/serverClock'

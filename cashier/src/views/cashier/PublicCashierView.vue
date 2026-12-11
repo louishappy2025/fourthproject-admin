@@ -129,7 +129,7 @@
             </div>
           </div>
 
-          <div v-if="resubmitOpen" class="resubmit-box">
+          <div v-if="canMemberResubmit && resubmitOpen" class="resubmit-box">
             <div v-if="resubmitPayeeVisible" class="resubmit-payee">
               <p>请确认是否转账到以下账户</p>
               <div v-if="resubmitPayee?.bankName">{{ resubmitPayee.bankName }}</div>
@@ -159,7 +159,7 @@
           </div>
 
           <div class="expire-actions">
-            <button v-if="!resubmitOpen" type="button" class="expire-recreate" :disabled="requestingResubmit" @click="requestResubmit">
+            <button v-if="canMemberResubmit && !resubmitOpen" type="button" class="expire-recreate" :disabled="requestingResubmit" @click="requestResubmit">
               {{ requestingResubmit ? '申请中…' : '重新上传凭证' }}
             </button>
             <button type="button" class="expire-cs" :disabled="refreshingAbnormal" @click="refreshAbnormal">
@@ -1773,7 +1773,8 @@ function applySession(next: PublicCashierSession) {
     mchOrderNo: next.mchOrderNo || prev?.mchOrderNo || '',
     platformOrderNo: next.platformOrderNo || prev?.platformOrderNo,
     orderNo: next.orderNo || prev?.orderNo,
-    resubmitDeadline: next.phase === 'abnormal' ? (next.resubmitDeadline ?? null) : null,
+    resubmitDeadline: next.phase === 'abnormal' && next.allowResubmit !== false ? (next.resubmitDeadline ?? null) : null,
+    allowResubmit: next.phase === 'abnormal' ? next.allowResubmit !== false : false,
     showReceiptUpload: next.phase === 'abnormal' ? next.showReceiptUpload === true : false,
     receiptEmail: next.phase === 'abnormal' && next.showReceiptUpload === true ? (next.receiptEmail?.trim() || null) : null,
     suggestedAmounts: next.phase === 'failed' ? sanitizeSuggestedAmounts(next.suggestedAmounts) : [],
@@ -1920,7 +1921,8 @@ function resubmitWindowOpen() {
   return deadline != null && deadline > nowMs.value
 }
 
-const resubmitOpen = computed(() => resubmitWindowOpen())
+const canMemberResubmit = computed(() => session.value?.phase === 'abnormal' && session.value.allowResubmit !== false)
+const resubmitOpen = computed(() => canMemberResubmit.value && resubmitWindowOpen())
 const resubmitPayeeVisible = computed(() => {
   const payee = resubmitPayee.value
   if (!resubmitOpen.value || !payee) return false
@@ -2189,7 +2191,7 @@ async function refreshAbnormal() {
 }
 
 async function requestResubmit() {
-  if (requestingResubmit.value || session.value?.phase !== 'abnormal' || !token.value) return
+  if (requestingResubmit.value || !canMemberResubmit.value || !token.value) return
   requestingResubmit.value = true
   try {
     const res = await publicApi.requestResubmit(token.value)

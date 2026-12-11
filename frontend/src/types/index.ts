@@ -159,6 +159,8 @@ export interface PublicCashierSession {
   abnormalAt?: string | null
   /** 仅 phase=abnormal：为 true 时展示申请电子回单说明和打开支付宝 */
   showReceiptUpload?: boolean | null
+  /** 仅 phase=abnormal：false 时隐藏重新上传凭证 */
+  allowResubmit?: boolean | null
   /** 仅 phase=abnormal 且 showReceiptUpload=true：接收电子回单的邮箱；未开启或未配置时为 null */
   receiptEmail?: string | null
   /** 仅 phase=abnormal：重新上传截止时间；null 表示尚未申请或已超时 */
@@ -434,6 +436,12 @@ export interface PayOrder {
   matchAbnormalAt?: string | null
   /** 当前异常是否要求付款方看到申请电子回单提示 */
   matchAbnormalShowReceipt?: boolean | null
+  /** 当前异常是否禁止会员重新上传凭证 */
+  matchAbnormalForbidUpload?: boolean | null
+  /** 最近一次异常说明；会员重新上传后仍保留 */
+  matchLastAbnormalRemark?: string | null
+  /** 最近一次标记异常时间；会员重新上传后仍保留 */
+  matchLastAbnormalAt?: string | null
   /** 审核驳回内部备注，仅后台可见 */
   matchRejectRemark?: string | null
   /** 付款方重新提交凭证时间；有值时审核页提示已重新提交 */

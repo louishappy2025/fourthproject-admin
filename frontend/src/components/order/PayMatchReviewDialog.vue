@@ -77,6 +77,11 @@
             <p>已标记异常{{ order.matchAbnormalAt ? `（${order.matchAbnormalAt}）` : '' }}</p>
             <strong>{{ order.matchAbnormalRemark }}</strong>
             <p>显示上传回单：{{ order.matchAbnormalShowReceipt ? '是' : '否' }}</p>
+            <p>禁止会员上传回单：{{ order.matchAbnormalForbidUpload ? '是' : '否' }}</p>
+          </div>
+          <div v-if="lastAbnormalRemark(order)" class="abnormal-box">
+            <p>上次异常{{ order.matchLastAbnormalAt ? `（${order.matchLastAbnormalAt}）` : '' }}</p>
+            <strong>{{ lastAbnormalRemark(order) }}</strong>
           </div>
         </div>
         <div class="review-proof">
@@ -148,7 +153,7 @@ import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { copyText } from '@/utils/clipboard'
-import { formatCashierStatsTime, hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, matchApproveConfirmText, matchRejectHint, withdrawSourceLabel } from '@/utils/order'
+import { formatCashierStatsTime, hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, lastAbnormalRemark, matchApproveConfirmText, matchRejectHint, withdrawSourceLabel } from '@/utils/order'
 import { parseCstMs } from '@/utils/serverClock'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawPayMethodLabel } from '@/utils/product'
@@ -386,12 +391,12 @@ async function blacklistPayer() {
 
 async function markAbnormal() {
   if (!order.value) return
-  const input = await abnormalReasonDialogRef.value?.prompt(order.value.matchAbnormalRemark || '', !!order.value.matchAbnormalShowReceipt)
+  const input = await abnormalReasonDialogRef.value?.prompt(order.value.matchAbnormalRemark || '', !!order.value.matchAbnormalShowReceipt, !!order.value.matchAbnormalForbidUpload)
   const remark = input?.remark.trim() ?? ''
   if (!remark) return
   acting.value = 'abnormal'
   try {
-    await payApi.matchAbnormal(order.value.platformOrderNo, remark, order.value.status, input?.showReceiptUpload, input?.note)
+    await payApi.matchAbnormal(order.value.platformOrderNo, remark, order.value.status, input?.showReceiptUpload, input?.note, input?.forbidMemberUpload)
     ElMessage.success('已标记异常')
     visible.value = false
     emit('success')
