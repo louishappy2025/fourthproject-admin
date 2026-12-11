@@ -3,11 +3,20 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useTenantStore } from '@/stores/tenant'
 
+const route = useRoute()
+
+function applyTitle() {
+  document.title = route.name === 'Home' ? '新年快乐' : '收银台'
+}
+
+watch(() => route.name, applyTitle)
+
 onMounted(() => {
-  document.title = '收银台'
-  void useTenantStore().resolveByDomain()
+  applyTitle()
+  void useTenantStore().resolveByDomain().then(applyTitle)
 })
 </script>
