@@ -3,6 +3,13 @@ import http, { applyApiBaseUrl, getApiBaseUrl, setCashierTransportFailover } fro
 const PROBE_TIMEOUT_MS = 10000
 const MAX_DOMAINS = 10
 
+/** 配置文件缺失或不是域名列表时使用。站点上的 /api-domains.json 能解析出域名时，以文件为准。 */
+const DEFAULT_API_DOMAINS = [
+  'https://api.huixinpay.com',
+  'https://api.fydidi.com',
+  'https://api.haorenfu.com',
+]
+
 export class CashierApiUnreachableError extends Error {
   constructor() {
     super('网络异常，请切换网络后刷新重试')
@@ -51,10 +58,11 @@ function parseDomains(data: unknown): string[] {
 async function loadApiDomains(): Promise<string[]> {
   try {
     const res = await fetch(`/api-domains.json?t=${Date.now()}`, { cache: 'no-store' })
-    if (!res.ok) return []
-    return parseDomains(await res.json())
+    if (!res.ok) return DEFAULT_API_DOMAINS
+    const parsed = parseDomains(await res.json())
+    return parsed.length ? parsed : DEFAULT_API_DOMAINS
   } catch {
-    return []
+    return DEFAULT_API_DOMAINS
   }
 }
 
@@ -128,7 +136,7 @@ async function reportProbe(token: string, selectedDomain: string, results: Probe
   }
 }
 
-/** 有配置文件时测速并切换接口域名。没有配置文件时沿用当前地址。 */
+/** 测速并切换到第一个能通的接口域名。 */
 export async function ensureCashierApi(token: string): Promise<void> {
   const domains = await loadApiDomains()
   if (!domains.length) return
