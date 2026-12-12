@@ -1,5 +1,5 @@
 import http from './http'
-import type { CashierLine, CashierLineForm, CashierLineStatRange } from '@/types'
+import type { CashierApiLine, CashierLine, CashierLineForm, CashierLineStatRange } from '@/types'
 
 export const cashierLineApi = {
   list: (range: CashierLineStatRange = 'today') =>
@@ -24,4 +24,18 @@ export const cashierLineApi = {
   /** lineId 为 null 时清除线路，这些码商的拉单测试改用系统收银台域名 */
   assignCodeMerchants: (lineId: number | null, codeMerchantIds: number[]) =>
     http.post<{ updated: number }, { updated: number }>('/api/pay/cashier-lines/assign-code-merchants', { lineId, codeMerchantIds }),
+}
+
+export const cashierApiLineApi = {
+  list: (range: CashierLineStatRange = 'today') =>
+    http.get<CashierApiLine[], CashierApiLine[]>('/api/pay/cashier-api-lines', { params: { range } }),
+
+  create: (data: CashierLineForm) =>
+    http.post<CashierApiLine, CashierApiLine>('/api/pay/cashier-api-lines', data),
+
+  update: (id: number, data: CashierLineForm) =>
+    http.put<CashierApiLine, CashierApiLine>(`/api/pay/cashier-api-lines/${id}`, data),
+
+  delete: (id: number) =>
+    http.delete(`/api/pay/cashier-api-lines/${id}`),
 }

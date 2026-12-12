@@ -266,6 +266,8 @@ export interface Tenant {
   apiDomain?: string | null
   /** 未绑定线路时收银台链接使用的域名；空则无法生成收银台链接 */
   cashierDomain?: string | null
+  /** 告警飞机群 ID；空则不发告警 */
+  alertChatId?: string | null
   /** 结算币种 */
   currency?: string | null
   /** 币种小数位 */
@@ -294,6 +296,8 @@ export interface TenantForm {
   apiDomain?: string
   /** 可选；未绑定线路时收银台链接使用。编辑传空字符串表示清除 */
   cashierDomain?: string
+  /** 可选；告警飞机群 ID。编辑传空字符串表示清除 */
+  alertChatId?: string
   /** 结算币种，新建默认 CNY */
   currency?: string
   /** 业务时区，新建默认 Asia/Shanghai */
@@ -2350,6 +2354,24 @@ export interface CashierLineForm {
   domain: string
   status?: number
   remark?: string | null
+}
+
+/** 收银台 API 线路 GET /api/pay/cashier-api-lines */
+export interface CashierApiLine {
+  id: number
+  lineName: string
+  domain: string
+  status: number
+  remark?: string | null
+  probeCount?: number
+  failedCount?: number
+  selectedCount?: number
+  /** 不通率（%）；测速次数为 0 时为 null */
+  failRate?: number | null
+  /** 测速成功的平均耗时（毫秒） */
+  avgLatencyMs?: number | null
+  createdAt?: string
+  updatedAt?: string
 }
 
 /** 收银台加急客服 GET /api/system/cashier-support-staff */

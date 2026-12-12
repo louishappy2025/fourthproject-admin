@@ -57,6 +57,9 @@
             <span v-else>{{ row.cashierDomain }}</span>
           </template>
         </el-table-column>
+        <el-table-column label="告警飞机群" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.alertChatId || '—' }}</template>
+        </el-table-column>
         <el-table-column label="登录 IP" width="96" align="center">
           <template #default="{ row }">
             <el-tooltip v-if="row.loginIpCheckEnabled === false" content="该系统登录不再校验 IP 白名单" placement="top">
@@ -112,6 +115,10 @@
         <el-form-item label="收银台域名" prop="cashierDomain">
           <el-input v-model="form.cashierDomain" placeholder="可选，如 pay.example.com" />
           <div class="form-hint">商户或码商没绑线路时，收银台链接用这个域名。清空后，这些商户和码商无法再生成新链接</div>
+        </el-form-item>
+        <el-form-item label="告警飞机群" prop="alertChatId">
+          <el-input v-model="form.alertChatId" placeholder="可选，如 -1001234567890" />
+          <div class="form-hint">纯数字，可带负号。填写后，API 线路测速不通时往这个群发告警。需先把本系统机器人拉进该群。清空则不发告警</div>
         </el-form-item>
         <el-form-item label="国家">
           <el-select
@@ -256,6 +263,7 @@ const form = reactive<TenantForm>({
   domain: '',
   apiDomain: '',
   cashierDomain: '',
+  alertChatId: '',
   currency: 'CNY',
   timezone: 'Asia/Shanghai',
   locale: 'zh-CN',
@@ -355,6 +363,14 @@ const formRules = computed<FormRules>(() => ({
   currency: [{ required: true, message: '请选择结算币种', trigger: 'change' }],
   timezone: [{ required: true, message: '请选择业务时区', trigger: 'change' }],
   locale: [{ required: true, message: '请选择界面语言', trigger: 'change' }],
+  alertChatId: [{
+    validator: (_rule, value, callback) => {
+      const text = String(value ?? '').trim()
+      if (!text || /^-?\d+$/.test(text)) callback()
+      else callback(new Error('告警飞机群 ID 应为数字，如 -1001234567890'))
+    },
+    trigger: 'blur',
+  }],
   ...(!form.id
     ? {
         initAdminUsername: [{ required: true, message: '请输入初始管理员账号', trigger: 'blur' }],
@@ -397,6 +413,7 @@ async function openForm(row?: Tenant) {
       domain: row.domain ?? '',
       apiDomain: row.apiDomain ?? '',
       cashierDomain: row.cashierDomain ?? '',
+      alertChatId: row.alertChatId ?? '',
       currency: row.currency?.trim() || defaults.currency,
       timezone: row.timezone?.trim() || defaults.timezone,
       locale: row.locale?.trim() || defaults.locale,
@@ -414,6 +431,7 @@ async function openForm(row?: Tenant) {
       domain: '',
       apiDomain: '',
       cashierDomain: '',
+      alertChatId: '',
       currency: defaults.currency,
       timezone: defaults.timezone,
       locale: defaults.locale,
@@ -447,6 +465,7 @@ async function handleSave() {
           domain: form.domain.trim(),
           apiDomain: form.apiDomain?.trim() || '',
           cashierDomain: form.cashierDomain?.trim() || '',
+          alertChatId: form.alertChatId?.trim() || '',
           ...region,
           status: form.status,
           loginIpCheckEnabled: form.loginIpCheckEnabled !== false,
@@ -458,6 +477,7 @@ async function handleSave() {
           domain: form.domain.trim(),
           apiDomain: form.apiDomain?.trim() || '',
           cashierDomain: form.cashierDomain?.trim() || '',
+          alertChatId: form.alertChatId?.trim() || '',
           ...region,
           status: form.status,
           loginIpCheckEnabled: form.loginIpCheckEnabled !== false,

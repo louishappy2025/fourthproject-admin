@@ -3,15 +3,17 @@
     <div class="page-title-bar">
       <h2>收银台线路</h2>
       <div class="page-title-bar-actions">
-        <el-radio-group v-model="range" size="small" @change="loadData">
+        <el-radio-group v-if="tab === 'page'" v-model="range" size="small" @change="loadData">
           <el-radio-button value="today">今日</el-radio-button>
           <el-radio-button value="1h">最近1小时</el-radio-button>
           <el-radio-button value="24h">最近24小时</el-radio-button>
         </el-radio-group>
-        <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm(null)">新增线路</el-button>
+        <el-button v-if="tab === 'page' && canManage" type="primary" :icon="Plus" @click="openForm(null)">新增线路</el-button>
       </div>
     </div>
-    <p class="hint">商户收银台下单时，启用中的线路决定链接域名。未设置或线路停用时使用系统收银台域名；系统收银台域名也没配时，新链接无法生成。码商绑定的线路只用于拉单测试。域名被拦截时可以停用该线路，使用它的商户和码商会改用系统收银台域名。已经发出的链接不会变。打开率只统计已有结果的链接，尚未过期且未打开的不计入；低于 80% 标红。下单率只说明打开页面后有没有下单。</p>
+    <el-tabs v-model="tab">
+      <el-tab-pane label="收银台线路" name="page">
+    <p class="hint">商户收银台下单时，启用中的线路决定链接域名。未设置或线路停用时使用系统收银台域名；系统收银台域名也没配时，新链接无法生成。码商绑定的线路只用于拉单测试。会员上次链接超时仍未打开时，下次下单会自动换一条启用线路。域名被拦截时可以停用该线路，使用它的商户和码商会改用系统收银台域名。已经发出的链接不会变。页面请求或测速上报到达后台都算打开。打开率只统计已有结果的链接，尚未过期且未打开的不计入；低于 80% 标红。下单率只说明打开页面后有没有下单。</p>
 
     <div class="table-card">
       <el-table v-loading="loading" :data="list" stripe style="width: 100%">
@@ -95,6 +97,11 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
+      </el-tab-pane>
+      <el-tab-pane label="API 线路" name="api" lazy>
+        <CashierApiLinePanel />
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
@@ -103,6 +110,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { cashierLineApi } from '@/api/cashierLine'
+import CashierApiLinePanel from '@/views/pay/CashierApiLinePanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { CashierLine, CashierLineForm, CashierLineStatRange } from '@/types'
@@ -111,6 +119,7 @@ const authStore = useAuthStore()
 const { canWrite } = useTenantBusinessWrite()
 const canManage = computed(() => canWrite.value && authStore.hasPermission('pay.cashier_line.manage'))
 
+const tab = ref('page')
 const list = ref<CashierLine[]>([])
 const loading = ref(false)
 const statusSavingId = ref<number | null>(null)

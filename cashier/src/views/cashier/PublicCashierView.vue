@@ -1215,6 +1215,7 @@ import QRCode from 'qrcode'
 import { ElMessage } from 'element-plus'
 import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
+import { CashierApiUnreachableError, ensureCashierApi } from '@/utils/apiProbe'
 import { isProofImageFile, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
 import { getApiBaseUrl } from '@/api/http'
 import { formatCnyYuan } from '@/utils/amountFormat'
@@ -1249,7 +1250,11 @@ const token = computed(() => String(route.params.token || ''))
 
 const bootLoading = ref(true)
 const loadError = ref('')
-const loadErrorTitle = computed(() => (loadError.value.includes('支付受限') ? '支付受限' : '链接无效'))
+const loadErrorTitle = computed(() => {
+  if (loadError.value.includes('支付受限')) return '支付受限'
+  if (loadError.value === '网络异常，请切换网络后刷新重试') return '网络异常'
+  return '链接无效'
+})
 const session = ref<PublicCashierSession | null>(null)
 const realName = ref('')
 let namePrefillApplied = false
@@ -2222,9 +2227,12 @@ async function boot() {
   bootLoading.value = true
   loadError.value = ''
   try {
+    await ensureCashierApi(token.value)
     await refresh()
   } catch (err) {
-    loadError.value = axiosMessage(err, '收银台链接无效或已过期')
+    loadError.value = err instanceof CashierApiUnreachableError
+      ? err.message
+      : axiosMessage(err, '收银台链接无效或已过期')
   } finally {
     bootLoading.value = false
   }

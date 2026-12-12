@@ -5,7 +5,26 @@ declare module 'axios' {
     skipErrorToast?: boolean
     skipAuth?: boolean
     skipDateFormat?: boolean
+    cashierApiRetried?: boolean
   }
+}
+
+type CashierFailover = () => Promise<boolean>
+let cashierFailover: CashierFailover | null = null
+let cashierFailStreak = 0
+
+export function setCashierTransportFailover(fn: CashierFailover) {
+  cashierFailover = fn
+}
+
+function isCashierBusinessCall(url?: string) {
+  const path = url ?? ''
+  return path.includes('/api/public/cashier/') && !path.includes('/ping') && !path.includes('/api-probe')
+}
+
+function isTransportFailure(error: { response?: { status?: number } }) {
+  const status = error.response?.status
+  return status == null || status >= 500
 }
 
 const DEFAULT_API_BASE = import.meta.env.VITE_API_BASE_URL ?? ''
@@ -46,8 +65,34 @@ http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 })
 
 http.interceptors.response.use(
-  (response: AxiosResponse) => response.data as AxiosResponse,
-  (error) => Promise.reject(error),
+  (response: AxiosResponse) => {
+    if (isCashierBusinessCall(response.config?.url)) cashierFailStreak = 0
+    return response.data as AxiosResponse
+  },
+  async (error) => {
+    const config = error?.config as InternalAxiosRequestConfig | undefined
+    if (
+      config
+      && isCashierBusinessCall(config.url)
+      && isTransportFailure(error)
+      && !config.cashierApiRetried
+      && cashierFailover
+    ) {
+      cashierFailStreak += 1
+      if (cashierFailStreak >= 2) {
+        cashierFailStreak = 0
+        const switched = await cashierFailover().catch(() => false)
+        if (switched) {
+          config.cashierApiRetried = true
+          config.baseURL = getApiBaseUrl()
+          return http.request(config)
+        }
+      }
+    } else if (config && isCashierBusinessCall(config.url)) {
+      cashierFailStreak = 0
+    }
+    return Promise.reject(error)
+  },
 )
 
 export default http

@@ -154,6 +154,9 @@ function titleOf(item: SysConfig) {
   if (item.configKey === 'cashier.old_member_success_count') return '老会员成功次数门槛'
   if (item.configKey === 'cashier.forward_wait_seconds') return '未撮合等待秒数'
   if (item.configKey === 'cashier.auto_blacklist_unpaid_count') return '连续未付款自动拉黑'
+  if (item.configKey === 'cashier.line_switch_unopened_minutes') return '未打开自动换线路'
+  if (item.configKey === 'cashier.api_probe_alert_fail_rate') return 'API 线路不通告警比例'
+  if (item.configKey === 'cashier.api_probe_alert_min_samples') return 'API 线路告警最少测速次数'
   return item.configName || item.configKey
 }
 
@@ -165,6 +168,9 @@ function descOf(item: SysConfig) {
     || item.configKey === 'cashier.old_member_success_count'
     || item.configKey === 'cashier.forward_wait_seconds'
     || item.configKey === 'cashier.auto_blacklist_unpaid_count'
+    || item.configKey === 'cashier.line_switch_unopened_minutes'
+    || item.configKey === 'cashier.api_probe_alert_fail_rate'
+    || item.configKey === 'cashier.api_probe_alert_min_samples'
     || item.configKey === 'alipay_receipt.enabled'
     || item.configKey === 'alipay_receipt.gmail_address'
     || item.configKey === 'alipay_receipt.gmail_app_password'
@@ -183,6 +189,9 @@ function widgetOf(item: SysConfig) {
     item.configKey === 'cashier.match.max_cancel_count'
     || item.configKey === 'cashier.old_member_success_count'
     || item.configKey === 'cashier.auto_blacklist_unpaid_count'
+    || item.configKey === 'cashier.line_switch_unopened_minutes'
+    || item.configKey === 'cashier.api_probe_alert_fail_rate'
+    || item.configKey === 'cashier.api_probe_alert_min_samples'
   ) return 'number'
   return item.uiWidget || 'text'
 }
@@ -198,11 +207,16 @@ function propsOf(item: SysConfig): Record<string, unknown> {
 function numberProps(item: SysConfig) {
   const p = propsOf(item)
   const fallbackMin = item.configKey === 'cashier.auto_blacklist_unpaid_count'
+    || item.configKey === 'cashier.line_switch_unopened_minutes'
+    || item.configKey === 'cashier.api_probe_alert_fail_rate'
+    || item.configKey === 'cashier.api_probe_alert_min_samples'
     ? 0
     : item.configKey === 'cashier.match.max_cancel_count' || item.configKey === 'cashier.old_member_success_count'
       ? 1
       : undefined
-  const fallbackMax = item.configKey === 'cashier.auto_blacklist_unpaid_count' ? 100 : undefined
+  const fallbackMax = item.configKey === 'cashier.auto_blacklist_unpaid_count' || item.configKey === 'cashier.api_probe_alert_fail_rate'
+    ? 100
+    : undefined
   const step = numberOf(p.step) ?? 1
   const decimals = String(step).split('.')[1]?.length ?? 0
   return {
@@ -288,6 +302,15 @@ function templateHintOf(item: SysConfig): string {
   }
   if (item.configKey === 'cashier.auto_blacklist_unpaid_count') {
     return '同一付款方最近连续这么多笔已结束的收银台订单都是超时或取消时，再次点开始支付会被自动拉黑，并提示联系客服。代收成功会打断连续次数，审核失败不计入。填 0 关闭。删除黑名单或解除拉黑后，从当时重新计数'
+  }
+  if (item.configKey === 'cashier.line_switch_unopened_minutes') {
+    return '同一会员上次在某条线路拿到的收银台链接，超过这么多分钟仍未打开，下次下单自动换一条启用线路。0 表示关闭。没有会员标识时不切换。只影响新订单'
+  }
+  if (item.configKey === 'cashier.api_probe_alert_fail_rate') {
+    return '某条 API 线路最近 10 分钟测速不通的比例达到这个百分数时，往告警飞机群发消息。同一线路 30 分钟内只发一次。0 表示关闭。未配置告警飞机群时不发'
+  }
+  if (item.configKey === 'cashier.api_probe_alert_min_samples') {
+    return '最近 10 分钟某条 API 线路的测速次数少于此值时不告警，避免个别会员网络差误报'
   }
   if (item.configKey === 'security.login_lock_minutes') {
     return 'IP 被临时锁定的时长（分钟）。同一账号因密码或谷歌验证码累计错误被锁定时，锁定时长也用这个值'
