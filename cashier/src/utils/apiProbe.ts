@@ -5,9 +5,9 @@ const MAX_DOMAINS = 10
 
 /** 配置文件缺失或不是域名列表时使用。站点上的 /api-domains.json 能解析出域名时，以文件为准。 */
 const DEFAULT_API_DOMAINS = [
-  'https://api.huixinpay.com',
-  'https://api.fydidi.com',
   'https://api.haorenfu.com',
+  'https://api.didi1.com',
+  'https://api.didi2.com',
 ]
 
 export class CashierApiUnreachableError extends Error {
