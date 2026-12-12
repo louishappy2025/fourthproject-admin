@@ -1,22 +1,3 @@
-export interface PublicTenantInfo {
-  id: number
-  tenantCode: string
-  tenantName: string
-  systemName: string
-  domain: string
-  /** 专属接口域名；有值时后续请求改走这里 */
-  apiDomain?: string | null
-  status: number
-  /** 结算币种，未下发时按 CNY */
-  currency?: string | null
-  /** 0 或 2 */
-  currencyDigits?: number | null
-  /** 业务日切分时区，展示时间仍是北京时间 */
-  timezone?: string | null
-  /** 界面语言 */
-  locale?: string | null
-}
-
 /** GET /api/public/cashier/{token} */
 export type CashierPhase =
   | 'input_name'
@@ -76,6 +57,12 @@ export interface PublicCashierSession {
   expireAt?: string | null
   /** 服务端当前时间（东八区），用于倒计时校正浏览器时钟 */
   serverNow?: string | null
+  /** 结算币种，如 CNY、VND */
+  currency?: string | null
+  /** 金额小数位，0 或 2 */
+  currencyDigits?: number | null
+  /** 界面语言，如 zh-CN */
+  locale?: string | null
   phase: CashierPhase
   /** 仅 phase=input_name 且该用户曾输入过真实姓名时有值；H5 自动 start，不再让用户确认。支付宝UID 产品不返回 */
   knownRealName?: string | null

@@ -21,9 +21,4 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach(async () => {
-  const { useTenantStore } = await import('@/stores/tenant')
-  await useTenantStore().resolveByDomain()
-})
-
 export default router

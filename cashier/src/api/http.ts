@@ -56,14 +56,6 @@ export function applyApiBaseUrl(next: string | null | undefined) {
   http.defaults.baseURL = apiBaseUrl
 }
 
-http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  // 域名识别必须是简单跨域 GET，带上 Content-Type 会触发预检。
-  if ((config.url ?? '').includes('/api/public/tenant-info')) {
-    config.headers.delete('Content-Type')
-  }
-  return config
-})
-
 http.interceptors.response.use(
   (response: AxiosResponse) => {
     if (isCashierBusinessCall(response.config?.url)) cashierFailStreak = 0

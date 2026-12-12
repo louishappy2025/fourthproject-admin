@@ -1219,6 +1219,7 @@ import { CashierApiUnreachableError, ensureCashierApi } from '@/utils/apiProbe'
 import { isProofImageFile, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
 import { getApiBaseUrl } from '@/api/http'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import { applySettlementProfile } from '@/utils/settlement'
 import { isHttpLink } from '@/utils/order'
 import { nowMsWithSkew } from '@/utils/serverClock'
 import type { CashierPhase, CashierResubmitResult, PublicCashierSession } from '@/types'
@@ -1762,6 +1763,14 @@ function sanitizeSuggestedAmounts(raw: unknown): number[] {
 }
 
 function applySession(next: PublicCashierSession) {
+  const currency = next.currency?.trim()
+  if (currency) {
+    applySettlementProfile({
+      currency,
+      digits: next.currencyDigits === 0 ? 0 : 2,
+      locale: next.locale?.trim() || undefined,
+    })
+  }
   const prev = session.value
   if (prev && next.phase === 'input_name' && PAST_INPUT_PHASES.includes(prev.phase)) return
   rememberCreatedAt(next)
