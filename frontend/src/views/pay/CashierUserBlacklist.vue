@@ -16,6 +16,9 @@
       <el-form-item label="付款方">
         <el-input v-model="query.userName" placeholder="付款方标识" clearable style="width: 200px" />
       </el-form-item>
+      <el-form-item label="原因">
+        <el-input v-model="query.reason" placeholder="拉黑原因" clearable style="width: 200px" />
+      </el-form-item>
     </SearchBar>
 
     <div class="table-card">
@@ -34,8 +37,9 @@
           <template #default="{ row }">{{ operatorLabel(row.createdBy) }}</template>
         </el-table-column>
         <el-table-column label="创建时间" prop="createdAt" min-width="160" />
-        <el-table-column v-if="canManage" label="操作" width="90" fixed="right" align="center">
+        <el-table-column v-if="canManage" label="操作" width="120" fixed="right" align="center">
           <template #default="{ row }">
+            <el-button text type="warning" size="small" @click="openReason(row)">编辑</el-button>
             <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -62,6 +66,21 @@
         <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="reasonVisible" title="修改原因" width="460px" :close-on-click-modal="false">
+      <el-form label-width="96px">
+        <el-form-item label="付款方标识">
+          <span class="mono-text">{{ reasonUserName }}</span>
+        </el-form-item>
+        <el-form-item label="原因">
+          <el-input v-model="reasonText" type="textarea" :rows="3" maxlength="200" placeholder="留空则清空原因" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="reasonVisible = false">取消</el-button>
+        <el-button type="primary" :loading="reasonSaving" @click="handleReasonSave">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -83,7 +102,7 @@ const list = ref<CashierUserBlacklist[]>([])
 const total = ref(0)
 const loading = ref(false)
 const merchantOptions = ref<MerchantOption[]>([])
-const query = reactive<CashierUserBlacklistQuery>({ pageNumber: 1, pageSize: 20, userName: '' })
+const query = reactive<CashierUserBlacklistQuery>({ pageNumber: 1, pageSize: 20, userName: '', reason: '' })
 
 const dialogVisible = ref(false)
 const saving = ref(false)
@@ -96,6 +115,12 @@ const form = reactive<{ merchantId?: number; userName: string; reason: string }>
 const rules: FormRules = {
   userName: [{ required: true, message: '请输入付款方标识', trigger: 'blur' }],
 }
+
+const reasonVisible = ref(false)
+const reasonSaving = ref(false)
+const reasonId = ref<number | null>(null)
+const reasonUserName = ref('')
+const reasonText = ref('')
 
 function scopeLabel(row: CashierUserBlacklist) {
   if (row.merchantId == null) return '全部商户'
@@ -122,11 +147,13 @@ async function loadData() {
   loading.value = true
   try {
     const userName = query.userName?.trim()
+    const reason = query.reason?.trim()
     const res = await cashierBlacklistApi.getList({
       pageNumber: query.pageNumber,
       pageSize: query.pageSize,
       merchantId: query.merchantId || undefined,
       userName: userName || undefined,
+      reason: reason || undefined,
     })
     list.value = res.records ?? []
     total.value = res.totalRow ?? res.total ?? 0
@@ -141,6 +168,7 @@ function onReset() {
   query.pageSize = 20
   query.merchantId = undefined
   query.userName = ''
+  query.reason = ''
   loadData()
 }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
@@ -167,6 +195,27 @@ async function handleSave() {
     loadData()
   } finally {
     saving.value = false
+  }
+}
+
+function openReason(row: CashierUserBlacklist) {
+  reasonId.value = row.id
+  reasonUserName.value = row.userName
+  reasonText.value = row.reason ?? ''
+  reasonVisible.value = true
+}
+
+async function handleReasonSave() {
+  if (reasonId.value == null) return
+  reasonSaving.value = true
+  try {
+    const updated = await cashierBlacklistApi.updateReason(reasonId.value, reasonText.value.trim())
+    const index = list.value.findIndex(item => item.id === reasonId.value)
+    if (index >= 0) list.value[index] = updated
+    ElMessage.success('原因已更新')
+    reasonVisible.value = false
+  } finally {
+    reasonSaving.value = false
   }
 }
 

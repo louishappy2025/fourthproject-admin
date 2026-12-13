@@ -13,6 +13,12 @@ export const cashierBlacklistApi = {
   create: (data: CashierUserBlacklistForm) =>
     http.post<CashierUserBlacklist, CashierUserBlacklist>('/api/cashier/user-blacklist', data),
 
+  updateReason: (id: number, reason: string) =>
+    http.put<CashierUserBlacklist, CashierUserBlacklist>(
+      `/api/cashier/user-blacklist/${id}/reason`,
+      { reason },
+    ),
+
   delete: (id: number) =>
     http.delete(`/api/cashier/user-blacklist/${id}`),
 

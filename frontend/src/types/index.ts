@@ -3226,6 +3226,7 @@ export interface CashierUserBlacklistQuery {
   pageSize?: number
   merchantId?: number
   userName?: string
+  reason?: string
 }
 
 export interface CashierUserBlacklistForm {
