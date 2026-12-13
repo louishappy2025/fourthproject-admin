@@ -587,6 +587,59 @@ export interface CashierOrderStats {
 
 export type CashierOrderStatsQuery = Omit<PayOrderQuery, 'pageNumber' | 'pageSize'>
 
+/** 收银台会员行为漏斗 GET /api/pay/cashier-events/funnel */
+export interface CashierEventFunnelRow {
+  finalStatus: string
+  finalStatusLabel: string
+  sessionCount: number
+  openedCount: number
+  events: Record<string, number>
+}
+
+export interface CashierEventFunnel {
+  startAt?: string | null
+  endAt?: string | null
+  rows: CashierEventFunnelRow[]
+  total: CashierEventFunnelRow
+  eventLabels: Record<string, string>
+}
+
+export interface CashierEventFunnelQuery {
+  startAt?: string
+  endAt?: string
+  merchantId?: number
+  lineId?: number
+}
+
+/** 单个收银台订单的会员行为 GET /api/pay/cashier-events/timeline */
+export interface CashierEventTimelineItem {
+  type: string
+  label: string
+  source?: string | null
+  occurredAt?: string | null
+  durationMs?: number | null
+  clientIp?: string | null
+}
+
+export interface CashierEventTimeline {
+  platformOrderNo: string
+  merchantOrderNo?: string | null
+  merchantId?: number | null
+  amount?: number | null
+  userName?: string | null
+  lineId?: number | null
+  apiDomain?: string | null
+  finalStatus?: string | null
+  finalStatusLabel?: string | null
+  finalAt?: string | null
+  createdAt?: string | null
+  openedAt?: string | null
+  openedIp?: string | null
+  openedUa?: string | null
+  eventsPurged?: boolean | null
+  events: CashierEventTimelineItem[]
+}
+
 /** 支付宝电子回单邮件 GET /api/cashier/receipt-mails */
 export interface ReceiptMail {
   id: number

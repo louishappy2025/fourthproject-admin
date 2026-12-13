@@ -47,6 +47,7 @@
           </template>
           <el-menu-item index="/pay/orders">支付订单</el-menu-item>
           <el-menu-item index="/pay/cashier-orders">收银台订单</el-menu-item>
+          <el-menu-item index="/pay/cashier-events">会员行为</el-menu-item>
           <el-menu-item index="/pay/cashier-review">实时审单</el-menu-item>
           <el-menu-item index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
           <el-menu-item index="/pay/cashier-members">收银台会员</el-menu-item>
@@ -154,6 +155,7 @@
           </template>
           <el-menu-item v-if="showPayOrders"    index="/pay/orders">支付订单</el-menu-item>
           <el-menu-item v-if="showPayOrders"    index="/pay/cashier-orders">收银台订单</el-menu-item>
+          <el-menu-item v-if="showPayOrders"    index="/pay/cashier-events">会员行为</el-menu-item>
           <el-menu-item v-if="showCashierReview" index="/pay/cashier-review">实时审单</el-menu-item>
           <el-menu-item v-if="showCashierBlacklist" index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
           <el-menu-item v-if="showCashierMember" index="/pay/cashier-members">收银台会员</el-menu-item>

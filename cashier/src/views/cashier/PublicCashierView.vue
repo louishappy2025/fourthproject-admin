@@ -108,7 +108,7 @@
               <span>订单号</span>
               <strong>
                 {{ displayOrderNo || '-' }}
-                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo)">复制</button>
+                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo, 'copy_order_no')">复制</button>
               </strong>
             </div>
             <div class="expire-row">
@@ -136,7 +136,7 @@
               <div v-if="resubmitPayee?.accountName">{{ resubmitPayee.accountName }}</div>
               <div v-if="resubmitPayee?.accountNo" class="resubmit-payee-no">
                 <strong>{{ resubmitPayee.accountNo }}</strong>
-                <button type="button" @click="copyText(resubmitPayee.accountNo)">复制</button>
+                <button type="button" @click="copyText(resubmitPayee.accountNo, 'copy_account')">复制</button>
               </div>
               <div v-if="resubmitPayee?.transferAmount != null">应转 {{ formatCnyYuan(resubmitPayee.transferAmount) }}</div>
             </div>
@@ -180,7 +180,7 @@
 
         <section v-else-if="proofSubmitted" class="page-body page-review">
           <div class="wait-hero">
-            <button v-if="displayOrderNo" type="button" class="review-hero-clip" aria-label="复制订单号" @click="copyText(displayOrderNo)">
+            <button v-if="displayOrderNo" type="button" class="review-hero-clip" aria-label="复制订单号" @click="copyText(displayOrderNo, 'copy_order_no')">
               <svg viewBox="2.6 2.6 34.4 38.9" width="22" height="22" aria-hidden="true">
                 <mask id="review-clip-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="44">
                   <rect x="2.6" y="6.3" width="34.4" height="35.2" rx="6.5" fill="#fff" />
@@ -193,7 +193,7 @@
             <p class="wait-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
             <p class="wait-hero-order">
               订单号：{{ displayOrderNo || '-' }}
-              <button v-if="displayOrderNo" type="button" class="wait-hero-copy" @click="copyText(displayOrderNo)">复制</button>
+              <button v-if="displayOrderNo" type="button" class="wait-hero-copy" @click="copyText(displayOrderNo, 'copy_order_no')">复制</button>
             </p>
           </div>
 
@@ -213,7 +213,7 @@
             </div>
             <div class="pay-row">
               <span class="pay-row-l">订单金额</span>
-              <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount))">
+              <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount), 'copy_amount')">
                 <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
               </button>
             </div>
@@ -267,7 +267,7 @@
                   我已发送回单
                 </button>
               </div>
-              <button type="button" class="receipt-tutorial" @click="showReceiptTutorial = true">
+              <button type="button" class="receipt-tutorial" @click="openReceiptTutorial">
                 <svg viewBox="3.6 2.1 59.7 45.9" width="28" height="28" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M33.5 10.6C30.5 8 24 5 17.2 4.8 12 4.7 6.1 5 6.1 10.4v31.4c2.9-1.2 7.4-1.9 10.4-1.9 3.5 0 7 .7 10 2 2.5 1.1 5 2.3 7 3.7 2-1.4 4.5-2.6 7-3.7 3-1.3 6.5-2 10-2 3 0 7.5.7 10.5 1.9V10.4C61 5 55 4.7 49.8 4.8 43 5 36.5 8 33.5 10.6z" />
                   <path d="M33.5 10.6v35" />
@@ -356,7 +356,7 @@
           <p class="amount">{{ formatCnyYuan(session.amount) }}</p>
           <p v-if="displayOrderNo" class="order-line">
             订单号 {{ displayOrderNo }}
-            <button type="button" class="copy-link" @click="copyText(displayOrderNo)">复制</button>
+            <button type="button" class="copy-link" @click="copyText(displayOrderNo, 'copy_order_no')">复制</button>
           </p>
           <div class="name-panel">
             <label class="field-label" for="cashier-real-name">{{ nameConfirmRequired ? '请确认您的真实姓名' : '首次充值，请输入您的真实姓名' }}</label>
@@ -395,7 +395,7 @@
             <p class="pay-hero-amount">{{ formatCnyYuan(payAmount) }}</p>
             <p class="pay-hero-order">
               订单号：{{ displayOrderNo || '-' }}
-              <button v-if="displayOrderNo" type="button" class="pay-hero-copy" @click="copyText(displayOrderNo)">
+              <button v-if="displayOrderNo" type="button" class="pay-hero-copy" @click="copyText(displayOrderNo, 'copy_order_no')">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="8" y="8" width="11" height="13" rx="2" />
                   <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" />
@@ -429,13 +429,13 @@
             </div>
             <div class="pay-row">
               <span class="pay-row-l"><img src="/cashier/icon-user.svg" class="row-ico" alt="">收款姓名</span>
-              <button type="button" class="pay-row-r copy-val" @click="copyText(session.accountName || '')">
+              <button type="button" class="pay-row-r copy-val" @click="copyText(session.accountName || '', 'copy_name')">
                 <strong>{{ session.accountName || '-' }}</strong><em>复制</em>
               </button>
             </div>
             <div v-if="showAccountRow" class="pay-row">
               <span class="pay-row-l"><img src="/cashier/icon-card.svg" class="row-ico" alt="">{{ isAlipayMatch ? '支付宝账号' : '收款账户' }}</span>
-              <button type="button" class="pay-row-r copy-val" @click="copyText(session.accountNo || '')">
+              <button type="button" class="pay-row-r copy-val" @click="copyText(session.accountNo || '', 'copy_account')">
                 <strong class="card-no">{{ session.accountNo || '-' }}</strong><em>复制</em>
               </button>
             </div>
@@ -447,7 +447,7 @@
             </div>
             <div class="pay-row">
               <span class="pay-row-l"><img src="/cashier/icon-bill.svg" class="row-ico" alt="">订单金额</span>
-              <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount))">
+              <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount), 'copy_amount')">
                 <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong><em>复制</em>
               </button>
             </div>
@@ -470,8 +470,8 @@
               <span class="payee-qr-corner is-tr"></span>
               <span class="payee-qr-corner is-bl"></span>
               <span class="payee-qr-corner is-br"></span>
-              <img v-if="codeQrImageUrl" class="payee-qr-img" :src="codeQrImageUrl" alt="支付宝收款码">
-              <img v-else-if="payeeQrDataUrl" class="payee-qr-img" :src="payeeQrDataUrl" alt="支付宝收款码">
+              <img v-if="codeQrImageUrl" class="payee-qr-img" :src="codeQrImageUrl" alt="支付宝收款码" @contextmenu="onSaveQr" @touchstart.passive="onQrPressStart" @touchend="onQrPressEnd" @touchcancel="onQrPressEnd">
+              <img v-else-if="payeeQrDataUrl" class="payee-qr-img" :src="payeeQrDataUrl" alt="支付宝收款码" @contextmenu="onSaveQr" @touchstart.passive="onQrPressStart" @touchend="onQrPressEnd" @touchcancel="onQrPressEnd">
               <img v-if="!codeQrImageUrl" class="payee-qr-logo" src="/cashier/icon-ali.svg" alt="">
             </div>
             <p class="payee-qr-hint">使用支付宝扫码付款</p>
@@ -531,7 +531,7 @@
 
           <div class="native-order">
             <span>订单号：{{ displayOrderNo || '-' }}</span>
-            <button v-if="displayOrderNo" type="button" class="native-copy-pill" @click="copyText(displayOrderNo)">复制</button>
+            <button v-if="displayOrderNo" type="button" class="native-copy-pill" @click="copyText(displayOrderNo, 'copy_order_no')">复制</button>
           </div>
 
           <div class="native-rules">
@@ -560,7 +560,7 @@
             </div>
             <div class="pay-row">
               <span class="pay-row-l">订单金额</span>
-              <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount))">
+              <button type="button" class="pay-row-r copy-val" @click="copyText(String(payAmount), 'copy_amount')">
                 <strong class="amt-red">{{ formatCnyYuan(payAmount) }}</strong>
                 <em class="copy-pill">复制</em>
               </button>
@@ -609,7 +609,7 @@
             <p class="wait-hero-amount">{{ formatCnyYuan(session.amount) }}</p>
             <p class="wait-hero-order">
               订单号：{{ displayOrderNo || '-' }}
-              <button v-if="displayOrderNo" type="button" class="wait-hero-copy" @click="copyText(displayOrderNo)">复制</button>
+              <button v-if="displayOrderNo" type="button" class="wait-hero-copy" @click="copyText(displayOrderNo, 'copy_order_no')">复制</button>
             </p>
           </div>
 
@@ -696,7 +696,7 @@
               <span><img src="/cashier/icon-bill.svg" alt="">订单号</span>
               <strong>
                 {{ displayOrderNo || '-' }}
-                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo)">复制</button>
+                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo, 'copy_order_no')">复制</button>
               </strong>
             </div>
             <div class="success-row">
@@ -774,7 +774,7 @@
               <span>订单号</span>
               <strong>
                 {{ displayOrderNo || '-' }}
-                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo)">复制</button>
+                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo, 'copy_order_no')">复制</button>
               </strong>
             </div>
             <div class="expire-row">
@@ -859,7 +859,7 @@
               <span>订单号</span>
               <strong>
                 {{ displayOrderNo || '-' }}
-                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo)">复制</button>
+                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo, 'copy_order_no')">复制</button>
               </strong>
             </div>
             <div class="success-row">
@@ -922,7 +922,7 @@
               <span>订单号</span>
               <strong>
                 {{ displayOrderNo || '-' }}
-                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo)">复制</button>
+                <button v-if="displayOrderNo" type="button" @click="copyText(displayOrderNo, 'copy_order_no')">复制</button>
               </strong>
             </div>
             <div class="expire-row">
@@ -1151,7 +1151,7 @@
             </div>
             <button type="button" class="receipt-pop-hit receipt-pop-open" aria-label="打开支付宝App发送电子回单" @click="openAlipayApp"></button>
             <button type="button" class="receipt-pop-hit receipt-pop-sent" aria-label="我已发送回单" @click="confirmPopupReceiptSent"></button>
-            <button type="button" class="receipt-pop-hit receipt-pop-tutorial" aria-label="查看操作教程" @click="showReceiptTutorial = true"></button>
+            <button type="button" class="receipt-pop-hit receipt-pop-tutorial" aria-label="查看操作教程" @click="openReceiptTutorial"></button>
           </div>
         </div>
 
@@ -1216,6 +1216,7 @@ import { ElMessage } from 'element-plus'
 import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { CashierApiUnreachableError, ensureCashierApi } from '@/utils/apiProbe'
+import { noteCashierPhase, startCashierEvents, stopCashierEvents, trackCashierEvent } from '@/utils/cashierEvents'
 import { isProofImageFile, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
 import { getApiBaseUrl } from '@/api/http'
 import { formatCnyYuan } from '@/utils/amountFormat'
@@ -1763,6 +1764,7 @@ function sanitizeSuggestedAmounts(raw: unknown): number[] {
 }
 
 function applySession(next: PublicCashierSession) {
+  noteCashierPhase(next.phase)
   const currency = next.currency?.trim()
   if (currency) {
     applySettlementProfile({
@@ -2084,6 +2086,7 @@ function confirmPopupReceiptSent() {
 }
 
 function openAlipayApp() {
+  trackCashierEvent('open_alipay')
   const link = proofNotRequired.value ? session.value?.qrLink?.trim() : ''
   if (link) {
     window.location.href = link
@@ -2140,9 +2143,34 @@ async function confirmRematch() {
   }
 }
 
-async function copyText(text: string) {
+function openReceiptTutorial() {
+  showReceiptTutorial.value = true
+  trackCashierEvent('view_tutorial')
+}
+
+let saveQrAt = 0
+let qrPressTimer = 0
+
+function onSaveQr() {
+  const now = Date.now()
+  if (now - saveQrAt < 800) return
+  saveQrAt = now
+  trackCashierEvent('save_qr')
+}
+
+function onQrPressStart() {
+  window.clearTimeout(qrPressTimer)
+  qrPressTimer = window.setTimeout(onSaveQr, 500)
+}
+
+function onQrPressEnd() {
+  window.clearTimeout(qrPressTimer)
+}
+
+async function copyText(text: string, eventType?: 'copy_name' | 'copy_account' | 'copy_amount' | 'copy_order_no') {
   const value = text.trim()
   if (!value) return
+  if (eventType) trackCashierEvent(eventType)
   try {
     await navigator.clipboard.writeText(value)
     ElMessage.success('已复制')
@@ -2238,6 +2266,8 @@ async function boot() {
   try {
     await ensureCashierApi(token.value)
     await refresh()
+    startCashierEvents(token.value)
+    noteCashierPhase(session.value?.phase)
   } catch (err) {
     loadError.value = err instanceof CashierApiUnreachableError
       ? err.message
@@ -2433,6 +2463,8 @@ onMounted(() => {
   window.addEventListener('focus', resumeLiveSession)
 })
 onBeforeUnmount(() => {
+  stopCashierEvents()
+  window.clearTimeout(qrPressTimer)
   document.removeEventListener('visibilitychange', resumeLiveSession)
   window.removeEventListener('pageshow', resumeLiveSession)
   window.removeEventListener('focus', resumeLiveSession)

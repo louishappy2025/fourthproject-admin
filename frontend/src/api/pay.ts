@@ -9,6 +9,9 @@ import type {
   CashierOrderStats,
   CashierOrderStatsQuery,
   CashierReviewQueue,
+  CashierEventFunnel,
+  CashierEventFunnelQuery,
+  CashierEventTimeline,
   PayCashierCreateRequest,
   CashierCreateResponse,
   AvailableChannel,
@@ -32,6 +35,15 @@ export const payApi = {
 
   getCashierOrdersStats: (params: CashierOrderStatsQuery, skipErrorToast = false) =>
     http.get<CashierOrderStats, CashierOrderStats>('/api/pay/cashier-orders/stats', { params, skipErrorToast }),
+
+  getCashierEventFunnel: (params: CashierEventFunnelQuery) =>
+    http.get<CashierEventFunnel, CashierEventFunnel>('/api/pay/cashier-events/funnel', { params }),
+
+  getCashierEventTimeline: (platformOrderNo: string) =>
+    http.get<CashierEventTimeline, CashierEventTimeline>('/api/pay/cashier-events/timeline', {
+      params: { platformOrderNo },
+      skipErrorToast: true,
+    }),
 
   listWithdrawSourceTenants: () =>
     http.get<SourceSystemOption[], SourceSystemOption[]>('/api/pay/cashier-orders/withdraw-source-tenants'),

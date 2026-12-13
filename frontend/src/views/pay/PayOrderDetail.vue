@@ -196,6 +196,10 @@
           </div>
         </div>
 
+        <div v-if="showCashierEvents" class="detail-card full-width">
+          <CashierEventTimeline :platform-order-no="platformOrderNo" />
+        </div>
+
         <div v-if="!cashierOrder && refunds.length" class="detail-card full-width">
           <div class="detail-card-title">退款记录</div>
           <el-table :data="refunds" size="small" border>
@@ -556,6 +560,7 @@ import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
+import CashierEventTimeline from '@/views/pay/components/CashierEventTimeline.vue'
 import { payApi, proofFileNames } from '@/api/pay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
@@ -571,6 +576,7 @@ const canViewReceipt = computed(() => authStore.hasPermission('cashier.receipt_m
 const visible = ref(false)
 const loading = ref(false)
 const cashierOrder = ref(false)
+const showCashierEvents = computed(() => cashierOrder.value || !!order.value?.cashierUrl)
 const order = ref<PayOrder | null>(null)
 const receiptMailRef = ref<InstanceType<typeof ReceiptMailPreviewDialog> | null>(null)
 const platformOrderNo = ref('')
