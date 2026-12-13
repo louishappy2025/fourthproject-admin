@@ -242,6 +242,11 @@
             </div>
           </template>
         </el-table-column>
+        <el-table-column label="备注" prop="remark" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="text-muted">{{ row.remark || '-' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="时间" min-width="190">
           <template #default="{ row }">
             <div class="time-col">
