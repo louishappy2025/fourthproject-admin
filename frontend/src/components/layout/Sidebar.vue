@@ -32,6 +32,10 @@
           <el-icon><Grid /></el-icon>
           <template #title>租户管理</template>
         </el-menu-item>
+        <el-menu-item index="/platform/cashier-crypto">
+          <el-icon><Lock /></el-icon>
+          <template #title>收银台加密</template>
+        </el-menu-item>
 
         <!-- 数据概览 -->
         <el-menu-item index="/dashboard">
@@ -263,7 +267,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useTenantStore } from '@/stores/tenant'
 import {
   DataLine, CreditCard, Document, TrendCharts,
-  Setting, Tools, Monitor, Money, Grid, VideoPlay,
+  Setting, Tools, Monitor, Money, Grid, Lock, VideoPlay,
 } from '@element-plus/icons-vue'
 
 const appStore = useAppStore()

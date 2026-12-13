@@ -1219,6 +1219,7 @@ import { CashierApiUnreachableError, ensureCashierApi } from '@/utils/apiProbe'
 import { noteCashierPhase, startCashierEvents, stopCashierEvents, trackCashierEvent } from '@/utils/cashierEvents'
 import { isProofImageFile, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
 import { getApiBaseUrl } from '@/api/http'
+import { cashierCryptoEnabled, cashierFetch } from '@/utils/cashierCrypto'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { applySettlementProfile } from '@/utils/settlement'
 import { isHttpLink } from '@/utils/order'
@@ -1370,13 +1371,44 @@ const displayPayerName = computed(() => {
 })
 const isAlipayMatch = computed(() => detectAlipayPayee(session.value))
 const proofNotRequired = computed(() => session.value?.proofRequired === false)
-const codeQrImageUrl = computed(() => {
-  if (!proofNotRequired.value) return ''
-  const path = session.value?.qrImageUrl?.trim() || ''
-  if (!path) return ''
-  if (/^https?:\/\//i.test(path)) return path
-  return `${getApiBaseUrl()}${path}`
-})
+const codeQrImageUrl = ref('')
+let codeQrOwnedUrl = ''
+let codeQrSeq = 0
+
+function releaseCodeQr() {
+  if (!codeQrOwnedUrl) return
+  URL.revokeObjectURL(codeQrOwnedUrl)
+  codeQrOwnedUrl = ''
+}
+
+watch(
+  () => (proofNotRequired.value ? session.value?.qrImageUrl?.trim() || '' : ''),
+  async (path) => {
+    const seq = ++codeQrSeq
+    releaseCodeQr()
+    codeQrImageUrl.value = ''
+    if (!path) return
+    const absolute = /^https?:\/\//i.test(path) ? path : `${getApiBaseUrl()}${path}`
+    const apiPath = path.includes('/api/public/cashier/')
+      ? path.slice(path.indexOf('/api/public/cashier/'))
+      : ''
+    if (cashierCryptoEnabled() && apiPath) {
+      try {
+        const loaded = await cashierFetch(getApiBaseUrl(), apiPath)
+        if (seq !== codeQrSeq) return
+        if (loaded instanceof Blob) {
+          codeQrOwnedUrl = URL.createObjectURL(loaded)
+          codeQrImageUrl.value = codeQrOwnedUrl
+        }
+      } catch {
+        codeQrImageUrl.value = ''
+      }
+      return
+    }
+    if (seq !== codeQrSeq) return
+    codeQrImageUrl.value = absolute
+  },
+)
 const showAccountRow = computed(() => {
   if (proofNotRequired.value) return !!session.value?.accountNo?.trim()
   return !payeeQrUrl.value
@@ -2464,6 +2496,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   stopCashierEvents()
+  releaseCodeQr()
   window.clearTimeout(qrPressTimer)
   document.removeEventListener('visibilitychange', resumeLiveSession)
   window.removeEventListener('pageshow', resumeLiveSession)

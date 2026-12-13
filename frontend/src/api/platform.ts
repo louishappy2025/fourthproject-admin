@@ -1,5 +1,5 @@
 import http from './http'
-import type { Tenant, TenantForm, TenantQuery, TenantRegionOptions, PageResp } from '@/types'
+import type { CashierCryptoStats, Tenant, TenantForm, TenantQuery, TenantRegionOptions, PageResp } from '@/types'
 
 export const platformApi = {
   getTenants: (params?: TenantQuery) =>
@@ -16,4 +16,7 @@ export const platformApi = {
 
   deleteTenant: (id: number) =>
     http.delete<void, void>(`/api/platform/tenants/${id}`),
+
+  getCashierCryptoStats: (hours = 48) =>
+    http.get<CashierCryptoStats, CashierCryptoStats>('/api/platform/cashier-crypto/stats', { params: { hours } }),
 }

@@ -321,6 +321,20 @@ export interface TenantQuery {
   status?: number
 }
 
+/** GET /api/platform/cashier-crypto/stats */
+export interface CashierCryptoHourStat {
+  hour: string
+  plain: number
+  encrypted: number
+  rejected: number
+}
+
+export interface CashierCryptoStats {
+  encryptionRequired: boolean
+  keyIds: string[]
+  hours: CashierCryptoHourStat[]
+}
+
 /** GET /api/platform/tenants/region-options，国家预设不入库 */
 export interface TenantCountryOption {
   code: string

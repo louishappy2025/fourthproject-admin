@@ -330,6 +330,12 @@ const router = createRouter({
           component: () => import('@/views/platform/TenantList.vue'),
           meta: { title: '租户管理', icon: 'Grid', group: '平台管理', superAdminOnly: true },
         },
+        {
+          path: 'platform/cashier-crypto',
+          name: 'PlatformCashierCrypto',
+          component: () => import('@/views/platform/CashierCryptoStats.vue'),
+          meta: { title: '收银台加密', icon: 'Lock', group: '平台管理', superAdminOnly: true },
+        },
       ],
     },
     // 代理控制台（独立 layout）

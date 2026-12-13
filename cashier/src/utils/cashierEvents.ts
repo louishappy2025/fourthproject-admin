@@ -1,4 +1,5 @@
 import http, { getApiBaseUrl } from '@/api/http'
+import { cashierFetch } from '@/utils/cashierCrypto'
 
 /** 只上报页面操作。打开、下单、上传、取消等由后台接口自己记录。 */
 export type CashierClientEventType =
@@ -161,10 +162,10 @@ function payload(events: QueuedEvent[]) {
 function flushBeacon() {
   if (!queue.length || !token) return
   const batch = queue.splice(0, MAX_BATCH)
-  const body = new Blob([JSON.stringify(payload(batch))], { type: 'application/json' })
-  const base = getApiBaseUrl().replace(/\/+$/, '')
-  const ok = typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(`${base}${eventsUrl()}`, body)
-  if (!ok) queue.unshift(...batch)
+  const path = eventsUrl()
+  void cashierFetch(getApiBaseUrl(), path, { method: 'POST', json: payload(batch), keepalive: true }).catch(() => {
+    queue.unshift(...batch)
+  })
 }
 
 async function flushHttp() {
