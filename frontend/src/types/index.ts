@@ -469,9 +469,9 @@ export interface PayOrder {
   withdrawOrderNo?: string | null
   /** 撮合代付单所属系统 ID */
   withdrawTenantId?: number | null
-  /** 撮合代付单所属系统名称；共享代付单作为代付来源展示 */
+  /** 撮合代付单所属系统名称。当前系统的代付单为「本系统」，共享代付单为来源系统名称 */
   withdrawTenantName?: string | null
-  /** 本系统代付单的代付商户名称；共享代付单、转三方、码商收款号时为 null */
+  /** 本系统代付单的代付商户名称，与系统名拼成「本系统 · 商户」；共享代付单、转三方、码商收款号时为 null */
   withdrawMerchantName?: string | null
   /** 撮合代付单收款账户名 */
   withdrawAccountName?: string | null

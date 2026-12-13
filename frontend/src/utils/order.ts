@@ -18,11 +18,14 @@ export function lastAbnormalRemark(row: {
   return last
 }
 
-/** 代付来源：本系统代付单显示代付商户，共享代付单显示来源系统名称；都没有则不展示 */
+/** 代付来源：系统名和代付商户都有时显示「系统 · 商户」，只有系统名时只显示系统名；都没有则不展示 */
 export function withdrawSourceLabel(
   row: { withdrawMerchantName?: string | null; withdrawTenantName?: string | null },
 ) {
-  return row.withdrawMerchantName?.trim() || row.withdrawTenantName?.trim() || ''
+  const system = row.withdrawTenantName?.trim() || ''
+  const merchant = row.withdrawMerchantName?.trim() || ''
+  if (system && merchant) return `${system} · ${merchant}`
+  return system || merchant
 }
 
 /** 下拉里与当前系统相同的项显示为本系统 */
