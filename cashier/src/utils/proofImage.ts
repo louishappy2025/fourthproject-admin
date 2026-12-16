@@ -40,13 +40,9 @@ const COMPRESS_QUALITY = 0.8
 const COMPRESS_TARGET_BYTES = 1024 * 1024
 
 export async function prepareProofImage(file: File): Promise<File> {
-  let bitmap: ImageBitmap
+  let bitmap: ImageBitmap | null = null
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  } catch {
-    return file
-  }
-  try {
     const longEdge = Math.max(bitmap.width, bitmap.height)
     if (!longEdge) return file
     if (longEdge <= COMPRESS_MAX_EDGE && file.size <= COMPRESS_TARGET_BYTES) return file
@@ -65,8 +61,22 @@ export async function prepareProofImage(file: File): Promise<File> {
     if (!blob || blob.size <= 0) return file
     if (blob.size >= file.size && longEdge <= COMPRESS_MAX_EDGE) return file
     const base = file.name.replace(/\.[^.]+$/, '') || 'proof'
-    return new File([blob], `${base}.jpg`, { type: 'image/jpeg', lastModified: Date.now() })
+    const compressed = new File([blob], `${base}.jpg`, { type: 'image/jpeg', lastModified: Date.now() })
+    return compressed.size > 0 ? compressed : file
+  } catch {
+    return file
   } finally {
-    bitmap.close()
+    bitmap?.close()
+  }
+}
+
+/** 选图后立刻读进内存。相册引用稍后可能失效，空内容或读失败返回 null。 */
+export async function copyProofFile(file: File): Promise<File | null> {
+  try {
+    const bytes = await file.arrayBuffer()
+    if (bytes.byteLength === 0) return null
+    return new File([bytes], file.name || 'proof', { type: file.type })
+  } catch {
+    return null
   }
 }

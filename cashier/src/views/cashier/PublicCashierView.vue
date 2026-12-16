@@ -1217,7 +1217,7 @@ import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { CashierApiUnreachableError, ensureCashierApi } from '@/utils/apiProbe'
 import { noteCashierPhase, startCashierEvents, stopCashierEvents, trackCashierEvent } from '@/utils/cashierEvents'
-import { isProofImageFile, prepareProofImage, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
+import { copyProofFile, isProofImageFile, prepareProofImage, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
 import { getApiBaseUrl } from '@/api/http'
 import { cashierCryptoEnabled, cashierFetch } from '@/utils/cashierCrypto'
 import { formatCnyYuan } from '@/utils/amountFormat'
@@ -2438,16 +2438,28 @@ async function acceptProofFiles(picked: File[]) {
   if (picked.length > room) ElMessage.warning('最多上传5张凭证图片')
   let added = 0
   for (const file of batch) {
-    if (!await isProofImageFile(file)) {
-      ElMessage.warning(PROOF_IMAGE_TYPE_MESSAGE)
+    let headerOk = false
+    try {
+      headerOk = await isProofImageFile(file)
+    } catch {
+      ElMessage.warning('图片读取失败，请重新选择截图后上传')
+      continue
+    }
+    if (!headerOk) {
+      ElMessage.warning(file.size === 0 ? '图片读取失败，请重新选择截图后上传' : PROOF_IMAGE_TYPE_MESSAGE)
       continue
     }
     const prepared = await prepareProofImage(file)
-    if (prepared.size > PROOF_MAX_BYTES) {
+    const stored = await copyProofFile(prepared)
+    if (!stored) {
+      ElMessage.warning('图片读取失败，请重新选择截图后上传')
+      continue
+    }
+    if (stored.size > PROOF_MAX_BYTES) {
       ElMessage.warning('凭证图片大小不能超过 5MB')
       continue
     }
-    proofItems.value.push({ id: ++proofSeq, file: prepared, url: URL.createObjectURL(prepared) })
+    proofItems.value.push({ id: ++proofSeq, file: stored, url: URL.createObjectURL(stored) })
     added += 1
   }
   if (!added) return
@@ -2476,7 +2488,13 @@ async function submitProof(files: File[]) {
     const fallback = httpStatus(err) === 413
       ? '上传图片过大：单张不能超过 5MB，请压缩或减少张数后重试'
       : '上传失败，请重试'
-    ElMessage.error(axiosMessage(err, fallback))
+    const msg = axiosMessage(err, fallback)
+    if (httpStatus(err) === 400 && msg.includes('请上传支付凭证')) {
+      clearProofPreview()
+      ElMessage.error('图片已失效，请重新选择截图后上传')
+      return
+    }
+    ElMessage.error(msg)
   } finally {
     uploading.value = false
   }
