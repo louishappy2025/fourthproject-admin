@@ -1217,7 +1217,7 @@ import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { CashierApiUnreachableError, ensureCashierApi } from '@/utils/apiProbe'
 import { noteCashierPhase, startCashierEvents, stopCashierEvents, trackCashierEvent } from '@/utils/cashierEvents'
-import { isProofImageFile, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
+import { isProofImageFile, prepareProofImage, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
 import { getApiBaseUrl } from '@/api/http'
 import { cashierCryptoEnabled, cashierFetch } from '@/utils/cashierCrypto'
 import { formatCnyYuan } from '@/utils/amountFormat'
@@ -2442,11 +2442,12 @@ async function acceptProofFiles(picked: File[]) {
       ElMessage.warning(PROOF_IMAGE_TYPE_MESSAGE)
       continue
     }
-    if (file.size > PROOF_MAX_BYTES) {
+    const prepared = await prepareProofImage(file)
+    if (prepared.size > PROOF_MAX_BYTES) {
       ElMessage.warning('凭证图片大小不能超过 5MB')
       continue
     }
-    proofItems.value.push({ id: ++proofSeq, file, url: URL.createObjectURL(file) })
+    proofItems.value.push({ id: ++proofSeq, file: prepared, url: URL.createObjectURL(prepared) })
     added += 1
   }
   if (!added) return
@@ -2472,7 +2473,10 @@ async function submitProof(files: File[]) {
     }
     await refresh({ force: true })
   } catch (err) {
-    ElMessage.error(axiosMessage(err, '上传失败，请重试'))
+    const fallback = httpStatus(err) === 413
+      ? '上传图片过大：单张不能超过 5MB，请压缩或减少张数后重试'
+      : '上传失败，请重试'
+    ElMessage.error(axiosMessage(err, fallback))
   } finally {
     uploading.value = false
   }
