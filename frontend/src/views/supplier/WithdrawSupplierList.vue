@@ -143,6 +143,22 @@
           </ul>
         </el-alert>
         <el-alert
+          v-if="isShunshiDf"
+          type="info"
+          :closable="false"
+          show-icon
+          class="adapter-alert"
+          title="顺势代付（shunshi_df）配置"
+        >
+          <ul class="adapter-hints">
+            <li>与精英、新支付宝代付同为通用 DfApi 协议：POST form，MD5 大写，金额单位元</li>
+            <li><strong>商户标识</strong>填 mchid，<strong>密钥</strong>填 apikey</li>
+            <li>下单/查单/余额地址分别为 <code>https://shapi.shunshi7799.top/v1/dfapi/add</code>、<code>/v1/dfapi/query_order</code>、<code>/v1/dfapi/query_balance</code>（余额单位：元）</li>
+            <li>通道三方产品编号作为 cardtype：<code>0</code> 人民币银行卡，<code>6</code> 支付宝，<code>12</code> 支付宝付款码。留空默认 <code>6</code></li>
+            <li>回调地址填 <code>/api/thirdparty/withdraw/shunshi_df/callback</code>。refCode=3 成功，4/5 失败，0/1/2 处理中，成功应答小写 <code>success</code></li>
+          </ul>
+        </el-alert>
+        <el-alert
           v-if="isDongfengDf"
           type="info"
           :closable="false"
@@ -259,6 +275,7 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   zhongying_df: 'zhongying_df（众赢代付）',
   dfapi_df: 'dfapi_df（新支付宝代付）',
   jingying_df: 'jingying_df（精英代付）',
+  shunshi_df: 'shunshi_df（顺势代付）',
   xinhe_df: 'xinhe_df（信合汇通代付）',
   xinyinlian_df_v2: 'xinyinlian_df_v2（新银联代付V2）',
   g88_df: 'g88_df（G88代付）',
@@ -302,6 +319,7 @@ const callbackTypeOutsideCurrency = computed(() =>
 )
 const isDfapiDf = computed(() => form.callbackType === 'dfapi_df')
 const isJingyingDf = computed(() => form.callbackType === 'jingying_df')
+const isShunshiDf = computed(() => form.callbackType === 'shunshi_df')
 const isV9Withdraw = computed(() => form.callbackType === 'xinyinlian_df_v2' || form.callbackType === 'g88_df')
 const isDongfengDf = computed(() => form.callbackType === 'dongfeng_df')
 const isBoshiDf = computed(() => form.callbackType === 'boshi_df')

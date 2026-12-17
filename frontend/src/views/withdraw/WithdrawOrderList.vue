@@ -111,7 +111,7 @@
       </el-form-item>
     </SearchBar>
     <p v-if="query.supplierId || query.channelId" class="filter-hint">
-      按供应商或通道筛选时，不含尚未出款的已创建订单，以及收银台撮合中的订单。
+      按供应商或通道筛选时，不含尚未出款的已创建订单、收银台撮合中的订单，以及拆单父单。
     </p>
 
     <div v-loading="statsLoading" class="order-stats order-stats--cols-5">
