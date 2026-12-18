@@ -409,6 +409,10 @@ export interface PayOrder {
   channelSingleFee?: number
   cost?: number
   agentRate?: number
+  /** point=按点数，percent=按比例；历史订单为 point */
+  agentCommissionMode?: string | null
+  /** 代理单笔费快照，仅按比例时可能非 0 */
+  agentSingleFee?: number | null
   agentCommission?: number
   income?: number
   status: OrderStatus
@@ -831,6 +835,10 @@ export interface WithdrawOrder {
   channelSingleFee?: number
   cost?: number
   agentRate?: number
+  /** point=按点数，percent=按比例；历史订单为 point */
+  agentCommissionMode?: string | null
+  /** 代理单笔费快照，仅按比例时可能非 0 */
+  agentSingleFee?: number | null
   agentCommission?: number
   income?: number
   bankName?: string
@@ -1740,7 +1748,7 @@ export interface ProductMerchantRate {
   productDefaultRate?: number | null
   productDefaultSingleFee?: number | null
   agentPayRate?: number | null
-  /** 未绑定行预填：产品默认费率 + 代理费率 */
+  /** 未绑定行预填：产品默认费率；按点数代理再叠加代理费率，按比例不叠加 */
   suggestedRate?: number | null
   productAmountType?: string | null
   productMinAmount?: number | null
@@ -2962,10 +2970,17 @@ export interface Agent {
   id: number
   account: string
   balance: number
-  /** 代收代理佣金费率（小数，如 0.003 = 0.3%） */
+  /** point=按点数，percent=按比例 */
+  commissionMode?: string | null
+  commissionModeName?: string | null
+  /** 代收佣金。按点数是订单金额的费率（0.003 = 0.3%）；按比例是商户手续费的比例（0.2 = 20%） */
   payRate?: number | null
-  /** 代付代理佣金费率（小数） */
+  /** 代付佣金，含义同 payRate */
   withdrawRate?: number | null
+  /** 代收代理单笔费，仅按比例参与计算 */
+  paySingleFee?: number | null
+  /** 代付代理单笔费，仅按比例参与计算 */
+  withdrawSingleFee?: number | null
   /** U 充值汇率上浮（元/USDT，在商户上浮之上的代理加价） */
   usdtMarkup?: number | null
   status: number
@@ -2980,8 +2995,11 @@ export interface AgentForm {
   /** 新建必填；编辑时传则改密，不传保留原密码 */
   password?: string
   balance: number
+  commissionMode?: string | null
   payRate?: number | string | null
   withdrawRate?: number | string | null
+  paySingleFee?: number | null
+  withdrawSingleFee?: number | null
   usdtMarkup?: number | string | null
   status: number
   remark?: string | null

@@ -24,11 +24,14 @@
         <el-table-column label="余额" prop="balance" min-width="110" align="right">
           <template #default="{ row }"><span class="amount-blue">{{ formatCnyYuan(row.balance) }}</span></template>
         </el-table-column>
-        <el-table-column label="代收费率" min-width="90" align="right">
-          <template #default="{ row }">{{ formatRate(row.payRate) }}</template>
+        <el-table-column label="佣金方式" min-width="90">
+          <template #default="{ row }">{{ commissionModeLabel(row) }}</template>
         </el-table-column>
-        <el-table-column label="代付费率" min-width="90" align="right">
-          <template #default="{ row }">{{ formatRate(row.withdrawRate) }}</template>
+        <el-table-column label="代收佣金" min-width="140" align="right">
+          <template #default="{ row }">{{ formatCommission(row.payRate, row.paySingleFee, row.commissionMode) }}</template>
+        </el-table-column>
+        <el-table-column label="代付佣金" min-width="140" align="right">
+          <template #default="{ row }">{{ formatCommission(row.withdrawRate, row.withdrawSingleFee, row.commissionMode) }}</template>
         </el-table-column>
         <el-table-column label="U充值上浮" min-width="100" align="right">
           <template #default="{ row }">{{ row.usdtMarkup != null ? row.usdtMarkup : '-' }}</template>
@@ -57,8 +60,8 @@
       </PageTable>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑代理' : '新增代理'" width="520px">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑代理' : '新增代理'" width="560px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
         <el-form-item label="账号" prop="account">
           <el-input v-model="form.account" placeholder="请输入账号" :disabled="isEdit" />
         </el-form-item>
@@ -74,7 +77,14 @@
         <el-form-item label="余额">
           <el-input-number v-model="form.balance" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="代收费率">
+        <el-form-item label="佣金方式">
+          <el-radio-group v-model="form.commissionMode" @change="onCommissionModeChange">
+            <el-radio value="point">按点数</el-radio>
+            <el-radio value="percent">按比例</el-radio>
+          </el-radio-group>
+          <p class="form-hint">按点数：佣金 = 订单金额 × 费率。按比例：佣金 = 商户手续费 × 比例 + 代理单笔费。切换方式后请重新填写下面的数值，商户实际扣费不变。</p>
+        </el-form-item>
+        <el-form-item :label="percentMode ? '代收比例' : '代收费率'">
           <div class="rate-input">
             <el-input-number
               v-model="payRatePct"
@@ -82,14 +92,19 @@
               :max="99.99"
               :step="0.01"
               :precision="2"
-              placeholder="如 0.3 表示 0.3%"
+              :placeholder="percentMode ? '如 20 表示 20%' : '如 0.3 表示 0.3%'"
               style="width: 100%"
             />
             <span class="rate-suffix">%</span>
           </div>
-          <p class="form-hint">按百分比填写，如 0.3 表示 0.3%，须小于 100%。佣金从商户手续费中拆出，不另加；修改后商户实际扣费不变。</p>
+          <p v-if="percentMode" class="form-hint">抽取商户代收手续费的比例，如 20 表示 20%，须小于 100%。不校验名下商户费率。</p>
+          <p v-else class="form-hint">按百分比填写，如 0.3 表示 0.3%，须小于 100%。新费率不能高于名下商户的最低产品费率。</p>
         </el-form-item>
-        <el-form-item label="代付费率">
+        <el-form-item v-if="percentMode" label="代收单笔费">
+          <el-input-number v-model="form.paySingleFee" :min="0" :precision="2" style="width: 100%" />
+          <p class="form-hint">须大于等于 0，且小于名下每个商户的代收单笔费。名下有商户单笔费为 0 时只能填 0。</p>
+        </el-form-item>
+        <el-form-item :label="percentMode ? '代付比例' : '代付费率'">
           <div class="rate-input">
             <el-input-number
               v-model="withdrawRatePct"
@@ -97,12 +112,17 @@
               :max="99.99"
               :step="0.01"
               :precision="2"
-              placeholder="如 0.4 表示 0.4%"
+              :placeholder="percentMode ? '如 20 表示 20%' : '如 0.4 表示 0.4%'"
               style="width: 100%"
             />
             <span class="rate-suffix">%</span>
           </div>
-          <p class="form-hint">按百分比填写，如 0.4 表示 0.4%，须小于 100%。新费率不能高于名下商户的最低产品费率。</p>
+          <p v-if="percentMode" class="form-hint">抽取商户代付手续费的比例，如 20 表示 20%，须小于 100%。不校验名下商户费率。</p>
+          <p v-else class="form-hint">按百分比填写，如 0.4 表示 0.4%，须小于 100%。新费率不能高于名下商户的最低产品费率。</p>
+        </el-form-item>
+        <el-form-item v-if="percentMode" label="代付单笔费">
+          <el-input-number v-model="form.withdrawSingleFee" :min="0" :precision="2" style="width: 100%" />
+          <p class="form-hint">须大于等于 0，且小于名下每个商户的代付单笔费。名下有商户单笔费为 0 时只能填 0。</p>
         </el-form-item>
         <el-form-item label="U充值上浮">
           <el-input-number v-model="form.usdtMarkup" :min="0" :step="0.01" :precision="2" style="width: 100%" :placeholder="`如 0.20 ${moneyUnit()}/USDT`" />
@@ -149,7 +169,7 @@ import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { moneyUnit } from '@/utils/settlement'
 import type { Agent, AgentForm, AgentQuery } from '@/types'
 import { formatCnyYuan } from '@/utils/amountFormat'
-import { payMerchantRateError, pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
+import { pctInputToRate, rateToPctInput } from '@/utils/payMerchantRate'
 import { rejectLongPassword } from '@/utils/password'
 
 const authStore = useAuthStore()
@@ -188,12 +208,17 @@ const form = reactive({
   account: '',
   password: '',
   balance: 0,
+  commissionMode: 'point' as 'point' | 'percent',
   payRate: undefined as number | undefined,
   withdrawRate: undefined as number | undefined,
+  paySingleFee: 0,
+  withdrawSingleFee: 0,
   usdtMarkup: undefined as number | undefined,
   status: 1,
   remark: '',
 })
+const modeTouched = ref(false)
+const percentMode = computed(() => form.commissionMode === 'percent')
 const rules: FormRules = {
   account: [{ required: true, message: '请输入账号' }],
   password: [
@@ -220,6 +245,33 @@ function formatRate(rate?: number | null) {
   return `${(rate * 100).toFixed(2)}%`
 }
 
+function commissionModeLabel(row: Agent) {
+  if (row.commissionModeName) return row.commissionModeName
+  return row.commissionMode === 'percent' ? '按比例' : '按点数'
+}
+
+function formatCommission(rate?: number | null, singleFee?: number | null, mode?: string | null) {
+  const rateText = formatRate(rate)
+  if (mode !== 'percent' || singleFee == null || singleFee <= 0) return rateText
+  return `${rateText} + ${formatCnyYuan(singleFee)}`
+}
+
+function shareError(rate?: number) {
+  if (rate == null) return null
+  if (rate < 0 || rate >= 1) {
+    return percentMode.value
+      ? '代理比例须大于等于 0 且小于 100%（如 20 表示 20%）'
+      : '费率须大于等于 0 且小于 100%（如 0.3 表示 0.3%）'
+  }
+  return null
+}
+
+function onCommissionModeChange() {
+  modeTouched.value = true
+  form.payRate = undefined
+  form.withdrawRate = undefined
+}
+
 async function loadData() {
   loading.value = true
   try {
@@ -237,24 +289,32 @@ function openForm(row: Agent | null) {
   isEdit.value = !!row
   if (row) {
     editId.value = row.id
+    modeTouched.value = false
     Object.assign(form, {
       account: row.account,
       password: '',
       balance: row.balance,
+      commissionMode: row.commissionMode === 'percent' ? 'percent' : 'point',
       payRate: row.payRate ?? undefined,
       withdrawRate: row.withdrawRate ?? undefined,
+      paySingleFee: row.paySingleFee ?? 0,
+      withdrawSingleFee: row.withdrawSingleFee ?? 0,
       usdtMarkup: row.usdtMarkup ?? undefined,
       status: row.status,
       remark: row.remark ?? '',
     })
   } else {
     editId.value = 0
+    modeTouched.value = false
     Object.assign(form, {
       account: '',
       password: '',
       balance: 0,
+      commissionMode: 'point',
       payRate: undefined,
       withdrawRate: undefined,
+      paySingleFee: 0,
+      withdrawSingleFee: 0,
       usdtMarkup: undefined,
       status: 1,
       remark: '',
@@ -269,9 +329,14 @@ function buildPayload(): AgentForm {
     balance: form.balance,
     status: form.status,
   }
+  payload.commissionMode = form.commissionMode
   if (form.password) payload.password = form.password
   if (form.payRate != null) payload.payRate = form.payRate
   if (form.withdrawRate != null) payload.withdrawRate = form.withdrawRate
+  if (form.commissionMode === 'percent') {
+    payload.paySingleFee = form.paySingleFee ?? 0
+    payload.withdrawSingleFee = form.withdrawSingleFee ?? 0
+  }
   if (form.usdtMarkup != null) payload.usdtMarkup = form.usdtMarkup
   if (form.remark != null) payload.remark = form.remark || null
   return payload
@@ -280,9 +345,17 @@ function buildPayload(): AgentForm {
 async function handleSave() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
-  const rateError = payMerchantRateError(form.payRate ?? 0) || payMerchantRateError(form.withdrawRate ?? 0)
+  if (modeTouched.value && (form.payRate == null || form.withdrawRate == null)) {
+    ElMessage.warning(percentMode.value ? '切换佣金方式后请重新填写代收比例和代付比例' : '切换佣金方式后请重新填写代收费率和代付费率')
+    return
+  }
+  const rateError = shareError(form.payRate) || shareError(form.withdrawRate)
   if ((form.payRate != null || form.withdrawRate != null) && rateError) {
     ElMessage.warning(rateError)
+    return
+  }
+  if (percentMode.value && ((form.paySingleFee ?? 0) < 0 || (form.withdrawSingleFee ?? 0) < 0)) {
+    ElMessage.warning('代理单笔费不能为负数')
     return
   }
   saving.value = true

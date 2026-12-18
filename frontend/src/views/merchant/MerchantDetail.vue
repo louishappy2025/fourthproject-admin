@@ -159,6 +159,7 @@
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="rateForm.singleFee" :min="0" :precision="2" style="width: 100%" />
+          <p class="form-hint">所属代理为按比例且设置了单笔费时，须大于代理单笔费。</p>
         </el-form-item>
         <el-form-item label="下单金额">
           <el-select v-model="rateAmountMode" style="width: 100%">

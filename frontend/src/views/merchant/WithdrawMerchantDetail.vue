@@ -113,10 +113,11 @@
             />
             <span class="rate-suffix">%</span>
           </div>
-          <p class="form-hint">按百分比填写，如 13 表示 13%，须小于 100%。这是商户实际支付的总费率，不能低于所属代理的代付佣金。</p>
+          <p class="form-hint">按百分比填写，如 13 表示 13%，须小于 100%。这是商户实际支付的总费率。所属代理为按点数时不能低于代理佣金；为按比例时不限制费率。</p>
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="rateForm.singleFee" :min="0" :precision="2" style="width: 100%" />
+          <p class="form-hint">所属代理为按比例且设置了单笔费时，须大于代理单笔费。</p>
         </el-form-item>
       </el-form>
       <template #footer>

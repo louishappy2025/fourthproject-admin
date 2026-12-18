@@ -228,8 +228,12 @@
               <span class="value cost">{{ formatCnyYuan(order.cost) }}</span>
             </div>
             <div class="detail-row">
-              <span class="label">代理费率</span>
+              <span class="label">{{ order.agentCommissionMode === 'percent' ? '代理比例' : '代理费率' }}</span>
               <span class="value">{{ order.agentRate != null ? (order.agentRate * 100).toFixed(3) + '%' : '-' }}</span>
+            </div>
+            <div v-if="order.agentCommissionMode === 'percent'" class="detail-row">
+              <span class="label">代理单笔费</span>
+              <span class="value">{{ formatCnyYuan(order.agentSingleFee) }}</span>
             </div>
             <div class="detail-row">
               <span class="label">代理佣金</span>

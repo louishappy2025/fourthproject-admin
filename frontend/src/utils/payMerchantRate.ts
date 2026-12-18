@@ -52,7 +52,7 @@ export function suggestPayMerchantRate(productDefaultRate?: number | null): numb
   return normalizePayMerchantRate(productDefaultRate) ?? 0
 }
 
-/** 提交前校验：取值 [0, 1)，且不得低于所属代理佣金 */
+/** 提交前校验：取值 [0, 1)。agentRate 仅按点数代理有值，按比例为 null，此时不校验下限 */
 export function payMerchantRateError(rate?: number | null, agentRate?: number | null): string | null {
   const n = rate == null || !Number.isFinite(Number(rate)) ? null : Number(rate)
   if (n == null || n < 0 || n >= 1) {
