@@ -70,6 +70,39 @@ export async function prepareProofImage(file: File): Promise<File> {
   }
 }
 
+/**
+ * 相册里常见 HEIC。后端只收 jpg/png/webp，Safari 能解码就转成 jpeg。
+ * 解不了返回 null，调用方再提示格式不对。
+ */
+export async function transcodeProofToJpeg(file: File): Promise<File | null> {
+  let bitmap: ImageBitmap | null = null
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+    const longEdge = Math.max(bitmap.width, bitmap.height)
+    if (!longEdge) return null
+    const scale = longEdge > COMPRESS_MAX_EDGE ? COMPRESS_MAX_EDGE / longEdge : 1
+    const width = Math.max(1, Math.round(bitmap.width * scale))
+    const height = Math.max(1, Math.round(bitmap.height * scale))
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+    ctx.drawImage(bitmap, 0, 0, width, height)
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, 'image/jpeg', COMPRESS_QUALITY)
+    })
+    if (!blob || blob.size <= 0) return null
+    const base = file.name.replace(/\.[^.]+$/, '') || 'proof'
+    const jpeg = new File([blob], `${base}.jpg`, { type: 'image/jpeg', lastModified: Date.now() })
+    return jpeg.size > 0 ? jpeg : null
+  } catch {
+    return null
+  } finally {
+    bitmap?.close()
+  }
+}
+
 /** 选图后立刻读进内存。相册引用稍后可能失效，空内容或读失败返回 null。 */
 export async function copyProofFile(file: File): Promise<File | null> {
   try {

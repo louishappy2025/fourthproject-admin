@@ -1017,7 +1017,7 @@
           type="file"
           name="files"
           multiple
-          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"
           @change="onFileChange"
         >
 
@@ -1217,7 +1217,7 @@ import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { CashierApiUnreachableError, ensureCashierApi } from '@/utils/apiProbe'
 import { noteCashierPhase, startCashierEvents, stopCashierEvents, trackCashierEvent } from '@/utils/cashierEvents'
-import { copyProofFile, isProofImageFile, prepareProofImage, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
+import { copyProofFile, isProofImageFile, prepareProofImage, PROOF_IMAGE_TYPE_MESSAGE, transcodeProofToJpeg } from '@/utils/proofImage'
 import { getApiBaseUrl } from '@/api/http'
 import { cashierCryptoEnabled, cashierFetch } from '@/utils/cashierCrypto'
 import { formatCnyYuan } from '@/utils/amountFormat'
@@ -2404,8 +2404,15 @@ async function confirmCancelPay() {
   }
 }
 
+let albumPicking = false
+let albumResumeTimer = 0
+
 function pickAlbum() {
-  albumInputRef.value?.click()
+  const input = albumInputRef.value
+  if (!input) return
+  // 相册是全屏系统界面。返回时 focus 会早于 change，这段时间先别刷新页面。
+  albumPicking = true
+  input.click()
 }
 
 function removeProof(id: number) {
@@ -2420,12 +2427,20 @@ function clearProofPreview() {
   proofItems.value = []
 }
 
-function onFileChange(ev: Event) {
+async function onFileChange(ev: Event) {
   const input = ev.target as HTMLInputElement
   const picked = Array.from(input.files || [])
-  input.value = ''
+  albumPicking = false
   if (!picked.length) return
-  void acceptProofFiles(picked)
+  // 先把字节读进内存，再清空 input。iOS 上先清空会把相册引用废掉，读出来是空文件。
+  const copies: File[] = []
+  for (const file of picked) {
+    const copy = await copyProofFile(file)
+    if (copy) copies.push(copy)
+    else ElMessage.warning('图片读取失败，请重新选择截图后上传')
+  }
+  input.value = ''
+  if (copies.length) void acceptProofFiles(copies)
 }
 
 async function acceptProofFiles(picked: File[]) {
@@ -2438,18 +2453,23 @@ async function acceptProofFiles(picked: File[]) {
   if (picked.length > room) ElMessage.warning('最多上传5张凭证图片')
   let added = 0
   for (const file of batch) {
+    let image = file
     let headerOk = false
     try {
-      headerOk = await isProofImageFile(file)
+      headerOk = await isProofImageFile(image)
     } catch {
       ElMessage.warning('图片读取失败，请重新选择截图后上传')
       continue
     }
     if (!headerOk) {
-      ElMessage.warning(file.size === 0 ? '图片读取失败，请重新选择截图后上传' : PROOF_IMAGE_TYPE_MESSAGE)
-      continue
+      const jpeg = await transcodeProofToJpeg(image)
+      if (!jpeg) {
+        ElMessage.warning(image.size === 0 ? '图片读取失败，请重新选择截图后上传' : PROOF_IMAGE_TYPE_MESSAGE)
+        continue
+      }
+      image = jpeg
     }
-    const prepared = await prepareProofImage(file)
+    const prepared = await prepareProofImage(image)
     const stored = await copyProofFile(prepared)
     if (!stored) {
       ElMessage.warning('图片读取失败，请重新选择截图后上传')
@@ -2502,6 +2522,14 @@ async function submitProof(files: File[]) {
 
 function resumeLiveSession() {
   if (document.visibilityState === 'hidden') return
+  if (albumPicking) {
+    window.clearTimeout(albumResumeTimer)
+    albumResumeTimer = window.setTimeout(() => {
+      albumPicking = false
+      resumeLiveSession()
+    }, 700)
+    return
+  }
   nowMs.value = nowMsWithSkew()
   const phase = session.value?.phase
   if (!phase || TERMINAL_PHASES.includes(phase)) return
@@ -2523,6 +2551,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', resumeLiveSession)
   window.removeEventListener('pageshow', resumeLiveSession)
   window.removeEventListener('focus', resumeLiveSession)
+  window.clearTimeout(albumResumeTimer)
   stopPoll()
   stopTick()
   stopRemind()
@@ -5632,7 +5661,16 @@ onBeforeUnmount(() => {
   margin-top: 14px;
 }
 
-.file-input { display: none; }
+/* iOS 上 display:none 的 file input 能打开相册，但选完返回后 change 不触发，图就丢了。 */
+.file-input {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 200px;
+  height: 44px;
+  opacity: 0;
+  font-size: 16px;
+}
 
 .state-block {
   text-align: center;
