@@ -1740,6 +1740,19 @@ export interface ProductMerchantRate {
   productDefaultRate?: number | null
   productDefaultSingleFee?: number | null
   agentPayRate?: number | null
+  /** 未绑定行预填：产品默认费率 + 代理费率 */
+  suggestedRate?: number | null
+  productAmountType?: string | null
+  productMinAmount?: number | null
+  productMaxAmount?: number | null
+  productFixedAmounts?: string | null
+  productAmountTiers?: PayAmountTier[] | null
+  /** 已绑定商户单独的金额模式；null 表示跟随产品 */
+  currentAmountType?: string | null
+  currentMinAmount?: number | null
+  currentMaxAmount?: number | null
+  currentFixedAmounts?: string | null
+  currentAmountTiers?: PayAmountTier[] | null
   bound: boolean
   createdAt?: string | null
   updatedAt?: string | null
@@ -1753,6 +1766,25 @@ export interface ProductMerchantRateQuery {
 export interface ProductMerchantRateUpdateForm {
   merchantRate: number
   singleFee?: number
+  /** 不传表示不修改；空对象表示清除，改为跟随产品 */
+  amountLimit?: MerchantAmountLimit | null
+}
+
+/** 产品维度逐行绑定/更新商户（docs/api-supply-chain.md 5.20G） */
+export interface ProductMerchantBindItem {
+  merchantId: number
+  merchantRate?: number
+  singleFee?: number
+  amountLimit?: MerchantAmountLimit | null
+}
+
+export interface ProductMerchantBindForm {
+  items: ProductMerchantBindItem[]
+}
+
+/** 产品维度批量解绑商户（docs/api-supply-chain.md 5.20H） */
+export interface ProductMerchantUnbindForm {
+  merchantIds: number[]
 }
 
 /** 产品维度批量调整商户费率（docs/api-supply-chain.md 5.20D） */

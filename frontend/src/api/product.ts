@@ -7,10 +7,12 @@ import type {
   ProductOption,
   CashierMatchStepOptions,
   OptionsQuery,
+  ProductMerchantBindForm,
   ProductMerchantRate,
   ProductMerchantRateQuery,
   ProductMerchantRateUpdateForm,
   ProductMerchantRateBatchForm,
+  ProductMerchantUnbindForm,
 } from '@/types'
 
 export const payProductApi = {
@@ -52,6 +54,12 @@ export const payProductApi = {
 
   batchMerchants: (productId: number, data: ProductMerchantRateBatchForm) =>
     http.post(`/api/pay/products/${productId}/merchants/batch`, data),
+
+  bindMerchants: (productId: number, data: ProductMerchantBindForm) =>
+    http.post(`/api/pay/products/${productId}/merchants/bind`, data),
+
+  unbindMerchants: (productId: number, data: ProductMerchantUnbindForm) =>
+    http.post(`/api/pay/products/${productId}/merchants/unbind`, data),
 
   bindAllMerchants: (productId: number) =>
     http.post(`/api/pay/products/${productId}/merchants/bind-all`),
