@@ -179,6 +179,7 @@
           </template>
           <el-menu-item v-if="showWithdrawOrders"    index="/withdraw/orders">代付订单</el-menu-item>
           <el-menu-item v-if="showWithdrawMerchants" index="/withdraw/merchants">代付商户</el-menu-item>
+          <el-menu-item v-if="showWithdrawMerchants" index="/withdraw/match-priorities">撮合优先级</el-menu-item>
           <el-menu-item v-if="showWithdrawDfAdmin"   index="/withdraw/df-admins">代付管理员</el-menu-item>
           <el-menu-item v-if="showWithdrawSuppliers" index="/withdraw/suppliers">代付供应商</el-menu-item>
           <el-menu-item v-if="showWithdrawChannels"  index="/withdraw/channels">代付通道</el-menu-item>

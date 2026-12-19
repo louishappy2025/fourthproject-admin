@@ -128,6 +128,12 @@ const router = createRouter({
           meta: { title: '代付商户详情', hidden: true },
         },
         {
+          path: 'withdraw/match-priorities',
+          name: 'CashierMatchPriority',
+          component: () => import('@/views/pay/CashierMatchPriority.vue'),
+          meta: { title: '撮合优先级', icon: 'Sort', group: '代付管理' },
+        },
+        {
           path: 'withdraw/df-admins',
           name: 'WithdrawDfAdmins',
           component: () => import('@/views/withdraw/WithdrawDfAdminList.vue'),

@@ -2463,6 +2463,35 @@ export interface CashierLineForm {
   remark?: string | null
 }
 
+/** GET /api/cashier/match-priorities 共享方 */
+export interface CashierMatchPrioritySharedSystem {
+  systemId: number
+  systemName: string
+  priority: number
+}
+
+/** GET /api/cashier/match-priorities 本系统代付商户 */
+export interface CashierMatchPriorityMerchant {
+  merchantId: number
+  account: string
+  merchantName?: string | null
+  status: number
+  priority: number
+}
+
+export interface CashierMatchPriorityResp {
+  sharedSystems: CashierMatchPrioritySharedSystem[]
+  merchants: CashierMatchPriorityMerchant[]
+}
+
+export type CashierMatchPriorityTargetType = 'withdraw_merchant' | 'shared_tenant'
+
+export interface CashierMatchPriorityItem {
+  targetType: CashierMatchPriorityTargetType
+  targetId: number
+  priority: number
+}
+
 /** 收银台 API 线路 GET /api/pay/cashier-api-lines */
 export interface CashierApiLine {
   id: number
