@@ -364,6 +364,18 @@ const router = createRouter({
           meta: { title: '代付商户' },
         },
         {
+          path: 'pay-orders',
+          name: 'AgentPayOrders',
+          component: () => import('@/views/agent-portal/AgentOrders.vue'),
+          meta: { title: '代收订单', orderKind: 'pay' },
+        },
+        {
+          path: 'withdraw-orders',
+          name: 'AgentWithdrawOrders',
+          component: () => import('@/views/agent-portal/AgentOrders.vue'),
+          meta: { title: '代付订单', orderKind: 'withdraw' },
+        },
+        {
           path: 'ledger',
           name: 'AgentLedger',
           component: () => import('@/views/agent-portal/AgentLedger.vue'),

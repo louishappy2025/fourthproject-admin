@@ -27,6 +27,9 @@
       >
         <el-table-column label="ID" prop="id" width="80" />
         <el-table-column label="账号" prop="account" min-width="140" show-overflow-tooltip />
+        <el-table-column label="商户名称" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.merchantName || '-' }}</template>
+        </el-table-column>
         <el-table-column label="余额" min-width="120" align="right">
           <template #default="{ row }">{{ formatBackendCny(row.balance) }}</template>
         </el-table-column>
@@ -37,8 +40,23 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="创建时间" min-width="160">
+          <template #default="{ row }">{{ row.createdAt || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="90" fixed="right">
+          <template #default="{ row }">
+            <el-button text type="primary" size="small" @click="openRates(row)">费率</el-button>
+          </template>
+        </el-table-column>
       </PageTable>
     </div>
+
+    <AgentMerchantRatesDialog
+      v-model="ratesVisible"
+      :merchant-id="ratesMerchantId"
+      :title="ratesTitle"
+      kind="withdraw"
+    />
   </div>
 </template>
 
@@ -47,6 +65,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
+import AgentMerchantRatesDialog from '@/components/agent/AgentMerchantRatesDialog.vue'
 import { agentPortalApi } from '@/api/agentPortal'
 import type { AgentPortalMerchant, AgentPortalMerchantQuery } from '@/types'
 import { formatBackendCny } from '@/utils/amountFormat'
@@ -55,6 +74,15 @@ const loading = ref(false)
 const list = ref<AgentPortalMerchant[]>([])
 const total = ref(0)
 const query = reactive<AgentPortalMerchantQuery>({ pageNumber: 1, pageSize: 20 })
+const ratesVisible = ref(false)
+const ratesMerchantId = ref<number | null>(null)
+const ratesTitle = ref('产品费率')
+
+function openRates(row: AgentPortalMerchant) {
+  ratesMerchantId.value = row.id
+  ratesTitle.value = `${row.merchantName || row.account} — 产品费率`
+  ratesVisible.value = true
+}
 
 async function loadData() {
   loading.value = true

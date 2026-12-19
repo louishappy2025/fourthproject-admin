@@ -14,6 +14,7 @@
       <el-form-item label="业务类型">
         <el-select v-model="query.bizType" placeholder="全部" clearable style="width: 160px">
           <el-option label="代理佣金" value="agent_commission" />
+          <el-option label="代理佣金冲回" value="agent_commission_reverse" />
         </el-select>
       </el-form-item>
       <el-form-item label="业务单号">
@@ -64,9 +65,16 @@
           <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
         </el-table-column>
         <el-table-column label="业务类型" prop="bizType" min-width="120">
-          <template #default="{ row }">{{ bizTypeLabel(row.bizType) }}</template>
+          <template #default="{ row }">{{ row.bizTypeName || bizTypeLabel(row.bizType) }}</template>
         </el-table-column>
-        <el-table-column label="业务单号" prop="bizRef" min-width="160" show-overflow-tooltip />
+        <el-table-column label="业务单号" min-width="180" show-overflow-tooltip>
+          <template #default="{ row }">
+            <el-button v-if="orderPath(row.bizRef)" text type="primary" size="small" @click="openOrder(row.bizRef)">
+              {{ row.bizRef }}
+            </el-button>
+            <span v-else>{{ row.bizRef || '-' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="操作时间" prop="operatedAt" min-width="160" />
       </PageTable>
     </div>
@@ -75,6 +83,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
@@ -90,6 +99,7 @@ import {
 } from '@/utils/ledgerDisplay'
 import type { AgentPortalLedgerEntry, AgentPortalLedgerQuery } from '@/types'
 
+const router = useRouter()
 const loading = ref(false)
 const list = ref<AgentPortalLedgerEntry[]>([])
 const total = ref(0)
@@ -105,9 +115,23 @@ const query = reactive<AgentPortalLedgerQuery>({
 
 const bizTypeMap: Record<string, string> = {
   agent_commission: '代理佣金',
+  agent_commission_reverse: '代理佣金冲回',
 }
 
 function bizTypeLabel(t: string) { return bizTypeMap[t] ?? t }
+
+function orderPath(bizRef?: string | null) {
+  const value = bizRef?.trim() || ''
+  if (value.startsWith('DS')) return '/agent/pay-orders'
+  if (value.startsWith('DF')) return '/agent/withdraw-orders'
+  return ''
+}
+
+function openOrder(bizRef?: string | null) {
+  const path = orderPath(bizRef)
+  if (!path || !bizRef) return
+  router.push({ path, query: { platformOrderNo: bizRef.trim() } })
+}
 
 function buildListParams(): AgentPortalLedgerQuery {
   const params: AgentPortalLedgerQuery = {

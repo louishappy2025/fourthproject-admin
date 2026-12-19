@@ -43,10 +43,38 @@
             <el-icon size="22" color="#fff"><TrendCharts /></el-icon>
           </div>
           <div class="stat-body">
-            <div class="stat-value amount-green">{{ formatMoney(stats.totalCreditAmount) }}</div>
-            <div class="stat-label">累计佣金入账</div>
+            <div class="stat-value amount-green">{{ formatMoney(stats.totalCommission) }}</div>
+            <div class="stat-label">累计净佣金</div>
           </div>
         </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background: linear-gradient(135deg, #0ea5e9, #38bdf8)">
+            <el-icon size="22" color="#fff"><TrendCharts /></el-icon>
+          </div>
+          <div class="stat-body">
+            <div class="stat-value amount-green">{{ formatMoney(stats.todayCommission) }}</div>
+            <div class="stat-label">今日净佣金</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background: linear-gradient(135deg, #64748b, #94a3b8)">
+            <el-icon size="22" color="#fff"><Wallet /></el-icon>
+          </div>
+          <div class="stat-body">
+            <div class="stat-value">{{ formatMoney(stats.totalCreditAmount) }}</div>
+            <div class="stat-label">累计入账</div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="profile" class="section-title section-gap">佣金配置</div>
+      <div v-if="profile" class="config-card">
+        <div class="config-row"><span>佣金方式</span><strong>{{ commissionModeText }}</strong></div>
+        <div class="config-row"><span>{{ percentMode ? '代收比例' : '代收费率' }}</span><strong>{{ formatRate(profile.payRate) }}</strong></div>
+        <div class="config-row"><span>{{ percentMode ? '代付比例' : '代付费率' }}</span><strong>{{ formatRate(profile.withdrawRate) }}</strong></div>
+        <div v-if="percentMode" class="config-row"><span>代收单笔费</span><strong>{{ formatMoney(profile.paySingleFee) }}</strong></div>
+        <div v-if="percentMode" class="config-row"><span>代付单笔费</span><strong>{{ formatMoney(profile.withdrawSingleFee) }}</strong></div>
+        <div class="config-row"><span>U充值加价</span><strong>{{ profile.usdtMarkup != null ? profile.usdtMarkup : '-' }}</strong></div>
       </div>
 
       <div class="section-title section-gap">快捷入口</div>
@@ -59,6 +87,14 @@
           <el-icon size="28" color="#059669"><Money /></el-icon>
           <span>代付商户</span>
         </router-link>
+        <router-link to="/agent/pay-orders" class="shortcut-card">
+          <el-icon size="28" color="#3b82f6"><Tickets /></el-icon>
+          <span>代收订单</span>
+        </router-link>
+        <router-link to="/agent/withdraw-orders" class="shortcut-card">
+          <el-icon size="28" color="#059669"><Tickets /></el-icon>
+          <span>代付订单</span>
+        </router-link>
         <router-link to="/agent/ledger" class="shortcut-card">
           <el-icon size="28" color="#f59e0b"><List /></el-icon>
           <span>佣金流水</span>
@@ -69,9 +105,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Loading, CreditCard, Money, List, Wallet, TrendCharts } from '@element-plus/icons-vue'
+import { Loading, CreditCard, Money, List, Wallet, TrendCharts, Tickets } from '@element-plus/icons-vue'
 import { agentPortalApi } from '@/api/agentPortal'
 import { useAuthStore } from '@/stores/auth'
 import type { AgentPortalStats } from '@/types'
@@ -83,9 +119,22 @@ const loading = ref(false)
 const stats = ref<AgentPortalStats | null>(null)
 const profile = ref(authStore.agentProfile)
 
+const percentMode = computed(() => profile.value?.commissionMode === 'percent')
+const commissionModeText = computed(() => {
+  if (profile.value?.commissionModeName) return profile.value.commissionModeName
+  if (profile.value?.commissionMode === 'percent') return '按比例'
+  if (profile.value?.commissionMode === 'point') return '按点数'
+  return '-'
+})
+
 function formatMoney(val?: number | null) {
   if (val == null) return '-'
   return withMoney(formatBackendCny(val))
+}
+
+function formatRate(rate?: number | null) {
+  if (rate == null) return '-'
+  return `${(rate * 100).toFixed(2)}%`
 }
 
 onMounted(async () => {
@@ -180,6 +229,32 @@ onMounted(async () => {
   font-size: 12px;
   color: #334155;
   margin-top: 4px;
+}
+
+.config-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 8px 16px;
+}
+
+.config-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 14px;
+  color: #475569;
+}
+
+.config-row:last-child {
+  border-bottom: none;
+}
+
+.config-row strong {
+  color: #1e293b;
+  font-weight: 600;
 }
 
 .shortcut-grid {

@@ -38,6 +38,14 @@
         <el-icon><Money /></el-icon>
         <template #title>代付商户</template>
       </el-menu-item>
+      <el-menu-item index="/agent/pay-orders">
+        <el-icon><Tickets /></el-icon>
+        <template #title>代收订单</template>
+      </el-menu-item>
+      <el-menu-item index="/agent/withdraw-orders">
+        <el-icon><Tickets /></el-icon>
+        <template #title>代付订单</template>
+      </el-menu-item>
       <el-menu-item index="/agent/ledger">
         <el-icon><List /></el-icon>
         <template #title>佣金流水</template>
@@ -49,7 +57,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { UserFilled, DataLine, CreditCard, Money, List } from '@element-plus/icons-vue'
+import { UserFilled, DataLine, CreditCard, Money, List, Tickets } from '@element-plus/icons-vue'
 import { useAppStore } from '@/stores/app'
 import { useTenantStore } from '@/stores/tenant'
 

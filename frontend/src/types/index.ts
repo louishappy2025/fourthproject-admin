@@ -3025,13 +3025,30 @@ export interface AgentProfile {
   tenantId: number
   balance: number
   status: number
+  /** point=按点数，percent=按比例；代理账号不存在时为 null */
+  commissionMode?: string | null
+  commissionModeName?: string | null
+  payRate?: number | null
+  withdrawRate?: number | null
+  paySingleFee?: number | null
+  withdrawSingleFee?: number | null
+  usdtMarkup?: number | null
 }
 
 export interface AgentPortalMerchant {
   id: number
   account: string
+  merchantName?: string | null
   balance: number
   status: number
+  createdAt?: string | null
+}
+
+export interface AgentPortalMerchantRate {
+  productId: number
+  productName?: string | null
+  merchantRate?: number | null
+  singleFee?: number | null
 }
 
 export interface AgentPortalMerchantQuery {
@@ -3053,8 +3070,56 @@ export interface AgentPortalLedgerEntry {
   displayAmountAfter?: number
   displayAmountUnit?: string
   bizType: string
+  bizTypeName?: string | null
   bizRef?: string
   operatedAt: string
+}
+
+export interface AgentPortalOrder {
+  id: number
+  platformOrderNo: string
+  merchantOrderNo?: string | null
+  parentOrderNo?: string | null
+  merchantId: number
+  merchantAccount?: string | null
+  merchantName?: string | null
+  productId?: number | null
+  productName?: string | null
+  amount: number
+  merchantRate?: number | null
+  singleFee?: number | null
+  fee?: number | null
+  agentCommissionMode?: string | null
+  agentRate?: number | null
+  agentSingleFee?: number | null
+  agentCommission?: number | null
+  status: string
+  statusName?: string | null
+  isTest?: number | null
+  finishedAt?: string | null
+  createdAt?: string | null
+}
+
+export interface AgentPortalOrderQuery {
+  pageNumber?: number
+  pageSize?: number
+  merchantId?: number
+  productId?: number
+  platformOrderNo?: string
+  merchantOrderNo?: string
+  status?: string
+  startAt?: string
+  endAt?: string
+}
+
+export interface AgentPortalOrderStats {
+  startAt?: string | null
+  endAt?: string | null
+  totalCount: number
+  totalAmount: number
+  successCount: number
+  successAmount: number
+  agentCommission: number
 }
 
 export interface AgentPortalLedgerQuery {
@@ -3071,7 +3136,12 @@ export interface AgentPortalStats {
   balance: number
   payMerchantCount: number
   withdrawMerchantCount: number
+  /** 累计入账，含人工加款等非佣金入账，未扣冲回 */
   totalCreditAmount: number
+  /** 累计净佣金 = 代理佣金入账 − 代理佣金冲回 */
+  totalCommission?: number | null
+  /** 今日净佣金 */
+  todayCommission?: number | null
 }
 
 export interface AgentQuery {
