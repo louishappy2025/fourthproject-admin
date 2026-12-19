@@ -1,9 +1,31 @@
 /** 与后端凭证校验一致：只认文件头，不认扩展名或 Content-Type。 */
-export const PROOF_IMAGE_TYPE_MESSAGE = '仅支持 jpg、png、webp 格式的图片'
+export const PROOF_IMAGE_HEIC_MESSAGE =
+  '暂不支持 HEIC 格式的照片，请直接上传付款页面的手机截图，或在相册中将照片转为 JPG 后上传'
+export const PROOF_IMAGE_VIDEO_MESSAGE = '请上传付款截图图片，不支持上传视频'
+export const PROOF_IMAGE_UNKNOWN_MESSAGE =
+  '无法识别该图片格式，请直接上传付款页面的手机截图（jpg、png、webp 格式）'
+
+const HEIF_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1'])
 
 export async function isProofImageFile(file: File): Promise<boolean> {
   const head = new Uint8Array(await file.slice(0, 12).arrayBuffer())
   return detectProofExtension(head) != null
+}
+
+export async function unsupportedProofMessage(file: File): Promise<string> {
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer())
+  if (head.length >= 12 && head[4] === 0x66 && head[5] === 0x74 && head[6] === 0x79 && head[7] === 0x70) {
+    const brand = String.fromCharCode(head[8], head[9], head[10], head[11])
+    return HEIF_BRANDS.has(brand) ? PROOF_IMAGE_HEIC_MESSAGE : PROOF_IMAGE_VIDEO_MESSAGE
+  }
+  if (head.length >= 4 && head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) {
+    return PROOF_IMAGE_VIDEO_MESSAGE
+  }
+  return PROOF_IMAGE_UNKNOWN_MESSAGE
+}
+
+export async function isProofVideoFile(file: File): Promise<boolean> {
+  return (await unsupportedProofMessage(file)) === PROOF_IMAGE_VIDEO_MESSAGE
 }
 
 function detectProofExtension(h: Uint8Array): '.jpg' | '.png' | '.webp' | null {

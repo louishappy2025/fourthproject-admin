@@ -16,6 +16,7 @@
         </div>
         <h2>{{ loadErrorTitle }}</h2>
         <p>{{ loadError }}</p>
+        <button type="button" class="state-retry" @click="boot">重新加载</button>
       </div>
     </div>
 
@@ -1217,7 +1218,8 @@ import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { CashierApiUnreachableError, ensureCashierApi } from '@/utils/apiProbe'
 import { noteCashierPhase, startCashierEvents, stopCashierEvents, trackCashierEvent } from '@/utils/cashierEvents'
-import { copyProofFile, isProofImageFile, prepareProofImage, PROOF_IMAGE_TYPE_MESSAGE, transcodeProofToJpeg } from '@/utils/proofImage'
+import { copyProofFile, isProofImageFile, isProofVideoFile, prepareProofImage, transcodeProofToJpeg, unsupportedProofMessage } from '@/utils/proofImage'
+import { openPayTarget, rememberCashierPage } from '@/utils/cashierReturn'
 import { getApiBaseUrl } from '@/api/http'
 import { cashierCryptoEnabled, cashierFetch } from '@/utils/cashierCrypto'
 import { formatCnyYuan } from '@/utils/amountFormat'
@@ -2121,12 +2123,12 @@ function openAlipayApp() {
   trackCashierEvent('open_alipay')
   const link = proofNotRequired.value ? session.value?.qrLink?.trim() : ''
   if (link) {
-    window.location.href = link
+    openPayTarget(link)
     return
   }
   const acc = session.value?.accountNo?.trim()
   if (acc && !isHttpLink(acc)) void copyText(acc)
-  window.location.href = 'alipays://platformapi/startapp'
+  openPayTarget('alipays://platformapi/startapp')
 }
 
 function reasonLetter(index: number) {
@@ -2246,6 +2248,8 @@ async function refresh(_opts?: { force?: boolean }) {
   try {
     const data = await publicApi.getCashier(token.value)
     applySession(data)
+  } catch (err) {
+    if (!session.value) throw err
   } finally {
     refreshInflight = false
     if (refreshQueued) {
@@ -2293,17 +2297,28 @@ async function boot() {
     bootLoading.value = false
     return
   }
+  rememberCashierPage()
   bootLoading.value = true
   loadError.value = ''
   try {
-    await ensureCashierApi(token.value)
-    await refresh()
-    startCashierEvents(token.value)
-    noteCashierPhase(session.value?.phase)
-  } catch (err) {
-    loadError.value = err instanceof CashierApiUnreachableError
-      ? err.message
-      : axiosMessage(err, '收银台链接无效或已过期')
+    let lastError: unknown
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await ensureCashierApi(token.value)
+        await refresh()
+        startCashierEvents(token.value)
+        noteCashierPhase(session.value?.phase)
+        return
+      } catch (err) {
+        lastError = err
+        const retryable = err instanceof CashierApiUnreachableError || httpStatus(err) == null
+        if (!retryable || attempt === 2) break
+        await new Promise(resolve => window.setTimeout(resolve, 600))
+      }
+    }
+    loadError.value = lastError instanceof CashierApiUnreachableError
+      ? lastError.message
+      : axiosMessage(lastError, '收银台链接无效或已过期')
   } finally {
     bootLoading.value = false
   }
@@ -2462,9 +2477,17 @@ async function acceptProofFiles(picked: File[]) {
       continue
     }
     if (!headerOk) {
+      if (image.size === 0) {
+        ElMessage.warning('图片读取失败，请重新选择截图后上传')
+        continue
+      }
+      if (await isProofVideoFile(image)) {
+        ElMessage.warning(await unsupportedProofMessage(image))
+        continue
+      }
       const jpeg = await transcodeProofToJpeg(image)
       if (!jpeg) {
-        ElMessage.warning(image.size === 0 ? '图片读取失败，请重新选择截图后上传' : PROOF_IMAGE_TYPE_MESSAGE)
+        ElMessage.warning(await unsupportedProofMessage(image))
         continue
       }
       image = jpeg
@@ -2531,6 +2554,10 @@ function resumeLiveSession() {
     return
   }
   nowMs.value = nowMsWithSkew()
+  if (!session.value && token.value && !bootLoading.value) {
+    void boot()
+    return
+  }
   const phase = session.value?.phase
   if (!phase || TERMINAL_PHASES.includes(phase)) return
   // Safari / iOS 切去支付宝或进 bfcache 后 interval 会冻住，回前台必须重建
@@ -5675,6 +5702,16 @@ onBeforeUnmount(() => {
 .state-block {
   text-align: center;
   padding-top: 48px;
+}
+
+.state-retry {
+  margin-top: 16px;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 16px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 14px;
 }
 
 .state-icon {
