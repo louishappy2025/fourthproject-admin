@@ -169,9 +169,8 @@ async function handleCommand(command: string) {
       cancelButtonText: '取消',
       type: 'warning',
     })
-    const loginPath = authStore.isAgentUser ? '/agent/login' : '/login'
     authStore.logout()
-    router.push(loginPath)
+    router.push('/login')
   }
 }
 </script>

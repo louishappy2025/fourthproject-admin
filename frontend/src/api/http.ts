@@ -115,7 +115,7 @@ http.interceptors.response.use(
       if (isHandling401) return Promise.reject(error)
       isHandling401 = true
 
-      const loginPath = localStorage.getItem('userType') === 'agent_user' ? '/agent/login' : '/login'
+      const loginPath = '/login'
 
       // 清除本地凭证
       localStorage.removeItem('token')
@@ -131,7 +131,7 @@ http.interceptors.response.use(
 
       const pathname = window.location.pathname
       // 已在登录页（含谷歌绑定流程）：只提示，不硬跳转，避免丢失绑定二维码状态
-      if (pathname === '/login' || pathname === '/agent/login') {
+      if (pathname === '/login') {
         isHandling401 = false
         return Promise.reject(error)
       }

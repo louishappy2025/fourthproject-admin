@@ -3006,18 +3006,6 @@ export interface AgentForm {
 }
 
 // ===== 代理控制台 =====
-export interface AgentLoginReq {
-  account: string
-  password: string
-}
-
-export interface AgentLoginResp {
-  token: string
-  userType: 'agent_user'
-  agentId: number
-  tenantId: number
-}
-
 export interface AgentProfile {
   agentId: number
   account: string

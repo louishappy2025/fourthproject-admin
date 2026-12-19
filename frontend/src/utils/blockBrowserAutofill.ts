@@ -2,7 +2,7 @@ const GUARD = 'data-autofill-guard'
 
 function skipPage() {
   const path = window.location.pathname
-  return path === '/login' || path === '/agent/login'
+  return path === '/login'
 }
 
 function isTextInput(input: HTMLInputElement) {

@@ -1,7 +1,5 @@
 import http from './http'
 import type {
-  AgentLoginReq,
-  AgentLoginResp,
   AgentProfile,
   AgentPortalMerchant,
   AgentPortalMerchantQuery,
@@ -16,11 +14,6 @@ import type {
 } from '@/types'
 
 export const agentPortalApi = {
-  login: (data: AgentLoginReq, tenantCode?: string | null) =>
-    http.post<AgentLoginResp, AgentLoginResp>('/api/agent-portal/auth/login', data, {
-      headers: tenantCode ? { 'X-Tenant-Code': tenantCode } : {},
-    }),
-
   me: () =>
     http.get<AgentProfile, AgentProfile>('/api/agent-portal/auth/me'),
 

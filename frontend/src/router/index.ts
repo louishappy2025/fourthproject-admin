@@ -11,9 +11,7 @@ const router = createRouter({
     },
     {
       path: '/agent/login',
-      name: 'AgentLogin',
-      component: () => import('@/views/login/AgentLoginView.vue'),
-      meta: { requiresAuth: false, title: '代理登录' },
+      redirect: (to) => ({ path: '/login', query: to.query }),
     },
     {
       path: '/',
@@ -507,12 +505,12 @@ router.beforeEach(async (to) => {
 
   const token = localStorage.getItem('token')
 
-  if ((to.name === 'Login' || to.name === 'AgentLogin') && token) {
+  if (to.name === 'Login' && token) {
     return { path: await getHomePathForRole() }
   }
 
   if (to.meta.agentOnly && !token) {
-    return { name: 'AgentLogin', query: { redirect: to.fullPath } }
+    return { name: 'Login', query: { redirect: to.fullPath } }
   }
 
   if (to.meta.requiresAuth !== false && !to.meta.agentOnly && !token) {
@@ -527,8 +525,7 @@ router.beforeEach(async (to) => {
       await authStore.fetchUserInfo()
     }
     if (!localStorage.getItem('token')) {
-      const loginName = to.meta.agentOnly ? 'AgentLogin' : 'Login'
-      return { name: loginName, query: { redirect: to.fullPath } }
+      return { name: 'Login', query: { redirect: to.fullPath } }
     }
     const { useAppStore } = await import('@/stores/app')
     const appStore = useAppStore()

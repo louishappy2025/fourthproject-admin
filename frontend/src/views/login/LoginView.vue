@@ -124,9 +124,6 @@
           </el-form>
         </template>
 
-        <div class="login-switch">
-          <router-link to="/agent/login">代理登录</router-link>
-        </div>
       </div>
 
       <p class="login-footer">© 2026 FourSide Payment Platform</p>
@@ -455,21 +452,6 @@ async function handleBind() {
   height: 40px;
   font-size: 14px;
   border-radius: 8px;
-}
-
-.login-switch {
-  text-align: center;
-  margin-top: 4px;
-}
-
-.login-switch a {
-  font-size: 13px;
-  color: #334155;
-  text-decoration: none;
-}
-
-.login-switch a:hover {
-  color: #3b82f6;
 }
 
 .login-footer {

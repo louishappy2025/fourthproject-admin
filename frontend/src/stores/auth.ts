@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { AdminUser, AgentLoginResp, AgentProfile, LoginResp, UserType } from '@/types'
+import type { AdminUser, AgentProfile, LoginResp, UserType } from '@/types'
 import { authApi } from '@/api/auth'
 import { agentPortalApi } from '@/api/agentPortal'
 import { useTenantStore } from '@/stores/tenant'
@@ -87,7 +87,7 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.setItem(STORAGE_TENANT_ID, String(id))
   }
 
-  function applyAuthIdentity(source: LoginResp | AdminUser | AgentLoginResp | AgentProfile) {
+  function applyAuthIdentity(source: LoginResp | AdminUser | AgentProfile) {
     if (source.tenantId !== undefined) setTenantId(source.tenantId)
     const resolved = resolveUserType(source)
     if (resolved) setUserType(resolved)
@@ -163,14 +163,6 @@ export const useAuthStore = defineStore('auth', () => {
     return resp
   }
 
-  async function loginAgent(account: string, password: string) {
-    const resp = await agentPortalApi.login({ account, password }, useTenantStore().tenantCode)
-    setToken(resp.token)
-    user.value = null
-    applyAuthIdentity(resp)
-    fetchUserInfo().catch(() => {})
-  }
-
   function logout() {
     clearAuth()
   }
@@ -198,7 +190,6 @@ export const useAuthStore = defineStore('auth', () => {
     fetchUserInfo,
     login,
     bindGoogle,
-    loginAgent,
     logout,
   }
 })
