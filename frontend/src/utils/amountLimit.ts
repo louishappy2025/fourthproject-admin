@@ -222,6 +222,15 @@ export function amountTiersToDrafts(tiers?: PayAmountTier[] | null): AmountTierD
   }))
 }
 
+/** 分档且每个档位都填了费率时，商户费率不再参与计费，编辑框应锁定。 */
+export function merchantRateLockedByTiers(
+  mode: string | null | undefined,
+  tiers?: AmountTierDraft[] | null,
+): boolean {
+  if (mode !== 'tiered' || !tiers?.length) return false
+  return tiers.every(tier => tier.ratePct.trim() !== '')
+}
+
 /** 代收产品保存。非分档时清空档位，避免沿用上一次的分档。 */
 export function applyPayProductAmountLimit<T extends {
   amountType?: string | null

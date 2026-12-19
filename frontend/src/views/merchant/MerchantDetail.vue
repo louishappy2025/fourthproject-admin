@@ -150,12 +150,14 @@
               :max="99.99"
               :step="0.01"
               :precision="2"
+              :disabled="rateLockedByTiers"
               placeholder="如 13 表示 13%"
               style="width: 100%"
             />
             <span class="rate-suffix">%</span>
           </div>
-          <p class="form-hint">按百分比填写，如 13 表示 13%，须小于 100%。这是商户实际支付的总费率{{ rateAgentHint ? `，${rateAgentHint}` : '' }}{{ rateAmountMode === 'tiered' ? '。分档时，这里是未单独设置费率的档位所用的默认费率' : '' }}</p>
+          <p v-if="rateLockedByTiers" class="form-hint">已按档位设置费率</p>
+          <p v-else class="form-hint">按百分比填写，如 13 表示 13%，须小于 100%。这是商户实际支付的总费率{{ rateAgentHint ? `，${rateAgentHint}` : '' }}{{ rateAmountMode === 'tiered' ? '。分档时，这里是未单独设置费率的档位所用的默认费率' : '' }}</p>
         </el-form-item>
         <el-form-item label="单笔费">
           <el-input-number v-model="rateForm.singleFee" :min="0" :precision="2" style="width: 100%" />
@@ -243,7 +245,7 @@ import SettleTimeDialog from '@/components/common/SettleTimeDialog.vue'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 import AmountTierEditor from '@/components/common/AmountTierEditor.vue'
-import { amountTiersToDrafts, buildMerchantAmountLimit, emptyAmountTierDraft, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, type AmountTierDraft, type MerchantAmountMode } from '@/utils/amountLimit'
+import { amountTiersToDrafts, buildMerchantAmountLimit, emptyAmountTierDraft, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, merchantRateLockedByTiers, type AmountTierDraft, type MerchantAmountMode } from '@/utils/amountLimit'
 import { moneyUnit } from '@/utils/settlement'
 import { parseSettleTime } from '@/utils/settleTime'
 import { resetMerchantApiSecret } from '@/utils/merchantSecret'
@@ -340,6 +342,7 @@ const productOptionsForForm = computed(() => {
 const merchantAgentPayRate = computed(() => rates.value.find(r => r.agentPayRate != null)?.agentPayRate ?? null)
 
 const rateAgentHint = computed(() => formatAgentPayRateHint(merchantAgentPayRate.value))
+const rateLockedByTiers = computed(() => merchantRateLockedByTiers(rateAmountMode.value, rateAmountTiers.value))
 
 async function loadData() {
   loading.value = true
@@ -461,10 +464,13 @@ async function saveRate() {
     ElMessage.warning('请选择产品')
     return
   }
-  const rateError = payMerchantRateError(rateForm.merchantRate, editingRate.value?.agentPayRate ?? merchantAgentPayRate.value)
-  if (rateError) {
-    ElMessage.warning(rateError)
-    return
+  const keepExistingRate = rateLockedByTiers.value && !!editingRate.value
+  if (!keepExistingRate) {
+    const rateError = payMerchantRateError(rateForm.merchantRate, editingRate.value?.agentPayRate ?? merchantAgentPayRate.value)
+    if (rateError) {
+      ElMessage.warning(rateError)
+      return
+    }
   }
   let amountLimit
   try {
@@ -481,7 +487,13 @@ async function saveRate() {
   }
   rateSaving.value = true
   try {
-    await payMerchantApi.setRate(merchantId, { ...rateForm, amountLimit })
+    const payload: MerchantRateForm = {
+      productId: rateForm.productId,
+      singleFee: rateForm.singleFee,
+      amountLimit,
+    }
+    if (!keepExistingRate) payload.merchantRate = rateForm.merchantRate
+    await payMerchantApi.setRate(merchantId, payload)
     ElMessage.success('费率保存成功')
     rateDialogVisible.value = false
     rates.value = await payMerchantApi.getRates(merchantId)

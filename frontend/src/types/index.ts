@@ -1288,7 +1288,8 @@ export interface MerchantRate {
 
 export interface MerchantRateForm {
   productId?: number
-  merchantRate: number
+  /** 分档且每档都设了费率、编辑已有绑定时可不传，后端保留原值 */
+  merchantRate?: number
   singleFee?: number
   /** 不传表示不修改；空对象表示清除，改为跟随产品 */
   amountLimit?: MerchantAmountLimit | null
@@ -1338,7 +1339,8 @@ export interface MerchantProductForBind {
 /** 商户维度批量绑定/更新产品费率（docs/api-merchant.md 4.A.9B） */
 export interface MerchantRateBindItem {
   productId: number
-  merchantRate: number
+  /** 分档且每档都设了费率、更新已有绑定时可不传，后端保留原值 */
+  merchantRate?: number
   singleFee?: number
   /** 不传表示不修改；空对象表示清除，改为跟随产品 */
   amountLimit?: MerchantAmountLimit | null
@@ -1772,7 +1774,8 @@ export interface ProductMerchantRateQuery {
 }
 
 export interface ProductMerchantRateUpdateForm {
-  merchantRate: number
+  /** 分档且每档都设了费率、更新已有绑定时可不传，后端保留原值 */
+  merchantRate?: number
   singleFee?: number
   /** 不传表示不修改；空对象表示清除，改为跟随产品 */
   amountLimit?: MerchantAmountLimit | null

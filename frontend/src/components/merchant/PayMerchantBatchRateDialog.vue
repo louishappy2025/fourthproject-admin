@@ -50,12 +50,14 @@
                   :max="99.99"
                   :step="0.01"
                   :precision="2"
+                  :disabled="rowRateLocked(row)"
                   size="small"
                   style="width: 100%"
                   @update:model-value="(v: number | undefined | null) => setRowRatePct(row, v)"
                 />
                 <span class="rate-suffix">%</span>
               </div>
+              <p v-if="rowRateLocked(row)" class="limit-sub">已按档位设置费率</p>
             </template>
           </el-table-column>
           <el-table-column label="单笔费" min-width="100">
@@ -202,8 +204,8 @@ import {
 } from '@/utils/payMerchantRate'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import AmountTierEditor from '@/components/common/AmountTierEditor.vue'
-import { amountTiersToDrafts, buildMerchantAmountLimit, emptyAmountTierDraft, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, type AmountTierDraft, type MerchantAmountMode } from '@/utils/amountLimit'
-import type { MerchantProductForBind, MerchantRateBindForm } from '@/types'
+import { amountTiersToDrafts, buildMerchantAmountLimit, emptyAmountTierDraft, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, merchantRateLockedByTiers, type AmountTierDraft, type MerchantAmountMode } from '@/utils/amountLimit'
+import type { MerchantProductForBind, MerchantRateBindForm, MerchantRateBindItem } from '@/types'
 
 interface BindRow {
   productId: number
@@ -307,6 +309,22 @@ function rowAmountLimit(row: BindRow) {
   })
 }
 
+function rowRateLocked(row: BindRow) {
+  return merchantRateLockedByTiers(row.amountMode, row.tiers)
+}
+
+function bindItem(row: BindRow): MerchantRateBindItem {
+  const item: MerchantRateBindItem = {
+    productId: row.productId,
+    singleFee: roundPayMerchantSingleFee(row.singleFee),
+    amountLimit: rowAmountLimit(row),
+  }
+  if (!(rowRateLocked(row) && row.alreadyBound)) {
+    item.merchantRate = roundPayMerchantRate(row.merchantRate)
+  }
+  return item
+}
+
 function onBindSelectionChange(selection: BindRow[]) {
   bindSelected.value = selection
 }
@@ -363,7 +381,8 @@ async function onOpen() {
   await loadRows()
 }
 
-function warnRate(row: { merchantRate: number; agentPayRate: number | null; productName?: string }): boolean {
+function warnRate(row: BindRow): boolean {
+  if (rowRateLocked(row) && row.alreadyBound) return false
   const message = payMerchantRateError(row.merchantRate, row.agentPayRate)
   if (!message) return false
   ElMessage.warning(row.productName ? `「${row.productName}」${message}` : message)
@@ -380,12 +399,7 @@ async function handleRowBind(row: BindRow) {
   }
   rowActionId.value = row.productId
   try {
-    await payMerchantApi.setRate(props.merchantId, {
-      productId: row.productId,
-      merchantRate: roundPayMerchantRate(row.merchantRate),
-      singleFee: roundPayMerchantSingleFee(row.singleFee),
-      amountLimit: rowAmountLimit(row),
-    })
+    await payMerchantApi.setRate(props.merchantId, bindItem(row))
     ElMessage.success(`「${row.productName}」绑定成功`)
     emit('success')
     await loadRows()
@@ -424,8 +438,8 @@ async function handleBind() {
     ElMessage.warning('请至少勾选一个产品')
     return
   }
-  const invalid = bindSelected.value.find(row => payMerchantRateError(row.merchantRate, row.agentPayRate))
-  if (invalid && warnRate(invalid)) return
+  const invalid = bindSelected.value.find(row => warnRate(row))
+  if (invalid) return
   for (const row of bindSelected.value) {
     try {
       rowAmountLimit(row)
@@ -436,12 +450,7 @@ async function handleBind() {
     }
   }
   const payload: MerchantRateBindForm = {
-    items: bindSelected.value.map(row => ({
-      productId: row.productId,
-      merchantRate: roundPayMerchantRate(row.merchantRate),
-      singleFee: roundPayMerchantSingleFee(row.singleFee),
-      amountLimit: rowAmountLimit(row),
-    })),
+    items: bindSelected.value.map(bindItem),
   }
   saving.value = true
   try {
