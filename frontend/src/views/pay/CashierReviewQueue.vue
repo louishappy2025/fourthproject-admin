@@ -51,7 +51,7 @@
         <div class="review-card-line"><span>会员</span><strong>{{ row.payerUserName || '-' }}</strong></div>
         <div class="review-card-line"><span>付款人</span><strong>{{ row.payerRealName || '-' }}</strong></div>
         <div v-if="row.payerStats" class="payer-stats">
-          <div>充值次数 {{ row.payerStats.totalBuyCount }}</div>
+          <div :class="{ 'payer-stats-zero': (row.payerStats.totalBuyCount ?? 0) === 0 }">充值次数 {{ row.payerStats.totalBuyCount }}</div>
           <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
           <div :class="{ 'payer-stats-recent': (row.payerStats.last30MinBuyCount ?? 0) > 0 }">近30分钟 {{ row.payerStats.last30MinBuyCount ?? 0 }} / 近60分钟 {{ row.payerStats.last60MinBuyCount ?? 0 }}</div>
           <div v-if="row.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(row.payerStats.maxBuyAmount) }}</div>
@@ -151,7 +151,7 @@
               <span class="order-no-platform">{{ row.payerUserName || '-' }}</span>
               <span class="order-no-sub">付款人 {{ row.payerRealName || '-' }}</span>
               <div v-if="row.payerStats" class="payer-stats">
-                <div>充值次数 {{ row.payerStats.totalBuyCount }}</div>
+                <div :class="{ 'payer-stats-zero': (row.payerStats.totalBuyCount ?? 0) === 0 }">充值次数 {{ row.payerStats.totalBuyCount }}</div>
                 <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
                 <div :class="{ 'payer-stats-recent': (row.payerStats.last30MinBuyCount ?? 0) > 0 }">近30分钟 {{ row.payerStats.last30MinBuyCount ?? 0 }} / 近60分钟 {{ row.payerStats.last60MinBuyCount ?? 0 }}</div>
                 <div v-if="row.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(row.payerStats.maxBuyAmount) }}</div>
@@ -607,6 +607,7 @@ onUnmounted(() => {
   color: #1e293b;
 }
 .payer-stats-recent { color: #b45309; font-weight: 650; }
+.payer-stats-zero { color: #dc2626; font-weight: 650; }
 
 .review-mobile {
   display: flex;

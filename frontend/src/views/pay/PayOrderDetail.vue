@@ -120,7 +120,7 @@
               </span>
             </div>
             <template v-if="order.payerStats">
-              <div class="detail-row"><span class="label">充值次数</span><span class="value">{{ order.payerStats.totalBuyCount }}</span></div>
+              <div class="detail-row" :class="{ 'payer-stats-zero': (order.payerStats.totalBuyCount ?? 0) === 0 }"><span class="label">充值次数</span><span class="value">{{ order.payerStats.totalBuyCount }}</span></div>
               <div class="detail-row"><span class="label">近一个月买币次数</span><span class="value">{{ order.payerStats.monthBuyCount }}</span></div>
               <div class="detail-row"><span class="label">今日买币次数</span><span class="value">{{ order.payerStats.todayBuyCount }}</span></div>
               <div class="detail-row">
@@ -1232,6 +1232,8 @@ defineExpose({ open })
   gap: 8px;
 }
 .payer-stats-recent { color: #b45309; font-weight: 650; }
+.payer-stats-zero .label,
+.payer-stats-zero .value { color: #dc2626; font-weight: 650; }
 .value.cancel-count { color: #b45309; font-weight: 600; }
 
 .value.mono {

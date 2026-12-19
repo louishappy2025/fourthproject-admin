@@ -31,7 +31,7 @@
             </span>
           </div>
           <div v-if="order.payerStats" class="payer-stats">
-            <div>充值次数 {{ order.payerStats.totalBuyCount }}</div>
+            <div :class="{ 'payer-stats-zero': (order.payerStats.totalBuyCount ?? 0) === 0 }">充值次数 {{ order.payerStats.totalBuyCount }}</div>
             <div>近一个月 {{ order.payerStats.monthBuyCount }} / 今日 {{ order.payerStats.todayBuyCount }}</div>
             <div :class="{ 'payer-stats-recent': (order.payerStats.last30MinBuyCount ?? 0) > 0 }">近30分钟 {{ order.payerStats.last30MinBuyCount ?? 0 }} / 近60分钟 {{ order.payerStats.last60MinBuyCount ?? 0 }}</div>
             <div v-if="order.payerStats.maxBuyAmount != null">最高 {{ formatCnyYuan(order.payerStats.maxBuyAmount) }}</div>
@@ -454,6 +454,7 @@ defineExpose({ open })
   color: #1e293b;
 }
 .payer-stats-recent { color: #b45309; font-weight: 650; }
+.payer-stats-zero { color: #dc2626; font-weight: 650; }
 .review-row {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
