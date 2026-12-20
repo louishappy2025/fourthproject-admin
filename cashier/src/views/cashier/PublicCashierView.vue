@@ -405,14 +405,6 @@
             </p>
           </div>
 
-          <div class="match-rules">
-            <p v-if="proofNotRequired">1.请按页面金额付款，付款后等待确认，无需上传凭证。</p>
-            <p v-else>1.付款完成后，请及时截图付款明细并上传截图。</p>
-            <p>2.请在订单成功后 <em>{{ matchPayWindowText }}</em> 完成付款。</p>
-            <p>3.重复支付、修改金额、超时支付将不予退款或补款。</p>
-            <p>4.已支付，取消订单不予退款或补款。</p>
-          </div>
-
           <div class="match-card">
             <div class="match-card-head">
               <div class="step-title"><span class="step-no">1</span>付款信息</div>
@@ -497,6 +489,14 @@
               <em>不上传截图无法到账，最多 5 张</em>
             </button>
           </div>
+
+          <div class="match-rules">
+            <p v-if="proofNotRequired">1.请按页面金额付款，付款后等待确认，无需上传凭证。</p>
+            <p v-else>1.付款完成后，请及时截图付款明细并上传截图。</p>
+            <p>2.请在订单成功后 <em>{{ matchPayWindowText }}</em> 完成付款。</p>
+            <p>3.重复支付、修改金额、超时支付将不予退款或补款。</p>
+            <p>4.已支付，取消订单不予退款或补款。</p>
+          </div>
         </section>
 
         <section v-else-if="showPayLink" class="page-body page-native">
@@ -533,15 +533,6 @@
           <div class="native-order">
             <span>订单号：{{ displayOrderNo || '-' }}</span>
             <button v-if="displayOrderNo" type="button" class="native-copy-pill" @click="copyText(displayOrderNo, 'copy_order_no')">复制</button>
-          </div>
-
-          <div class="native-rules">
-            <span class="native-rules-ico">!</span>
-            <div>
-              <p>1.付款完成后，请及时截图付款明细并上传。</p>
-              <p>2.请在订单成功后 <em>{{ payWindowText }}</em> 完成付款。</p>
-              <p>3.重复支付，修改金额，超时支付将不予退款或补款。</p>
-            </div>
           </div>
 
           <div class="match-card">
@@ -589,6 +580,15 @@
               <strong>点击上传付款截图</strong>
               <em>不上传截图无法到账，最多 5 张</em>
             </button>
+          </div>
+
+          <div class="native-rules">
+            <span class="native-rules-ico">!</span>
+            <div>
+              <p>1.付款完成后，请及时截图付款明细并上传。</p>
+              <p>2.请在订单成功后 <em>{{ payWindowText }}</em> 完成付款。</p>
+              <p>3.重复支付，修改金额，超时支付将不予退款或补款。</p>
+            </div>
           </div>
         </section>
 
@@ -2788,7 +2788,7 @@ onBeforeUnmount(() => {
   background: #fff1f0;
   border-radius: 10px;
   padding: 6px 10px;
-  margin-bottom: 6px;
+  margin-top: 6px;
   color: #e11d2e;
   font-size: 11px;
   line-height: 1.45;
@@ -3103,7 +3103,8 @@ onBeforeUnmount(() => {
 
 .page-matched .match-rules {
   padding: 6px 10px;
-  margin-bottom: 4px;
+  margin-top: 4px;
+  margin-bottom: 2px;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -3177,7 +3178,7 @@ onBeforeUnmount(() => {
   background: #fff1f0;
   border-radius: 10px;
   padding: 6px 10px;
-  margin-bottom: 6px;
+  margin-top: 6px;
   color: #e11d2e;
   font-size: 11px;
   line-height: 1.5;
