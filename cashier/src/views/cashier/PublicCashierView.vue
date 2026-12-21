@@ -2514,11 +2514,24 @@ async function acceptProofFiles(picked: File[]) {
   }
 }
 
+function proofUploadRejected(err: unknown) {
+  if (httpStatus(err) !== 400) return false
+  const msg = axiosMessage(err, '')
+  return msg.includes('请上传支付凭证') || msg.includes('图片读取失败，请重新选择截图后上传')
+}
+
 async function submitProof(files: File[]) {
   uploading.value = true
   showRemind.value = false
   try {
-    const res = await publicApi.uploadCashierProof(token.value, files)
+    let res: PublicCashierSession
+    try {
+      res = await publicApi.uploadCashierProof(token.value, files)
+    } catch (err) {
+      // 部分浏览器会把 multipart 里的图片弄成空文件。先不提示，改用 JSON 把同一批内存副本再传一次。
+      if (!(httpStatus(err) === 400 && axiosMessage(err, '').includes('请上传支付凭证'))) throw err
+      res = await publicApi.uploadCashierProofJson(token.value, files)
+    }
     if (res?.phase) {
       applySession({
         ...(session.value as PublicCashierSession),
@@ -2532,7 +2545,7 @@ async function submitProof(files: File[]) {
       ? '上传图片过大：单张不能超过 5MB，请压缩或减少张数后重试'
       : '上传失败，请重试'
     const msg = axiosMessage(err, fallback)
-    if (httpStatus(err) === 400 && msg.includes('请上传支付凭证')) {
+    if (proofUploadRejected(err) || (err instanceof Error && err.message === 'empty proof')) {
       clearProofPreview()
       ElMessage.error('图片已失效，请重新选择截图后上传')
       return

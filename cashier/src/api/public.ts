@@ -77,4 +77,32 @@ export const publicApi = {
       ),
     )
   },
+
+  uploadCashierProofJson: async (token: string, files: File[]) => {
+    const payload = {
+      files: await Promise.all(files.map(async (file) => ({
+        name: file.name || 'proof',
+        data: await proofFileToBase64(file),
+      }))),
+    }
+    return withServerClock(() =>
+      http.post<PublicCashierSession, PublicCashierSession>(
+        `/api/public/cashier/${token}/proof`,
+        payload,
+        { ...publicOpts, timeout: 60000 },
+      ),
+    )
+  },
+}
+
+async function proofFileToBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  if (bytes.byteLength === 0) throw new Error('empty proof')
+  let binary = ''
+  const size = 0x8000
+  for (let i = 0; i < bytes.length; i += size) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + size))
+  }
+  const mime = file.type?.trim() || 'image/jpeg'
+  return `data:${mime};base64,${btoa(binary)}`
 }
