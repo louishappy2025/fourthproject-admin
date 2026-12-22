@@ -90,6 +90,11 @@
             @update:model-value="(v: string) => setDraft(item.configKey, v)"
           />
         </template>
+        <el-button
+          v-if="item.configKey === 'ai_review.model' && canTestAi"
+          :loading="testingAi"
+          @click="testAiConnection"
+        >测试连接</el-button>
       </div>
 
       <div v-if="item.defaultValue != null && item.defaultValue !== ''" class="config-footer">
@@ -103,7 +108,9 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { sysConfigApi } from '@/api/config'
+import { cashierAiApi } from '@/api/cashierAi'
 import { validateTrc20Address } from '@/utils/financeValidation'
+import { useAuthStore } from '@/stores/auth'
 import type { SysConfig } from '@/types'
 
 interface UiOption {
@@ -124,6 +131,9 @@ const emit = defineEmits<{
 
 const draft = reactive<Record<string, string>>({})
 const savingKey = ref('')
+const testingAi = ref(false)
+const authStore = useAuthStore()
+const canTestAi = computed(() => !props.platform && authStore.hasPermission('cashier.ai_rule.manage'))
 
 const sortedItems = computed(() =>
   [...props.items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.configKey.localeCompare(b.configKey)),
@@ -158,6 +168,12 @@ function titleOf(item: SysConfig) {
   if (item.configKey === 'cashier.line_switch_unopened_minutes') return '未打开自动换线路'
   if (item.configKey === 'cashier.api_probe_alert_fail_rate') return 'API 线路不通告警比例'
   if (item.configKey === 'cashier.api_probe_alert_min_samples') return 'API 线路告警最少测速次数'
+  if (item.configKey === 'ai_review.enabled') return 'AI 凭证分析'
+  if (item.configKey === 'ai_review.auto_approve') return 'AI 自动审单'
+  if (item.configKey === 'ai_review.base_url') return 'AI 服务地址'
+  if (item.configKey === 'ai_review.api_key') return 'AI 服务密钥'
+  if (item.configKey === 'ai_review.model') return 'AI 模型'
+  if (item.configKey === 'ai_review.timeout_seconds') return 'AI 调用超时'
   return item.configName || item.configKey
 }
 
@@ -173,6 +189,12 @@ function descOf(item: SysConfig) {
     || item.configKey === 'cashier.line_switch_unopened_minutes'
     || item.configKey === 'cashier.api_probe_alert_fail_rate'
     || item.configKey === 'cashier.api_probe_alert_min_samples'
+    || item.configKey === 'ai_review.enabled'
+    || item.configKey === 'ai_review.auto_approve'
+    || item.configKey === 'ai_review.base_url'
+    || item.configKey === 'ai_review.api_key'
+    || item.configKey === 'ai_review.model'
+    || item.configKey === 'ai_review.timeout_seconds'
     || item.configKey === 'alipay_receipt.enabled'
     || item.configKey === 'alipay_receipt.gmail_address'
     || item.configKey === 'alipay_receipt.gmail_app_password'
@@ -195,7 +217,10 @@ function widgetOf(item: SysConfig) {
     || item.configKey === 'cashier.line_switch_unopened_minutes'
     || item.configKey === 'cashier.api_probe_alert_fail_rate'
     || item.configKey === 'cashier.api_probe_alert_min_samples'
+    || item.configKey === 'ai_review.timeout_seconds'
   ) return 'number'
+  if (item.configKey === 'ai_review.api_key') return 'password'
+  if (item.configKey === 'ai_review.enabled' || item.configKey === 'ai_review.auto_approve') return 'switch'
   return item.uiWidget || 'text'
 }
 
@@ -215,14 +240,18 @@ function numberProps(item: SysConfig) {
     || item.configKey === 'cashier.api_probe_alert_fail_rate'
     || item.configKey === 'cashier.api_probe_alert_min_samples'
     ? 0
-    : item.configKey === 'cashier.match.max_cancel_count' || item.configKey === 'cashier.old_member_success_count'
-      ? 1
-      : undefined
+    : item.configKey === 'ai_review.timeout_seconds'
+      ? 10
+      : item.configKey === 'cashier.match.max_cancel_count' || item.configKey === 'cashier.old_member_success_count'
+        ? 1
+        : undefined
   const fallbackMax = item.configKey === 'cashier.auto_blacklist_unpaid_count'
     || item.configKey === 'cashier.max_unfinished_orders'
     || item.configKey === 'cashier.api_probe_alert_fail_rate'
     ? 100
-    : undefined
+    : item.configKey === 'ai_review.timeout_seconds'
+      ? 300
+      : undefined
   const step = numberOf(p.step) ?? 1
   const decimals = String(step).split('.')[1]?.length ?? 0
   return {
@@ -246,6 +275,7 @@ function unitOf(item: SysConfig) {
   const unit = propsOf(item).unit
   if (typeof unit === 'string' && unit) return unit
   if (item.configKey === 'cashier.auto_blacklist_unpaid_count' || item.configKey === 'cashier.max_unfinished_orders') return '笔'
+  if (item.configKey === 'ai_review.timeout_seconds') return '秒'
   return ''
 }
 
@@ -342,6 +372,24 @@ function templateHintOf(item: SysConfig): string {
   if (item.configKey === 'alipay_receipt.amount_tolerance') {
     return '回单金额允许比订单金额少的差额（元）。支付宝付款有优惠时实付会变少；其他信息都一致、且少付不超过该值时仍算一致，订单按订单金额入账，备注写明少了多少。0 表示金额须完全一致。银行卡回单的转账手续费不受此项影响，始终允许'
   }
+  if (item.configKey === 'ai_review.enabled') {
+    return '开启后会员上传付款凭证时由 AI 识别截图，并与订单金额、收款人、时间等核对，结果显示在审单页供审核参考。须同时填写 AI 服务地址、密钥和模型才生效'
+  }
+  if (item.configKey === 'ai_review.auto_approve') {
+    return '须先开启「AI 凭证分析」。开启后核对全部通过且满足 AI 风控条件的订单自动通过；有疑点的订单标记异常并要求会员上传回单，未开启支付宝回单时交人工审核。AI 不会驳回订单'
+  }
+  if (item.configKey === 'ai_review.base_url') {
+    return 'OpenAI 兼容接口地址，须为 https 公网地址，填到 /v1 为止，如 https://api.openai.com/v1。内网或本机地址会被拒绝。地址、密钥、模型都填写后 AI 凭证分析才生效'
+  }
+  if (item.configKey === 'ai_review.api_key') {
+    return 'AI 服务的 API Key。已保存的密钥显示为 ***，不修改请保持原样再保存'
+  }
+  if (item.configKey === 'ai_review.model') {
+    return '支持识图的模型名称，如 gpt-4o、qwen-vl-max。保存地址、密钥和模型后，可用「测试连接」确认可用'
+  }
+  if (item.configKey === 'ai_review.timeout_seconds') {
+    return '单次调用 AI 服务的超时时间，范围 10 到 300 秒。超时后自动重试，共 3 次'
+  }
   if (item.configKey === 'cashier.base_url') {
     return '收银台 H5 域名根路径，用于拼接付款链接（商户下单响应 payData）。与本后台同项目时填后台域名，如 https://admin.example.com'
   }
@@ -376,6 +424,18 @@ async function saveItem(item: SysConfig) {
     emit('saved')
   } finally {
     savingKey.value = ''
+  }
+}
+
+async function testAiConnection() {
+  testingAi.value = true
+  try {
+    const result = await cashierAiApi.testConnection()
+    const elapsed = result.elapsedMs != null ? `（${result.elapsedMs} 毫秒）` : ''
+    if (result.ok) ElMessage.success(`${result.message || '连接成功'}${elapsed}`)
+    else ElMessage.error(result.message || '连接失败')
+  } finally {
+    testingAi.value = false
   }
 }
 

@@ -73,6 +73,7 @@
           <div v-if="order.createdAt" class="review-row"><span>创建时间</span><strong>{{ formatCashierStatsTime(order.createdAt) }}</strong></div>
           <div v-if="order.createdAt" class="review-row"><span>上传回单花费时间</span><strong>{{ proofSpend }}</strong></div>
           <div class="review-row"><span>上传凭证时间</span><strong>{{ order.matchProofAt ? formatCashierStatsTime(order.matchProofAt) : '未上传' }}</strong></div>
+          <CashierAiAnalysis :order="order" />
           <div v-if="order.matchAbnormalRemark" class="abnormal-box">
             <p>已标记异常{{ order.matchAbnormalAt ? `（${order.matchAbnormalAt}）` : '' }}</p>
             <strong>{{ order.matchAbnormalRemark }}</strong>
@@ -161,6 +162,7 @@ import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReaso
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
+import CashierAiAnalysis from '@/components/order/CashierAiAnalysis.vue'
 import type { CashierUserStats, PayOrder } from '@/types'
 
 const emit = defineEmits<{ success: [] }>()
@@ -214,13 +216,45 @@ function onProofKey(event: KeyboardEvent) {
   }
 }
 
+let aiPollTimer: ReturnType<typeof setInterval> | null = null
+
+function stopAiPoll() {
+  if (aiPollTimer) {
+    clearInterval(aiPollTimer)
+    aiPollTimer = null
+  }
+}
+
+function startAiPoll() {
+  stopAiPoll()
+  if (!visible.value || order.value?.matchAiStatus !== 'pending') return
+  aiPollTimer = setInterval(() => { void refreshAi() }, 5000)
+}
+
+async function refreshAi() {
+  if (!visible.value || !order.value || order.value.matchAiStatus !== 'pending') {
+    stopAiPoll()
+    return
+  }
+  try {
+    const detail = await payApi.getOrderDetail(order.value.platformOrderNo)
+    if (!visible.value || !order.value) return
+    order.value = { ...detail, payerStats: detail.payerStats ?? order.value.payerStats }
+    if (detail.matchAiStatus !== 'pending') stopAiPoll()
+  } catch { /* 分析中刷新失败时保留当前结果，下次再试 */ }
+}
+
 watch(visible, (open) => {
   if (open) window.addEventListener('keydown', onProofKey)
-  else window.removeEventListener('keydown', onProofKey)
+  else {
+    window.removeEventListener('keydown', onProofKey)
+    stopAiPoll()
+  }
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onProofKey)
+  stopAiPoll()
 })
 
 function formatProofSpend(createdAt?: string | null, proofAt?: string | null): string {
@@ -268,6 +302,7 @@ async function open(platformOrderNo: string, payerStats?: CashierUserStats | nul
     const detail = await payApi.getOrderDetail(platformOrderNo)
     order.value = { ...detail, payerStats: detail.payerStats ?? payerStats ?? null }
     if (detail.matchProofPath) await loadProof(platformOrderNo, detail.matchProofPath)
+    startAiPoll()
   } catch (err) {
     ElMessage.error((err as { response?: { data?: { message?: string } } })?.response?.data?.message || '加载审核信息失败')
     visible.value = false

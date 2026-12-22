@@ -1,0 +1,61 @@
+import type { PayOrder } from '@/types'
+
+export type CashierAiOrder = Pick<PayOrder, 'matchAiStatus' | 'matchAiConfidence' | 'matchAiAnalysis' | 'matchAiAction'>
+
+export function showCashierAi(order?: CashierAiOrder | null): boolean {
+  return !!order?.matchAiStatus
+}
+
+export function cashierAiTagLabel(order?: CashierAiOrder | null): string {
+  const status = order?.matchAiStatus
+  if (status === 'pending') return 'AI 分析中'
+  if (status === 'failed') return 'AI 分析失败'
+  if (status === 'done') {
+    const confidence = order?.matchAiConfidence
+    return confidence == null ? 'AI' : `AI ${confidence}`
+  }
+  return ''
+}
+
+export function cashierAiTagType(order?: CashierAiOrder | null): 'success' | 'warning' | 'danger' | 'info' {
+  const status = order?.matchAiStatus
+  if (status === 'pending') return 'info'
+  if (status === 'failed') return 'danger'
+  if (status !== 'done') return 'info'
+  const first = (order?.matchAiAnalysis || '').split('\n')[0] || ''
+  if (first.includes('【核对通过】')) return 'success'
+  if (first.includes('【需人工核实】')) return 'warning'
+  if (first.includes('【发现问题】')) return 'danger'
+  return 'info'
+}
+
+export function cashierAiActionLabel(action?: string | null): string {
+  if (action === 'approved') return 'AI 已通过'
+  if (action === 'receipt') return 'AI 要求回单'
+  if (action === 'manual') return '转人工'
+  return ''
+}
+
+export function cashierAiActionType(action?: string | null): 'success' | 'warning' | 'info' {
+  if (action === 'approved') return 'success'
+  if (action === 'receipt') return 'warning'
+  return 'info'
+}
+
+export const CASHIER_AI_APP_LABELS: Record<string, string> = {
+  all: '全部',
+  alipay: '支付宝',
+  wechat: '微信',
+  bank: '银行卡',
+}
+
+export function cashierAiAppLabel(app?: string | null): string {
+  if (!app) return '全部'
+  return CASHIER_AI_APP_LABELS[app] || app
+}
+
+export function cashierAiImageKindLabel(kind?: string | null): string {
+  if (kind === 'genuine') return '真实样例'
+  if (kind === 'fake') return '伪造样例'
+  return kind || '-'
+}

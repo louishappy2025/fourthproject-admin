@@ -468,6 +468,14 @@ export interface PayOrder {
   matchRejectRemark?: string | null
   /** 付款方重新提交凭证时间；有值时审核页提示已重新提交 */
   matchProofResubmittedAt?: string | null
+  /** AI 凭证分析：pending / done / failed；未开启或不适用为 null */
+  matchAiStatus?: string | null
+  /** AI 判断凭证为真实付款成功截图的可信度 0-100；仅 done 时有值 */
+  matchAiConfidence?: number | null
+  /** AI 分析结论，多行文本 */
+  matchAiAnalysis?: string | null
+  /** AI 自动审单：approved / receipt / manual；未开启自动审单为 null */
+  matchAiAction?: string | null
   /** 当前可执行的审核动作；null 表示不可审核。未下发时前端按 status 兜底 */
   matchAvailableActions?: Array<'approve' | 'reject' | 'mark-abnormal' | 'upload-proof' | 'direct-success' | 'fail' | 'supplement'> | null
   withdrawOrderNo?: string | null
@@ -2493,6 +2501,74 @@ export interface CashierMatchPriorityItem {
   targetType: CashierMatchPriorityTargetType
   targetId: number
   priority: number
+}
+
+export interface CashierAiRuleImage {
+  id: number
+  kind: string
+  fileSize?: number | null
+  url?: string | null
+}
+
+export interface CashierAiRule {
+  id: number
+  title: string
+  content: string
+  app: string
+  enabled: boolean
+  sortOrder: number
+  images: CashierAiRuleImage[]
+  createdAt?: string | null
+  updatedAt?: string | null
+}
+
+export interface CashierAiRuleForm {
+  title: string
+  content: string
+  app?: string
+  enabled?: boolean
+  sortOrder?: number
+}
+
+export type CashierAiRiskParamKind = 'AMOUNT' | 'COUNT' | 'CONFIDENCE' | 'MERCHANT_IDS' | 'TIME'
+
+export interface CashierAiRiskParamDef {
+  key: string
+  label: string
+  kind: CashierAiRiskParamKind | string
+}
+
+export interface CashierAiRiskRuleType {
+  ruleType: string
+  label: string
+  description: string
+  params: CashierAiRiskParamDef[]
+}
+
+export interface CashierAiRiskRule {
+  id: number
+  ruleType: string
+  label: string
+  description: string
+  params: Record<string, unknown>
+  enabled: boolean
+  remark?: string | null
+  createdAt?: string | null
+  updatedAt?: string | null
+}
+
+export interface CashierAiRiskRuleForm {
+  ruleType?: string
+  params?: Record<string, unknown>
+  enabled?: boolean
+  remark?: string | null
+}
+
+export interface CashierAiReviewTestResult {
+  ok: boolean
+  model?: string | null
+  elapsedMs?: number | null
+  message?: string | null
 }
 
 /** 收银台 API 线路 GET /api/pay/cashier-api-lines */

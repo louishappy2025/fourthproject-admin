@@ -161,6 +161,7 @@
           <el-menu-item v-if="showPayOrders"    index="/pay/cashier-orders">收银台订单</el-menu-item>
           <el-menu-item v-if="showPayOrders"    index="/pay/cashier-events">会员行为</el-menu-item>
           <el-menu-item v-if="showCashierReview" index="/pay/cashier-review">实时审单</el-menu-item>
+          <el-menu-item v-if="showCashierAiRules" index="/pay/cashier-ai-rules">AI 审单</el-menu-item>
           <el-menu-item v-if="showCashierBlacklist" index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
           <el-menu-item v-if="showCashierMember" index="/pay/cashier-members">收银台会员</el-menu-item>
           <el-menu-item v-if="showReceiptMail" index="/pay/receipt-mails">支付宝回单</el-menu-item>
@@ -295,6 +296,10 @@ const showWithdrawDfAdminMenu = computed(
 // 支付管理
 const showPayOrders    = computed(() => authStore.hasPermission('pay.order.view'))
 const showCashierReview = computed(() => authStore.hasPermission('pay.order.match_review'))
+const showCashierAiRules = computed(() =>
+  authStore.hasPermission('cashier.ai_rule.view') ||
+  authStore.hasPermission('cashier.ai_rule.manage'),
+)
 const showPayMerchants = computed(() => authStore.hasPermission('pay.merchant.view'))
 const showCashierLines = computed(() => authStore.hasPermission('pay.cashier_line.view'))
 const showPaySuppliers = computed(() => authStore.hasPermission('pay.supplier.view'))
@@ -313,7 +318,7 @@ const showPayMenu = computed(() =>
   showPayOrders.value || showPayMerchants.value ||
   showPaySuppliers.value || showPayChannels.value || showPayProducts.value ||
   showCashierBlacklist.value || showCashierMember.value || showCashierReview.value ||
-  showCashierLines.value || showReceiptMail.value,
+  showCashierAiRules.value || showCashierLines.value || showReceiptMail.value,
 )
 
 // 代付管理

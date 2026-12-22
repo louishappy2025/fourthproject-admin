@@ -54,6 +54,12 @@ const router = createRouter({
           meta: { title: '实时审单', icon: 'CreditCard', group: '支付管理' },
         },
         {
+          path: 'pay/cashier-ai-rules',
+          name: 'CashierAiReview',
+          component: () => import('@/views/pay/CashierAiReview.vue'),
+          meta: { title: 'AI 审单', icon: 'CreditCard', group: '支付管理' },
+        },
+        {
           path: 'pay/cashier-blacklist',
           name: 'CashierUserBlacklist',
           component: () => import('@/views/pay/CashierUserBlacklist.vue'),

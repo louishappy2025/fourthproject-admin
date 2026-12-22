@@ -174,6 +174,7 @@
             <div v-if="(order.withdrawCashierCancelCount ?? 0) > 0" class="detail-row"><span class="label">取消撮合</span><span class="value cancel-count">{{ order.withdrawCashierCancelCount }} 次</span></div>
             </template>
             <div class="detail-row"><span class="label">上传凭证时间</span><span class="value">{{ order.matchProofAt ? formatCashierStatsTime(order.matchProofAt) : '未上传' }}</span></div>
+            <CashierAiAnalysis :order="order" />
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">显示上传回单</span><span class="value">{{ order.matchAbnormalShowReceipt ? '是' : '否' }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">禁止会员上传回单</span><span class="value">{{ order.matchAbnormalForbidUpload ? '是' : '否' }}</span></div>
@@ -551,7 +552,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount } from 'vue'
+import { ref, computed, onBeforeUnmount, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Message } from '@element-plus/icons-vue'
 import { copyText } from '@/utils/clipboard'
@@ -563,6 +564,7 @@ import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReaso
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
+import CashierAiAnalysis from '@/components/order/CashierAiAnalysis.vue'
 import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import CashierEventTimeline from '@/views/pay/components/CashierEventTimeline.vue'
 import { payApi, proofFileNames } from '@/api/pay'
@@ -716,6 +718,7 @@ async function open(orderNo: string, opts?: { cashier?: boolean }) {
         loadMatchExtras(order.value),
         loadRefunds(orderNo, order.value.status),
       ])
+      startAiPoll()
     }
   } catch {
     ElMessage.error('加载订单详情失败')
@@ -1145,6 +1148,7 @@ async function reload() {
         loadMatchExtras(order.value),
         loadRefunds(platformOrderNo.value, order.value.status),
       ])
+      startAiPoll()
     }
     emit('refreshList')
   } catch {
@@ -1159,7 +1163,43 @@ function formatJson(raw: string | null | undefined): string {
   try { return JSON.stringify(JSON.parse(raw), null, 2) } catch { return raw }
 }
 
-onBeforeUnmount(revokeProof)
+let aiPollTimer: ReturnType<typeof setInterval> | null = null
+
+function stopAiPoll() {
+  if (aiPollTimer) {
+    clearInterval(aiPollTimer)
+    aiPollTimer = null
+  }
+}
+
+function startAiPoll() {
+  stopAiPoll()
+  if (!visible.value || order.value?.matchAiStatus !== 'pending') return
+  aiPollTimer = setInterval(() => { void refreshAi() }, 5000)
+}
+
+async function refreshAi() {
+  if (!visible.value || !order.value || order.value.matchAiStatus !== 'pending') {
+    stopAiPoll()
+    return
+  }
+  try {
+    const detail = await payApi.getOrderDetail(platformOrderNo.value)
+    if (!visible.value || !order.value) return
+    order.value = detail
+    if (detail.matchAiStatus !== 'pending') stopAiPoll()
+  } catch { /* 分析中刷新失败时保留当前结果，下次再试 */ }
+}
+
+watch(visible, (open) => {
+  if (open) startAiPoll()
+  else stopAiPoll()
+})
+
+onBeforeUnmount(() => {
+  stopAiPoll()
+  revokeProof()
+})
 
 defineExpose({ open })
 </script>

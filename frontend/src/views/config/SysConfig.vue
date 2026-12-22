@@ -163,6 +163,7 @@ import type { SysConfig, SysConfigForm } from '@/types'
 
 const GROUP_LABELS: Record<string, string> = {
   feature: '功能开关',
+  cashier: '收银台',
   finance: '财务配置',
   security: '安全策略',
   notify: '通知回调',

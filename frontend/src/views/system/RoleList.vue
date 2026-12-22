@@ -622,6 +622,14 @@ function toggleCode(code: string, checked: boolean) {
         ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（会员列表依赖此权限）`)
       }
     }
+    if (code === 'cashier.ai_rule.manage') {
+      const viewCode = 'cashier.ai_rule.view'
+      if (!next.has(viewCode)) {
+        next.add(viewCode)
+        const viewPerm = allPermissions.value.find(p => p.permissionCode === viewCode)
+        ElMessage.info(`已自动勾选「${viewPerm?.permissionName ?? viewCode}」（AI 审单规则依赖此权限）`)
+      }
+    }
     if (code === 'pay.cashier_line.manage') {
       const viewCode = 'pay.cashier_line.view'
       if (!next.has(viewCode)) {

@@ -28,6 +28,7 @@
           <strong>
             {{ row.platformOrderNo }}
             <el-tag v-if="row.status === 'abnormal'" type="warning" size="small" effect="plain">异常</el-tag>
+            <CashierAiBadge :order="row" />
             <el-button
               v-if="row.receiptMailId && canViewReceipt"
               text
@@ -121,6 +122,7 @@
               <span class="order-no-title-row">
                 <span class="order-no-platform">{{ row.platformOrderNo }}</span>
                 <el-tag v-if="row.status === 'abnormal'" type="warning" size="small" effect="plain">异常</el-tag>
+                <CashierAiBadge :order="row" />
                 <el-button
                   v-if="row.receiptMailId && canViewReceipt"
                   text
@@ -210,6 +212,7 @@ import { useAuthStore } from '@/stores/auth'
 import { Message, Refresh } from '@element-plus/icons-vue'
 import PageTable from '@/components/common/PageTable.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
+import CashierAiBadge from '@/components/order/CashierAiBadge.vue'
 import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import StatusTag from './components/StatusTag.vue'

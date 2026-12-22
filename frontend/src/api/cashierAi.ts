@@ -1,0 +1,62 @@
+import http from './http'
+import type {
+  CashierAiReviewTestResult,
+  CashierAiRiskRule,
+  CashierAiRiskRuleForm,
+  CashierAiRiskRuleType,
+  CashierAiRule,
+  CashierAiRuleForm,
+} from '@/types'
+
+export const cashierAiApi = {
+  listRules: () =>
+    http.get<CashierAiRule[], CashierAiRule[]>('/api/cashier/ai-rules'),
+
+  createRule: (data: CashierAiRuleForm) =>
+    http.post<CashierAiRule, CashierAiRule>('/api/cashier/ai-rules', data),
+
+  updateRule: (id: number, data: CashierAiRuleForm) =>
+    http.put<CashierAiRule, CashierAiRule>(`/api/cashier/ai-rules/${id}`, data),
+
+  deleteRule: (id: number) =>
+    http.delete(`/api/cashier/ai-rules/${id}`),
+
+  addImage: (id: number, kind: string, file: File) => {
+    const form = new FormData()
+    form.append('kind', kind)
+    form.append('file', file)
+    return http.post<CashierAiRule, CashierAiRule>(`/api/cashier/ai-rules/${id}/images`, form, {
+      timeout: 60000,
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  },
+
+  deleteImage: (id: number, imageId: number) =>
+    http.delete(`/api/cashier/ai-rules/${id}/images/${imageId}`),
+
+  getImage: (id: number, imageId: number) =>
+    http.get<Blob, Blob>(`/api/cashier/ai-rules/${id}/images/${imageId}`, {
+      responseType: 'blob',
+      skipErrorToast: true,
+    }),
+
+  listRiskTypes: () =>
+    http.get<CashierAiRiskRuleType[], CashierAiRiskRuleType[]>('/api/cashier/ai-risk-rules/types'),
+
+  listRiskRules: () =>
+    http.get<CashierAiRiskRule[], CashierAiRiskRule[]>('/api/cashier/ai-risk-rules'),
+
+  createRiskRule: (data: CashierAiRiskRuleForm) =>
+    http.post<CashierAiRiskRule, CashierAiRiskRule>('/api/cashier/ai-risk-rules', data),
+
+  updateRiskRule: (id: number, data: CashierAiRiskRuleForm) =>
+    http.put<CashierAiRiskRule, CashierAiRiskRule>(`/api/cashier/ai-risk-rules/${id}`, data),
+
+  deleteRiskRule: (id: number) =>
+    http.delete(`/api/cashier/ai-risk-rules/${id}`),
+
+  testConnection: () =>
+    http.post<CashierAiReviewTestResult, CashierAiReviewTestResult>('/api/cashier/ai-review/test', {}, {
+      timeout: 320000,
+    }),
+}
