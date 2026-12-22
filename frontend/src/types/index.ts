@@ -2530,6 +2530,42 @@ export interface CashierAiRuleForm {
   sortOrder?: number
 }
 
+export interface CashierAiRuleImportImageRef {
+  index: number
+  kind?: string | null
+}
+
+export interface CashierAiRuleImportPreviewRule {
+  title: string
+  content: string
+  app: string
+  images: CashierAiRuleImportImageRef[]
+}
+
+export interface CashierAiRuleImportImage {
+  index: number
+  kind: string
+  fileSize?: number | null
+  url?: string | null
+}
+
+export interface CashierAiRuleImportPreview {
+  importId: string
+  rules: CashierAiRuleImportPreviewRule[]
+  images: CashierAiRuleImportImage[]
+  warnings: string[]
+  existingRuleCount: number
+  existingImageCount: number
+}
+
+export interface CashierAiRuleImportConfirmRule {
+  title: string
+  content: string
+  app?: string
+  enabled?: boolean
+  images?: CashierAiRuleImportImageRef[]
+}
+
 export type CashierAiRiskParamKind = 'AMOUNT' | 'COUNT' | 'CONFIDENCE' | 'MERCHANT_IDS' | 'TIME'
 
 export interface CashierAiRiskParamDef {

@@ -6,6 +6,8 @@ import type {
   CashierAiRiskRuleType,
   CashierAiRule,
   CashierAiRuleForm,
+  CashierAiRuleImportConfirmRule,
+  CashierAiRuleImportPreview,
 } from '@/types'
 
 export const cashierAiApi = {
@@ -39,6 +41,24 @@ export const cashierAiApi = {
       responseType: 'blob',
       skipErrorToast: true,
     }),
+
+  importPreview: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return http.post<CashierAiRuleImportPreview, CashierAiRuleImportPreview>('/api/cashier/ai-rules/import', form, {
+      timeout: 180000,
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  },
+
+  getImportImage: (importId: string, index: number) =>
+    http.get<Blob, Blob>(`/api/cashier/ai-rules/import/${importId}/images/${index}`, {
+      responseType: 'blob',
+      skipErrorToast: true,
+    }),
+
+  confirmImport: (importId: string, rules: CashierAiRuleImportConfirmRule[]) =>
+    http.post<CashierAiRule[], CashierAiRule[]>(`/api/cashier/ai-rules/import/${importId}/confirm`, { rules }),
 
   listRiskTypes: () =>
     http.get<CashierAiRiskRuleType[], CashierAiRiskRuleType[]>('/api/cashier/ai-risk-rules/types'),

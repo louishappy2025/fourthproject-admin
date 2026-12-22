@@ -10,11 +10,15 @@
     <p v-if="authStore.isSuperAdmin" class="page-desc">请使用系统管理员账号配置 AI 审单规则和风控条件。</p>
 
     <template v-else>
-      <el-tabs v-model="activeTab">
+      <el-tabs v-model="activeTab" v-loading="importing" element-loading-text="正在读取 Word 并由 AI 整理规则，通常需要十几秒到一分钟">
         <el-tab-pane label="审单规则" name="rules">
           <div class="tab-toolbar">
-            <p class="page-desc">每个系统最多 30 条规则；每条最多 2 张示例图，全部规则合计最多 6 张。JPG / PNG 单张不超过 5MB，WEBP 不超过 1MB。</p>
-            <el-button v-if="canManage" type="primary" :icon="Plus" :disabled="rules.length >= 30" @click="openRuleForm()">新增规则</el-button>
+            <p class="page-desc">每个系统最多 30 条规则；每条最多 2 张示例图，全部规则合计最多 6 张。JPG / PNG 单张不超过 5MB，WEBP 不超过 1MB。也可上传 Word（.docx）由 AI 整理成规则，确认后再追加保存。</p>
+            <div v-if="canManage" class="tab-actions">
+              <el-button :disabled="rules.length >= 30" :loading="importing" @click="pickImportFile">从 Word 导入</el-button>
+              <el-button type="primary" :icon="Plus" :disabled="rules.length >= 30" @click="openRuleForm()">新增规则</el-button>
+              <input ref="importInputRef" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden @change="onImportPicked">
+            </div>
           </div>
           <div class="table-card">
             <el-table v-loading="rulesLoading" :data="rules" stripe style="width: 100%">
@@ -212,6 +216,94 @@
       </template>
     </el-dialog>
 
+    <el-dialog
+      v-model="importVisible"
+      title="导入预览"
+      width="min(960px, 96vw)"
+      :close-on-click-modal="false"
+      destroy-on-close
+      @closed="resetImport"
+    >
+      <p class="page-desc">请核对 AI 整理结果。可改标题、说明、付款方式和示例图。确认后会追加到已有规则之后，预览 30 分钟内有效。</p>
+      <p class="import-count">已有 {{ importPreview?.existingRuleCount ?? 0 }} 条规则、{{ importPreview?.existingImageCount ?? 0 }} 张示例图。本次将保存 {{ importRules.length }} 条规则、{{ assignedImportImageCount }} 张示例图。</p>
+      <el-alert
+        v-for="(warning, index) in importPreview?.warnings || []"
+        :key="`${index}-${warning}`"
+        :title="warning"
+        type="warning"
+        :closable="false"
+        show-icon
+        class="import-warning"
+      />
+      <div v-if="unusedImportImages.length" class="import-unused">
+        <div class="import-unused-title">未归入规则的图片</div>
+        <div v-for="image in unusedImportImages" :key="image.index" class="import-image-row">
+          <img v-if="importImageUrls[image.index]" :src="importImageUrls[image.index]" alt="" @click="previewImportImage(image.index)">
+          <el-select v-model="image.kind" style="width: 120px">
+            <el-option label="真实样例" value="genuine" />
+            <el-option label="伪造样例" value="fake" />
+          </el-select>
+          <el-select
+            :model-value="undefined"
+            placeholder="指定到规则"
+            style="width: 180px"
+            @update:model-value="(ruleIndex: number) => assignImportImage(ruleIndex, image.index)"
+          >
+            <el-option
+              v-for="(rule, ruleIndex) in importRules"
+              :key="ruleIndex"
+              :label="rule.title || `规则 ${ruleIndex + 1}`"
+              :value="ruleIndex"
+              :disabled="rule.images.length >= 2"
+            />
+          </el-select>
+        </div>
+      </div>
+      <div v-for="(rule, ruleIndex) in importRules" :key="ruleIndex" class="import-rule">
+        <div class="import-rule-head">
+          <strong>规则 {{ ruleIndex + 1 }}</strong>
+          <el-button text type="danger" size="small" @click="removeImportRule(ruleIndex)">删除</el-button>
+        </div>
+        <el-form label-width="84px">
+          <el-form-item label="标题" required>
+            <el-input v-model="rule.title" maxlength="50" show-word-limit />
+          </el-form-item>
+          <el-form-item label="说明" required>
+            <el-input v-model="rule.content" type="textarea" :rows="4" maxlength="1000" show-word-limit />
+          </el-form-item>
+          <el-form-item label="付款方式">
+            <el-select v-model="rule.app" style="width: 180px">
+              <el-option label="全部" value="all" />
+              <el-option label="支付宝" value="alipay" />
+              <el-option label="微信" value="wechat" />
+              <el-option label="银行卡" value="bank" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="启用">
+            <el-switch v-model="rule.enabled" />
+          </el-form-item>
+          <el-form-item label="示例图">
+            <div class="image-editor">
+              <div v-for="image in rule.images" :key="image.index" class="import-image-row">
+                <img v-if="importImageUrls[image.index]" :src="importImageUrls[image.index]" alt="" @click="previewImportImage(image.index)">
+                <el-select v-model="image.kind" style="width: 120px">
+                  <el-option label="真实样例" value="genuine" />
+                  <el-option label="伪造样例" value="fake" />
+                </el-select>
+                <el-button text type="danger" size="small" @click="removeImportRuleImage(ruleIndex, image.index)">去掉</el-button>
+              </div>
+              <p v-if="!rule.images.length" class="image-hint">这条规则还没有示例图</p>
+            </div>
+          </el-form-item>
+        </el-form>
+      </div>
+      <el-button :disabled="importRules.length + (importPreview?.existingRuleCount ?? 0) >= 30" @click="addImportRule">增加一条规则</el-button>
+      <template #footer>
+        <el-button @click="importVisible = false">取消</el-button>
+        <el-button type="primary" :loading="importSaving" @click="confirmImport">确认保存</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="previewVisible" title="示例图" width="720px" append-to-body>
       <img v-if="previewUrl" :src="previewUrl" alt="示例图" class="preview-img">
     </el-dialog>
@@ -228,7 +320,23 @@ import { payMerchantApi } from '@/api/merchant'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { cashierAiAppLabel, cashierAiImageKindLabel } from '@/utils/cashierAi'
-import type { CashierAiRiskRule, CashierAiRiskRuleType, CashierAiRule, CashierAiRuleImage, MerchantOption } from '@/types'
+import type {
+  CashierAiRiskRule,
+  CashierAiRiskRuleType,
+  CashierAiRule,
+  CashierAiRuleImage,
+  CashierAiRuleImportImage,
+  CashierAiRuleImportPreview,
+  MerchantOption,
+} from '@/types'
+
+type ImportRuleDraft = {
+  title: string
+  content: string
+  app: string
+  enabled: boolean
+  images: { index: number; kind: string }[]
+}
 
 const authStore = useAuthStore()
 const { canWrite, hasPermission } = useTenantBusinessWrite()
@@ -272,6 +380,14 @@ const riskMerchantIds = ref<number[]>([])
 
 const previewVisible = ref(false)
 const previewUrl = ref('')
+const importing = ref(false)
+const importSaving = ref(false)
+const importVisible = ref(false)
+const importInputRef = ref<HTMLInputElement | null>(null)
+const importPreview = ref<CashierAiRuleImportPreview | null>(null)
+const importRules = ref<ImportRuleDraft[]>([])
+const importImages = ref<CashierAiRuleImportImage[]>([])
+const importImageUrls = reactive<Record<number, string>>({})
 
 const editingImages = computed<CashierAiRuleImage[]>(() => {
   const rule = rules.value.find(item => item.id === ruleForm.id)
@@ -289,6 +405,20 @@ const riskTypeOptions = computed(() => {
 })
 
 const currentRiskType = computed(() => riskTypes.value.find(item => item.ruleType === riskForm.ruleType) || null)
+
+const assignedImportIndexes = computed(() => {
+  const set = new Set<number>()
+  for (const rule of importRules.value) {
+    for (const image of rule.images) set.add(image.index)
+  }
+  return set
+})
+
+const unusedImportImages = computed(() =>
+  importImages.value.filter(image => !assignedImportIndexes.value.has(image.index)),
+)
+
+const assignedImportImageCount = computed(() => assignedImportIndexes.value.size)
 
 function imageKey(ruleId: number, imageId: number) {
   return `${ruleId}-${imageId}`
@@ -430,6 +560,150 @@ function previewImage(ruleId: number, imageId: number) {
   previewVisible.value = true
 }
 
+function previewImportImage(index: number) {
+  const url = importImageUrls[index]
+  if (!url) return
+  previewUrl.value = url
+  previewVisible.value = true
+}
+
+function revokeImportImages() {
+  for (const url of Object.values(importImageUrls)) URL.revokeObjectURL(url)
+  for (const key of Object.keys(importImageUrls)) delete importImageUrls[Number(key)]
+}
+
+function resetImport() {
+  importPreview.value = null
+  importRules.value = []
+  importImages.value = []
+  revokeImportImages()
+}
+
+function pickImportFile() {
+  importInputRef.value?.click()
+}
+
+async function onImportPicked(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  const name = file.name.toLowerCase()
+  if (!name.endsWith('.docx')) {
+    ElMessage.warning('仅支持 Word（.docx）文件，.doc 文件请先另存为 .docx')
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.warning('导入文件不能超过 5MB')
+    return
+  }
+  importing.value = true
+  try {
+    const preview = await cashierAiApi.importPreview(file)
+    resetImport()
+    importPreview.value = preview
+    importImages.value = (preview.images || []).map(image => ({ ...image, kind: image.kind || 'genuine' }))
+    importRules.value = (preview.rules || []).map(rule => ({
+      title: rule.title || '',
+      content: rule.content || '',
+      app: rule.app || 'all',
+      enabled: true,
+      images: (rule.images || []).map(image => ({
+        index: image.index,
+        kind: image.kind || importImages.value.find(item => item.index === image.index)?.kind || 'genuine',
+      })),
+    }))
+    await Promise.all(importImages.value.map(async (image) => {
+      try {
+        const blob = await cashierAiApi.getImportImage(preview.importId, image.index)
+        if (isImageBlob(blob)) importImageUrls[image.index] = URL.createObjectURL(blob)
+      } catch { /* 单张预览图失败时继续展示其余图片 */ }
+    }))
+    importVisible.value = true
+    ElMessage.success('已整理出预览，请核对后确认保存')
+  } finally {
+    importing.value = false
+  }
+}
+
+function addImportRule() {
+  importRules.value.push({
+    title: '',
+    content: '',
+    app: 'all',
+    enabled: true,
+    images: [],
+  })
+}
+
+function removeImportRule(ruleIndex: number) {
+  importRules.value.splice(ruleIndex, 1)
+}
+
+function removeImportRuleImage(ruleIndex: number, imageIndex: number) {
+  const rule = importRules.value[ruleIndex]
+  if (!rule) return
+  rule.images = rule.images.filter(image => image.index !== imageIndex)
+}
+
+function assignImportImage(ruleIndex: number, imageIndex: number) {
+  const rule = importRules.value[ruleIndex]
+  const image = importImages.value.find(item => item.index === imageIndex)
+  if (!rule || !image) return
+  if (rule.images.length >= 2) {
+    ElMessage.warning('每条规则最多 2 张示例图')
+    return
+  }
+  if (rule.images.some(item => item.index === imageIndex)) return
+  rule.images.push({ index: imageIndex, kind: image.kind || 'genuine' })
+}
+
+async function confirmImport() {
+  const preview = importPreview.value
+  if (!preview) return
+  if (!importRules.value.length) {
+    ElMessage.warning('请至少保留一条规则')
+    return
+  }
+  for (const rule of importRules.value) {
+    if (!rule.title.trim()) {
+      ElMessage.warning('请填写规则标题（最多 50 字）')
+      return
+    }
+    if (!rule.content.trim()) {
+      ElMessage.warning('请填写规则说明（最多 1000 字）')
+      return
+    }
+    if (rule.images.length > 2) {
+      ElMessage.warning(`规则「${rule.title.trim()}」每条最多 2 张示例图`)
+      return
+    }
+  }
+  if (preview.existingRuleCount + importRules.value.length > 30) {
+    ElMessage.warning('AI 审单规则最多 30 条，请先删减预览中的规则')
+    return
+  }
+  if (preview.existingImageCount + assignedImportImageCount.value > 6) {
+    ElMessage.warning('示例图合计最多 6 张，请先去掉多余图片')
+    return
+  }
+  importSaving.value = true
+  try {
+    await cashierAiApi.confirmImport(preview.importId, importRules.value.map(rule => ({
+      title: rule.title.trim(),
+      content: rule.content.trim(),
+      app: rule.app,
+      enabled: rule.enabled,
+      images: rule.images.map(image => ({ index: image.index, kind: image.kind })),
+    })))
+    ElMessage.success('规则已追加保存')
+    importVisible.value = false
+    await loadRules()
+  } finally {
+    importSaving.value = false
+  }
+}
+
 function resetRiskParams() {
   for (const key of Object.keys(riskNumbers)) delete riskNumbers[key]
   for (const key of Object.keys(riskTexts)) delete riskTexts[key]
@@ -558,7 +832,10 @@ onMounted(async () => {
   await Promise.all([loadRules(), loadRisk(), loadMerchants()])
 })
 
-onBeforeUnmount(revokeImages)
+onBeforeUnmount(() => {
+  revokeImages()
+  revokeImportImages()
+})
 </script>
 
 <style scoped>
@@ -587,6 +864,51 @@ onBeforeUnmount(revokeImages)
 .tab-toolbar .page-desc {
   margin: 0;
   flex: 1;
+}
+.tab-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.import-count {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #334155;
+}
+.import-warning {
+  margin-bottom: 8px;
+}
+.import-unused,
+.import-rule {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.import-unused-title,
+.import-rule-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+.import-image-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.import-image-row img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: pointer;
 }
 .rule-thumbs {
   display: flex;
