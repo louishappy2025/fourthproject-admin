@@ -13,7 +13,7 @@
       <el-tabs v-model="activeTab" v-loading="importing" element-loading-text="正在读取 Word 并由 AI 整理规则，通常需要十几秒到一分钟">
         <el-tab-pane label="审单规则" name="rules">
           <div class="tab-toolbar">
-            <p class="page-desc">每个系统最多 30 条规则；每条最多 2 张示例图，全部规则合计最多 6 张。JPG / PNG 单张不超过 5MB，WEBP 不超过 1MB。也可上传 Word（.docx）由 AI 整理成规则，确认后再追加保存。</p>
+            <p class="page-desc">每个系统最多 30 条规则；每条最多 2 张示例图，全部规则合计最多 10 张。JPG / PNG 单张不超过 5MB，WEBP 不超过 1MB。也可上传 Word（.docx）由 AI 整理成规则，确认后再追加保存。</p>
             <div v-if="canManage" class="tab-actions">
               <el-button :disabled="rules.length >= 30" :loading="importing" @click="pickImportFile">从 Word 导入</el-button>
               <el-button type="primary" :icon="Plus" :disabled="rules.length >= 30" @click="openRuleForm()">新增规则</el-button>
@@ -134,7 +134,7 @@
               <el-button :loading="uploading" @click="pickImage">上传示例图</el-button>
               <input ref="fileInputRef" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden @change="onImagePicked">
             </div>
-            <p class="image-hint">保存规则后才能上传示例图。全部规则合计最多 6 张。</p>
+            <p class="image-hint">保存规则后才能上传示例图。全部规则合计最多 10 张。</p>
           </div>
         </el-form-item>
       </el-form>
@@ -224,7 +224,7 @@
       destroy-on-close
       @closed="resetImport"
     >
-      <p class="page-desc">请核对 AI 整理结果。可改标题、说明、付款方式和示例图。确认后会追加到已有规则之后，预览 30 分钟内有效。</p>
+      <p class="page-desc">请核对 AI 整理结果。可改标题、说明、付款方式和示例图，也可删掉或重新上传图片。确认后会追加到已有规则之后。预览 30 分钟内有效，补传或删除图片后会重新计时。</p>
       <p class="import-count">已有 {{ importPreview?.existingRuleCount ?? 0 }} 条规则、{{ importPreview?.existingImageCount ?? 0 }} 张示例图。本次将保存 {{ importRules.length }} 条规则、{{ assignedImportImageCount }} 张示例图。</p>
       <el-alert
         v-for="(warning, index) in importPreview?.warnings || []"
@@ -257,6 +257,25 @@
               :disabled="rule.images.length >= 2"
             />
           </el-select>
+          <el-button text type="primary" size="small" :loading="importImageBusy" @click="reuploadImportImage(image.index)">重新上传</el-button>
+          <el-button text type="danger" size="small" :loading="importImageBusy" @click="deleteImportImage(image.index)">删掉</el-button>
+        </div>
+        <div class="import-image-row">
+          <el-select v-model="importUploadKind" style="width: 120px">
+            <el-option label="真实样例" value="genuine" />
+            <el-option label="伪造样例" value="fake" />
+          </el-select>
+          <el-button :disabled="importImageSlots >= 20" :loading="importImageBusy" @click="pickImportImage()">补传图片</el-button>
+        </div>
+      </div>
+      <div v-else class="import-unused">
+        <div class="import-unused-title">补传图片</div>
+        <div class="import-image-row">
+          <el-select v-model="importUploadKind" style="width: 120px">
+            <el-option label="真实样例" value="genuine" />
+            <el-option label="伪造样例" value="fake" />
+          </el-select>
+          <el-button :disabled="importImageSlots >= 20" :loading="importImageBusy" @click="pickImportImage()">补传图片</el-button>
         </div>
       </div>
       <div v-for="(rule, ruleIndex) in importRules" :key="ruleIndex" class="import-rule">
@@ -290,7 +309,12 @@
                   <el-option label="真实样例" value="genuine" />
                   <el-option label="伪造样例" value="fake" />
                 </el-select>
+                <el-button text type="primary" size="small" :loading="importImageBusy" @click="reuploadImportImage(image.index, ruleIndex)">重新上传</el-button>
                 <el-button text type="danger" size="small" @click="removeImportRuleImage(ruleIndex, image.index)">去掉</el-button>
+                <el-button text type="danger" size="small" :loading="importImageBusy" @click="deleteImportImage(image.index)">删掉</el-button>
+              </div>
+              <div v-if="rule.images.length < 2" class="import-image-row">
+                <el-button :disabled="importImageSlots >= 20" :loading="importImageBusy" @click="pickImportImage(ruleIndex)">补传到这条规则</el-button>
               </div>
               <p v-if="!rule.images.length" class="image-hint">这条规则还没有示例图</p>
             </div>
@@ -298,6 +322,7 @@
         </el-form>
       </div>
       <el-button :disabled="importRules.length + (importPreview?.existingRuleCount ?? 0) >= 30" @click="addImportRule">增加一条规则</el-button>
+      <input ref="importImageInputRef" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden @change="onImportImagePicked">
       <template #footer>
         <el-button @click="importVisible = false">取消</el-button>
         <el-button type="primary" :loading="importSaving" @click="confirmImport">确认保存</el-button>
@@ -388,6 +413,12 @@ const importPreview = ref<CashierAiRuleImportPreview | null>(null)
 const importRules = ref<ImportRuleDraft[]>([])
 const importImages = ref<CashierAiRuleImportImage[]>([])
 const importImageUrls = reactive<Record<number, string>>({})
+const importImageBusy = ref(false)
+const importImageSlots = ref(0)
+const importUploadKind = ref('genuine')
+const importImageInputRef = ref<HTMLInputElement | null>(null)
+const importImageTargetRule = ref<number | null>(null)
+const importReplaceIndex = ref<number | null>(null)
 
 const editingImages = computed<CashierAiRuleImage[]>(() => {
   const rule = rules.value.find(item => item.id === ruleForm.id)
@@ -576,6 +607,10 @@ function resetImport() {
   importPreview.value = null
   importRules.value = []
   importImages.value = []
+  importImageSlots.value = 0
+  importUploadKind.value = 'genuine'
+  importImageTargetRule.value = null
+  importReplaceIndex.value = null
   revokeImportImages()
 }
 
@@ -602,6 +637,7 @@ async function onImportPicked(event: Event) {
     const preview = await cashierAiApi.importPreview(file)
     resetImport()
     importPreview.value = preview
+    importImageSlots.value = (preview.images || []).length
     importImages.value = (preview.images || []).map(image => ({ ...image, kind: image.kind || 'genuine' }))
     importRules.value = (preview.rules || []).map(rule => ({
       title: rule.title || '',
@@ -646,6 +682,108 @@ function removeImportRuleImage(ruleIndex: number, imageIndex: number) {
   rule.images = rule.images.filter(image => image.index !== imageIndex)
 }
 
+function forgetImportImage(imageIndex: number) {
+  importImages.value = importImages.value.filter(image => image.index !== imageIndex)
+  for (const rule of importRules.value) {
+    rule.images = rule.images.filter(image => image.index !== imageIndex)
+  }
+  const url = importImageUrls[imageIndex]
+  if (url) URL.revokeObjectURL(url)
+  delete importImageUrls[imageIndex]
+}
+
+async function loadImportImage(importId: string, index: number) {
+  try {
+    const blob = await cashierAiApi.getImportImage(importId, index)
+    if (isImageBlob(blob)) importImageUrls[index] = URL.createObjectURL(blob)
+  } catch { /* 单张预览图失败时继续展示其余图片 */ }
+}
+
+function pickImportImage(ruleIndex?: number) {
+  importReplaceIndex.value = null
+  importImageTargetRule.value = ruleIndex ?? null
+  importImageInputRef.value?.click()
+}
+
+function reuploadImportImage(imageIndex: number, ruleIndex?: number) {
+  importReplaceIndex.value = imageIndex
+  importImageTargetRule.value = ruleIndex ?? null
+  const current = importImages.value.find(image => image.index === imageIndex)
+  if (current?.kind) importUploadKind.value = current.kind
+  importImageInputRef.value?.click()
+}
+
+function validImportImageFile(file: File) {
+  const name = file.name.toLowerCase()
+  const webp = name.endsWith('.webp') || file.type === 'image/webp'
+  const ok = webp || name.endsWith('.jpg') || name.endsWith('.jpeg') || name.endsWith('.png')
+    || file.type === 'image/jpeg' || file.type === 'image/png'
+  if (!ok) {
+    ElMessage.warning('示例图仅支持 JPG、PNG、WEBP 格式')
+    return false
+  }
+  if (webp && file.size > 1024 * 1024) {
+    ElMessage.warning('WEBP 示例图不能超过 1MB，请改用 JPG 或 PNG')
+    return false
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.warning('示例图不能超过 5MB')
+    return false
+  }
+  return true
+}
+
+async function onImportImagePicked(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  const preview = importPreview.value
+  if (!file || !preview) return
+  if (!validImportImageFile(file)) return
+  if (importImageSlots.value >= 20) {
+    ElMessage.warning('导入预览中的图片最多 20 张')
+    return
+  }
+  importImageBusy.value = true
+  try {
+    const replaceIndex = importReplaceIndex.value
+    const targetRule = importImageTargetRule.value
+    const kind = importUploadKind.value || 'genuine'
+    if (replaceIndex != null) {
+      await cashierAiApi.deleteImportImage(preview.importId, replaceIndex)
+      forgetImportImage(replaceIndex)
+    }
+    const added = await cashierAiApi.addImportImage(preview.importId, file, kind)
+    importImageSlots.value += 1
+    importImages.value.push({
+      index: added.index,
+      kind: added.kind || kind,
+      fileSize: added.fileSize,
+      url: added.url,
+    })
+    await loadImportImage(preview.importId, added.index)
+    if (targetRule != null) assignImportImage(targetRule, added.index)
+    ElMessage.success(replaceIndex != null ? '图片已重新上传' : '图片已补传')
+  } finally {
+    importImageBusy.value = false
+    importReplaceIndex.value = null
+    importImageTargetRule.value = null
+  }
+}
+
+async function deleteImportImage(imageIndex: number) {
+  const preview = importPreview.value
+  if (!preview) return
+  importImageBusy.value = true
+  try {
+    await cashierAiApi.deleteImportImage(preview.importId, imageIndex)
+    forgetImportImage(imageIndex)
+    ElMessage.success('图片已删掉')
+  } finally {
+    importImageBusy.value = false
+  }
+}
+
 function assignImportImage(ruleIndex: number, imageIndex: number) {
   const rule = importRules.value[ruleIndex]
   const image = importImages.value.find(item => item.index === imageIndex)
@@ -683,8 +821,8 @@ async function confirmImport() {
     ElMessage.warning('AI 审单规则最多 30 条，请先删减预览中的规则')
     return
   }
-  if (preview.existingImageCount + assignedImportImageCount.value > 6) {
-    ElMessage.warning('示例图合计最多 6 张，请先去掉多余图片')
+  if (preview.existingImageCount + assignedImportImageCount.value > 10) {
+    ElMessage.warning('示例图合计最多 10 张，请先去掉多余图片')
     return
   }
   importSaving.value = true

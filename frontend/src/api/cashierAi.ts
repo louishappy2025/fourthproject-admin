@@ -7,6 +7,7 @@ import type {
   CashierAiRule,
   CashierAiRuleForm,
   CashierAiRuleImportConfirmRule,
+  CashierAiRuleImportImage,
   CashierAiRuleImportPreview,
 } from '@/types'
 
@@ -56,6 +57,19 @@ export const cashierAiApi = {
       responseType: 'blob',
       skipErrorToast: true,
     }),
+
+  addImportImage: (importId: string, file: File, kind?: string) => {
+    const form = new FormData()
+    form.append('file', file)
+    if (kind) form.append('kind', kind)
+    return http.post<CashierAiRuleImportImage, CashierAiRuleImportImage>(`/api/cashier/ai-rules/import/${importId}/images`, form, {
+      timeout: 60000,
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  },
+
+  deleteImportImage: (importId: string, index: number) =>
+    http.delete(`/api/cashier/ai-rules/import/${importId}/images/${index}`),
 
   confirmImport: (importId: string, rules: CashierAiRuleImportConfirmRule[]) =>
     http.post<CashierAiRule[], CashierAiRule[]>(`/api/cashier/ai-rules/import/${importId}/confirm`, { rules }),

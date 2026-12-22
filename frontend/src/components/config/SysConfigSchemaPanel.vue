@@ -233,6 +233,9 @@ function propsOf(item: SysConfig): Record<string, unknown> {
 }
 
 function numberProps(item: SysConfig) {
+  if (item.configKey === 'ai_review.timeout_seconds') {
+    return { min: 10, max: 240, step: 1 }
+  }
   const p = propsOf(item)
   const fallbackMin = item.configKey === 'cashier.auto_blacklist_unpaid_count'
     || item.configKey === 'cashier.max_unfinished_orders'
@@ -388,7 +391,7 @@ function templateHintOf(item: SysConfig): string {
     return '支持识图的模型名称，如 gpt-4o、qwen-vl-max。保存地址、密钥和模型后，可用「测试连接」确认可用'
   }
   if (item.configKey === 'ai_review.timeout_seconds') {
-    return '单次调用 AI 服务的超时时间，范围 10 到 300 秒。超时后自动重试，共 3 次'
+    return '单次调用 AI 服务的超时时间，范围 10 到 240 秒。超时后自动重试，共 3 次'
   }
   if (item.configKey === 'cashier.base_url') {
     return '收银台 H5 域名根路径，用于拼接付款链接（商户下单响应 payData）。与本后台同项目时填后台域名，如 https://admin.example.com'

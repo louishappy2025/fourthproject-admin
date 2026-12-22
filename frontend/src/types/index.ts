@@ -470,7 +470,7 @@ export interface PayOrder {
   matchProofResubmittedAt?: string | null
   /** AI 凭证分析：pending / done / failed；未开启或不适用为 null */
   matchAiStatus?: string | null
-  /** AI 判断凭证为真实付款成功截图的可信度 0-100；仅 done 时有值 */
+  /** 综合可信度 0-100：AI 识图可信度结合与订单的核对结果；仅 done 时有值 */
   matchAiConfidence?: number | null
   /** AI 分析结论，多行文本 */
   matchAiAnalysis?: string | null
