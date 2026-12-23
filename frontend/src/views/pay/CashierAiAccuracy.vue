@@ -1,7 +1,7 @@
 <template>
   <div class="accuracy-panel">
     <div class="tab-toolbar">
-      <p class="page-desc">按 AI 分析时间统计。一致率、漏判率、误报率只计入 AI 给出明确结论且已人工审核的订单。漏判是 AI 认为可通过、人工否定，开启自动审单时最需要关注。</p>
+      <p class="page-desc">按 AI 分析时间统计。一致率、漏判率、误报率只计入 AI 给出明确结论且已人工审核的订单。漏判是 AI 认为可通过、人工否定，开启自动审单时最需要关注。默认按最终结论统计；切到初审或复审，可看出复审纠正了多少初审误报。</p>
       <div class="tab-actions">
         <el-date-picker
           v-model="dateRange"
@@ -13,6 +13,11 @@
           :clearable="false"
           style="width: 280px"
         />
+        <el-radio-group v-model="stage" @change="reload">
+          <el-radio-button value="">最终结论</el-radio-button>
+          <el-radio-button value="primary">初审</el-radio-button>
+          <el-radio-button value="review">复审</el-radio-button>
+        </el-radio-group>
         <el-button type="primary" :loading="statsLoading" @click="reload">查询</el-button>
       </div>
     </div>
@@ -117,6 +122,9 @@
             <el-tag :type="row.verdict === 'missed' ? 'danger' : 'warning'" size="small">{{ cashierAiVerdictLabel(row.verdict) }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="口径" width="70" align="center">
+          <template #default="{ row }">{{ cashierAiStageLabel(row.stage) }}</template>
+        </el-table-column>
         <el-table-column label="AI 建议" width="110">
           <template #default="{ row }">{{ cashierAiSuggestionLabel(row.suggestion) }}</template>
         </el-table-column>
@@ -170,6 +178,7 @@ import { formatCnyYuan } from '@/utils/amountFormat'
 import {
   cashierAiHumanResultLabel,
   cashierAiRateText,
+  cashierAiStageLabel,
   cashierAiSuggestionLabel,
   cashierAiVerdictLabel,
 } from '@/utils/cashierAi'
@@ -203,6 +212,7 @@ const pageNumber = ref(1)
 const pageSize = ref(20)
 const verdict = ref('')
 const model = ref('')
+const stage = ref('')
 const analysisVisible = ref(false)
 const analysisText = ref('')
 const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
@@ -264,7 +274,10 @@ async function loadStats() {
   if (!range) return
   statsLoading.value = true
   try {
-    stats.value = await cashierAiApi.getStats(range)
+    stats.value = await cashierAiApi.getStats({
+      ...range,
+      stage: stage.value || undefined,
+    })
   } finally {
     statsLoading.value = false
   }
@@ -279,6 +292,7 @@ async function loadDisagreements() {
       ...range,
       verdict: verdict.value || undefined,
       model: model.value || undefined,
+      stage: stage.value || undefined,
       pageNumber: pageNumber.value,
       pageSize: pageSize.value,
     })

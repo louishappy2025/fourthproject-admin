@@ -92,3 +92,9 @@ export function cashierAiRateText(rate?: number | null): string {
   if (rate == null || Number.isNaN(Number(rate))) return '-'
   return `${Number(rate).toFixed(1)}%`
 }
+
+export function cashierAiStageLabel(stage?: string | null): string {
+  if (stage === 'review') return '复审'
+  if (stage === 'primary') return '初审'
+  return stage || '-'
+}

@@ -2672,6 +2672,8 @@ export interface CashierAiReviewCheckCount {
 export interface CashierAiReviewStats {
   from: string
   to: string
+  /** 统计口径：不传时为 null，表示最终结论 */
+  stage?: string | null
   total: CashierAiReviewCounts
   daily: CashierAiReviewCounts[]
   byModel: CashierAiReviewCounts[]
@@ -2683,6 +2685,8 @@ export interface CashierAiReviewDisagreement {
   payOrderNo: string
   amount: number
   createdAt: string
+  /** primary 初审 / review 复审 */
+  stage?: string | null
   model?: string | null
   suggestion?: string | null
   confidence?: number | null
@@ -2697,6 +2701,8 @@ export interface CashierAiReviewDisagreement {
 export interface CashierAiReviewStatsQuery {
   from?: string
   to?: string
+  /** 不传=最终结论；primary=初审；review=复审 */
+  stage?: string
 }
 
 export interface CashierAiReviewDisagreementQuery {
@@ -2704,8 +2710,40 @@ export interface CashierAiReviewDisagreementQuery {
   from?: string
   to?: string
   model?: string
+  stage?: string
   pageNumber?: number
   pageSize?: number
+}
+
+export interface PayOrderAiReviewCheck {
+  code?: string | null
+  label?: string | null
+  result?: string | null
+  detail?: string | null
+}
+
+/** 订单 AI 分析记录 GET /api/pay/orders/{platformOrderNo}/ai-reviews */
+export interface PayOrderAiReview {
+  id: number
+  stage?: string | null
+  isFinal?: boolean
+  attempt?: number
+  status?: string | null
+  model?: string | null
+  confidence?: number | null
+  suggestion?: string | null
+  analysis?: string | null
+  checks?: PayOrderAiReviewCheck[] | null
+  error?: string | null
+  action?: string | null
+  actionDetail?: string | null
+  promptTokens?: number | null
+  completionTokens?: number | null
+  elapsedMs?: number | null
+  humanResult?: string | null
+  verdict?: string | null
+  proofFiles?: string[] | null
+  createdAt?: string | null
 }
 
 /** 收银台 API 线路 GET /api/pay/cashier-api-lines */

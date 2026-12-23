@@ -14,21 +14,65 @@
     </div>
     <pre v-if="order.matchAiAnalysis" class="cashier-ai-text">{{ order.matchAiAnalysis }}</pre>
     <p v-else-if="order.matchAiStatus === 'pending'" class="cashier-ai-pending">正在分析付款截图，通常需要 10 到 30 秒</p>
+    <div v-if="primaryReview" class="cashier-ai-primary">
+      <el-button text type="primary" size="small" @click="primaryOpen = !primaryOpen">
+        {{ primaryOpen ? '收起初审结果' : '查看初审结果' }}
+      </el-button>
+      <div v-if="primaryOpen" class="cashier-ai-primary-body">
+        <p class="cashier-ai-primary-model">初审模型 {{ primaryReview.model || '-' }}</p>
+        <pre class="cashier-ai-text">{{ primaryReview.analysis || '无分析内容' }}</pre>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { PayOrder } from '@/types'
+import { ref, watch } from 'vue'
+import type { PayOrder, PayOrderAiReview } from '@/types'
 import CashierAiBadge from '@/components/order/CashierAiBadge.vue'
+import { payApi } from '@/api/pay'
 import { cashierAiTagType, showCashierAi } from '@/utils/cashierAi'
 
-defineProps<{
+const props = defineProps<{
   order: PayOrder
   canRetry?: boolean
   retrying?: boolean
 }>()
 
 defineEmits<{ retry: [] }>()
+
+const primaryOpen = ref(false)
+const primaryReview = ref<PayOrderAiReview | null>(null)
+let loadSeq = 0
+
+function findPrimaryReview(records: PayOrderAiReview[]) {
+  const finalIndex = records.findIndex(item => item.isFinal)
+  if (finalIndex < 0) return null
+  const latestFinal = records[finalIndex]
+  if (latestFinal.stage !== 'review') return null
+  return records.slice(finalIndex + 1).find(item => item.stage === 'primary') || null
+}
+
+async function loadPrimaryReview() {
+  const seq = ++loadSeq
+  primaryOpen.value = false
+  primaryReview.value = null
+  if (props.order.matchAiStatus !== 'done' || !props.order.platformOrderNo) return
+  try {
+    const records = await payApi.getAiReviews(props.order.platformOrderNo)
+    if (seq !== loadSeq) return
+    primaryReview.value = findPrimaryReview(records || [])
+  } catch {
+    if (seq !== loadSeq) return
+    primaryReview.value = null
+  }
+}
+
+watch(
+  () => [props.order.platformOrderNo, props.order.matchAiStatus, props.order.matchAiAnalysis] as const,
+  () => { void loadPrimaryReview() },
+  { immediate: true },
+)
 </script>
 
 <style scoped>
@@ -79,5 +123,18 @@ defineEmits<{ retry: [] }>()
   margin: 0;
   font-size: 13px;
   color: #64748b;
+}
+.cashier-ai-primary {
+  margin-top: 8px;
+}
+.cashier-ai-primary-body {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
+}
+.cashier-ai-primary-model {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #475569;
 }
 </style>

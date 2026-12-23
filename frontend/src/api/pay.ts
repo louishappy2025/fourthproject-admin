@@ -17,6 +17,7 @@ import type {
   AvailableChannel,
   OpLog,
   SourceSystemOption,
+  PayOrderAiReview,
 } from '@/types'
 
 export function proofFileNames(path?: string | null): string[] {
@@ -111,6 +112,11 @@ export const payApi = {
 
   retryAiReview: (platformOrderNo: string) =>
     http.post(`/api/pay/orders/${platformOrderNo}/ai-review/retry`),
+
+  getAiReviews: (platformOrderNo: string) =>
+    http.get<PayOrderAiReview[], PayOrderAiReview[]>(`/api/pay/orders/${platformOrderNo}/ai-reviews`, {
+      skipErrorToast: true,
+    }),
 
   matchReject: (platformOrderNo: string, reason: string, expectedStatus?: string | null, remark?: string) =>
     http.post(
