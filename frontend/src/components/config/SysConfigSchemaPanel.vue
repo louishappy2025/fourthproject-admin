@@ -93,7 +93,12 @@
         <el-button
           v-if="item.configKey === 'ai_review.model' && canTestAi"
           :loading="testingAi"
-          @click="testAiConnection"
+          @click="testAiConnection()"
+        >测试连接</el-button>
+        <el-button
+          v-if="item.configKey === 'ai_review.review_model' && canTestAi"
+          :loading="testingReviewAi"
+          @click="testAiConnection('review')"
         >测试连接</el-button>
       </div>
 
@@ -132,6 +137,7 @@ const emit = defineEmits<{
 const draft = reactive<Record<string, string>>({})
 const savingKey = ref('')
 const testingAi = ref(false)
+const testingReviewAi = ref(false)
 const authStore = useAuthStore()
 const canTestAi = computed(() => !props.platform && authStore.hasPermission('cashier.ai_rule.manage'))
 
@@ -417,7 +423,7 @@ function templateHintOf(item: SysConfig): string {
     return '主审模型的推理等级，等级越高越仔细，也越慢、费用越高。只对 OpenAI 官方接口生效，模型不支持时会自动忽略。选「模型默认」表示不指定等级'
   }
   if (item.configKey === 'ai_review.review_model') {
-    return '主审结论为发现问题或需人工核实时，再用此模型复审一次，并以复审结果为准，自动审单也按复审结果处理。与主审使用同一服务地址和密钥。留空或与主审模型相同则不复审。截图已被其他订单用过时不复审'
+    return '主审结论为发现问题或需人工核实时，再用此模型复审一次，并以复审结果为准，自动审单也按复审结果处理。与主审使用同一服务地址和密钥。留空或与主审模型相同则不复审。截图已被其他订单用过时不复审。保存后可用「测试连接」只检测复审模型'
   }
   if (item.configKey === 'ai_review.review_reasoning_effort') {
     return '复审模型的推理等级，规则与「AI 推理等级」相同'
@@ -459,15 +465,16 @@ async function saveItem(item: SysConfig) {
   }
 }
 
-async function testAiConnection() {
-  testingAi.value = true
+async function testAiConnection(target?: 'review') {
+  const loading = target === 'review' ? testingReviewAi : testingAi
+  loading.value = true
   try {
-    const result = await cashierAiApi.testConnection()
+    const result = await cashierAiApi.testConnection(target)
     const elapsed = result.elapsedMs != null ? `（${result.elapsedMs} 毫秒）` : ''
     if (result.ok) ElMessage.success(`${result.message || '连接成功'}${elapsed}`)
     else ElMessage.error(result.message || '连接失败')
   } finally {
-    testingAi.value = false
+    loading.value = false
   }
 }
 

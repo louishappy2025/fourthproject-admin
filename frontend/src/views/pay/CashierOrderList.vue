@@ -346,6 +346,23 @@
                 size="small"
                 @click="openOpLogs(row.platformOrderNo)"
               >操作记录</el-button>
+              <el-tooltip
+                v-if="canShowCashierScammerButton(row, canBlacklist)"
+                :disabled="!!cashierScammerPayer(row)"
+                content="无付款方 userId"
+                placement="top"
+              >
+                <span>
+                  <el-button
+                    text
+                    type="danger"
+                    size="small"
+                    :disabled="!cashierScammerPayer(row) || row.payerBlacklisted === true"
+                    :loading="blacklistingId === row.platformOrderNo"
+                    @click="handleMarkScammer(row)"
+                  >{{ row.payerBlacklisted ? '已拉黑' : '骗子' }}</el-button>
+                </span>
+              </el-tooltip>
             </div>
           </template>
         </el-table-column>
@@ -382,6 +399,7 @@ import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import { payApi } from '@/api/pay'
+import { blacklistCashierPayer, canShowCashierScammerButton, cashierScammerPayer, confirmCashierPayerBlacklist } from '@/utils/cashierPayerBlacklist'
 import { payProductApi } from '@/api/product'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
@@ -424,6 +442,7 @@ const canManage = computed(() => canOperateOrders.value && authStore.hasPermissi
 const canViewRepairLog = computed(() => authStore.hasPermission('pay.order.view'))
 const canExport = computed(() => authStore.hasPermission('pay.order.export'))
 const canViewReceipt = computed(() => authStore.hasPermission('cashier.receipt_mail.view'))
+const canBlacklist = computed(() => canOperateOrders.value && authStore.hasPermission('cashier.blacklist.manage'))
 const exporting = ref(false)
 
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
@@ -440,6 +459,7 @@ const uploadingId = ref<string | null>(null)
 const abnormalId = ref<string | null>(null)
 const directingId = ref<string | null>(null)
 const supplementingId = ref<string | null>(null)
+const blacklistingId = ref<string | null>(null)
 
 const EMPTY_GROUP = { count: 0, totalAmount: 0, totalFee: 0 }
 const EMPTY_STATS: CashierOrderStats = {
@@ -594,6 +614,29 @@ function openReceipt(row: PayOrder) {
 
 function viewDetail(platformOrderNo: string) {
   detailDialogRef.value?.open(platformOrderNo, { cashier: true })
+}
+
+function markPayerBlacklisted(row: PayOrder) {
+  const payer = cashierScammerPayer(row)
+  if (!payer) return
+  for (const item of list.value) {
+    if (cashierScammerPayer(item) === payer && item.merchantId === row.merchantId) {
+      item.payerBlacklisted = true
+    }
+  }
+}
+
+async function handleMarkScammer(row: PayOrder) {
+  const payer = cashierScammerPayer(row)
+  if (!payer || row.payerBlacklisted || blacklistingId.value) return
+  if (!(await confirmCashierPayerBlacklist(payer))) return
+  blacklistingId.value = row.platformOrderNo
+  try {
+    const ok = await blacklistCashierPayer(row)
+    if (ok) markPayerBlacklisted(row)
+  } finally {
+    blacklistingId.value = null
+  }
 }
 
 function openOpLogs(platformOrderNo: string) {

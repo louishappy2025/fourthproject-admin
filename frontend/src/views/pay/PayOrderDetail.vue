@@ -461,6 +461,22 @@
             plain
             @click="openOpLogs"
           >操作记录</el-button>
+          <el-tooltip
+            v-if="canShowCashierScammerButton(order, canBlacklist && cashierOrder)"
+            :disabled="!!cashierScammerPayer(order)"
+            content="无付款方 userId"
+            placement="top"
+          >
+            <span>
+              <el-button
+                type="danger"
+                plain
+                :disabled="!cashierScammerPayer(order) || order?.payerBlacklisted === true"
+                :loading="blacklisting"
+                @click="handleMarkScammer"
+              >{{ order?.payerBlacklisted ? '已拉黑' : '骗子' }}</el-button>
+            </span>
+          </el-tooltip>
         </div>
         <el-button @click="visible = false">关闭</el-button>
       </div>
@@ -578,6 +594,7 @@ import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, PayOrderRefund, AvailableChannel } from '@/types'
 import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayRefund, canShowPayRefundSync, canShowPayMatchFail, canShowOrderRepair, confirmOrderRepair, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, lastAbnormalRemark, matchApproveConfirmText, matchFailConfirmText, matchRejectHint, payRefundStatusLabel, payRefundTagType, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { canRetryCashierAi } from '@/utils/cashierAi'
+import { blacklistCashierPayer, canShowCashierScammerButton, cashierScammerPayer, confirmCashierPayerBlacklist } from '@/utils/cashierPayerBlacklist'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -613,6 +630,8 @@ const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canManage = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.manage'))
 const canViewRepairLog = computed(() => authStore.hasPermission('pay.order.view'))
 const canMatchReview = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.match_review'))
+const canBlacklist = computed(() => canOperateOrders.value && authStore.hasPermission('cashier.blacklist.manage'))
+const blacklisting = ref(false)
 const canRetryAi = computed(() => canMatchReview.value && canRetryCashierAi(order.value))
 const retryingAi = ref(false)
 
@@ -1144,6 +1163,23 @@ async function handleSaveRemark() {
     await reload()
   } finally {
     remarkSaving.value = false
+  }
+}
+
+async function handleMarkScammer() {
+  const current = order.value
+  const payer = cashierScammerPayer(current)
+  if (!current || !payer || current.payerBlacklisted || blacklisting.value) return
+  if (!(await confirmCashierPayerBlacklist(payer))) return
+  blacklisting.value = true
+  try {
+    const ok = await blacklistCashierPayer(current)
+    if (ok && order.value) {
+      order.value.payerBlacklisted = true
+      emit('refreshList')
+    }
+  } finally {
+    blacklisting.value = false
   }
 }
 

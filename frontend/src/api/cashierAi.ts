@@ -94,9 +94,10 @@ export const cashierAiApi = {
   deleteRiskRule: (id: number) =>
     http.delete(`/api/cashier/ai-risk-rules/${id}`),
 
-  testConnection: () =>
+  testConnection: (target?: 'review') =>
     http.post<CashierAiReviewTestResult, CashierAiReviewTestResult>('/api/cashier/ai-review/test', {}, {
       timeout: 500000,
+      params: target ? { target } : undefined,
     }),
 
   getStats: (params?: CashierAiReviewStatsQuery) =>

@@ -25,6 +25,6 @@ export const cashierBlacklistApi = {
   blacklistFromOrder: (platformOrderNo: string, reason?: string) =>
     http.post<CashierUserBlacklist, CashierUserBlacklist>(
       `/api/pay/cashier-orders/${platformOrderNo}/blacklist-user`,
-      reason ? { reason } : {},
+      reason ? { reason } : undefined,
     ),
 }

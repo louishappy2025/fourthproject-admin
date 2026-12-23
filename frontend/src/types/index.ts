@@ -434,6 +434,8 @@ export interface PayOrder {
   callbackPayload?: string | null
   /** 收银台：商户下单透传的付款方标识（会员 ID） */
   payerUserName?: string | null
+  /** 付款方是否已在收银台黑名单；无会员 ID 时为 null */
+  payerBlacklisted?: boolean | null
   /** 收银台订单列表：付款方买币统计，无会员 ID 时为 null */
   payerStats?: CashierUserStats | null
   /** 本单之前最近 3 笔已上传凭证的订单；无会员 ID 时为 null，没有符合条件的订单时为 [] */
