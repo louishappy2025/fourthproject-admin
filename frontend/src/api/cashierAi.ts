@@ -96,7 +96,7 @@ export const cashierAiApi = {
 
   testConnection: () =>
     http.post<CashierAiReviewTestResult, CashierAiReviewTestResult>('/api/cashier/ai-review/test', {}, {
-      timeout: 320000,
+      timeout: 500000,
     }),
 
   getStats: (params?: CashierAiReviewStatsQuery) =>

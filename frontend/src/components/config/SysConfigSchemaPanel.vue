@@ -53,7 +53,7 @@
             style="width: 240px"
             @update:model-value="(v: string) => setDraft(item.configKey, v)"
           >
-            <el-option v-for="opt in optionsOf(item)" :key="String(opt.value)" :label="opt.label" :value="String(opt.value)" />
+            <el-option v-for="opt in optionsOf(item)" :key="`${opt.label}:${String(opt.value)}`" :label="opt.label" :value="String(opt.value)" />
           </el-select>
         </template>
         <template v-else-if="widgetOf(item) === 'textarea' || widgetOf(item) === 'json'">
@@ -174,6 +174,9 @@ function titleOf(item: SysConfig) {
   if (item.configKey === 'ai_review.api_key') return 'AI 服务密钥'
   if (item.configKey === 'ai_review.model') return 'AI 模型'
   if (item.configKey === 'ai_review.timeout_seconds') return 'AI 调用超时'
+  if (item.configKey === 'ai_review.reasoning_effort') return 'AI 推理等级'
+  if (item.configKey === 'ai_review.review_model') return 'AI 复审模型'
+  if (item.configKey === 'ai_review.review_reasoning_effort') return 'AI 复审推理等级'
   return item.configName || item.configKey
 }
 
@@ -195,6 +198,9 @@ function descOf(item: SysConfig) {
     || item.configKey === 'ai_review.api_key'
     || item.configKey === 'ai_review.model'
     || item.configKey === 'ai_review.timeout_seconds'
+    || item.configKey === 'ai_review.reasoning_effort'
+    || item.configKey === 'ai_review.review_model'
+    || item.configKey === 'ai_review.review_reasoning_effort'
     || item.configKey === 'alipay_receipt.enabled'
     || item.configKey === 'alipay_receipt.gmail_address'
     || item.configKey === 'alipay_receipt.gmail_app_password'
@@ -221,11 +227,24 @@ function widgetOf(item: SysConfig) {
   ) return 'number'
   if (item.configKey === 'ai_review.api_key') return 'password'
   if (item.configKey === 'ai_review.enabled' || item.configKey === 'ai_review.auto_approve') return 'switch'
+  if (item.configKey === 'ai_review.reasoning_effort' || item.configKey === 'ai_review.review_reasoning_effort') return 'select'
   return item.uiWidget || 'text'
 }
 
+const AI_REASONING_EFFORT_OPTIONS: UiOption[] = [
+  { label: '模型默认', value: '' },
+  { label: 'low', value: 'low' },
+  { label: 'medium', value: 'medium' },
+  { label: 'high', value: 'high' },
+]
+
 function optionsOf(item: SysConfig): UiOption[] {
-  return parseJson<UiOption[]>(item.uiOptions, [])
+  const parsed = parseJson<UiOption[]>(item.uiOptions, [])
+  if (parsed.length > 0) return parsed
+  if (item.configKey === 'ai_review.reasoning_effort' || item.configKey === 'ai_review.review_reasoning_effort') {
+    return AI_REASONING_EFFORT_OPTIONS
+  }
+  return parsed
 }
 
 function propsOf(item: SysConfig): Record<string, unknown> {
@@ -290,6 +309,7 @@ function maxLengthOf(item: SysConfig) {
 function placeholderOf(item: SysConfig) {
   const ph = propsOf(item).placeholder
   if (typeof ph === 'string') return ph
+  if (item.configKey === 'ai_review.review_model') return 'gpt-6.2-sol'
   if (item.configKey === 'tenant.maintenance.message') {
     return '留空使用默认：系统正在维护中，暂停服务，请稍后再试'
   }
@@ -388,10 +408,19 @@ function templateHintOf(item: SysConfig): string {
     return 'AI 服务的 API Key。已保存的密钥显示为 ***，不修改请保持原样再保存'
   }
   if (item.configKey === 'ai_review.model') {
-    return '支持识图的模型名称，如 gpt-4o、qwen-vl-max。保存地址、密钥和模型后，可用「测试连接」确认可用'
+    return '支持识图的模型名称，如 gpt-4o、gpt-6-luna、qwen-vl-max。保存地址、密钥和模型后，可用「测试连接」确认可用；若填写了复审模型，测试连接会同时检测复审模型'
   }
   if (item.configKey === 'ai_review.timeout_seconds') {
     return '单次调用 AI 服务的超时时间，范围 10 到 240 秒。超时后自动重试，共 3 次'
+  }
+  if (item.configKey === 'ai_review.reasoning_effort') {
+    return '主审模型的推理等级，等级越高越仔细，也越慢、费用越高。只对 OpenAI 官方接口生效，模型不支持时会自动忽略。选「模型默认」表示不指定等级'
+  }
+  if (item.configKey === 'ai_review.review_model') {
+    return '主审结论为发现问题或需人工核实时，再用此模型复审一次，并以复审结果为准，自动审单也按复审结果处理。与主审使用同一服务地址和密钥。留空或与主审模型相同则不复审。截图已被其他订单用过时不复审'
+  }
+  if (item.configKey === 'ai_review.review_reasoning_effort') {
+    return '复审模型的推理等级，规则与「AI 推理等级」相同'
   }
   if (item.configKey === 'cashier.base_url') {
     return '收银台 H5 域名根路径，用于拼接付款链接（商户下单响应 payData）。与本后台同项目时填后台域名，如 https://admin.example.com'
