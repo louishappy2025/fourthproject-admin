@@ -537,14 +537,11 @@ async function saveRule() {
       enabled: ruleForm.enabled,
       sortOrder: ruleForm.sortOrder,
     }
-    const saved = ruleForm.id
-      ? await cashierAiApi.updateRule(ruleForm.id, payload)
-      : await cashierAiApi.createRule(payload)
+    if (ruleForm.id) await cashierAiApi.updateRule(ruleForm.id, payload)
+    else await cashierAiApi.createRule(payload)
     ElMessage.success('保存成功')
+    ruleVisible.value = false
     await loadRules()
-    if (!ruleForm.id) {
-      ruleForm.id = saved.id
-    }
   } finally {
     ruleSaving.value = false
   }
