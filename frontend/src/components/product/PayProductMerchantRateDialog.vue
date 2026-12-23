@@ -19,13 +19,68 @@
       <el-form-item label="商户名">
         <el-input v-model="query.merchantName" placeholder="模糊搜索" clearable style="width: 140px" />
       </el-form-item>
+      <el-form-item label="代理">
+        <el-select v-model="query.agentId" placeholder="全部" clearable filterable style="width: 160px" @change="loadMerchants">
+          <el-option v-for="agent in agentOptions" :key="agent.id" :label="agent.account" :value="agent.id" />
+        </el-select>
+      </el-form-item>
     </SearchBar>
 
     <el-tabs v-model="activeTab">
       <el-tab-pane label="商户费率" name="bind">
         <p class="hint">
-          各行按百分比填写商户实际支付的总费率（如 13 表示 13%），已含代理佣金，不要再加。「代理」列只展示按点数代理分走的部分，按比例代理此列为空。须小于 100%；按点数不能低于代理佣金，按比例不限制费率，但单笔费须大于代理单笔费。未绑定行已按建议费率预填，下单金额默认跟随产品。
+          各行按百分比填写商户实际支付的总费率（如 13 表示 13%），已含代理佣金，不要再加。「代理」列只展示按点数代理分走的部分，按比例代理此列为空。须小于 100%；按点数不能低于代理佣金，按比例不限制费率，但单笔费须大于代理单笔费。未绑定行已按建议费率预填，下单金额默认跟随产品。可先按代理筛选，再勾选商户统一填充费率、单笔费和下单金额。
         </p>
+        <div v-if="canEdit" class="fill-bar">
+          <span class="fill-label">统一填充</span>
+          <div class="rate-input fill-rate">
+            <el-input-number
+              v-model="fillRatePct"
+              :min="0"
+              :max="99.99"
+              :step="0.01"
+              :precision="2"
+              :value-on-clear="null"
+              placeholder="费率"
+              size="small"
+              controls-position="right"
+            />
+            <span class="rate-suffix">%</span>
+          </div>
+          <el-input-number
+            v-model="fillSingleFee"
+            :min="0"
+            :precision="2"
+            :value-on-clear="null"
+            placeholder="单笔费"
+            size="small"
+            controls-position="right"
+            class="fill-fee"
+          />
+          <el-select v-model="fillAmountMode" placeholder="下单金额" clearable size="small" class="fill-amount-mode">
+            <el-option label="跟随产品" value="follow" />
+            <el-option label="区间" value="range" />
+            <el-option label="固定金额" value="fixed" />
+            <el-option label="分档" value="tiered" />
+          </el-select>
+          <div v-if="fillAmountMode === 'range'" class="limit-row fill-amount-fields">
+            <el-input v-model="fillMinAmount" size="small" placeholder="最低，留空不限" />
+            <el-input v-model="fillMaxAmount" size="small" placeholder="最高，留空不限" />
+          </div>
+          <el-input
+            v-else-if="fillAmountMode === 'fixed'"
+            v-model="fillFixedText"
+            size="small"
+            placeholder="如 100, 200, 500"
+            class="fill-amount-fields"
+          />
+          <AmountTierEditor
+            v-else-if="fillAmountMode === 'tiered'"
+            v-model="fillTiers"
+            hint="费率留空时，产品同金额档位设了费率则用产品费率，否则用本行商户费率。"
+          />
+          <el-button size="small" :disabled="bindSelected.length === 0" @click="applyFill">填充到勾选行</el-button>
+        </div>
         <el-table
           ref="bindTableRef"
           v-loading="loading"
@@ -203,6 +258,7 @@ import type { TableInstance } from 'element-plus'
 import SearchBar from '@/components/common/SearchBar.vue'
 import AmountTierEditor from '@/components/common/AmountTierEditor.vue'
 import { payProductApi } from '@/api/product'
+import { agentApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import {
@@ -215,7 +271,7 @@ import {
   roundPayMerchantSingleFee,
 } from '@/utils/payMerchantRate'
 import { amountTiersToDrafts, buildMerchantAmountLimit, emptyAmountTierDraft, fixedAmountsToText, formatAmountLimit, formatMerchantAmountLimit, merchantAmountMode, merchantRateLockedByTiers, type AmountTierDraft, type MerchantAmountMode } from '@/utils/amountLimit'
-import type { ProductMerchantBindForm, ProductMerchantBindItem, ProductMerchantRate, ProductMerchantRateQuery } from '@/types'
+import type { AgentOption, ProductMerchantBindForm, ProductMerchantBindItem, ProductMerchantRate, ProductMerchantRateQuery } from '@/types'
 
 interface BindRow {
   merchantId: number
@@ -267,7 +323,15 @@ const bindSelected = ref<BindRow[]>([])
 const unbindSelected = ref<UnbindRow[]>([])
 const bindTableRef = ref<TableInstance>()
 const unbindTableRef = ref<TableInstance>()
-const query = reactive<ProductMerchantRateQuery>({ merchantAccount: '', merchantName: '' })
+const query = reactive<ProductMerchantRateQuery>({ merchantAccount: '', merchantName: '', agentId: undefined })
+const agentOptions = ref<AgentOption[]>([])
+const fillRatePct = ref<number | null>(null)
+const fillSingleFee = ref<number | null>(null)
+const fillAmountMode = ref<MerchantAmountMode | ''>('')
+const fillMinAmount = ref('')
+const fillMaxAmount = ref('')
+const fillFixedText = ref('')
+const fillTiers = ref<AmountTierDraft[]>([emptyAmountTierDraft()])
 
 function resolveRate(item: ProductMerchantRate): number {
   if (item.bound && item.merchantRate != null) return displayPayMerchantRate(item.merchantRate)
@@ -338,8 +402,66 @@ function onRowFeeChange(row: BindRow) {
 }
 
 function resetQuery() {
-  Object.assign(query, { merchantAccount: '', merchantName: '' })
+  Object.assign(query, { merchantAccount: '', merchantName: '', agentId: undefined })
   void loadMerchants()
+}
+
+function resetFill() {
+  fillRatePct.value = null
+  fillSingleFee.value = null
+  fillAmountMode.value = ''
+  fillMinAmount.value = ''
+  fillMaxAmount.value = ''
+  fillFixedText.value = ''
+  fillTiers.value = [emptyAmountTierDraft()]
+}
+
+function cloneTiers(tiers: AmountTierDraft[]): AmountTierDraft[] {
+  return tiers.map(tier => ({ ...tier }))
+}
+
+function applyFill() {
+  if (bindSelected.value.length === 0) {
+    ElMessage.warning('请先勾选要填充的商户')
+    return
+  }
+  const hasRate = fillRatePct.value != null
+  const hasFee = fillSingleFee.value != null
+  const hasAmount = !!fillAmountMode.value
+  if (!hasRate && !hasFee && !hasAmount) {
+    ElMessage.warning('请填写要统一填充的费率、单笔费或下单金额')
+    return
+  }
+  if (hasAmount && fillAmountMode.value) {
+    try {
+      buildMerchantAmountLimit({
+        mode: fillAmountMode.value,
+        minAmount: fillMinAmount.value,
+        maxAmount: fillMaxAmount.value,
+        fixedText: fillFixedText.value,
+        tiers: fillTiers.value,
+      })
+    } catch (error) {
+      ElMessage.warning(error instanceof Error ? error.message : '下单金额不正确')
+      return
+    }
+  }
+  for (const row of bindSelected.value) {
+    if (hasRate && !rowRateLocked(row)) {
+      row.merchantRate = pctInputToRate(fillRatePct.value) ?? 0
+    }
+    if (hasFee) {
+      row.singleFee = roundPayMerchantSingleFee(fillSingleFee.value)
+    }
+    if (hasAmount && fillAmountMode.value) {
+      row.amountMode = fillAmountMode.value
+      row.minAmount = fillMinAmount.value
+      row.maxAmount = fillMaxAmount.value
+      row.fixedText = fillFixedText.value
+      row.tiers = cloneTiers(fillTiers.value)
+    }
+  }
+  ElMessage.success(`已填充 ${bindSelected.value.length} 个商户`)
 }
 
 async function loadMerchants() {
@@ -348,6 +470,7 @@ async function loadMerchants() {
     const params: ProductMerchantRateQuery = {}
     if (query.merchantAccount?.trim()) params.merchantAccount = query.merchantAccount.trim()
     if (query.merchantName?.trim()) params.merchantName = query.merchantName.trim()
+    if (query.agentId != null) params.agentId = query.agentId
     const merchants = await payProductApi.getMerchants(props.productId, params) || []
     bindRows.value = merchants.map(mapBindRow)
     unbindRows.value = merchants
@@ -383,7 +506,13 @@ async function onOpen() {
   activeTab.value = 'bind'
   bindSelected.value = []
   unbindSelected.value = []
-  Object.assign(query, { merchantAccount: '', merchantName: '' })
+  Object.assign(query, { merchantAccount: '', merchantName: '', agentId: undefined })
+  resetFill()
+  try {
+    agentOptions.value = await agentApi.getOptions() || []
+  } catch {
+    agentOptions.value = []
+  }
   await loadMerchants()
 }
 
@@ -549,6 +678,12 @@ async function handleUnbindAll() {
 <style scoped>
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .hint { margin: 0 0 12px; font-size: 13px; color: #334155; }
+.fill-bar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+.fill-label { font-size: 13px; color: #334155; line-height: 24px; }
+.fill-rate { width: 120px; }
+.fill-fee { width: 120px; }
+.fill-amount-mode { width: 120px; }
+.fill-amount-fields { width: 240px; margin-top: 0; }
 .rate-input { display: flex; align-items: center; gap: 4px; width: 100%; }
 .rate-suffix { color: #334155; font-size: 12px; flex-shrink: 0; }
 .text-muted { color: #334155; font-size: 12px; }

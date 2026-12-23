@@ -1779,6 +1779,40 @@ export interface ProductMerchantRate {
 export interface ProductMerchantRateQuery {
   merchantAccount?: string
   merchantName?: string
+  agentId?: number
+}
+
+/** 代付产品下本系统全部商户费率（docs/api-supply-chain.md 6.19A） */
+export interface WithdrawProductMerchantRate {
+  bindingId?: number | null
+  merchantId: number
+  merchantAccount: string
+  merchantName: string
+  merchantStatus: number
+  agentId?: number | null
+  agentAccount?: string | null
+  agentWithdrawRate?: number | null
+  agentWithdrawSingleFee?: number | null
+  bound: boolean
+  merchantRate?: number | null
+  singleFee?: number | null
+  updatedAt?: string | null
+}
+
+export interface WithdrawProductMerchantRateQuery {
+  merchantAccount?: string
+  merchantName?: string
+  agentId?: number
+}
+
+export interface WithdrawProductMerchantBindItem {
+  merchantId: number
+  merchantRate?: number | null
+  singleFee?: number | null
+}
+
+export interface WithdrawProductMerchantBindForm {
+  items: WithdrawProductMerchantBindItem[]
 }
 
 export interface ProductMerchantRateUpdateForm {

@@ -13,6 +13,9 @@ import type {
   ProductMerchantRateUpdateForm,
   ProductMerchantRateBatchForm,
   ProductMerchantUnbindForm,
+  WithdrawProductMerchantBindForm,
+  WithdrawProductMerchantRate,
+  WithdrawProductMerchantRateQuery,
 } from '@/types'
 
 export const payProductApi = {
@@ -89,6 +92,18 @@ export const withdrawProductApi = {
 
   delete: (id: number) =>
     http.delete(`/api/withdraw/products/${id}`),
+
+  getMerchants: (productId: number, params?: WithdrawProductMerchantRateQuery) =>
+    http.get<WithdrawProductMerchantRate[], WithdrawProductMerchantRate[]>(
+      `/api/withdraw/products/${productId}/merchants`,
+      { params },
+    ),
+
+  bindMerchants: (productId: number, data: WithdrawProductMerchantBindForm) =>
+    http.post(`/api/withdraw/products/${productId}/merchants/bind`, data),
+
+  unbindMerchants: (productId: number, data: ProductMerchantUnbindForm) =>
+    http.post(`/api/withdraw/products/${productId}/merchants/unbind`, data),
 }
 
 /** @deprecated 旧路径，已拆分为 payProductApi / withdrawProductApi */
