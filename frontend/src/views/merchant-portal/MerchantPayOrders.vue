@@ -28,6 +28,13 @@
           <el-option label="已撤销" value="cancelled" />
         </el-select>
       </el-form-item>
+      <el-form-item label="通知状态">
+        <el-select v-model="query.notifyStatus" placeholder="全部" clearable style="width: 110px">
+          <el-option label="待通知" value="pending" />
+          <el-option label="已通知" value="success" />
+          <el-option label="通知失败" value="failed" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="金额">
         <el-input-number v-model="query.amountMin" :min="0" :precision="2" placeholder="最小" controls-position="right" style="width: 120px" />
         <span style="margin: 0 6px; color: #334155">-</span>
@@ -174,6 +181,7 @@ const query = reactive<MerchantOrderQuery>({
   platformOrderNo: '',
   merchantOrderNo: '',
   status: '',
+  notifyStatus: '',
 })
 
 const statusMap: Record<string, { label: string; type: string }> = {
@@ -246,6 +254,7 @@ function onReset() {
   query.platformOrderNo = ''
   query.merchantOrderNo = ''
   query.status = ''
+  query.notifyStatus = ''
   query.amountMin = undefined
   query.amountMax = undefined
   dateRange.value = null
@@ -271,6 +280,7 @@ function buildListParams(): MerchantOrderQuery {
   if (!params.platformOrderNo) delete params.platformOrderNo
   if (!params.merchantOrderNo) delete params.merchantOrderNo
   if (!params.status) delete params.status
+  if (!params.notifyStatus) delete params.notifyStatus
   if (params.amountMin == null) delete params.amountMin
   if (params.amountMax == null) delete params.amountMax
   return params

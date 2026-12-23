@@ -30,6 +30,13 @@
           <el-option label="已拆单" value="split" />
         </el-select>
       </el-form-item>
+      <el-form-item label="通知状态">
+        <el-select v-model="query.notifyStatus" placeholder="全部" clearable style="width: 110px">
+          <el-option label="待通知" value="pending" />
+          <el-option label="已通知" value="success" />
+          <el-option label="通知失败" value="failed" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="金额区间">
         <el-input v-model.number="query.amountMin" placeholder="最小" style="width: 100px" />
         <span class="range-sep">-</span>
@@ -295,6 +302,7 @@ const query = reactive<MerchantOrderQuery>({
   platformOrderNo: '',
   merchantOrderNo: '',
   status: '',
+  notifyStatus: '',
   amountMin: undefined,
   amountMax: undefined,
   isReversed: undefined,
@@ -348,6 +356,7 @@ function buildListParams(): MerchantOrderQuery {
   if (!params.platformOrderNo) delete params.platformOrderNo
   if (!params.merchantOrderNo) delete params.merchantOrderNo
   if (!params.status) delete params.status
+  if (!params.notifyStatus) delete params.notifyStatus
   if (params.amountMin == null) delete params.amountMin
   if (params.amountMax == null) delete params.amountMax
   if (params.isReversed === undefined) delete params.isReversed
@@ -389,6 +398,7 @@ function onReset() {
   query.platformOrderNo = ''
   query.merchantOrderNo = ''
   query.status = ''
+  query.notifyStatus = ''
   query.amountMin = undefined
   query.amountMax = undefined
   query.isReversed = undefined

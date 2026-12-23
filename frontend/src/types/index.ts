@@ -2911,6 +2911,7 @@ export interface MerchantOrderQuery {
   platformOrderNo?: string
   merchantOrderNo?: string
   status?: string
+  notifyStatus?: string
   amountMin?: number
   amountMax?: number
   isReversed?: boolean
