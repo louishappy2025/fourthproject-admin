@@ -3,7 +3,7 @@
     <div class="page-title-bar">
       <div class="page-title-text">
         <h2>AI 审单</h2>
-        <span class="page-title-hint">规则发给 AI 判断截图，风控条件由系统判断是否自动通过</span>
+        <span class="page-title-hint">规则发给 AI 判断截图，风控条件由系统判断是否自动通过，准确率页可对比人工审核结果</span>
       </div>
     </div>
 
@@ -93,6 +93,10 @@
               </el-table-column>
             </el-table>
           </div>
+        </el-tab-pane>
+
+        <el-tab-pane label="准确率" name="accuracy" lazy>
+          <CashierAiAccuracy />
         </el-tab-pane>
       </el-tabs>
     </template>
@@ -340,6 +344,7 @@ defineOptions({ name: 'CashierAiReview' })
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
+import CashierAiAccuracy from '@/views/pay/CashierAiAccuracy.vue'
 import { cashierAiApi } from '@/api/cashierAi'
 import { payMerchantApi } from '@/api/merchant'
 import { useAuthStore } from '@/stores/auth'

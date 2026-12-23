@@ -59,3 +59,30 @@ export function cashierAiImageKindLabel(kind?: string | null): string {
   if (kind === 'fake') return '伪造样例'
   return kind || '-'
 }
+
+export function cashierAiSuggestionLabel(suggestion?: string | null): string {
+  if (suggestion === 'pass') return '核对通过'
+  if (suggestion === 'suspicious') return '发现问题'
+  if (suggestion === 'review') return '需人工核实'
+  return suggestion || '-'
+}
+
+export function cashierAiHumanResultLabel(result?: string | null): string {
+  if (result === 'approved') return '通过'
+  if (result === 'rejected') return '驳回'
+  if (result === 'abnormal') return '异常'
+  return result || '-'
+}
+
+export function cashierAiVerdictLabel(verdict?: string | null): string {
+  if (verdict === 'missed') return '漏判'
+  if (verdict === 'false_alarm') return '误报'
+  if (verdict === 'agree') return '一致'
+  if (verdict === 'neutral') return '需复核'
+  return verdict || '-'
+}
+
+export function cashierAiRateText(rate?: number | null): string {
+  if (rate == null || Number.isNaN(Number(rate))) return '-'
+  return `${Number(rate).toFixed(1)}%`
+}

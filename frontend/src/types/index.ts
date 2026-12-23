@@ -2607,6 +2607,66 @@ export interface CashierAiReviewTestResult {
   message?: string | null
 }
 
+export interface CashierAiReviewCounts {
+  key?: string | null
+  analyzed: number
+  autoApproved: number
+  reviewed: number
+  agree: number
+  missed: number
+  falseAlarm: number
+  neutral: number
+  agreeRate?: number | null
+  missedRate?: number | null
+  falseAlarmRate?: number | null
+  neutralRate?: number | null
+}
+
+export interface CashierAiReviewCheckCount {
+  code: string
+  label: string
+  count: number
+}
+
+export interface CashierAiReviewStats {
+  from: string
+  to: string
+  total: CashierAiReviewCounts
+  daily: CashierAiReviewCounts[]
+  byModel: CashierAiReviewCounts[]
+  falseAlarmChecks: CashierAiReviewCheckCount[]
+}
+
+export interface CashierAiReviewDisagreement {
+  id: number
+  payOrderNo: string
+  amount: number
+  createdAt: string
+  model?: string | null
+  suggestion?: string | null
+  confidence?: number | null
+  analysis?: string | null
+  humanResult?: string | null
+  humanByName?: string | null
+  humanAt?: string | null
+  verdict?: string | null
+  proofFiles?: string[] | null
+}
+
+export interface CashierAiReviewStatsQuery {
+  from?: string
+  to?: string
+}
+
+export interface CashierAiReviewDisagreementQuery {
+  verdict?: string
+  from?: string
+  to?: string
+  model?: string
+  pageNumber?: number
+  pageSize?: number
+}
+
 /** 收银台 API 线路 GET /api/pay/cashier-api-lines */
 export interface CashierApiLine {
   id: number

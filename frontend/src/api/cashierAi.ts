@@ -9,6 +9,11 @@ import type {
   CashierAiRuleImportConfirmRule,
   CashierAiRuleImportImage,
   CashierAiRuleImportPreview,
+  CashierAiReviewDisagreement,
+  CashierAiReviewDisagreementQuery,
+  CashierAiReviewStats,
+  CashierAiReviewStatsQuery,
+  PageResp,
 } from '@/types'
 
 export const cashierAiApi = {
@@ -93,4 +98,10 @@ export const cashierAiApi = {
     http.post<CashierAiReviewTestResult, CashierAiReviewTestResult>('/api/cashier/ai-review/test', {}, {
       timeout: 320000,
     }),
+
+  getStats: (params?: CashierAiReviewStatsQuery) =>
+    http.get<CashierAiReviewStats, CashierAiReviewStats>('/api/cashier/ai-review/stats', { params }),
+
+  getDisagreements: (params?: CashierAiReviewDisagreementQuery) =>
+    http.get<PageResp<CashierAiReviewDisagreement>, PageResp<CashierAiReviewDisagreement>>('/api/cashier/ai-review/disagreements', { params }),
 }
