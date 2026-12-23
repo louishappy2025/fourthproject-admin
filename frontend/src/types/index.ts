@@ -2930,6 +2930,8 @@ export interface MerchantLedgerEntry {
   bizRef?: string
   /** 商户单号（仅订单类流水有值） */
   merchantOrderNo?: string | null
+  /** 调额、预付、U 充值等操作填写的备注；未填写为 null */
+  remark?: string | null
   operatedAt: string
 }
 

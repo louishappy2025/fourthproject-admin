@@ -281,7 +281,7 @@
           <el-input-number v-model="prepayAdjustForm.amount" :step="100" :precision="2" style="width: 100%" placeholder="正数增加，负数减少" />
         </el-form-item>
         <el-form-item label="备注">
-          <el-input v-model="prepayAdjustForm.remark" placeholder="如：补充预付款" />
+          <el-input v-model="prepayAdjustForm.remark" placeholder="商户可见，请勿填写内部信息" />
         </el-form-item>
       </el-form>
       <template #footer>

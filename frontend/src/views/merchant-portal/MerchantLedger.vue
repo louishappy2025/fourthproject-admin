@@ -96,6 +96,9 @@
         <el-table-column label="变动后余额" min-width="115" align="right">
           <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
         </el-table-column>
+        <el-table-column label="备注" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ formatLedgerBizPayload(row) }}</template>
+        </el-table-column>
         <el-table-column label="操作时间" prop="operatedAt" width="160" />
       </PageTable>
     </div>
@@ -118,6 +121,7 @@ import {
   formatDisplayBefore,
   formatDisplayAfter,
   shouldShowLedgerMerchantLine,
+  formatLedgerBizPayload,
 } from '@/utils/ledgerDisplay'
 import { moneyUnit } from '@/utils/settlement'
 import type { MerchantLedgerEntry, MerchantLedgerQuery } from '@/types'

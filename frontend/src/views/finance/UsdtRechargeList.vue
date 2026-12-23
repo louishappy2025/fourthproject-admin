@@ -160,7 +160,7 @@
         </el-form-item>
         <p class="calc-hint">填写 USDT、基础汇率、{{ moneyUnit() }} 任意两项，第三项按实际汇率（基础汇率 + 商户上浮）自动换算</p>
         <el-form-item label="备注">
-          <el-input v-model="createForm.note" type="textarea" :rows="2" />
+          <el-input v-model="createForm.note" type="textarea" :rows="2" placeholder="商户可见，请勿填写内部信息" />
         </el-form-item>
       </el-form>
       <div v-if="okxRates.length" class="okx-rates">
@@ -665,7 +665,7 @@ async function handleCancel(row: UsdtRechargeOrder) {
       { type: 'warning' },
     )
   }
-  const { value } = await ElMessageBox.prompt('取消原因（可选）', '取消订单', { inputPlaceholder: '备注', confirmButtonText: '取消订单', cancelButtonText: '返回' }).catch(() => ({ value: null }))
+  const { value } = await ElMessageBox.prompt('取消原因（可选）', '取消订单', { inputPlaceholder: '商户可见，请勿填写内部信息', confirmButtonText: '取消订单', cancelButtonText: '返回' }).catch(() => ({ value: null }))
   if (value === null) return
   const order = await usdtRechargeApi.cancel(row.platformOrderNo, value ? { note: String(value) } : undefined)
   warnUnexpectedUsdtStatus(order.status, 'cancelled', '取消订单')

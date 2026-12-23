@@ -235,7 +235,7 @@
           <span class="amount-green">{{ withMoney(createBorrowPreviewCny) }}</span>
         </el-form-item>
         <el-form-item label="备注">
-          <el-input v-model="createBorrowForm.note" type="textarea" :rows="2" />
+          <el-input v-model="createBorrowForm.note" type="textarea" :rows="2" placeholder="商户可见，请勿填写内部信息" />
         </el-form-item>
       </el-form>
       <div v-if="okxRates.length" class="okx-rates">
@@ -299,7 +299,7 @@
           </el-form-item>
         </template>
         <el-form-item label="备注">
-          <el-input v-model="createRepayForm.note" type="textarea" :rows="2" />
+          <el-input v-model="createRepayForm.note" type="textarea" :rows="2" placeholder="商户可见，请勿填写内部信息" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -569,7 +569,7 @@ async function handleConfirm(row: PrepayOrder) {
 async function handleCancel(row: PrepayOrder) {
   if (!canCancelPrepayOrder(row.status)) return
   const { value } = await ElMessageBox.prompt('取消原因（可选）', '取消申请', {
-    inputPlaceholder: '备注',
+    inputPlaceholder: '商户可见，请勿填写内部信息',
     confirmButtonText: '取消申请',
     cancelButtonText: '返回',
   }).catch(() => ({ value: null }))
@@ -590,7 +590,7 @@ function cancelCompletedHint(row: PrepayOrder) {
 async function handleCancelCompleted(row: PrepayOrder) {
   if (!canCancelCompletedPrepay(row.status)) return
   const { value } = await ElMessageBox.prompt(cancelCompletedHint(row), '取消已完成订单', {
-    inputPlaceholder: '冲正原因（可选）',
+    inputPlaceholder: '商户可见，请勿填写内部信息',
     confirmButtonText: '确认冲正',
     cancelButtonText: '返回',
   }).catch(() => ({ value: null }))
