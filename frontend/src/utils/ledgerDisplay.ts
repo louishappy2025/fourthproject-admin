@@ -32,12 +32,11 @@ export function isLedgerNeutral(flowType?: string | null) {
 }
 
 /** 账户列：账户类型名 + 所有者名称 */
-/** 业务附加信息：人工调账为操作备注，其他类型多为空 */
+/** 操作备注：统一读 remark，不要把 bizPayload 当备注展示 */
 export function formatLedgerBizPayload(row: {
-  bizPayload?: string | null
   remark?: string | null
 }): string {
-  const text = row.bizPayload?.trim() || row.remark?.trim()
+  const text = row.remark?.trim()
   return text || '—'
 }
 

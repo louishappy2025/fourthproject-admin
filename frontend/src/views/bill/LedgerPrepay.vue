@@ -55,6 +55,9 @@
               <template #default="{ row }">{{ formatDisplayAfter(row) }}</template>
             </el-table-column>
             <el-table-column label="业务参考" prop="bizRef" min-width="160" show-overflow-tooltip />
+            <el-table-column label="备注" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">{{ formatLedgerBizPayload(row) }}</template>
+            </el-table-column>
             <el-table-column label="操作时间" min-width="160">
               <template #default="{ row }">{{ row.operatedAt || row.createdAt }}</template>
             </el-table-column>
@@ -84,6 +87,7 @@ import {
   formatDisplayBefore,
   formatDisplayAfter,
   formatLedgerOwnerLabel,
+  formatLedgerBizPayload,
 } from '@/utils/ledgerDisplay'
 
 const enumsStore = useEnumsStore()

@@ -1891,8 +1891,10 @@ export interface LedgerTransaction {
   bizRef?: string
   /** 商户单号（仅订单类流水有值） */
   merchantOrderNo?: string | null
-  /** 业务附加信息。人工调账为操作人填写的备注，其他类型通常为空 */
+  /** 技术附加数据，不要当备注展示 */
   bizPayload?: string | null
+  /** 操作备注。调额、预付、U 充值及取消等人工填写；无备注为 null */
+  remark?: string | null
   flowType: string
   flowTypeName?: string
   changeScope?: string
@@ -1950,6 +1952,8 @@ export interface LedgerAdjustment {
   bizType?: string
   bizTypeName?: string
   bizPayload?: string
+  /** 操作备注 */
+  remark?: string | null
   bizRef?: string
   /** 流向：credit/debit（历史可能为 in/out） */
   flowType?: string
@@ -1963,7 +1967,6 @@ export interface LedgerAdjustment {
   displayAmountUnit?: string
   /** 兼容旧结构：部分环境仍返回 amount 字段 */
   amount?: number
-  remark?: string
   operatorName?: string
   operatorUsername?: string
   operatedAt?: string
@@ -1997,6 +2000,8 @@ export interface LedgerPrepay {
   displayAmountChange?: number
   displayAmountAfter?: number
   displayAmountUnit?: string
+  /** 操作备注。预付借款/还款及冲正时写入 */
+  remark?: string | null
   operatorUsername?: string
   operatedAt?: string
   createdAt?: string
