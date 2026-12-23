@@ -13,7 +13,7 @@
       <el-tabs v-model="activeTab" v-loading="importing" element-loading-text="正在读取 Word 并由 AI 整理规则，通常需要十几秒到一分钟">
         <el-tab-pane label="审单规则" name="rules">
           <div class="tab-toolbar">
-            <p class="page-desc">每个系统最多 30 条规则；每条最多 2 张示例图，全部规则合计最多 10 张。JPG / PNG 单张不超过 5MB，WEBP 不超过 1MB。也可上传 Word（.docx）由 AI 整理成规则，确认后再追加保存。</p>
+            <p class="page-desc">每个系统最多 30 条规则；示例图全部规则合计最多 15 张，单条规则不单独限制。JPG / PNG 单张不超过 5MB，WEBP 不超过 1MB。也可上传 Word（.docx）由 AI 整理成规则，确认后再追加保存。</p>
             <div v-if="canManage" class="tab-actions">
               <el-button :disabled="rules.length >= 30" :loading="importing" @click="pickImportFile">从 Word 导入</el-button>
               <el-button type="primary" :icon="Plus" :disabled="rules.length >= 30" @click="openRuleForm()">新增规则</el-button>
@@ -130,7 +130,7 @@
               <span>{{ cashierAiImageKindLabel(image.kind) }}</span>
               <el-button v-if="canManage" text type="danger" size="small" @click="removeImage(image.id)">删除</el-button>
             </div>
-            <div v-if="canManage && editingImages.length < 2" class="image-upload">
+            <div v-if="canManage && totalRuleImageCount < 15" class="image-upload">
               <el-select v-model="uploadKind" style="width: 120px">
                 <el-option label="真实样例" value="genuine" />
                 <el-option label="伪造样例" value="fake" />
@@ -138,7 +138,7 @@
               <el-button :loading="uploading" @click="pickImage">上传示例图</el-button>
               <input ref="fileInputRef" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden @change="onImagePicked">
             </div>
-            <p class="image-hint">保存规则后才能上传示例图。全部规则合计最多 10 张。</p>
+            <p class="image-hint">保存规则后才能上传示例图。全部规则合计最多 15 张。</p>
           </div>
         </el-form-item>
       </el-form>
@@ -258,7 +258,6 @@
               :key="ruleIndex"
               :label="rule.title || `规则 ${ruleIndex + 1}`"
               :value="ruleIndex"
-              :disabled="rule.images.length >= 2"
             />
           </el-select>
           <el-button text type="primary" size="small" :loading="importImageBusy" @click="reuploadImportImage(image.index)">重新上传</el-button>
@@ -317,7 +316,7 @@
                 <el-button text type="danger" size="small" @click="removeImportRuleImage(ruleIndex, image.index)">去掉</el-button>
                 <el-button text type="danger" size="small" :loading="importImageBusy" @click="deleteImportImage(image.index)">删掉</el-button>
               </div>
-              <div v-if="rule.images.length < 2" class="import-image-row">
+              <div class="import-image-row">
                 <el-button :disabled="importImageSlots >= 20" :loading="importImageBusy" @click="pickImportImage(ruleIndex)">补传到这条规则</el-button>
               </div>
               <p v-if="!rule.images.length" class="image-hint">这条规则还没有示例图</p>
@@ -429,6 +428,10 @@ const editingImages = computed<CashierAiRuleImage[]>(() => {
   const rule = rules.value.find(item => item.id === ruleForm.id)
   return rule?.images || []
 })
+
+const totalRuleImageCount = computed(() =>
+  rules.value.reduce((count, rule) => count + (rule.images?.length || 0), 0),
+)
 
 const unusedRiskTypes = computed(() => {
   const used = new Set(riskRules.value.map(item => item.ruleType))
@@ -568,6 +571,10 @@ async function onImagePicked(event: Event) {
   const file = input.files?.[0]
   input.value = ''
   if (!file || !ruleForm.id) return
+  if (totalRuleImageCount.value >= 15) {
+    ElMessage.warning('示例图合计最多 15 张')
+    return
+  }
   uploading.value = true
   try {
     await cashierAiApi.addImage(ruleForm.id, uploadKind.value, file)
@@ -790,10 +797,6 @@ function assignImportImage(ruleIndex: number, imageIndex: number) {
   const rule = importRules.value[ruleIndex]
   const image = importImages.value.find(item => item.index === imageIndex)
   if (!rule || !image) return
-  if (rule.images.length >= 2) {
-    ElMessage.warning('每条规则最多 2 张示例图')
-    return
-  }
   if (rule.images.some(item => item.index === imageIndex)) return
   rule.images.push({ index: imageIndex, kind: image.kind || 'genuine' })
 }
@@ -814,17 +817,13 @@ async function confirmImport() {
       ElMessage.warning('请填写规则说明（最多 1000 字）')
       return
     }
-    if (rule.images.length > 2) {
-      ElMessage.warning(`规则「${rule.title.trim()}」每条最多 2 张示例图`)
-      return
-    }
   }
   if (preview.existingRuleCount + importRules.value.length > 30) {
     ElMessage.warning('AI 审单规则最多 30 条，请先删减预览中的规则')
     return
   }
-  if (preview.existingImageCount + assignedImportImageCount.value > 10) {
-    ElMessage.warning('示例图合计最多 10 张，请先去掉多余图片')
+  if (preview.existingImageCount + assignedImportImageCount.value > 15) {
+    ElMessage.warning('示例图合计最多 15 张，请先去掉多余图片')
     return
   }
   importSaving.value = true

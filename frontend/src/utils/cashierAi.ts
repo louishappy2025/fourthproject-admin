@@ -1,9 +1,15 @@
 import type { PayOrder } from '@/types'
+import { canShowPayMatchReview } from '@/utils/order'
 
 export type CashierAiOrder = Pick<PayOrder, 'matchAiStatus' | 'matchAiConfidence' | 'matchAiAnalysis' | 'matchAiAction'>
 
 export function showCashierAi(order?: CashierAiOrder | null): boolean {
   return !!order?.matchAiStatus
+}
+
+/** 待审核且 AI 分析失败时，可手动重新分析 */
+export function canRetryCashierAi(order?: PayOrder | null): boolean {
+  return order?.matchAiStatus === 'failed' && canShowPayMatchReview(order)
 }
 
 export function cashierAiTagLabel(order?: CashierAiOrder | null): string {

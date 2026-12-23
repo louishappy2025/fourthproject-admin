@@ -2,7 +2,15 @@
   <div v-if="showCashierAi(order)" class="cashier-ai-analysis" :class="`is-${cashierAiTagType(order)}`">
     <div class="cashier-ai-head">
       <span>AI 分析</span>
-      <CashierAiBadge :order="order" />
+      <div class="cashier-ai-head-right">
+        <CashierAiBadge :order="order" />
+        <el-button
+          v-if="canRetry"
+          size="small"
+          :loading="retrying"
+          @click="$emit('retry')"
+        >重新分析</el-button>
+      </div>
     </div>
     <pre v-if="order.matchAiAnalysis" class="cashier-ai-text">{{ order.matchAiAnalysis }}</pre>
     <p v-else-if="order.matchAiStatus === 'pending'" class="cashier-ai-pending">正在分析付款截图，通常需要 10 到 30 秒</p>
@@ -16,7 +24,11 @@ import { cashierAiTagType, showCashierAi } from '@/utils/cashierAi'
 
 defineProps<{
   order: PayOrder
+  canRetry?: boolean
+  retrying?: boolean
 }>()
+
+defineEmits<{ retry: [] }>()
 </script>
 
 <style scoped>
@@ -48,6 +60,11 @@ defineProps<{
   font-size: 13px;
   font-weight: 600;
   color: #334155;
+}
+.cashier-ai-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .cashier-ai-text {
   margin: 0;

@@ -174,7 +174,12 @@
             <div v-if="(order.withdrawCashierCancelCount ?? 0) > 0" class="detail-row"><span class="label">取消撮合</span><span class="value cancel-count">{{ order.withdrawCashierCancelCount }} 次</span></div>
             </template>
             <div class="detail-row"><span class="label">上传凭证时间</span><span class="value">{{ order.matchProofAt ? formatCashierStatsTime(order.matchProofAt) : '未上传' }}</span></div>
-            <CashierAiAnalysis :order="order" />
+            <CashierAiAnalysis
+              :order="order"
+              :can-retry="canRetryAi"
+              :retrying="retryingAi"
+              @retry="retryAi"
+            />
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">异常说明</span><span class="value">{{ order.matchAbnormalRemark }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">显示上传回单</span><span class="value">{{ order.matchAbnormalShowReceipt ? '是' : '否' }}</span></div>
             <div v-if="order.matchAbnormalRemark" class="detail-row"><span class="label">禁止会员上传回单</span><span class="value">{{ order.matchAbnormalForbidUpload ? '是' : '否' }}</span></div>
@@ -572,6 +577,7 @@ import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, PayOrderRefund, AvailableChannel } from '@/types'
 import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayRefund, canShowPayRefundSync, canShowPayMatchFail, canShowOrderRepair, confirmOrderRepair, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, lastAbnormalRemark, matchApproveConfirmText, matchFailConfirmText, matchRejectHint, payRefundStatusLabel, payRefundTagType, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
+import { canRetryCashierAi } from '@/utils/cashierAi'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -607,6 +613,8 @@ const canOpLog = computed(() => authStore.hasPermission('pay.order.op_log'))
 const canManage = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.manage'))
 const canViewRepairLog = computed(() => authStore.hasPermission('pay.order.view'))
 const canMatchReview = computed(() => canOperateOrders.value && authStore.hasPermission('pay.order.match_review'))
+const canRetryAi = computed(() => canMatchReview.value && canRetryCashierAi(order.value))
+const retryingAi = ref(false)
 
 const adjustDialogVisible = ref(false)
 const adjustAmountValue = ref(0)
@@ -1136,6 +1144,20 @@ async function handleSaveRemark() {
     await reload()
   } finally {
     remarkSaving.value = false
+  }
+}
+
+async function retryAi() {
+  if (!order.value || retryingAi.value) return
+  retryingAi.value = true
+  try {
+    await payApi.retryAiReview(order.value.platformOrderNo)
+    ElMessage.success('已重新提交分析')
+    await reload()
+  } catch {
+    await reload()
+  } finally {
+    retryingAi.value = false
   }
 }
 

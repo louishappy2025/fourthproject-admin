@@ -109,6 +109,9 @@ export const payApi = {
   matchApprove: (platformOrderNo: string, expectedStatus?: string | null) =>
     http.post(`/api/pay/orders/${platformOrderNo}/match-approve`, {}, orderWriteConfig(expectedStatus)),
 
+  retryAiReview: (platformOrderNo: string) =>
+    http.post(`/api/pay/orders/${platformOrderNo}/ai-review/retry`),
+
   matchReject: (platformOrderNo: string, reason: string, expectedStatus?: string | null, remark?: string) =>
     http.post(
       `/api/pay/orders/${platformOrderNo}/match-reject`,

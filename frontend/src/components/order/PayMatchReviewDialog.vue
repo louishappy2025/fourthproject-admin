@@ -73,7 +73,12 @@
           <div v-if="order.createdAt" class="review-row"><span>创建时间</span><strong>{{ formatCashierStatsTime(order.createdAt) }}</strong></div>
           <div v-if="order.createdAt" class="review-row"><span>上传回单花费时间</span><strong>{{ proofSpend }}</strong></div>
           <div class="review-row"><span>上传凭证时间</span><strong>{{ order.matchProofAt ? formatCashierStatsTime(order.matchProofAt) : '未上传' }}</strong></div>
-          <CashierAiAnalysis :order="order" />
+          <CashierAiAnalysis
+            :order="order"
+            :can-retry="canRetryAi"
+            :retrying="retryingAi"
+            @retry="retryAi"
+          />
           <div v-if="order.matchAbnormalRemark" class="abnormal-box">
             <p>已标记异常{{ order.matchAbnormalAt ? `（${order.matchAbnormalAt}）` : '' }}</p>
             <strong>{{ order.matchAbnormalRemark }}</strong>
@@ -155,6 +160,7 @@ import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { copyText } from '@/utils/clipboard'
 import { formatCashierStatsTime, hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, lastAbnormalRemark, matchApproveConfirmText, matchRejectHint, withdrawSourceLabel } from '@/utils/order'
+import { canRetryCashierAi } from '@/utils/cashierAi'
 import { parseCstMs } from '@/utils/serverClock'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawPayMethodLabel } from '@/utils/product'
@@ -174,12 +180,14 @@ const canBlacklistUser = computed(() => canOperateOrders.value && authStore.hasP
 const canApprove = computed(() => canOperateOrders.value && !!order.value && hasMatchReviewAction(order.value, 'approve'))
 const canReject = computed(() => canOperateOrders.value && !!order.value && hasMatchReviewAction(order.value, 'reject'))
 const canMarkAbnormal = computed(() => canOperateOrders.value && !!order.value && hasMatchReviewAction(order.value, 'mark-abnormal'))
+const canRetryAi = computed(() => canOperateOrders.value && !!order.value && authStore.hasPermission('pay.order.match_review') && canRetryCashierAi(order.value))
 
 const visible = ref(false)
 const loading = ref(false)
 const blacklisting = ref(false)
 const renaming = ref(false)
 const acting = ref<'approve' | 'reject' | 'abnormal' | null>(null)
+const retryingAi = ref(false)
 const order = ref<PayOrder | null>(null)
 const proofUrls = ref<string[]>([])
 const activeIndex = ref(0)
@@ -273,7 +281,32 @@ function formatProofSpend(createdAt?: string | null, proofAt?: string | null): s
 
 function reset() {
   order.value = null
+  retryingAi.value = false
   revokeProof()
+}
+
+async function retryAi() {
+  if (!order.value || retryingAi.value) return
+  retryingAi.value = true
+  try {
+    await payApi.retryAiReview(order.value.platformOrderNo)
+    ElMessage.success('已重新提交分析')
+    const detail = await payApi.getOrderDetail(order.value.platformOrderNo)
+    if (!visible.value || !order.value) return
+    order.value = { ...detail, payerStats: detail.payerStats ?? order.value.payerStats }
+    startAiPoll()
+    emit('success')
+  } catch {
+    if (!visible.value || !order.value) return
+    try {
+      const detail = await payApi.getOrderDetail(order.value.platformOrderNo)
+      if (!visible.value || !order.value) return
+      order.value = { ...detail, payerStats: detail.payerStats ?? order.value.payerStats }
+      startAiPoll()
+    } catch { /* 刷新失败时保留当前结果 */ }
+  } finally {
+    retryingAi.value = false
+  }
 }
 
 function isImageBlob(blob: unknown): blob is Blob {
