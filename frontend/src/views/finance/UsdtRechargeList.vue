@@ -235,6 +235,7 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({ name: 'UsdtRecharge' })
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'

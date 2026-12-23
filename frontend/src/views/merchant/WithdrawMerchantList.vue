@@ -395,6 +395,7 @@
 </template>
 
 <script setup lang="ts">
+defineOptions({ name: 'WithdrawMerchants' })
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { moneyUnit } from '@/utils/settlement'
