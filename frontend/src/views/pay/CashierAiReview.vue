@@ -14,9 +14,10 @@
         <el-tab-pane label="审单规则" name="rules">
           <div class="tab-toolbar">
             <p class="page-desc">每个系统最多 30 条规则；示例图全部规则合计最多 15 张，单条规则不单独限制。JPG / PNG 单张不超过 5MB，WEBP 不超过 1MB。也可上传 Word（.docx）由 AI 整理成规则，确认后再追加保存。</p>
-            <div v-if="canManage" class="tab-actions">
-              <el-button :disabled="rules.length >= 30" :loading="importing" @click="pickImportFile">从 Word 导入</el-button>
-              <el-button type="primary" :icon="Plus" :disabled="rules.length >= 30" @click="openRuleForm()">新增规则</el-button>
+            <div class="tab-actions">
+              <el-button :icon="Refresh" :loading="rulesLoading" @click="loadRules">刷新</el-button>
+              <el-button v-if="canManage" :disabled="rules.length >= 30" :loading="importing" @click="pickImportFile">从 Word 导入</el-button>
+              <el-button v-if="canManage" type="primary" :icon="Plus" :disabled="rules.length >= 30" @click="openRuleForm()">新增规则</el-button>
               <input ref="importInputRef" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden @change="onImportPicked">
             </div>
           </div>
@@ -64,7 +65,10 @@
         <el-tab-pane label="风控条件" name="risk">
           <div class="tab-toolbar">
             <p class="page-desc">启用的条件全部满足才自动通过。每种类型最多一条，创建后只能改参数。未设置可信度门槛时按 90 判断。</p>
-            <el-button v-if="canManage" type="primary" :icon="Plus" :disabled="!unusedRiskTypes.length" @click="openRiskForm()">新增条件</el-button>
+            <div class="tab-actions">
+              <el-button :icon="Refresh" :loading="riskLoading" @click="loadRisk">刷新</el-button>
+              <el-button v-if="canManage" type="primary" :icon="Plus" :disabled="!unusedRiskTypes.length" @click="openRiskForm()">新增条件</el-button>
+            </div>
           </div>
           <div class="table-card">
             <el-table v-loading="riskLoading" :data="riskRules" stripe style="width: 100%">
@@ -342,7 +346,7 @@
 defineOptions({ name: 'CashierAiReview' })
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, Refresh } from '@element-plus/icons-vue'
 import CashierAiAccuracy from '@/views/pay/CashierAiAccuracy.vue'
 import { cashierAiApi } from '@/api/cashierAi'
 import { payMerchantApi } from '@/api/merchant'
