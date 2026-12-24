@@ -501,7 +501,7 @@ import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import WithdrawFailReasonDialog from '@/components/order/WithdrawFailReasonDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { withdrawApi } from '@/api/withdraw'
-import { proofFileNames } from '@/api/pay'
+import { loadProofDisplayUrls, revokeProofUrls } from '@/utils/proofDisplay'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
 import { parsePayeeExt } from '@/utils/payeeExt'
@@ -688,24 +688,17 @@ async function handleRepair() {
 
 function revokeProof() {
   proofViewerRef.value?.close()
-  for (const url of proofUrls.value) URL.revokeObjectURL(url)
+  revokeProofUrls(proofUrls.value)
   proofUrls.value = []
 }
 
 async function loadProof(detail: WithdrawOrder) {
   revokeProof()
-  const names = proofFileNames(detail.matchProofPath)
-  if (!names.length) return
-  const loaded = await Promise.all(names.map(async (file) => {
-    try {
-      const blob = await withdrawApi.getProofImage(detail.platformOrderNo, file)
-      if (blob instanceof Blob && blob.size > 0 && blob.type !== 'application/json') {
-        return URL.createObjectURL(blob)
-      }
-    } catch { /* 单张失败时继续展示其余凭证 */ }
-    return ''
-  }))
-  proofUrls.value = loaded.filter(Boolean)
+  proofUrls.value = await loadProofDisplayUrls({
+    images: detail.matchProofImages,
+    proofPath: detail.matchProofPath,
+    fetchBlob: (file) => withdrawApi.getProofImage(detail.platformOrderNo, file),
+  })
 }
 
 onBeforeUnmount(() => { revokeProof() })

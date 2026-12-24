@@ -153,7 +153,8 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { payApi, proofFileNames } from '@/api/pay'
+import { payApi } from '@/api/pay'
+import { loadProofDisplayUrls, revokeProofUrls } from '@/utils/proofDisplay'
 import { cashierBlacklistApi } from '@/api/cashierBlacklist'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
@@ -199,7 +200,7 @@ const proofSpend = computed(() => formatProofSpend(order.value?.createdAt, order
 
 function revokeProof() {
   proofViewerRef.value?.close()
-  for (const url of proofUrls.value) URL.revokeObjectURL(url)
+  revokeProofUrls(proofUrls.value)
   proofUrls.value = []
   activeIndex.value = 0
 }
@@ -309,22 +310,14 @@ async function retryAi() {
   }
 }
 
-function isImageBlob(blob: unknown): blob is Blob {
-  return blob instanceof Blob && blob.size > 0 && blob.type !== 'application/json'
-}
-
-async function loadProof(platformOrderNo: string, proofPath?: string | null) {
+async function loadProof(detail: PayOrder) {
   revokeProof()
-  const names = proofFileNames(proofPath)
-  const targets = names.length ? names : [undefined]
-  const loaded = await Promise.all(targets.map(async (file) => {
-    try {
-      const blob = await payApi.getProofImage(platformOrderNo, file)
-      if (isImageBlob(blob)) return URL.createObjectURL(blob)
-    } catch { /* 单张 404 时继续展示其余凭证 */ }
-    return ''
-  }))
-  proofUrls.value = loaded.filter(Boolean)
+  proofUrls.value = await loadProofDisplayUrls({
+    images: detail.matchProofImages,
+    proofPath: detail.matchProofPath,
+    fetchBlob: (file) => payApi.getProofImage(detail.platformOrderNo, file),
+    fallbackFirst: true,
+  })
 }
 
 async function open(platformOrderNo: string, payerStats?: CashierUserStats | null) {
@@ -334,7 +327,7 @@ async function open(platformOrderNo: string, payerStats?: CashierUserStats | nul
   try {
     const detail = await payApi.getOrderDetail(platformOrderNo)
     order.value = { ...detail, payerStats: detail.payerStats ?? payerStats ?? null }
-    if (detail.matchProofPath) await loadProof(platformOrderNo, detail.matchProofPath)
+    if (detail.matchProofPath || detail.matchProofImages?.length) await loadProof(detail)
     startAiPoll()
   } catch (err) {
     ElMessage.error((err as { response?: { data?: { message?: string } } })?.response?.data?.message || '加载审核信息失败')

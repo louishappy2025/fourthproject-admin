@@ -173,6 +173,7 @@ import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import PayOrderDetail from '@/views/pay/PayOrderDetail.vue'
 import { cashierAiApi } from '@/api/cashierAi'
 import { payApi } from '@/api/pay'
+import { revokeProofUrls } from '@/utils/proofDisplay'
 import { addCalendarDays, businessToday } from '@/utils/settlement'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import {
@@ -330,7 +331,7 @@ function openAnalysis(row: CashierAiReviewDisagreement) {
 
 function revokeProofs() {
   proofViewerRef.value?.close()
-  for (const url of proofUrls.value) URL.revokeObjectURL(url)
+  revokeProofUrls(proofUrls.value)
   proofUrls.value = []
 }
 

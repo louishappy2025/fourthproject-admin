@@ -1,5 +1,5 @@
 import http from './http'
-import type { CashierApiLine, CashierLine, CashierLineForm, CashierLineStatRange } from '@/types'
+import type { CashierApiLine, CashierImageLine, CashierLine, CashierLineForm, CashierLineStatRange } from '@/types'
 
 export const cashierLineApi = {
   list: (range: CashierLineStatRange = 'today') =>
@@ -38,4 +38,18 @@ export const cashierApiLineApi = {
 
   delete: (id: number) =>
     http.delete(`/api/pay/cashier-api-lines/${id}`),
+}
+
+export const cashierImageLineApi = {
+  list: () =>
+    http.get<CashierImageLine[], CashierImageLine[]>('/api/pay/cashier-image-lines'),
+
+  create: (data: CashierLineForm) =>
+    http.post<CashierImageLine, CashierImageLine>('/api/pay/cashier-image-lines', data),
+
+  update: (id: number, data: CashierLineForm) =>
+    http.put<CashierImageLine, CashierImageLine>(`/api/pay/cashier-image-lines/${id}`, data),
+
+  delete: (id: number) =>
+    http.delete(`/api/pay/cashier-image-lines/${id}`),
 }

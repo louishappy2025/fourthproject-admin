@@ -2528,7 +2528,9 @@ async function submitProof(files: File[]) {
   } catch (err) {
     const fallback = httpStatus(err) === 413
       ? '上传图片过大：单张不能超过 10MB，请减少张数或重新截图后上传'
-      : '上传失败，请重试'
+      : httpStatus(err) === 409
+        ? '凭证保存失败，请重试'
+        : '上传失败，请重试'
     const msg = axiosMessage(err, fallback)
     if (proofUploadRejected(err) || (err instanceof Error && err.message === 'empty proof')) {
       clearProofPreview()

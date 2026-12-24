@@ -451,6 +451,8 @@ export interface PayOrder {
   /** locked / proof_submitted / success / failed / released */
   matchStatus?: string | null
   matchProofPath?: string | null
+  /** 仅详情接口返回。与 matchProofPath 同序；url 有值时直接展示，为 null 时走 proof-image */
+  matchProofImages?: MatchProofImage[] | null
   /** 凭证提交时间，审单队列按此升序 */
   matchProofAt?: string | null
   /** 响应生成时已等待的秒数，前端按 serverNow 本地递增 */
@@ -875,6 +877,8 @@ export interface WithdrawOrder {
   matchPayOrderNo?: string | null
   /** 会员上传的支付凭证文件名，多张以英文逗号分隔 */
   matchProofPath?: string | null
+  /** 仅详情接口返回。与 matchProofPath 同序；url 有值时直接展示，为 null 时走 proof-image */
+  matchProofImages?: MatchProofImage[] | null
   /** 会员上传支付凭证的时间 */
   matchProofAt?: string | null
   remark?: string | null
@@ -2475,6 +2479,13 @@ export interface MerchantGroupForm {
   status?: number
 }
 
+/** 订单详情 matchProofImages 的一项 */
+export interface MatchProofImage {
+  file: string
+  /** 图片域名上的直接地址；为 null 时仍走 proof-image 接口 */
+  url?: string | null
+}
+
 /** 收银台线路链接统计时间段 */
 export type CashierLineStatRange = 'today' | '1h' | '24h'
 
@@ -2785,6 +2796,18 @@ export interface CashierApiLine {
   failRate?: number | null
   /** 测速成功的平均耗时（毫秒） */
   avgLatencyMs?: number | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+/** 收银台图片域名 GET /api/pay/cashier-image-lines */
+export interface CashierImageLine {
+  id: number
+  lineName: string
+  domain: string
+  /** 1=启用 0=停用 */
+  status: number
+  remark?: string | null
   createdAt?: string
   updatedAt?: string
 }

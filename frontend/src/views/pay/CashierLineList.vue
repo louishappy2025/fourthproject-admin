@@ -101,6 +101,9 @@
       <el-tab-pane label="API 线路" name="api" lazy>
         <CashierApiLinePanel />
       </el-tab-pane>
+      <el-tab-pane label="图片域名" name="image" lazy>
+        <CashierImageLinePanel />
+      </el-tab-pane>
     </el-tabs>
   </div>
 </template>
@@ -111,6 +114,7 @@ import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'elem
 import { Plus } from '@element-plus/icons-vue'
 import { cashierLineApi } from '@/api/cashierLine'
 import CashierApiLinePanel from '@/views/pay/CashierApiLinePanel.vue'
+import CashierImageLinePanel from '@/views/pay/CashierImageLinePanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import type { CashierLine, CashierLineForm, CashierLineStatRange } from '@/types'

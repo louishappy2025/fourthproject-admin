@@ -698,7 +698,7 @@ async function handleUploadProof(row: PayOrder) {
     ElMessage.success('凭证已上传，订单进入待审核')
     loadData()
   } catch (err) {
-    if (isOrderConcurrentConflict(err)) loadData()
+    if (isOrderConcurrentConflict(err) && !axiosErrorMessage(err).includes('凭证保存失败')) loadData()
   } finally {
     uploadingId.value = null
   }

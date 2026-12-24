@@ -550,6 +550,7 @@ import WithdrawFailReasonDialog from '@/components/order/WithdrawFailReasonDialo
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { withdrawApi } from '@/api/withdraw'
 import { proofFileNames } from '@/api/pay'
+import { revokeProofUrls as revokeBlobProofUrls } from '@/utils/proofDisplay'
 import { withdrawMerchantApi } from '@/api/merchant'
 import { withdrawProductApi } from '@/api/product'
 import { withdrawSupplierApi } from '@/api/supplier'
@@ -1299,7 +1300,7 @@ function proofCount(row: WithdrawOrder) {
 
 function revokeProofUrls() {
   proofViewerRef.value?.close()
-  for (const url of proofUrls) URL.revokeObjectURL(url)
+  revokeBlobProofUrls(proofUrls)
   proofUrls = []
 }
 

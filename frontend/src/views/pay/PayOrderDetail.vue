@@ -588,7 +588,8 @@ import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import CashierAiAnalysis from '@/components/order/CashierAiAnalysis.vue'
 import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import CashierEventTimeline from '@/views/pay/components/CashierEventTimeline.vue'
-import { payApi, proofFileNames } from '@/api/pay'
+import { payApi } from '@/api/pay'
+import { loadProofDisplayUrls, revokeProofUrls } from '@/utils/proofDisplay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, PayOrderRefund, AvailableChannel } from '@/types'
@@ -681,24 +682,17 @@ const proofUrls = ref<string[]>([])
 
 function revokeProof() {
   proofViewerRef.value?.close()
-  for (const url of proofUrls.value) URL.revokeObjectURL(url)
+  revokeProofUrls(proofUrls.value)
   proofUrls.value = []
 }
 
 async function loadMatchExtras(detail: PayOrder) {
   revokeProof()
-  const names = proofFileNames(detail.matchProofPath)
-  if (!names.length) return
-  const loaded = await Promise.all(names.map(async (file) => {
-    try {
-      const blob = await payApi.getProofImage(detail.platformOrderNo, file)
-      if (blob instanceof Blob && blob.size > 0 && blob.type !== 'application/json') {
-        return URL.createObjectURL(blob)
-      }
-    } catch { /* 单张 404 时继续展示其余凭证 */ }
-    return ''
-  }))
-  proofUrls.value = loaded.filter(Boolean)
+  proofUrls.value = await loadProofDisplayUrls({
+    images: detail.matchProofImages,
+    proofPath: detail.matchProofPath,
+    fetchBlob: (file) => payApi.getProofImage(detail.platformOrderNo, file),
+  })
 }
 
 function openOpLogs() {
@@ -807,7 +801,7 @@ async function handleUploadProof() {
     ElMessage.success('凭证已上传，订单进入待审核')
     reload()
   } catch (err) {
-    if (isOrderConcurrentConflict(err)) reload()
+    if (isOrderConcurrentConflict(err) && !axiosErrorMessage(err).includes('凭证保存失败')) reload()
   } finally {
     reviewing.value = null
   }
