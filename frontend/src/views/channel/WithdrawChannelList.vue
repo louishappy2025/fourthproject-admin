@@ -87,7 +87,7 @@
         </el-form-item>
         <el-form-item label="三方产品编号" prop="supplierProductId">
           <el-input v-model="form.supplierProductId" placeholder="通道 supplierProductId，如 BANK_CARD" />
-          <p class="form-hint">众赢、精英代付（jingying_df）有值时作为 cardtype，默认 0（人民币银行卡）；新支付宝代付（dfapi_df）、顺势代付（shunshi_df）默认 6（支付宝），支付宝付款码为 12</p>
+          <p class="form-hint">众赢、精英代付（jingying_df）有值时作为 cardtype，默认 0（人民币银行卡）；新支付宝代付（dfapi_df）、顺势代付（shunshi_df）默认 6（支付宝），支付宝付款码为 12。滴滴代付填对方分配的 productId</p>
         </el-form-item>
         <el-form-item label="费率">
           <div class="rate-input">

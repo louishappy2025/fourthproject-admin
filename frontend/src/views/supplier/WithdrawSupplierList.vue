@@ -159,6 +159,22 @@
           </ul>
         </el-alert>
         <el-alert
+          v-if="isDidiDf"
+          type="info"
+          :closable="false"
+          show-icon
+          class="adapter-alert"
+          title="滴滴代付（didi_df）配置"
+        >
+          <ul class="adapter-hints">
+            <li>协议与汇信相同。<strong>商户标识</strong>填滴滴分配的代付 mchNo，<strong>密钥</strong>填签名密钥</li>
+            <li>下单填 <code>{滴滴网关}/open/withdraw/createOrder</code>，查单填 <code>{滴滴网关}/open/withdraw/query</code>，余额填 <code>{滴滴网关}/open/withdraw/queryBalance</code>（余额单位：分，系统自动除以 100 转元）</li>
+            <li>通道三方产品编号填滴滴分配的代付 productId。金额按分提交</li>
+            <li>收款户名、账号、开户行、支行以及境外收款扩展信息会原样透传。下单返回的 withdrawOrderId 记为上游单号</li>
+            <li>回调地址留空自动生成 <code>/api/thirdparty/withdraw/didi_df/callback</code>。state=3 成功，4 失败，0/2 处理中，应答小写 <code>success</code>，回调金额（分）会与订单金额核对</li>
+          </ul>
+        </el-alert>
+        <el-alert
           v-if="isDongfengDf"
           type="info"
           :closable="false"
@@ -276,6 +292,8 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   dfapi_df: 'dfapi_df（新支付宝代付）',
   jingying_df: 'jingying_df（精英代付）',
   shunshi_df: 'shunshi_df（顺势代付）',
+  didi_df: 'didi_df（滴滴代付）',
+  huixin_df: 'huixin_df（汇信代付）',
   xinhe_df: 'xinhe_df（信合汇通代付）',
   xinyinlian_df_v2: 'xinyinlian_df_v2（新银联代付V2）',
   g88_df: 'g88_df（G88代付）',
@@ -320,6 +338,7 @@ const callbackTypeOutsideCurrency = computed(() =>
 const isDfapiDf = computed(() => form.callbackType === 'dfapi_df')
 const isJingyingDf = computed(() => form.callbackType === 'jingying_df')
 const isShunshiDf = computed(() => form.callbackType === 'shunshi_df')
+const isDidiDf = computed(() => form.callbackType === 'didi_df')
 const isV9Withdraw = computed(() => form.callbackType === 'xinyinlian_df_v2' || form.callbackType === 'g88_df')
 const isDongfengDf = computed(() => form.callbackType === 'dongfeng_df')
 const isBoshiDf = computed(() => form.callbackType === 'boshi_df')

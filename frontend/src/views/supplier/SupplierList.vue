@@ -271,6 +271,22 @@
           </ul>
         </el-alert>
         <el-alert
+          v-if="isDidiPay"
+          type="info"
+          :closable="false"
+          show-icon
+          class="mock-pay-alert"
+          title="滴滴代收（didi_pay）配置"
+        >
+          <ul class="mock-pay-hints">
+            <li>协议与星河相同。<strong>商户标识</strong>填滴滴分配的 mchNo，<strong>密钥</strong>填签名密钥</li>
+            <li>下单填 <code>{滴滴网关}/open/pay/createOrder</code>，查单填 <code>{滴滴网关}/open/pay/query</code>，余额填 <code>{滴滴网关}/open/pay/queryBalance</code>（余额单位：分，系统自动除以 100 转元）</li>
+            <li>通道三方产品编号填滴滴分配的代收 productId。金额按分提交</li>
+            <li>商户传了付款人姓名、收货信息时原样透传。回调地址留空自动生成 <code>/api/thirdparty/pay/didi_pay/callback</code>，回调金额（分）会与订单金额核对</li>
+            <li>签名：非空参数 ASCII 排序 + <code>&amp;key=密钥</code> → MD5 大写（32 位）。回调 POST form-urlencoded，state=2 成功、3 失败，应答小写 <code>success</code></li>
+          </ul>
+        </el-alert>
+        <el-alert
           v-if="isMockPay"
           type="warning"
           :closable="false"
@@ -431,6 +447,7 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   pn_pay: 'pn_pay（PN 代收）',
   jinbo_pay: 'jinbo_pay（金博代收）',
   xinghe_pay: 'xinghe_pay（星河支付）',
+  didi_pay: 'didi_pay（滴滴代收）',
   tianze_pay: 'tianze_pay（天泽）',
   default: 'default（测试/未配置）',
 }
@@ -463,6 +480,7 @@ const isShenlongPay = computed(() => form.callbackType === 'shenlong_pay')
 const isPnPay = computed(() => form.callbackType === 'pn_pay')
 const isJinboPay = computed(() => form.callbackType === 'jinbo_pay')
 const isXinghePay = computed(() => form.callbackType === 'xinghe_pay')
+const isDidiPay = computed(() => form.callbackType === 'didi_pay')
 const formCallbackTypes = computed(() => withCurrentCallbackType(
   callbackTypes.value,
   form.callbackType,
@@ -474,7 +492,7 @@ const callbackTypeOutsideCurrency = computed(() =>
 const merchantIdentifierPlaceholder = computed(() => {
   if (isPnPay.value) return 'mchNo|appId，如 M1621873433953|60cc09bce4b0f1c0b83761c9'
   if (isAipowerPay.value) return 'appKey'
-  if (isXinghePay.value) return 'mchNo'
+  if (isXinghePay.value || isDidiPay.value) return 'mchNo'
   if (isJinboPay.value || isShenlongPay.value || isHuangchaoPay.value) return 'mchId'
   return '请输入'
 })

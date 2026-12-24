@@ -98,7 +98,7 @@
         </el-form-item>
         <el-form-item label="三方产品编号" prop="supplierProductId">
           <el-input v-model="form.supplierProductId" placeholder="通道 supplierProductId，如 QUICK_A" />
-          <p class="form-hint">皇朝/星河填 productId；圣龙/金博填 wayCode（如 901）；PN 填 wayCode（如 ALI_QR / WX_NATIVE）。AIPowerPay 填已报备站点域名，钱包加 |钱包代码，实物加 |PHYSICAL。均以客服或三方后台为准</p>
+          <p class="form-hint">皇朝/星河/滴滴填 productId；圣龙/金博填 wayCode（如 901）；PN 填 wayCode（如 ALI_QR / WX_NATIVE）。AIPowerPay 填已报备站点域名，钱包加 |钱包代码，实物加 |PHYSICAL。均以客服或三方后台为准</p>
         </el-form-item>
         <el-form-item label="费率">
           <div class="rate-input">
