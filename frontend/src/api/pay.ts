@@ -158,7 +158,7 @@ export const payApi = {
     for (const file of files) data.append('files', file)
     return http.post(`/api/pay/orders/${platformOrderNo}/match-upload-proof`, data, {
       headers: { 'Content-Type': 'multipart/form-data' },
-      timeout: 60000,
+      timeout: 120000,
       ...orderWriteConfig(expectedStatus),
     })
   },

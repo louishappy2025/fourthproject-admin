@@ -73,7 +73,7 @@ export const publicApi = {
       http.post<PublicCashierSession, PublicCashierSession>(
         `/api/public/cashier/${token}/proof`,
         data,
-        { ...publicOpts, headers: { 'Content-Type': 'multipart/form-data' } },
+        { ...publicOpts, timeout: 120000, headers: { 'Content-Type': 'multipart/form-data' } },
       ),
     )
   },
@@ -89,7 +89,7 @@ export const publicApi = {
       http.post<PublicCashierSession, PublicCashierSession>(
         `/api/public/cashier/${token}/proof`,
         payload,
-        { ...publicOpts, timeout: 60000 },
+        { ...publicOpts, timeout: 120000 },
       ),
     )
   },

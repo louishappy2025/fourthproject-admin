@@ -1218,7 +1218,7 @@ import { Loading, WarningFilled } from '@element-plus/icons-vue'
 import { publicApi } from '@/api/public'
 import { CashierApiUnreachableError, ensureCashierApi } from '@/utils/apiProbe'
 import { noteCashierPhase, startCashierEvents, stopCashierEvents, trackCashierEvent } from '@/utils/cashierEvents'
-import { copyProofFile, isProofImageFile, isProofVideoFile, prepareProofImage, transcodeProofToJpeg, unsupportedProofMessage } from '@/utils/proofImage'
+import { copyProofFile, isProofImageFile, unsupportedProofMessage } from '@/utils/proofImage'
 import { openPayTarget, rememberCashierPage } from '@/utils/cashierReturn'
 import { getApiBaseUrl } from '@/api/http'
 import { cashierCryptoEnabled, cashierFetch } from '@/utils/cashierCrypto'
@@ -1245,7 +1245,7 @@ const REMATCH_REASONS = [
   '银行名称有误',
   '我想更换账号',
 ]
-const PROOF_MAX_BYTES = 5 * 1024 * 1024
+const PROOF_MAX_BYTES = 10 * 1024 * 1024
 const PROOF_MAX_COUNT = 5
 const PAY_PHASES: CashierPhase[] = ['input_name', 'matched', 'pay_link', 'iframe']
 const INTRO_PHASES: CashierPhase[] = ['matched', 'pay_link', 'iframe']
@@ -2468,41 +2468,26 @@ async function acceptProofFiles(picked: File[]) {
   if (picked.length > room) ElMessage.warning('最多上传5张凭证图片')
   let added = 0
   for (const file of batch) {
-    let image = file
+    if (file.size === 0) {
+      ElMessage.warning('图片读取失败，请重新选择截图后上传')
+      continue
+    }
+    if (file.size > PROOF_MAX_BYTES) {
+      ElMessage.warning('图片过大，请上传付款页面的手机截图')
+      continue
+    }
     let headerOk = false
     try {
-      headerOk = await isProofImageFile(image)
+      headerOk = await isProofImageFile(file)
     } catch {
       ElMessage.warning('图片读取失败，请重新选择截图后上传')
       continue
     }
     if (!headerOk) {
-      if (image.size === 0) {
-        ElMessage.warning('图片读取失败，请重新选择截图后上传')
-        continue
-      }
-      if (await isProofVideoFile(image)) {
-        ElMessage.warning(await unsupportedProofMessage(image))
-        continue
-      }
-      const jpeg = await transcodeProofToJpeg(image)
-      if (!jpeg) {
-        ElMessage.warning(await unsupportedProofMessage(image))
-        continue
-      }
-      image = jpeg
-    }
-    const prepared = await prepareProofImage(image)
-    const stored = await copyProofFile(prepared)
-    if (!stored) {
-      ElMessage.warning('图片读取失败，请重新选择截图后上传')
+      ElMessage.warning(await unsupportedProofMessage(file))
       continue
     }
-    if (stored.size > PROOF_MAX_BYTES) {
-      ElMessage.warning('凭证图片大小不能超过 5MB')
-      continue
-    }
-    proofItems.value.push({ id: ++proofSeq, file: stored, url: URL.createObjectURL(stored) })
+    proofItems.value.push({ id: ++proofSeq, file, url: URL.createObjectURL(file) })
     added += 1
   }
   if (!added) return
@@ -2542,7 +2527,7 @@ async function submitProof(files: File[]) {
     await refresh({ force: true })
   } catch (err) {
     const fallback = httpStatus(err) === 413
-      ? '上传图片过大：单张不能超过 5MB，请压缩或减少张数后重试'
+      ? '上传图片过大：单张不能超过 10MB，请减少张数或重新截图后上传'
       : '上传失败，请重试'
     const msg = axiosMessage(err, fallback)
     if (proofUploadRejected(err) || (err instanceof Error && err.message === 'empty proof')) {

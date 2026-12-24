@@ -7,7 +7,7 @@
     append-to-body
     @closed="onClosed"
   >
-    <p class="hint">代会员上传转账凭证。提交后订单进入待审核。仅支持 jpg、png、webp，按文件内容识别，改扩展名无效。最多 5 张，每张不超过 5MB。</p>
+    <p class="hint">代会员上传转账凭证。提交后订单进入待审核。仅支持 jpg、png、webp，按文件内容识别，改扩展名无效。最多 5 张，每张不超过 10MB，请上传原图。</p>
     <input
       ref="inputRef"
       class="file-input"
@@ -36,7 +36,7 @@ import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { isProofImageFile, PROOF_IMAGE_TYPE_MESSAGE } from '@/utils/proofImage'
 
-const PROOF_MAX_BYTES = 5 * 1024 * 1024
+const PROOF_MAX_BYTES = 10 * 1024 * 1024
 const PROOF_MAX_COUNT = 5
 
 interface ProofItem {
@@ -95,7 +95,7 @@ async function acceptPicked(picked: File[]) {
       continue
     }
     if (file.size > PROOF_MAX_BYTES) {
-      ElMessage.warning('单张图片不得超过 5MB')
+      ElMessage.warning('凭证图片大小不能超过 10MB')
       continue
     }
     items.value.push({ id: ++seq, file, url: URL.createObjectURL(file) })
