@@ -13,9 +13,10 @@
       <el-tabs v-model="activeTab" v-loading="importing" element-loading-text="正在读取 Word 并由 AI 整理规则，通常需要十几秒到一分钟">
         <el-tab-pane label="审单规则" name="rules">
           <div class="tab-toolbar">
-            <p class="page-desc">每个系统最多 30 条规则；示例图全部规则合计最多 15 张，单条规则不单独限制。JPG / PNG 单张不超过 5MB，WEBP 不超过 1MB。也可上传 Word（.docx）由 AI 整理成规则，确认后再追加保存。</p>
+            <p class="page-desc">每个系统最多 30 条规则；示例图全部规则合计最多 15 张，单条规则不单独限制。JPG / PNG 单张不超过 5MB，WEBP 不超过 1MB。也可上传 Word（.docx）由 AI 整理成规则，确认后再追加保存。会员历史、取消撮合、提交速度请用风控条件判断，不要写成审单规则。</p>
             <div class="tab-actions">
               <el-button :icon="Refresh" :loading="rulesLoading" @click="loadRules">刷新</el-button>
+              <el-button v-if="canManage" :loading="suggesting" @click="openSuggestDialog">生成规则建议</el-button>
               <el-button v-if="canManage" :disabled="rules.length >= 30" :loading="importing" @click="pickImportFile">从 Word 导入</el-button>
               <el-button v-if="canManage" type="primary" :icon="Plus" :disabled="rules.length >= 30" @click="openRuleForm()">新增规则</el-button>
               <input ref="importInputRef" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden @change="onImportPicked">
@@ -64,7 +65,7 @@
 
         <el-tab-pane label="风控条件" name="risk">
           <div class="tab-toolbar">
-            <p class="page-desc">启用的条件全部满足才自动通过。每种类型最多一条，创建后只能改参数。未设置可信度门槛时按 90 判断。</p>
+            <p class="page-desc">启用的条件全部满足才自动通过。每种类型最多一条，创建后只能改参数。未设置可信度门槛时按 90 判断。会员历史驳回、异常、取消撮合和提交速度用这里的条件判断，不要写成发给 AI 的审单规则。</p>
             <div class="tab-actions">
               <el-button :icon="Refresh" :loading="riskLoading" @click="loadRisk">刷新</el-button>
               <el-button v-if="canManage" type="primary" :icon="Plus" :disabled="!unusedRiskTypes.length" @click="openRiskForm()">新增条件</el-button>
@@ -178,7 +179,7 @@
             v-else-if="param.kind === 'COUNT'"
             v-model="riskNumbers[param.key]"
             :min="1"
-            :max="100000"
+            :max="riskCountMax(riskForm.ruleType)"
             :precision="0"
             controls-position="right"
           />
@@ -222,6 +223,59 @@
         <el-button @click="riskVisible = false">取消</el-button>
         <el-button type="primary" :loading="riskSaving" @click="saveRisk">保存</el-button>
       </template>
+    </el-dialog>
+
+    <el-dialog
+      v-model="suggestVisible"
+      title="规则建议"
+      width="min(860px, 96vw)"
+      :close-on-click-modal="false"
+    >
+      <p class="page-desc">根据所选时间内的人工驳回、人工标记异常和 AI 误判，总结可补充或修改的审单规则。只给出建议，确认采用后才会保存。</p>
+      <div class="suggest-toolbar">
+        <el-date-picker
+          v-model="suggestRange"
+          type="daterange"
+          value-format="YYYY-MM-DD"
+          range-separator="至"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          :clearable="false"
+          style="width: 280px"
+        />
+        <el-button type="primary" :loading="suggesting" @click="generateSuggestions">生成建议</el-button>
+      </div>
+      <div v-loading="suggesting" element-loading-text="正在根据审核记录生成规则建议，通常需要几十秒">
+        <p v-if="suggestResult" class="import-count">
+          {{ suggestResult.from }} 至 {{ suggestResult.to }}，使用模型 {{ suggestResult.model || '-' }}。
+          本次参考驳回 {{ suggestResult.rejectedCount }} 笔、标记异常 {{ suggestResult.abnormalCount }} 笔、AI 与人工不一致 {{ suggestResult.disagreementCount }} 笔。
+        </p>
+        <p v-if="suggestResult && !suggestItems.length" class="text-muted">这段时间没有需要补充的规则建议</p>
+        <div v-for="(item, index) in suggestItems" :key="`${item.ruleId || 'new'}-${index}`" class="suggest-card">
+          <div class="suggest-card-head">
+            <strong>{{ item.ruleId ? `修改：${item.ruleTitle || item.title}` : '新增' }}</strong>
+            <el-tag size="small" type="info">{{ cashierAiAppLabel(item.app) }}</el-tag>
+          </div>
+          <p class="suggest-title">{{ item.title }}</p>
+          <p class="suggest-content">{{ item.content }}</p>
+          <p v-if="item.reason" class="suggest-reason">理由：{{ item.reason }}</p>
+          <div v-if="item.orderNos?.length" class="suggest-orders">
+            依据订单：
+            <el-button
+              v-for="orderNo in item.orderNos"
+              :key="orderNo"
+              text
+              type="primary"
+              size="small"
+              @click="openSuggestOrder(orderNo)"
+            >{{ orderNo }}</el-button>
+          </div>
+          <div class="suggest-actions">
+            <el-button type="primary" size="small" @click="adoptSuggestion(item, index)">采用</el-button>
+            <el-button size="small" @click="ignoreSuggestion(index)">忽略</el-button>
+          </div>
+        </div>
+      </div>
     </el-dialog>
 
     <el-dialog
@@ -339,6 +393,7 @@
     <el-dialog v-model="previewVisible" title="示例图" width="720px" append-to-body>
       <img v-if="previewUrl" :src="previewUrl" alt="示例图" class="preview-img">
     </el-dialog>
+    <PayOrderDetail ref="suggestDetailRef" />
   </div>
 </template>
 
@@ -348,11 +403,13 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh } from '@element-plus/icons-vue'
 import CashierAiAccuracy from '@/views/pay/CashierAiAccuracy.vue'
+import PayOrderDetail from '@/views/pay/PayOrderDetail.vue'
 import { cashierAiApi } from '@/api/cashierAi'
 import { payMerchantApi } from '@/api/merchant'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { cashierAiAppLabel, cashierAiImageKindLabel } from '@/utils/cashierAi'
+import { addCalendarDays, businessToday } from '@/utils/settlement'
 import type {
   CashierAiRiskRule,
   CashierAiRiskRuleType,
@@ -360,6 +417,8 @@ import type {
   CashierAiRuleImage,
   CashierAiRuleImportImage,
   CashierAiRuleImportPreview,
+  CashierAiRuleSuggestion,
+  CashierAiRuleSuggestResult,
   MerchantOption,
 } from '@/types'
 
@@ -383,6 +442,13 @@ const riskTypes = ref<CashierAiRiskRuleType[]>([])
 const riskLoading = ref(false)
 const merchantOptions = ref<MerchantOption[]>([])
 const imageUrls = reactive<Record<string, string>>({})
+const suggestVisible = ref(false)
+const suggesting = ref(false)
+const suggestRange = ref<[string, string]>(defaultSuggestRange())
+const suggestResult = ref<CashierAiRuleSuggestResult | null>(null)
+const suggestItems = ref<CashierAiRuleSuggestion[]>([])
+const adoptingSuggestionIndex = ref<number | null>(null)
+const suggestDetailRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
 
 const ruleVisible = ref(false)
 const ruleSaving = ref(false)
@@ -518,7 +584,89 @@ async function loadMerchants() {
   }
 }
 
+function ymd(date: { year: number; month: number; day: number }) {
+  return `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`
+}
+
+function defaultSuggestRange(): [string, string] {
+  const end = businessToday()
+  return [ymd(addCalendarDays(end, -29)), ymd(end)]
+}
+
+function daysBetween(from: string, to: string) {
+  const start = Date.parse(`${from}T00:00:00`)
+  const end = Date.parse(`${to}T00:00:00`)
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return 0
+  return Math.round((end - start) / 86400000) + 1
+}
+
+function riskCountMax(ruleType: string) {
+  return ruleType === 'member_recent_rejected' ? 20 : 100000
+}
+
+function openSuggestDialog() {
+  if (!suggestRange.value?.[0] || !suggestRange.value?.[1]) {
+    suggestRange.value = defaultSuggestRange()
+  }
+  suggestVisible.value = true
+}
+
+async function generateSuggestions() {
+  const [from, to] = suggestRange.value || []
+  if (!from || !to) {
+    ElMessage.warning('请选择统计日期')
+    return
+  }
+  if (from > to) {
+    ElMessage.warning('开始日期不能晚于结束日期')
+    return
+  }
+  if (daysBetween(from, to) > 92) {
+    ElMessage.warning('统计时间范围最多 92 天')
+    return
+  }
+  suggesting.value = true
+  try {
+    const result = await cashierAiApi.suggestRules({ from, to })
+    suggestResult.value = result
+    suggestItems.value = [...(result.suggestions || [])]
+    if (!suggestItems.value.length) ElMessage.success('这段时间没有需要补充的规则建议')
+  } finally {
+    suggesting.value = false
+  }
+}
+
+function ignoreSuggestion(index: number) {
+  suggestItems.value.splice(index, 1)
+}
+
+function openSuggestOrder(orderNo: string) {
+  suggestDetailRef.value?.open(orderNo, { cashier: true })
+}
+
+function adoptSuggestion(item: CashierAiRuleSuggestion, index: number) {
+  if (item.ruleId) {
+    const existing = rules.value.find(rule => rule.id === item.ruleId)
+    if (!existing) {
+      ElMessage.warning('原规则已不存在，请刷新后再试')
+      return
+    }
+    openRuleForm(existing)
+  } else {
+    if (rules.value.length >= 30) {
+      ElMessage.warning('规则已满 30 条，请先删除不用的规则')
+      return
+    }
+    openRuleForm()
+  }
+  ruleForm.title = item.title || ''
+  ruleForm.content = item.content || ''
+  ruleForm.app = item.app || 'all'
+  adoptingSuggestionIndex.value = index
+}
+
 function openRuleForm(row?: CashierAiRule) {
+  adoptingSuggestionIndex.value = null
   ruleForm.id = row?.id || 0
   ruleForm.title = row?.title || ''
   ruleForm.content = row?.content || ''
@@ -553,6 +701,10 @@ async function saveRule() {
     else await cashierAiApi.createRule(payload)
     ElMessage.success('保存成功')
     ruleVisible.value = false
+    if (adoptingSuggestionIndex.value != null) {
+      ignoreSuggestion(adoptingSuggestionIndex.value)
+      adoptingSuggestionIndex.value = null
+    }
     await loadRules()
   } finally {
     ruleSaving.value = false
@@ -903,6 +1055,10 @@ function buildRiskParams(): Record<string, unknown> | null {
         ElMessage.warning(`请填写${param.label}`)
         return null
       }
+      if (param.kind === 'COUNT' && n > riskCountMax(riskForm.ruleType)) {
+        ElMessage.warning(`${param.label}须在 1-${riskCountMax(riskForm.ruleType)} 之间`)
+        return null
+      }
       params[param.key] = n
     } else if (param.kind === 'MERCHANT_IDS') {
       if (!riskMerchantIds.value.length) {
@@ -1111,5 +1267,51 @@ onBeforeUnmount(() => {
 }
 .text-muted {
   color: #94a3b8;
+}
+.suggest-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.suggest-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.suggest-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.suggest-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+}
+.suggest-content,
+.suggest-reason {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.suggest-orders {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #475569;
+}
+.suggest-actions {
+  display: flex;
+  gap: 8px;
 }
 </style>

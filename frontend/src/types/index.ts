@@ -2641,6 +2641,31 @@ export interface CashierAiRiskRuleForm {
   remark?: string | null
 }
 
+export interface CashierAiRuleSuggestion {
+  ruleId?: number | null
+  ruleTitle?: string | null
+  title: string
+  content: string
+  app?: string | null
+  reason?: string | null
+  orderNos?: string[] | null
+}
+
+export interface CashierAiRuleSuggestResult {
+  from: string
+  to: string
+  model?: string | null
+  rejectedCount: number
+  abnormalCount: number
+  disagreementCount: number
+  suggestions: CashierAiRuleSuggestion[]
+}
+
+export interface CashierAiRuleSuggestQuery {
+  from?: string
+  to?: string
+}
+
 export interface CashierAiReviewTestResult {
   ok: boolean
   model?: string | null

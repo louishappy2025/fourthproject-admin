@@ -9,6 +9,8 @@ import type {
   CashierAiRuleImportConfirmRule,
   CashierAiRuleImportImage,
   CashierAiRuleImportPreview,
+  CashierAiRuleSuggestQuery,
+  CashierAiRuleSuggestResult,
   CashierAiReviewDisagreement,
   CashierAiReviewDisagreementQuery,
   CashierAiReviewStats,
@@ -78,6 +80,12 @@ export const cashierAiApi = {
 
   confirmImport: (importId: string, rules: CashierAiRuleImportConfirmRule[]) =>
     http.post<CashierAiRule[], CashierAiRule[]>(`/api/cashier/ai-rules/import/${importId}/confirm`, { rules }),
+
+  suggestRules: (params?: CashierAiRuleSuggestQuery) =>
+    http.post<CashierAiRuleSuggestResult, CashierAiRuleSuggestResult>('/api/cashier/ai-rules/suggest', {}, {
+      timeout: 800000,
+      params,
+    }),
 
   listRiskTypes: () =>
     http.get<CashierAiRiskRuleType[], CashierAiRiskRuleType[]>('/api/cashier/ai-risk-rules/types'),
