@@ -3665,6 +3665,8 @@ export interface CashierUserBlacklist {
   /** 拉黑时该 userId 的付款人真实姓名；从没填过姓名时为 null */
   realName?: string | null
   reason?: string | null
+  /** 拉黑来源；上线前旧记录为 null */
+  source?: string | null
   createdBy?: string | null
   createdAt?: string
 }
@@ -3675,6 +3677,7 @@ export interface CashierUserBlacklistQuery {
   merchantId?: number
   userName?: string
   reason?: string
+  source?: string
 }
 
 export interface CashierUserBlacklistForm {

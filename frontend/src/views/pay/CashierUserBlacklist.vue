@@ -19,6 +19,11 @@
       <el-form-item label="原因">
         <el-input v-model="query.reason" placeholder="拉黑原因" clearable style="width: 200px" />
       </el-form-item>
+      <el-form-item label="来源">
+        <el-select v-model="query.source" placeholder="全部" clearable style="width: 160px">
+          <el-option v-for="item in SOURCE_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+      </el-form-item>
     </SearchBar>
 
     <div class="table-card">
@@ -35,6 +40,9 @@
         </el-table-column>
         <el-table-column label="原因" prop="reason" min-width="180" show-overflow-tooltip>
           <template #default="{ row }"><span class="text-muted">{{ row.reason || '-' }}</span></template>
+        </el-table-column>
+        <el-table-column label="来源" min-width="110">
+          <template #default="{ row }">{{ sourceLabel(row.source) }}</template>
         </el-table-column>
         <el-table-column label="操作人" min-width="110">
           <template #default="{ row }">{{ operatorLabel(row.createdBy) }}</template>
@@ -105,7 +113,15 @@ const list = ref<CashierUserBlacklist[]>([])
 const total = ref(0)
 const loading = ref(false)
 const merchantOptions = ref<MerchantOption[]>([])
-const query = reactive<CashierUserBlacklistQuery>({ pageNumber: 1, pageSize: 20, userName: '', reason: '' })
+const query = reactive<CashierUserBlacklistQuery>({ pageNumber: 1, pageSize: 20, userName: '', reason: '', source: undefined })
+
+const SOURCE_OPTIONS = [
+  { value: 'scam_button', label: '骗子按钮' },
+  { value: 'manual', label: '手动添加' },
+  { value: 'member', label: '会员管理' },
+  { value: 'auto_unpaid', label: '连续未付款' },
+  { value: 'auto_fake_proof', label: '假凭证' },
+] as const
 
 const dialogVisible = ref(false)
 const saving = ref(false)
@@ -138,6 +154,11 @@ function operatorLabel(createdBy?: string | null) {
   return createdBy
 }
 
+function sourceLabel(source?: string | null) {
+  if (!source) return '-'
+  return SOURCE_OPTIONS.find(item => item.value === source)?.label || source
+}
+
 async function loadMerchants() {
   try {
     merchantOptions.value = await payMerchantApi.getOptions() || []
@@ -157,6 +178,7 @@ async function loadData() {
       merchantId: query.merchantId || undefined,
       userName: userName || undefined,
       reason: reason || undefined,
+      source: query.source || undefined,
     })
     list.value = res.records ?? []
     total.value = res.totalRow ?? res.total ?? 0
@@ -172,6 +194,7 @@ function onReset() {
   query.merchantId = undefined
   query.userName = ''
   query.reason = ''
+  query.source = undefined
   loadData()
 }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
