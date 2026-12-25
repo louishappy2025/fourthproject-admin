@@ -436,6 +436,10 @@ export interface PayOrder {
   payerUserName?: string | null
   /** 付款方是否已在收银台黑名单；无会员 ID 时为 null */
   payerBlacklisted?: boolean | null
+  /** 付款人姓名与其他已拉黑 userId 同名；未填姓名时为 null */
+  payerNameBlacklisted?: boolean | null
+  /** 同名已拉黑的其他 userId，最多 3 个；payerNameBlacklisted 不为 true 时为 null */
+  payerNameBlacklistedUserIds?: string[] | null
   /** 收银台订单列表：付款方买币统计，无会员 ID 时为 null */
   payerStats?: CashierUserStats | null
   /** 本单之前最近 3 笔已上传凭证的订单；无会员 ID 时为 null，没有符合条件的订单时为 [] */
@@ -3658,6 +3662,8 @@ export interface CashierUserBlacklist {
   id: number
   merchantId?: number | null
   userName: string
+  /** 拉黑时该 userId 的付款人真实姓名；从没填过姓名时为 null */
+  realName?: string | null
   reason?: string | null
   createdBy?: string | null
   createdAt?: string

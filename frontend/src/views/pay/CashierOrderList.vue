@@ -193,7 +193,14 @@
           <template #default="{ row }">
             <div class="order-nos">
               <span class="order-no-platform">{{ row.payerUserName || '-' }}</span>
-              <span class="order-no-sub">付款人 {{ row.payerRealName || '-' }}</span>
+              <span class="order-no-sub">
+                付款人
+                <PayerNameBlacklistHint
+                  :name="row.payerRealName"
+                  :flagged="row.payerNameBlacklisted"
+                  :user-ids="row.payerNameBlacklistedUserIds"
+                />
+              </span>
               <div v-if="row.payerStats" class="payer-stats">
                 <div :class="{ 'payer-stats-zero': (row.payerStats.totalBuyCount ?? 0) === 0 }">充值次数 {{ row.payerStats.totalBuyCount }}</div>
                 <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
@@ -393,6 +400,7 @@ import StatusTag from './components/StatusTag.vue'
 import PayOrderDetail from './PayOrderDetail.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
+import PayerNameBlacklistHint from '@/components/order/PayerNameBlacklistHint.vue'
 import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
@@ -919,6 +927,10 @@ onUnmounted(() => {
 }
 
 .cashier-order-nos .order-no-platform,
+.order-no-sub :deep(.payer-name-blacklist) {
+  display: inline-flex;
+  vertical-align: top;
+}
 .cashier-order-nos .order-no-sub,
 .cashier-payee .payee-name,
 .cashier-payee .payee-bank,

@@ -26,7 +26,11 @@
           <div class="review-row">
             <span>付款人</span>
             <span class="payer-name-cell">
-              <strong class="emph">{{ order.payerRealName || '-' }}</strong>
+              <PayerNameBlacklistHint
+                :name="order.payerRealName"
+                :flagged="order.payerNameBlacklisted"
+                :user-ids="order.payerNameBlacklistedUserIds"
+              />
               <el-button v-if="canOperateOrders" link type="primary" size="small" :loading="renaming" @click="editPayerName">修改</el-button>
             </span>
           </div>
@@ -168,6 +172,7 @@ import { withdrawPayMethodLabel } from '@/utils/product'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
+import PayerNameBlacklistHint from '@/components/order/PayerNameBlacklistHint.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import CashierAiAnalysis from '@/components/order/CashierAiAnalysis.vue'
 import type { CashierUserStats, PayOrder } from '@/types'
@@ -365,7 +370,8 @@ async function editPayerName() {
   renaming.value = true
   try {
     await payApi.updatePayerRealName(order.value.platformOrderNo, realName)
-    order.value = { ...order.value, payerRealName: realName }
+    const detail = await payApi.getOrderDetail(order.value.platformOrderNo)
+    order.value = { ...detail, payerStats: detail.payerStats ?? order.value.payerStats ?? null }
     ElMessage.success('已修改付款人姓名')
     emit('success')
   } finally {

@@ -115,7 +115,11 @@
             <div class="detail-row">
               <span class="label">付款人</span>
               <span class="value payer-name-value">
-                {{ order.payerRealName || '-' }}
+                <PayerNameBlacklistHint
+                  :name="order.payerRealName"
+                  :flagged="order.payerNameBlacklisted"
+                  :user-ids="order.payerNameBlacklistedUserIds"
+                />
                 <el-button v-if="canMatchReview" link type="primary" size="small" :loading="renaming" @click="editPayerName">修改</el-button>
               </span>
             </div>
@@ -581,6 +585,7 @@ import StatusTag from './components/StatusTag.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
+import PayerNameBlacklistHint from '@/components/order/PayerNameBlacklistHint.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'

@@ -30,6 +30,9 @@
         <el-table-column label="付款方标识" prop="userName" min-width="180" show-overflow-tooltip>
           <template #default="{ row }"><span class="mono-text">{{ row.userName }}</span></template>
         </el-table-column>
+        <el-table-column label="付款人姓名" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.realName || '-' }}</template>
+        </el-table-column>
         <el-table-column label="原因" prop="reason" min-width="180" show-overflow-tooltip>
           <template #default="{ row }"><span class="text-muted">{{ row.reason || '-' }}</span></template>
         </el-table-column>

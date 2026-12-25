@@ -50,7 +50,14 @@
         <div class="review-card-line"><span>商户单号</span><strong>{{ row.merchantOrderNo || '-' }}</strong></div>
         <div class="review-card-line"><span>订单来源</span><strong>{{ row.merchantName || '-' }}</strong></div>
         <div class="review-card-line"><span>会员</span><strong>{{ row.payerUserName || '-' }}</strong></div>
-        <div class="review-card-line"><span>付款人</span><strong>{{ row.payerRealName || '-' }}</strong></div>
+        <div class="review-card-line">
+          <span>付款人</span>
+          <PayerNameBlacklistHint
+            :name="row.payerRealName"
+            :flagged="row.payerNameBlacklisted"
+            :user-ids="row.payerNameBlacklistedUserIds"
+          />
+        </div>
         <div v-if="row.payerStats" class="payer-stats">
           <div :class="{ 'payer-stats-zero': (row.payerStats.totalBuyCount ?? 0) === 0 }">充值次数 {{ row.payerStats.totalBuyCount }}</div>
           <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
@@ -151,7 +158,14 @@
           <template #default="{ row }">
             <div class="order-nos">
               <span class="order-no-platform">{{ row.payerUserName || '-' }}</span>
-              <span class="order-no-sub">付款人 {{ row.payerRealName || '-' }}</span>
+              <span class="order-no-sub">
+                付款人
+                <PayerNameBlacklistHint
+                  :name="row.payerRealName"
+                  :flagged="row.payerNameBlacklisted"
+                  :user-ids="row.payerNameBlacklistedUserIds"
+                />
+              </span>
               <div v-if="row.payerStats" class="payer-stats">
                 <div :class="{ 'payer-stats-zero': (row.payerStats.totalBuyCount ?? 0) === 0 }">充值次数 {{ row.payerStats.totalBuyCount }}</div>
                 <div>近一个月 {{ row.payerStats.monthBuyCount }} / 今日 {{ row.payerStats.todayBuyCount }}</div>
@@ -215,6 +229,7 @@ import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import CashierAiBadge from '@/components/order/CashierAiBadge.vue'
 import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
+import PayerNameBlacklistHint from '@/components/order/PayerNameBlacklistHint.vue'
 import StatusTag from './components/StatusTag.vue'
 import { payApi } from '@/api/pay'
 import { BACKGROUND_REQUEST_HEADER, getApiBaseUrl, runInBackground } from '@/api/http'
