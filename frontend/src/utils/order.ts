@@ -86,6 +86,13 @@ export function isWithdrawForwardPaused(err: unknown): boolean {
   return axiosErrorMessage(err).includes('已暂停撮合与转发')
 }
 
+/** 代付手动转发：所选供应商此前已受理过该订单，需改选其他供应商（docs 3.11） */
+export function isWithdrawForwardSameSupplierTried(err: unknown): boolean {
+  const status = (err as { response?: { status?: number } })?.response?.status
+  if (status !== 400) return false
+  return axiosErrorMessage(err).includes('对方不会按同一订单号重新出款')
+}
+
 export function axiosErrorMessage(err: unknown): string {
   const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
   return typeof msg === 'string' ? msg : ''

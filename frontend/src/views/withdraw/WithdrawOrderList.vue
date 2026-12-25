@@ -589,6 +589,7 @@ import {
   isOrderConcurrentConflict,
   isWithdrawForwardStatusChanged,
   isWithdrawForwardPaused,
+  isWithdrawForwardSameSupplierTried,
   alertWithdrawUpstreamAcceptedIfNeeded,
   alertWithdrawUpstreamResultUnknownIfNeeded,
   isUpstreamResultUnknown,
@@ -1023,6 +1024,9 @@ async function confirmForward(platformOrderNo: string, channelId?: number) {
   } catch (err) {
     if (await alertWithdrawUpstreamResultUnknownIfNeeded(err)) loadData()
     else if (await alertWithdrawUpstreamAcceptedIfNeeded(err)) loadData()
+    else if (isWithdrawForwardSameSupplierTried(err)) {
+      // 状态不变，保留通道选择，方便改选其他供应商
+    }
     else if (isOrderConcurrentConflict(err) || isWithdrawForwardStatusChanged(err) || isWithdrawForwardPaused(err)) loadData()
     else ElMessage.error('转发失败，请稍后重试')
   } finally {

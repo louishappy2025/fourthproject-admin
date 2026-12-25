@@ -522,6 +522,7 @@ import {
   isOrderConcurrentConflict,
   isWithdrawForwardStatusChanged,
   isWithdrawForwardPaused,
+  isWithdrawForwardSameSupplierTried,
   alertWithdrawUpstreamAcceptedIfNeeded,
   alertWithdrawUpstreamResultUnknownIfNeeded,
   isUpstreamResultUnknown,
@@ -810,7 +811,9 @@ async function confirmForward() {
   } catch (err) {
     if (await alertWithdrawUpstreamResultUnknownIfNeeded(err)) reload()
     else if (await alertWithdrawUpstreamAcceptedIfNeeded(err)) reload()
-    else if (isWithdrawForwardStatusChanged(err) || isWithdrawForwardPaused(err)) {
+    else if (isWithdrawForwardSameSupplierTried(err)) {
+      // 状态不变，保留弹窗，方便改选其他供应商
+    } else if (isWithdrawForwardStatusChanged(err) || isWithdrawForwardPaused(err)) {
       forwardDialogVisible.value = false
       reload()
     } else if (isOrderConcurrentConflict(err)) reload()
