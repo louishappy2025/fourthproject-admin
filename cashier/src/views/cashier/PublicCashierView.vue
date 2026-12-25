@@ -1203,9 +1203,9 @@
           </div>
         </div>
 
-        <div v-if="showReceiptApply" class="overlay overlay-remind overlay-receipt-apply" @click.self="showReceiptApply = false">
+        <div v-if="showReceiptApply" class="overlay overlay-remind overlay-receipt-apply" @click.self="showReceiptApply = false; showReceiptApplyTutorial = false">
           <div class="receipt-apply-dialog">
-            <button type="button" class="receipt-apply-close" aria-label="关闭" @click="showReceiptApply = false">×</button>
+            <button type="button" class="receipt-apply-close" aria-label="关闭" @click="showReceiptApply = false; showReceiptApplyTutorial = false">×</button>
             <img src="/cashier/receipt-apply-hero.png" class="receipt-apply-hero" alt="">
             <h3>申请并发送电子回单</h3>
             <div class="receipt-apply-timer">
@@ -1215,7 +1215,10 @@
               </p>
               <span>申请电子回单不会暂停或延长付款时间</span>
             </div>
-            <div class="receipt-apply-steps-title">操作步骤</div>
+            <div class="receipt-apply-steps-head">
+              <div class="receipt-apply-steps-title">操作步骤</div>
+              <button type="button" class="receipt-apply-tutorial-btn" @click="showReceiptApplyTutorial = true">教程图</button>
+            </div>
             <ol class="receipt-apply-steps">
               <li>
                 <span>1</span>
@@ -1256,7 +1259,7 @@
               <img src="/cashier/icon-ali-on-blue.svg" alt="">
               打开支付宝
             </button>
-            <button type="button" class="receipt-apply-back" @click="showReceiptApply = false">
+            <button type="button" class="receipt-apply-back" @click="showReceiptApply = false; showReceiptApplyTutorial = false">
               <img src="/cashier/icon-refresh.svg" alt="">
               返回订单
             </button>
@@ -1276,6 +1279,13 @@
             <button type="button" class="receipt-pop-hit receipt-pop-open" aria-label="打开支付宝App发送电子回单" @click="openAlipayApp"></button>
             <button type="button" class="receipt-pop-hit receipt-pop-sent" aria-label="我已发送回单" @click="confirmPopupReceiptSent"></button>
             <button type="button" class="receipt-pop-hit receipt-pop-tutorial" aria-label="查看操作教程" @click="openReceiptTutorial"></button>
+          </div>
+        </div>
+
+        <div v-if="showReceiptApplyTutorial" class="overlay overlay-remind overlay-receipt-apply-tutorial" @click.self="showReceiptApplyTutorial = false">
+          <div class="receipt-apply-tutorial-card">
+            <button type="button" class="receipt-apply-tutorial-close" aria-label="关闭" @click="showReceiptApplyTutorial = false">×</button>
+            <img src="/cashier/receipt-apply-tutorial.jpg" alt="支付宝申请电子回单操作教程">
           </div>
         </div>
 
@@ -1399,6 +1409,7 @@ const showRemind = ref(false)
 const showReceiptTutorial = ref(false)
 const showReceiptPopup = ref(false)
 const showReceiptApply = ref(false)
+const showReceiptApplyTutorial = ref(false)
 const REVIEW_RECEIPT_EMAIL = 'didipay88@gmail.com'
 const showProofRequired = ref(false)
 const showCancelConfirm = ref(false)
@@ -1969,6 +1980,7 @@ function applySession(next: PublicCashierSession) {
   }
   if (next.phase !== 'matched' || next.recommendReceipt !== true) {
     showReceiptApply.value = false
+    showReceiptApplyTutorial.value = false
   }
   if (next.phase === 'pending_review' || next.phase === 'abnormal') {
     stopPoll()
@@ -3567,13 +3579,68 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 
-.receipt-apply-steps-title {
+.receipt-apply-steps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin: 0 0 8px;
+}
+
+.receipt-apply-steps-title {
+  margin: 0;
   padding-left: 8px;
   border-left: 3px solid #1677ff;
   color: #0f172a;
   font-size: 14px;
   font-weight: 800;
+}
+
+.receipt-apply-tutorial-btn {
+  flex: 0 0 auto;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid #91caff;
+  border-radius: 12px;
+  background: #f0f7ff;
+  color: #1677ff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.overlay-receipt-apply-tutorial {
+  z-index: 50;
+  padding: 20px 22px;
+}
+
+.receipt-apply-tutorial-card {
+  position: relative;
+  width: min(100%, 340px);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 28px 10px 10px;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.receipt-apply-tutorial-close {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.receipt-apply-tutorial-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
 }
 
 .receipt-apply-steps {
