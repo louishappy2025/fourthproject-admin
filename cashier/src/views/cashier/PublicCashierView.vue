@@ -475,7 +475,7 @@
           </div>
 
           <div v-if="!proofNotRequired" class="match-card upload-card">
-            <div class="step-title"><span class="step-no">{{ payeeQrUrl ? 3 : 2 }}</span>付款成功后，截图明细，点击上传截图</div>
+            <div class="step-title"><span class="step-no">{{ payeeQrUrl ? 3 : 2 }}</span>{{ showRecommendReceipt ? '提交付款凭证（任选一种）' : '付款成功后，截图明细，点击上传截图' }}</div>
             <div class="upload-choice" :class="{ 'is-split': showRecommendReceipt }">
               <div class="upload-choice-main">
                 <div v-if="proofItems.length" class="proof-picks">
@@ -3068,6 +3068,10 @@ onBeforeUnmount(() => {
   min-height: 160px;
 }
 
+.page-matched.has-payee-qr .upload-card:has(.upload-choice.is-split) {
+  min-height: 0;
+}
+
 .payee-qr-frame {
   position: relative;
   width: 168px;
@@ -3138,6 +3142,7 @@ onBeforeUnmount(() => {
 }
 
 .page-matched .upload-card:has(.upload-choice.is-split) {
+  flex: 0 0 auto;
   overflow: visible;
 }
 
@@ -3304,20 +3309,37 @@ onBeforeUnmount(() => {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: 4px;
+  flex: 0 0 auto;
+}
+
+.upload-choice.is-split .upload-choice-main {
+  flex: 0 0 auto;
 }
 
 .upload-choice.is-split .upload-shot,
 .page-matched .upload-choice.is-split .upload-shot {
-  min-height: 132px;
+  flex: 0 0 auto;
+  min-height: 118px;
+  height: 118px;
   margin-top: 0;
-  padding: 12px 6px;
+  padding: 10px 6px 8px;
+  gap: 3px;
 }
 
-.upload-choice.is-split .upload-shot strong {
+.upload-choice.is-split .upload-illus-img,
+.page-matched .upload-choice.is-split .upload-illus-img {
+  width: 42px;
+  height: 38px;
+  margin-bottom: 0;
+}
+
+.upload-choice.is-split .upload-shot strong,
+.page-matched .upload-choice.is-split .upload-shot strong {
   font-size: 14px;
 }
 
-.upload-choice.is-split .upload-shot em {
+.upload-choice.is-split .upload-shot em,
+.page-matched .upload-choice.is-split .upload-shot em {
   font-size: 11px;
   font-weight: 600;
   color: #64748b;
@@ -3326,6 +3348,7 @@ onBeforeUnmount(() => {
 .upload-choice.is-split .proof-picks {
   margin-top: 0;
   align-content: flex-start;
+  min-height: 118px;
 }
 
 .receipt-apply-card {
@@ -3334,9 +3357,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-height: 132px;
-  padding: 18px 6px 12px;
+  gap: 2px;
+  min-height: 118px;
+  height: 118px;
+  padding: 12px 6px 8px;
   border: 1px solid #f3d27a;
   border-radius: 12px;
   background: #fff8e8;
@@ -3361,8 +3385,8 @@ onBeforeUnmount(() => {
 }
 
 .receipt-apply-ico {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
 }
 
