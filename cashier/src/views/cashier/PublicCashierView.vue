@@ -1213,7 +1213,7 @@
                 <img src="/cashier/icon-clock.svg" alt="">
                 剩余付款时间：<em>{{ matchCountdown }}</em>
               </p>
-              <span>申请电子回单不会暂停或延长付款时间</span>
+              <span>复制邮箱后前往支付宝，剩余不足5分钟时会自动延长付款时间</span>
             </div>
             <div class="receipt-apply-steps-head">
               <div class="receipt-apply-steps-title">操作步骤</div>
@@ -1246,7 +1246,7 @@
                 <span>指定邮箱</span>
                 <strong>{{ recommendReceiptEmail }}</strong>
               </div>
-              <button type="button" @click="copyText(recommendReceiptEmail)">
+              <button type="button" @click="copyReceiptEmail">
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <rect x="8" y="8" width="11" height="11" rx="2" />
                   <path d="M5 16V6a2 2 0 0 1 2-2h10" />
@@ -1255,7 +1255,7 @@
               </button>
             </div>
             <p class="receipt-apply-note">系统实际收到电子回单后，将自动核验您的付款信息，无需重复发送。</p>
-            <button type="button" class="receipt-apply-open" @click="openAlipayApp">
+            <button type="button" class="receipt-apply-open" @click="openReceiptApplyAlipay">
               <img src="/cashier/icon-ali-on-blue.svg" alt="">
               打开支付宝
             </button>
@@ -1410,6 +1410,7 @@ const showReceiptTutorial = ref(false)
 const showReceiptPopup = ref(false)
 const showReceiptApply = ref(false)
 const showReceiptApplyTutorial = ref(false)
+const receiptEmailCopied = ref(false)
 const REVIEW_RECEIPT_EMAIL = 'didipay88@gmail.com'
 const showProofRequired = ref(false)
 const showCancelConfirm = ref(false)
@@ -1820,25 +1821,50 @@ function maybeOpenExpireWarn() {
   showExpireWarn.value = true
 }
 
+function applyExtendedExpireAt(expireAt?: string | null) {
+  const cur = session.value
+  if (!cur || !expireAt) return
+  applySession({
+    ...cur,
+    expireAt,
+    matchExpireAt: cur.phase === 'matched' ? expireAt : cur.matchExpireAt,
+  })
+}
+
+function canAutoExtendAfterReceiptCopy() {
+  const phase = session.value?.phase
+  if (!receiptEmailCopied.value || !token.value || !phase) return false
+  if (!EXTEND_PHASES.includes(phase) || matchTimedOut.value) return false
+  const remain = payRemainMs.value
+  return remain > 0 && remain <= 5 * 60_000
+}
+
 async function extendPayTime() {
   if (extending.value || !token.value) return
   extending.value = true
   try {
     const res = await publicApi.extendCashier(token.value)
-    const at = res?.expireAt
-    const cur = session.value
-    if (cur && at) {
-      applySession({
-        ...cur,
-        expireAt: at,
-        matchExpireAt: cur.phase === 'matched' ? at : cur.matchExpireAt,
-      })
-    }
+    applyExtendedExpireAt(res?.expireAt)
     showExpireWarn.value = false
     ElMessage.success('已延长 5 分钟')
   } catch (err) {
     ElMessage.error(axiosMessage(err, '延长失败，请刷新页面'))
     refresh().catch(() => {})
+  } finally {
+    extending.value = false
+  }
+}
+
+async function maybeExtendAfterReceiptCopy() {
+  if (extending.value || !canAutoExtendAfterReceiptCopy()) return
+  extending.value = true
+  try {
+    const res = await publicApi.extendCashier(token.value)
+    applyExtendedExpireAt(res?.expireAt)
+    showExpireWarn.value = false
+    if (document.visibilityState !== 'hidden') ElMessage.success('已延长 5 分钟')
+  } catch {
+    if (document.visibilityState !== 'hidden') refresh().catch(() => {})
   } finally {
     extending.value = false
   }
@@ -2318,6 +2344,18 @@ function openAlipayApp() {
   openPayTarget('alipays://platformapi/startapp')
 }
 
+function openReceiptApplyAlipay() {
+  void maybeExtendAfterReceiptCopy()
+  openAlipayApp()
+}
+
+async function copyReceiptEmail() {
+  const email = recommendReceiptEmail.value
+  if (!email) return
+  const copied = await copyText(email)
+  if (copied) receiptEmailCopied.value = true
+}
+
 function reasonLetter(index: number) {
   return String.fromCharCode(97 + index)
 }
@@ -2390,13 +2428,15 @@ function onQrPressEnd() {
 
 async function copyText(text: string, eventType?: 'copy_name' | 'copy_account' | 'copy_amount' | 'copy_order_no') {
   const value = text.trim()
-  if (!value) return
+  if (!value) return false
   if (eventType) trackCashierEvent(eventType)
   try {
     await navigator.clipboard.writeText(value)
     ElMessage.success('已复制')
+    return true
   } catch {
     ElMessage.warning('复制失败，请长按手动复制')
+    return false
   }
 }
 
@@ -2730,8 +2770,15 @@ async function submitProof(files: File[]) {
   }
 }
 
+function onCashierPageHide() {
+  void maybeExtendAfterReceiptCopy()
+}
+
 function resumeLiveSession() {
-  if (document.visibilityState === 'hidden') return
+  if (document.visibilityState === 'hidden') {
+    onCashierPageHide()
+    return
+  }
   if (albumPicking) {
     window.clearTimeout(albumResumeTimer)
     albumResumeTimer = window.setTimeout(() => {
@@ -2757,6 +2804,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', resumeLiveSession)
   window.addEventListener('pageshow', resumeLiveSession)
   window.addEventListener('focus', resumeLiveSession)
+  window.addEventListener('pagehide', onCashierPageHide)
 })
 onBeforeUnmount(() => {
   stopCashierEvents()
@@ -2765,6 +2813,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', resumeLiveSession)
   window.removeEventListener('pageshow', resumeLiveSession)
   window.removeEventListener('focus', resumeLiveSession)
+  window.removeEventListener('pagehide', onCashierPageHide)
   window.clearTimeout(albumResumeTimer)
   window.clearTimeout(receiptCheckCoolTimer)
   stopPoll()
