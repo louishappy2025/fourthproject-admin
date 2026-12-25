@@ -490,6 +490,30 @@
             </button>
           </div>
 
+          <div v-if="showRecommendReceipt" class="match-card recommend-receipt-card">
+            <p class="recommend-receipt-copy">付款后可在支付宝账单详情底部申请电子回单，发送至指定邮箱，审核更快。付款截图仍需上传。</p>
+            <div v-if="recommendReceiptEmail" class="abnormal-guide-addr">
+              <span class="abnormal-guide-env" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2f7bff" stroke-width="1.8">
+                  <rect x="3" y="6" width="18" height="12" rx="2" />
+                  <path d="M4 7.5 12 13l8-5.5" />
+                </svg>
+              </span>
+              <strong>{{ recommendReceiptEmail }}</strong>
+              <button type="button" @click="copyText(recommendReceiptEmail)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">
+                  <rect x="8" y="8" width="11" height="12" rx="2" />
+                  <path d="M6 15V6a2 2 0 0 1 2-2h9" />
+                </svg>
+                复制
+              </button>
+            </div>
+            <button type="button" class="abnormal-open-ali" @click="openAlipayApp">
+              <img src="/cashier/icon-ali-on-blue.svg" alt="">
+              打开支付宝
+            </button>
+          </div>
+
           <div class="match-rules">
             <p v-if="proofNotRequired">1.请按页面金额付款，付款后等待确认，无需上传凭证。</p>
             <p v-else>1.付款完成后，请及时截图付款明细并上传截图。</p>
@@ -1826,7 +1850,11 @@ function applySession(next: PublicCashierSession) {
     resubmitDeadline: next.phase === 'abnormal' && next.allowResubmit !== false ? (next.resubmitDeadline ?? null) : null,
     allowResubmit: next.phase === 'abnormal' ? next.allowResubmit !== false : false,
     showReceiptUpload: next.phase === 'abnormal' ? next.showReceiptUpload === true : false,
-    receiptEmail: next.phase === 'abnormal' && next.showReceiptUpload === true ? (next.receiptEmail?.trim() || null) : null,
+    recommendReceipt: next.phase === 'matched' && next.proofRequired !== false ? next.recommendReceipt === true : false,
+    receiptEmail: (
+      (next.phase === 'abnormal' && next.showReceiptUpload === true)
+      || (next.phase === 'matched' && next.recommendReceipt === true)
+    ) ? (next.receiptEmail?.trim() || null) : null,
     suggestedAmounts: next.phase === 'failed' ? sanitizeSuggestedAmounts(next.suggestedAmounts) : [],
   }
   if (next.phase === 'abnormal') restoreResubmitPayee()
@@ -1918,6 +1946,14 @@ const expireAtText = computed(() => {
 const extraAbnormalRemark = computed(() => session.value?.abnormalRemark?.trim() ?? '')
 const showReceiptUpload = computed(() => session.value?.phase === 'abnormal' && session.value.showReceiptUpload === true)
 const receiptEmail = computed(() => (showReceiptUpload.value ? session.value?.receiptEmail?.trim() ?? '' : ''))
+const showRecommendReceipt = computed(() =>
+  session.value?.phase === 'matched'
+  && session.value.proofRequired !== false
+  && session.value.recommendReceipt === true,
+)
+const recommendReceiptEmail = computed(() =>
+  showRecommendReceipt.value ? session.value?.receiptEmail?.trim() ?? '' : '',
+)
 const abnormalAtText = computed(() => {
   const ms = parseDateMs(session.value?.abnormalAt)
   return ms != null ? formatLocalDateTime(ms) : '-'
@@ -3183,6 +3219,22 @@ onBeforeUnmount(() => {
   font-size: 11px;
   line-height: 1.5;
   font-weight: 600;
+}
+
+.recommend-receipt-card {
+  padding: 12px;
+}
+
+.recommend-receipt-copy {
+  margin: 0 0 10px;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 600;
+}
+
+.recommend-receipt-card .abnormal-guide-addr {
+  border: 1px solid #e8eef8;
 }
 
 .match-rules p { margin: 0; }

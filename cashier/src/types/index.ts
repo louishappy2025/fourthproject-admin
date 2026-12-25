@@ -111,7 +111,9 @@ export interface PublicCashierSession {
   showReceiptUpload?: boolean | null
   /** 仅 phase=abnormal：false 时隐藏重新上传凭证 */
   allowResubmit?: boolean | null
-  /** 仅 phase=abnormal 且 showReceiptUpload=true：接收电子回单的邮箱；未开启或未配置时为 null */
+  /** 仅 phase=matched 且需上传凭证：为 true 时付款页展示申请电子回单推荐区块 */
+  recommendReceipt?: boolean | null
+  /** matched 且 recommendReceipt=true，或 abnormal 且 showReceiptUpload=true：接收电子回单的邮箱 */
   receiptEmail?: string | null
   /** 仅 phase=abnormal：重新上传截止时间；null 表示尚未申请或已超时 */
   resubmitDeadline?: string | null

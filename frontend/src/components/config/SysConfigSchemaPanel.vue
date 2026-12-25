@@ -212,6 +212,7 @@ function descOf(item: SysConfig) {
     || item.configKey === 'alipay_receipt.gmail_app_password'
     || item.configKey === 'alipay_receipt.auto_approve'
     || item.configKey === 'alipay_receipt.amount_tolerance'
+    || item.configKey === 'alipay_receipt.recommend'
     || item.configKey === 'security.login_lock_minutes'
     || item.configKey === 'security.login_account_max_failures'
   ) {
@@ -387,7 +388,7 @@ function templateHintOf(item: SysConfig): string {
     return '同一账号累计这么多次密码或谷歌验证码错误后锁定该账号，不区分来源 IP。锁定时长与「登录失败锁定时长」相同。换 IP 继续尝试也会被拦住'
   }
   if (item.configKey === 'alipay_receipt.enabled') {
-    return '开启后每分钟增量拉取新邮件。正常大约 1 分钟内核对出结果，积压时大约 2 分钟。先按付款人姓名找订单（忽略空格和间隔点），金额最后核对；银行卡回单金额可以含 0.1% 手续费（最低 0.10 元）；卡号尾号对得上时不比较银行名称。唯一命中待审核订单时，按下一开关决定是否自动审核通过。已经审核完成或同一流水号重复发送的，回单说明里会写明原因。开启并填写邮箱后，收银台异常页才会展示该邮箱'
+    return '开启后每 15 秒增量拉取新邮件。正常大约 15～30 秒内核对出结果，积压时大约 2 分钟。先按付款人姓名找订单（忽略空格和间隔点），金额最后核对；银行卡回单金额可以含 0.1% 手续费（最低 0.10 元）；卡号尾号对得上时不比较银行名称。唯一命中待审核订单时，按下一开关决定是否自动审核通过。已经审核完成或同一流水号重复发送的，回单说明里会写明原因。开启并填写邮箱后，收银台异常页才会展示该邮箱'
   }
   if (item.configKey === 'alipay_receipt.gmail_address') {
     return '付款方在支付宝申请电子回单时填写的接收邮箱，须是 Gmail。服务器需要能访问 imap.gmail.com'
@@ -400,6 +401,9 @@ function templateHintOf(item: SysConfig): string {
   }
   if (item.configKey === 'alipay_receipt.amount_tolerance') {
     return '回单金额允许比订单金额少的差额（元）。支付宝付款有优惠时实付会变少；其他信息都一致、且少付不超过该值时仍算一致，订单按订单金额入账，备注写明少了多少。0 表示金额须完全一致。银行卡回单的转账手续费不受此项影响，始终允许'
+  }
+  if (item.configKey === 'alipay_receipt.recommend') {
+    return '开启后，需要上传凭证的收银台付款页会提示会员申请支付宝电子回单并发送到上方邮箱，方便加快审核。须同时开启回单自动核对并填写邮箱才生效。推荐发送回单不能代替上传付款截图'
   }
   if (item.configKey === 'ai_review.enabled') {
     return '开启后会员上传付款凭证时由 AI 识别截图，并与订单金额、收款人、时间等核对，结果显示在审单页供审核参考。须同时填写 AI 服务地址、密钥和模型才生效'
