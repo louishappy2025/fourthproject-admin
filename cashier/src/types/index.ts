@@ -133,6 +133,15 @@ export interface PublicCashierSession {
   createdAt?: string | null
 }
 
+/** POST /{token}/receipt-check */
+export type CashierReceiptCheckResultCode = 'approved' | 'checking' | 'received' | 'not_found'
+
+export interface CashierReceiptCheckResult {
+  result: CashierReceiptCheckResultCode | string
+  message: string
+  serverNow?: string | null
+}
+
 /** POST /{token}/request-resubmit：收款信息未返回时字段不存在 */
 export interface CashierResubmitResult {
   resubmitDeadline: string

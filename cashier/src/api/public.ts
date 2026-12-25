@@ -1,6 +1,6 @@
 import http from './http'
 import { syncServerClock } from '@/utils/serverClock'
-import type { CashierResubmitResult, PublicCashierSession } from '@/types'
+import type { CashierReceiptCheckResult, CashierResubmitResult, PublicCashierSession } from '@/types'
 
 const publicOpts = { skipAuth: true, skipErrorToast: true, skipDateFormat: true } as const
 
@@ -54,6 +54,15 @@ export const publicApi = {
         `/api/public/cashier/${token}/request-resubmit`,
         {},
         publicOpts,
+      ),
+    ),
+
+  checkCashierReceipt: (token: string) =>
+    withServerClock(() =>
+      http.post<CashierReceiptCheckResult, CashierReceiptCheckResult>(
+        `/api/public/cashier/${token}/receipt-check`,
+        {},
+        { ...publicOpts, timeout: 25000 },
       ),
     ),
 

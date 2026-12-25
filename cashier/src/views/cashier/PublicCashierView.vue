@@ -81,6 +81,27 @@
               <img src="/cashier/icon-ali-on-blue.svg" alt="">
               打开支付宝
             </button>
+            <div v-if="showReceiptUpload && receiptEmail" class="receipt-check-bar is-abnormal">
+              <span class="receipt-check-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.8">
+                  <rect x="3" y="6" width="18" height="12" rx="2" />
+                  <path d="M4 7.5 12 13l8-5.5" />
+                </svg>
+              </span>
+              <div class="receipt-check-copy">
+                <strong>电子回单检测</strong>
+                <em>发送后可点击检测，系统将自动查收并核验</em>
+              </div>
+              <button
+                type="button"
+                class="receipt-check-btn"
+                :disabled="receiptChecking || receiptCheckCooling"
+                @click="checkReceipt"
+              >
+                <img src="/cashier/icon-refresh.svg" alt="">
+                {{ receiptChecking ? '检测中' : '检测电子回单' }}
+              </button>
+            </div>
           </div>
 
           <div class="abnormal-steps">
@@ -508,10 +529,32 @@
                 <em>前往支付宝申请电子回单<br>发送至指定邮箱</em>
               </button>
             </div>
+            <div v-if="showRecommendReceipt" class="receipt-check-bar">
+              <span class="receipt-check-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="1.8">
+                  <rect x="3" y="6" width="18" height="12" rx="2" />
+                  <path d="M4 7.5 12 13l8-5.5" />
+                </svg>
+              </span>
+              <div class="receipt-check-copy">
+                <strong>电子回单检测</strong>
+                <em>发送后可点击检测，系统将自动查收并核验</em>
+              </div>
+              <button
+                type="button"
+                class="receipt-check-btn"
+                :disabled="receiptChecking || receiptCheckCooling || matchTimedOut"
+                @click="checkReceipt"
+              >
+                <img src="/cashier/icon-refresh.svg" alt="">
+                {{ receiptChecking ? '检测中' : '检测电子回单' }}
+              </button>
+            </div>
           </div>
 
           <div class="match-rules">
             <p v-if="proofNotRequired">1.请按页面金额付款，付款后等待确认，无需上传凭证。</p>
+            <p v-else-if="showRecommendReceipt">1.付款完成后，可上传付款截图，或发送电子回单后点击检测。</p>
             <p v-else>1.付款完成后，请及时截图付款明细并上传截图。</p>
             <p>2.请在订单成功后 <em>{{ matchPayWindowText }}</em> 完成付款。</p>
             <p>3.重复支付、修改金额、超时支付将不予退款或补款。</p>
@@ -1347,6 +1390,9 @@ const submitting = ref(false)
 const autoStartFailed = ref(false)
 const uploading = ref(false)
 const rematching = ref(false)
+const receiptChecking = ref(false)
+const receiptCheckCooling = ref(false)
+let receiptCheckCoolTimer = 0
 const cancelling = ref(false)
 const showIntro = ref(false)
 const showRemind = ref(false)
@@ -1820,7 +1866,7 @@ function syncMatchedTimers() {
     if (!pollTimer) void refresh()
     startPoll(3000)
   })
-  if (matchTimedOut.value || proofNotRequired.value) startPoll(3000)
+  if (matchTimedOut.value || proofNotRequired.value || showRecommendReceipt.value) startPoll(3000)
 }
 
 const TERMINAL_PHASES: CashierPhase[] = ['success', 'failed', 'cancelled', 'order_expired', 'expired']
@@ -2208,6 +2254,39 @@ function openNativePay() {
 
 function confirmReceiptSent() {
   ElMessage.success('已记录。回单到达后会自动核对，请保持页面打开')
+}
+
+function startReceiptCheckCooldown() {
+  receiptCheckCooling.value = true
+  if (receiptCheckCoolTimer) window.clearTimeout(receiptCheckCoolTimer)
+  receiptCheckCoolTimer = window.setTimeout(() => {
+    receiptCheckCooling.value = false
+    receiptCheckCoolTimer = 0
+  }, 10000)
+}
+
+async function checkReceipt() {
+  if (!token.value || receiptChecking.value || receiptCheckCooling.value) return
+  receiptChecking.value = true
+  try {
+    const data = await publicApi.checkCashierReceipt(token.value)
+    const message = data.message?.trim() || '检测完成'
+    if (data.result === 'approved') {
+      ElMessage.success(message)
+      await refresh().catch(() => {})
+    } else if (data.result === 'received') {
+      ElMessage.warning(message)
+    } else {
+      ElMessage.info(message)
+    }
+  } catch (err) {
+    ElMessage.error(axiosMessage(err, '检测失败，请稍后重试'))
+    const status = httpStatus(err)
+    if (status === 400 || status === 409) await refresh().catch(() => {})
+  } finally {
+    receiptChecking.value = false
+    startReceiptCheckCooldown()
+  }
 }
 
 function confirmPopupReceiptSent() {
@@ -2675,6 +2754,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('pageshow', resumeLiveSession)
   window.removeEventListener('focus', resumeLiveSession)
   window.clearTimeout(albumResumeTimer)
+  window.clearTimeout(receiptCheckCoolTimer)
   stopPoll()
   stopTick()
   stopRemind()
@@ -3638,6 +3718,82 @@ onBeforeUnmount(() => {
 .receipt-apply-back img {
   width: 16px;
   height: 16px;
+}
+
+.receipt-check-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 12px;
+  background: #eef5ff;
+}
+
+.receipt-check-bar.is-abnormal {
+  margin-top: 10px;
+}
+
+.receipt-check-ico {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #7c6cf0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.receipt-check-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.receipt-check-copy strong {
+  display: block;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.receipt-check-copy em {
+  display: block;
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.receipt-check-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #7aa7ff;
+  border-radius: 15px;
+  background: #fff;
+  color: #1677ff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.receipt-check-btn img {
+  width: 13px;
+  height: 13px;
+}
+
+.receipt-check-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .match-rules p { margin: 0; }
