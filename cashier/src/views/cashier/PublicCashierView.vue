@@ -3306,7 +3306,7 @@ onBeforeUnmount(() => {
 
 .page-matched .match-rules {
   padding: 3px 8px;
-  margin-top: 2px;
+  margin-top: auto;
   margin-bottom: 0;
   font-size: 11px;
   line-height: 1.3;
@@ -3403,6 +3403,7 @@ onBeforeUnmount(() => {
 }
 
 .upload-choice.is-split {
+  --split-card-h: clamp(78px, calc(78px + (100svh - 700px) * 0.28), 118px);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
@@ -3412,33 +3413,34 @@ onBeforeUnmount(() => {
 
 .upload-choice.is-split .upload-choice-main {
   flex: 0 0 auto;
+  min-height: var(--split-card-h);
 }
 
 .upload-choice.is-split .upload-shot,
 .page-matched .upload-choice.is-split .upload-shot {
   flex: 0 0 auto;
-  min-height: 78px;
-  height: 78px;
+  min-height: var(--split-card-h);
+  height: var(--split-card-h);
   margin-top: 0;
-  padding: 5px 4px 4px;
-  gap: 1px;
+  padding: 6px 4px 5px;
+  gap: 2px;
 }
 
 .upload-choice.is-split .upload-illus-img,
 .page-matched .upload-choice.is-split .upload-illus-img {
-  width: 30px;
-  height: 26px;
+  width: clamp(30px, 4.4svh, 42px);
+  height: clamp(26px, 3.9svh, 38px);
   margin-bottom: 0;
 }
 
 .upload-choice.is-split .upload-shot strong,
 .page-matched .upload-choice.is-split .upload-shot strong {
-  font-size: 13px;
+  font-size: clamp(13px, 1.7svh, 14px);
 }
 
 .upload-choice.is-split .upload-shot em,
 .page-matched .upload-choice.is-split .upload-shot em {
-  font-size: 10px;
+  font-size: clamp(10px, 1.4svh, 11px);
   font-weight: 600;
   color: #64748b;
 }
@@ -3446,7 +3448,7 @@ onBeforeUnmount(() => {
 .upload-choice.is-split .proof-picks {
   margin-top: 0;
   align-content: flex-start;
-  min-height: 78px;
+  min-height: var(--split-card-h);
 }
 
 .receipt-apply-card {
@@ -3455,10 +3457,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  min-height: 78px;
-  height: 78px;
-  padding: 6px 4px 4px;
+  gap: 2px;
+  min-height: var(--split-card-h, 78px);
+  height: var(--split-card-h, 78px);
+  padding: 8px 4px 6px;
   border: 1px solid #f3d27a;
   border-radius: 12px;
   background: #fff8e8;
@@ -3483,13 +3485,13 @@ onBeforeUnmount(() => {
 }
 
 .receipt-apply-ico {
-  width: 28px;
-  height: 28px;
+  width: clamp(28px, 4.2svh, 40px);
+  height: clamp(28px, 4.2svh, 40px);
   object-fit: contain;
 }
 
 .receipt-apply-card strong {
-  font-size: 12px;
+  font-size: clamp(12px, 1.6svh, 13px);
   font-weight: 800;
   line-height: 1.25;
   text-align: center;
@@ -3497,7 +3499,7 @@ onBeforeUnmount(() => {
 
 .receipt-apply-card em {
   font-style: normal;
-  font-size: 10px;
+  font-size: clamp(10px, 1.4svh, 11px);
   line-height: 1.25;
   color: #64748b;
   font-weight: 600;
