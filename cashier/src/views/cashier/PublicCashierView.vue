@@ -2857,7 +2857,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
+  overflow: auto;
   background: #f3f4f6;
   padding: 0 12px 2px;
 }
@@ -3236,6 +3236,12 @@ onBeforeUnmount(() => {
 .page-matched .upload-card:has(.upload-choice.is-split) {
   flex: 0 0 auto;
   overflow: visible;
+  padding-bottom: 4px;
+  margin-bottom: 2px;
+}
+
+.page-matched .upload-card:has(.upload-choice.is-split) .step-title {
+  margin-bottom: 2px;
 }
 
 .page-matched .match-card-head {
@@ -3299,11 +3305,11 @@ onBeforeUnmount(() => {
 }
 
 .page-matched .match-rules {
-  padding: 6px 10px;
-  margin-top: 4px;
-  margin-bottom: 2px;
-  font-size: 12px;
-  line-height: 1.5;
+  padding: 3px 8px;
+  margin-top: 2px;
+  margin-bottom: 0;
+  font-size: 11px;
+  line-height: 1.3;
 }
 
 .is-matched .pay-dock {
@@ -3411,28 +3417,28 @@ onBeforeUnmount(() => {
 .upload-choice.is-split .upload-shot,
 .page-matched .upload-choice.is-split .upload-shot {
   flex: 0 0 auto;
-  min-height: 118px;
-  height: 118px;
+  min-height: 78px;
+  height: 78px;
   margin-top: 0;
-  padding: 10px 6px 8px;
-  gap: 3px;
+  padding: 5px 4px 4px;
+  gap: 1px;
 }
 
 .upload-choice.is-split .upload-illus-img,
 .page-matched .upload-choice.is-split .upload-illus-img {
-  width: 42px;
-  height: 38px;
+  width: 30px;
+  height: 26px;
   margin-bottom: 0;
 }
 
 .upload-choice.is-split .upload-shot strong,
 .page-matched .upload-choice.is-split .upload-shot strong {
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .upload-choice.is-split .upload-shot em,
 .page-matched .upload-choice.is-split .upload-shot em {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   color: #64748b;
 }
@@ -3440,7 +3446,7 @@ onBeforeUnmount(() => {
 .upload-choice.is-split .proof-picks {
   margin-top: 0;
   align-content: flex-start;
-  min-height: 118px;
+  min-height: 78px;
 }
 
 .receipt-apply-card {
@@ -3449,10 +3455,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 118px;
-  height: 118px;
-  padding: 12px 6px 8px;
+  gap: 1px;
+  min-height: 78px;
+  height: 78px;
+  padding: 6px 4px 4px;
   border: 1px solid #f3d27a;
   border-radius: 12px;
   background: #fff8e8;
@@ -3477,22 +3483,22 @@ onBeforeUnmount(() => {
 }
 
 .receipt-apply-ico {
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
 }
 
 .receipt-apply-card strong {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  line-height: 1.3;
+  line-height: 1.25;
   text-align: center;
 }
 
 .receipt-apply-card em {
   font-style: normal;
-  font-size: 11px;
-  line-height: 1.35;
+  font-size: 10px;
+  line-height: 1.25;
   color: #64748b;
   font-weight: 600;
   text-align: center;
@@ -3790,10 +3796,10 @@ onBeforeUnmount(() => {
 .receipt-check-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 8px 8px 8px 10px;
-  border-radius: 12px;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 4px 6px 4px 8px;
+  border-radius: 10px;
   background: #eef5ff;
 }
 
@@ -3803,13 +3809,18 @@ onBeforeUnmount(() => {
 
 .receipt-check-ico {
   flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   background: #7c6cf0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.receipt-check-ico svg {
+  width: 16px;
+  height: 16px;
 }
 
 .receipt-check-copy {
@@ -3820,19 +3831,19 @@ onBeforeUnmount(() => {
 .receipt-check-copy strong {
   display: block;
   color: #0f172a;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .receipt-check-copy em {
   display: block;
-  margin-top: 2px;
+  margin-top: 1px;
   color: #64748b;
-  font-size: 11px;
+  font-size: 10px;
   font-style: normal;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.25;
 }
 
 .receipt-check-btn {
@@ -3840,14 +3851,14 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 8px;
+  gap: 3px;
+  height: 28px;
+  padding: 0 7px;
   border: 1px solid #7aa7ff;
-  border-radius: 15px;
+  border-radius: 14px;
   background: #fff;
   color: #1677ff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
