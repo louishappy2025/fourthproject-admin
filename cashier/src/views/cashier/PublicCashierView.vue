@@ -476,42 +476,38 @@
 
           <div v-if="!proofNotRequired" class="match-card upload-card">
             <div class="step-title"><span class="step-no">{{ payeeQrUrl ? 3 : 2 }}</span>付款成功后，截图明细，点击上传截图</div>
-            <div v-if="proofItems.length" class="proof-picks">
-              <div v-for="item in proofItems" :key="item.id" class="proof-pick">
-                <img :src="item.url" alt="付款截图">
-                <button type="button" class="proof-pick-x" aria-label="删除" @click="removeProof(item.id)">×</button>
+            <div class="upload-choice" :class="{ 'is-split': showRecommendReceipt }">
+              <div class="upload-choice-main">
+                <div v-if="proofItems.length" class="proof-picks">
+                  <div v-for="item in proofItems" :key="item.id" class="proof-pick">
+                    <img :src="item.url" alt="付款截图">
+                    <button type="button" class="proof-pick-x" aria-label="删除" @click="removeProof(item.id)">×</button>
+                  </div>
+                  <button v-if="proofItems.length < PROOF_MAX_COUNT" type="button" class="proof-pick-add" :disabled="matchTimedOut" @click="pickAlbum">+</button>
+                </div>
+                <button v-else class="upload-shot" type="button" :disabled="matchTimedOut" @click="pickAlbum">
+                  <img src="/cashier/icon-photo-plus.svg" class="upload-illus-img" alt="">
+                  <strong>{{ showRecommendReceipt ? '上传付款截图' : '点击上传付款截图' }}</strong>
+                  <em>{{ showRecommendReceipt ? '上传转账成功的截图' : '不上传截图无法到账，最多 5 张' }}</em>
+                </button>
               </div>
-              <button v-if="proofItems.length < PROOF_MAX_COUNT" type="button" class="proof-pick-add" :disabled="matchTimedOut" @click="pickAlbum">+</button>
-            </div>
-            <button v-else class="upload-shot" type="button" :disabled="matchTimedOut" @click="pickAlbum">
-              <img src="/cashier/icon-photo-plus.svg" class="upload-illus-img" alt="">
-              <strong>点击上传付款截图</strong>
-              <em>不上传截图无法到账，最多 5 张</em>
-            </button>
-          </div>
-
-          <div v-if="showRecommendReceipt" class="match-card recommend-receipt-card">
-            <p class="recommend-receipt-copy">付款后可在支付宝账单详情底部申请电子回单，发送至指定邮箱，审核更快。付款截图仍需上传。</p>
-            <div v-if="recommendReceiptEmail" class="abnormal-guide-addr">
-              <span class="abnormal-guide-env" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2f7bff" stroke-width="1.8">
-                  <rect x="3" y="6" width="18" height="12" rx="2" />
-                  <path d="M4 7.5 12 13l8-5.5" />
-                </svg>
-              </span>
-              <strong>{{ recommendReceiptEmail }}</strong>
-              <button type="button" @click="copyText(recommendReceiptEmail)">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">
-                  <rect x="8" y="8" width="11" height="12" rx="2" />
-                  <path d="M6 15V6a2 2 0 0 1 2-2h9" />
-                </svg>
-                复制
+              <button
+                v-if="showRecommendReceipt"
+                type="button"
+                class="receipt-apply-card"
+                @click="showReceiptApply = true"
+              >
+                <span class="receipt-apply-badge">
+                  <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true">
+                    <path d="M8.2 11.2V20H5.6A1.6 1.6 0 0 1 4 18.4v-5.6A1.6 1.6 0 0 1 5.6 11.2h2.6zm1.6-.3 2.3-5.1A1.7 1.7 0 0 1 13.7 4.8c.9 0 1.6.8 1.5 1.7l-.4 2.7h3.5c1.2 0 2.1 1.1 1.8 2.3l-1.2 5.2A2 2 0 0 1 17 18.4h-5.4a1.8 1.8 0 0 1-1.8-1.8v-5.9z" fill="#fff"/>
+                  </svg>
+                  推荐
+                </span>
+                <img src="/cashier/icon-receipt-plus.png" class="receipt-apply-ico" alt="">
+                <strong>申请并发送电子回单</strong>
+                <em>前往支付宝申请电子回单<br>发送至指定邮箱</em>
               </button>
             </div>
-            <button type="button" class="abnormal-open-ali" @click="openAlipayApp">
-              <img src="/cashier/icon-ali-on-blue.svg" alt="">
-              打开支付宝
-            </button>
           </div>
 
           <div class="match-rules">
@@ -1164,6 +1160,66 @@
           </div>
         </div>
 
+        <div v-if="showReceiptApply" class="overlay overlay-remind overlay-receipt-apply" @click.self="showReceiptApply = false">
+          <div class="receipt-apply-dialog">
+            <button type="button" class="receipt-apply-close" aria-label="关闭" @click="showReceiptApply = false">×</button>
+            <img src="/cashier/receipt-apply-hero.png" class="receipt-apply-hero" alt="">
+            <h3>申请并发送电子回单</h3>
+            <div class="receipt-apply-timer">
+              <p>
+                <img src="/cashier/icon-clock.svg" alt="">
+                剩余付款时间：<em>{{ matchCountdown }}</em>
+              </p>
+              <span>申请电子回单不会暂停或延长付款时间</span>
+            </div>
+            <div class="receipt-apply-steps-title">操作步骤</div>
+            <ol class="receipt-apply-steps">
+              <li>
+                <span>1</span>
+                <p>打开支付宝，进入该笔转账的账单详情页面</p>
+                <img src="/cashier/icon-ali.svg" alt="">
+              </li>
+              <li>
+                <span>2</span>
+                <p>点击页面底部「申请电子回单」</p>
+                <i class="receipt-apply-mini">申请电子回单</i>
+              </li>
+              <li>
+                <span>3</span>
+                <p>填写下方指定邮箱并确认发送</p>
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#5b8def" stroke-width="1.7" aria-hidden="true">
+                  <rect x="3" y="6" width="18" height="12" rx="2" />
+                  <path d="M4 7.5 12 13l8-5.5" />
+                  <circle cx="18.2" cy="16.6" r="3.1" fill="#1677ff" stroke="none" />
+                  <path d="M18.2 15.2v2.8M16.8 16.6h2.8" stroke="#fff" stroke-width="1.4" />
+                </svg>
+              </li>
+            </ol>
+            <div v-if="recommendReceiptEmail" class="receipt-apply-mail">
+              <div>
+                <span>指定邮箱</span>
+                <strong>{{ recommendReceiptEmail }}</strong>
+              </div>
+              <button type="button" @click="copyText(recommendReceiptEmail)">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="8" y="8" width="11" height="11" rx="2" />
+                  <path d="M5 16V6a2 2 0 0 1 2-2h10" />
+                </svg>
+                复制
+              </button>
+            </div>
+            <p class="receipt-apply-note">系统实际收到电子回单后，将自动核验您的付款信息，无需重复发送。</p>
+            <button type="button" class="receipt-apply-open" @click="openAlipayApp">
+              <img src="/cashier/icon-ali-on-blue.svg" alt="">
+              打开支付宝
+            </button>
+            <button type="button" class="receipt-apply-back" @click="showReceiptApply = false">
+              <img src="/cashier/icon-refresh.svg" alt="">
+              返回订单
+            </button>
+          </div>
+        </div>
+
         <div v-if="showReceiptPopup" class="overlay overlay-remind overlay-receipt-pop" @click.self="showReceiptPopup = false">
           <div class="receipt-pop">
             <img src="/cashier/receipt-popup.webp" class="receipt-pop-art" alt="支付宝申请电子回单，加速到账">
@@ -1296,6 +1352,7 @@ const showIntro = ref(false)
 const showRemind = ref(false)
 const showReceiptTutorial = ref(false)
 const showReceiptPopup = ref(false)
+const showReceiptApply = ref(false)
 const REVIEW_RECEIPT_EMAIL = 'didipay88@gmail.com'
 const showProofRequired = ref(false)
 const showCancelConfirm = ref(false)
@@ -1863,6 +1920,9 @@ function applySession(next: PublicCashierSession) {
   if (!next.phase || !REMIND_PHASES.includes(next.phase)) {
     showRemind.value = false
     showProofRequired.value = false
+  }
+  if (next.phase !== 'matched' || next.recommendReceipt !== true) {
+    showReceiptApply.value = false
   }
   if (next.phase === 'pending_review' || next.phase === 'abnormal') {
     stopPoll()
@@ -3077,6 +3137,10 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
+.page-matched .upload-card:has(.upload-choice.is-split) {
+  overflow: visible;
+}
+
 .page-matched .match-card-head {
   margin-bottom: 0;
 }
@@ -3221,20 +3285,335 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
-.recommend-receipt-card {
-  padding: 12px;
+.upload-choice {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-.recommend-receipt-copy {
-  margin: 0 0 10px;
-  color: #334155;
+.upload-choice-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.upload-choice.is-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.upload-choice.is-split .upload-shot,
+.page-matched .upload-choice.is-split .upload-shot {
+  min-height: 132px;
+  margin-top: 0;
+  padding: 12px 6px;
+}
+
+.upload-choice.is-split .upload-shot strong {
+  font-size: 14px;
+}
+
+.upload-choice.is-split .upload-shot em {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.upload-choice.is-split .proof-picks {
+  margin-top: 0;
+  align-content: flex-start;
+}
+
+.receipt-apply-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 132px;
+  padding: 18px 6px 12px;
+  border: 1px solid #f3d27a;
+  border-radius: 12px;
+  background: #fff8e8;
+  color: #1d4ed8;
+  cursor: pointer;
+}
+
+.receipt-apply-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  padding: 0 7px 0 6px;
+  border-radius: 0 11px 0 10px;
+  background: #ff8a1f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.receipt-apply-ico {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.receipt-apply-card strong {
   font-size: 13px;
-  line-height: 1.55;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.receipt-apply-card em {
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #64748b;
+  font-weight: 600;
+  text-align: center;
+}
+
+.overlay-receipt-apply {
+  padding: 20px 22px;
+  align-items: center;
+}
+
+.receipt-apply-dialog {
+  position: relative;
+  width: min(100%, 340px);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  padding: 18px 16px 16px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+}
+
+.receipt-apply-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 24px;
+  line-height: 28px;
+  cursor: pointer;
+}
+
+.receipt-apply-hero {
+  display: block;
+  width: 176px;
+  height: auto;
+  margin: 0 auto 2px;
+}
+
+.receipt-apply-dialog h3 {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.receipt-apply-timer {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fff1f2;
+  text-align: center;
+}
+
+.receipt-apply-timer p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  color: #e11d48;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.receipt-apply-timer img {
+  width: 14px;
+  height: 14px;
+}
+
+.receipt-apply-timer em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-apply-timer span {
+  display: block;
+  margin-top: 2px;
+  color: #9f1239;
+  font-size: 12px;
+}
+
+.receipt-apply-steps-title {
+  margin: 0 0 8px;
+  padding-left: 8px;
+  border-left: 3px solid #1677ff;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.receipt-apply-steps {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.receipt-apply-steps li {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.receipt-apply-steps span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1677ff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.receipt-apply-steps p {
+  margin: 0;
+  color: #1e293b;
+  font-size: 12px;
+  line-height: 1.4;
   font-weight: 600;
 }
 
-.recommend-receipt-card .abnormal-guide-addr {
-  border: 1px solid #e8eef8;
+.receipt-apply-steps img,
+.receipt-apply-steps svg {
+  width: 28px;
+  height: 28px;
+}
+
+.receipt-apply-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.receipt-apply-mail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 12px;
+  background: #f1f5f9;
+}
+
+.receipt-apply-mail span {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.receipt-apply-mail strong {
+  display: block;
+  margin-top: 2px;
+  color: #0f172a;
+  font-size: 14px;
+  word-break: break-all;
+}
+
+.receipt-apply-mail button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #dbe4f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #1677ff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.receipt-apply-note {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff7e6;
+  color: #b45309;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.receipt-apply-open,
+.receipt-apply-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 42px;
+  border-radius: 21px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.receipt-apply-open {
+  border: 0;
+  background: #1677ff;
+  color: #fff;
+}
+
+.receipt-apply-open img {
+  width: 16px;
+  height: 16px;
+}
+
+.receipt-apply-back {
+  margin-top: 8px;
+  border: 1px solid #1677ff;
+  background: #fff;
+  color: #1677ff;
+}
+
+.receipt-apply-back img {
+  width: 16px;
+  height: 16px;
 }
 
 .match-rules p { margin: 0; }
