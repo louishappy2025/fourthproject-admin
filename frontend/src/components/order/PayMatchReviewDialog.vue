@@ -432,29 +432,38 @@ async function reject() {
 }
 
 async function blacklistPayer() {
-  const payer = order.value?.payerUserName?.trim()
-  const platformOrderNo = order.value?.platformOrderNo
-  if (!payer || !platformOrderNo || blacklisting.value) return
+  const current = order.value
+  const payer = current?.payerUserName?.trim()
+  const platformOrderNo = current?.platformOrderNo
+  if (!current || !payer || !platformOrderNo || blacklisting.value) return
   let reason = ''
   try {
-    const { value } = await ElMessageBox.prompt(
-      `确认将付款方「${payer}」加入黑名单？之后该付款方在此商户下无法继续支付。${cashierPayerBlacklistCloseHint}。`,
-      '拉黑付款方',
-      {
-        inputPlaceholder: '拉黑原因（可选）',
-        confirmButtonText: '确认拉黑',
-        cancelButtonText: '取消',
-        type: 'warning',
-        inputValidator: () => true,
-      },
-    )
-    reason = value?.trim() ?? ''
+    if (current.payerBlacklisted) {
+      await ElMessageBox.confirm(
+        `该用户已在黑名单，确定关闭本单？${cashierPayerBlacklistCloseHint}。`,
+        '拉黑付款方',
+        { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' },
+      )
+    } else {
+      const { value } = await ElMessageBox.prompt(
+        `确认将付款方「${payer}」加入黑名单？之后该付款方在此商户下无法继续支付。${cashierPayerBlacklistCloseHint}。`,
+        '拉黑付款方',
+        {
+          inputPlaceholder: '拉黑原因（可选）',
+          confirmButtonText: '确认拉黑',
+          cancelButtonText: '取消',
+          type: 'warning',
+          inputValidator: () => true,
+        },
+      )
+      reason = value?.trim() ?? ''
+    }
   } catch {
     return
   }
   blacklisting.value = true
   try {
-    const closed = await blacklistCashierPayer({ platformOrderNo, payerUserName: payer }, reason || undefined)
+    const closed = await blacklistCashierPayer(current, reason || undefined)
     if (!closed) return
     if (closed.cancelled.includes(platformOrderNo)) {
       visible.value = false

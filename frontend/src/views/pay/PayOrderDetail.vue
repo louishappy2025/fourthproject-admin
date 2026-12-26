@@ -478,14 +478,15 @@
             content="无付款方 userId"
             placement="top"
           >
-            <span>
+            <span class="scammer-action">
               <el-button
                 type="danger"
                 plain
-                :disabled="!cashierScammerPayer(order) || order?.payerBlacklisted === true"
+                :disabled="cashierScammerButtonDisabled(order)"
                 :loading="blacklisting"
                 @click="handleMarkScammer"
-              >{{ order?.payerBlacklisted ? '已拉黑' : '骗子' }}</el-button>
+              >{{ cashierScammerButtonLabel(order) }}</el-button>
+              <el-tag v-if="cashierScammerShowBlacklistedTag(order)" type="info" size="small">已拉黑</el-tag>
             </span>
           </el-tooltip>
         </div>
@@ -608,7 +609,7 @@ import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, PayOrderRefund, AvailableChannel } from '@/types'
 import { canShowOrderForward, canShowPayNotifyRetry, canShowPayMarkSuccess, canShowPayMarkFailed, canShowPayAdjustAmount, canShowPayReverse, canShowPayRefund, canShowPayRefundSync, canShowPayMatchFail, canShowOrderRepair, confirmOrderRepair, directSuccessConfirmText, formatCashierStatsTime, hasMatchReviewAction, hasMatchAction, isCodeMerchantMatch, isPayTestOrder, isOrderConcurrentConflict, axiosErrorMessage, isHttpLink, lastAbnormalRemark, matchApproveConfirmText, matchFailConfirmText, matchRejectHint, payRefundStatusLabel, payRefundTagType, supplementConfirmText, withdrawSourceLabel, confirmPayReverseDeductMerchant } from '@/utils/order'
 import { canRetryCashierAi } from '@/utils/cashierAi'
-import { blacklistCashierPayer, canShowCashierScammerButton, cashierScammerPayer, confirmCashierPayerBlacklist } from '@/utils/cashierPayerBlacklist'
+import { blacklistCashierPayer, canShowCashierScammerButton, cashierScammerButtonDisabled, cashierScammerButtonLabel, cashierScammerPayer, cashierScammerShowBlacklistedTag, confirmCashierPayerBlacklist } from '@/utils/cashierPayerBlacklist'
 import { withdrawPayMethodLabel } from '@/utils/product'
 import { formatBackendCnyYuan, formatCnyYuan } from '@/utils/amountFormat'
 
@@ -1175,9 +1176,8 @@ async function handleSaveRemark() {
 
 async function handleMarkScammer() {
   const current = order.value
-  const payer = cashierScammerPayer(current)
-  if (!current || !payer || current.payerBlacklisted || blacklisting.value) return
-  if (!(await confirmCashierPayerBlacklist(payer))) return
+  if (!current || cashierScammerButtonDisabled(current) || blacklisting.value) return
+  if (!(await confirmCashierPayerBlacklist(current))) return
   blacklisting.value = true
   try {
     const closed = await blacklistCashierPayer(current)
@@ -1402,6 +1402,12 @@ defineExpose({ open })
 .action-btns {
   display: flex;
   gap: 8px;
+}
+
+.scammer-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 @media (max-width: 768px) {

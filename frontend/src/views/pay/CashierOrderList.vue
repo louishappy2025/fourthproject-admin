@@ -362,15 +362,16 @@
                 content="无付款方 userId"
                 placement="top"
               >
-                <span>
+                <span class="scammer-action">
                   <el-button
                     text
                     type="danger"
                     size="small"
-                    :disabled="!cashierScammerPayer(row) || row.payerBlacklisted === true"
+                    :disabled="cashierScammerButtonDisabled(row)"
                     :loading="blacklistingId === row.platformOrderNo"
                     @click="handleMarkScammer(row)"
-                  >{{ row.payerBlacklisted ? '已拉黑' : '骗子' }}</el-button>
+                  >{{ cashierScammerButtonLabel(row) }}</el-button>
+                  <el-tag v-if="cashierScammerShowBlacklistedTag(row)" type="info" size="small">已拉黑</el-tag>
                 </span>
               </el-tooltip>
             </div>
@@ -411,7 +412,7 @@ import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import { payApi } from '@/api/pay'
-import { blacklistCashierPayer, canShowCashierScammerButton, cashierScammerPayer, confirmCashierPayerBlacklist } from '@/utils/cashierPayerBlacklist'
+import { blacklistCashierPayer, canShowCashierScammerButton, cashierScammerButtonDisabled, cashierScammerButtonLabel, cashierScammerPayer, cashierScammerShowBlacklistedTag, confirmCashierPayerBlacklist } from '@/utils/cashierPayerBlacklist'
 import { payProductApi } from '@/api/product'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
@@ -640,9 +641,8 @@ function markPayerBlacklisted(row: PayOrder) {
 }
 
 async function handleMarkScammer(row: PayOrder) {
-  const payer = cashierScammerPayer(row)
-  if (!payer || row.payerBlacklisted || blacklistingId.value) return
-  if (!(await confirmCashierPayerBlacklist(payer))) return
+  if (cashierScammerButtonDisabled(row) || blacklistingId.value) return
+  if (!(await confirmCashierPayerBlacklist(row))) return
   blacklistingId.value = row.platformOrderNo
   try {
     const closed = await blacklistCashierPayer(row)
@@ -960,5 +960,11 @@ onUnmounted(() => {
   padding: 8px 8px;
   overflow: visible;
   white-space: normal;
+}
+
+.scammer-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 </style>

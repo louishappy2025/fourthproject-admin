@@ -3783,6 +3783,8 @@ export interface CashierUserBlacklist {
   cancelFailedOrderNos?: string[] | null
   /** 拉黑后自动创建的骗子画像 ID；未配置 AI 或创建失败时为 null */
   scamProfileId?: number | null
+  /** 点击前付款方是否已在黑名单 */
+  alreadyBlacklisted?: boolean | null
 }
 
 export interface CashierUserBlacklistQuery {
