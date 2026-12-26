@@ -2681,6 +2681,83 @@ export interface CashierAiRuleSuggestQuery {
   to?: string
 }
 
+export type CashierScamProfileStatus = 'pending' | 'processing' | 'done' | 'failed'
+
+export interface CashierScamProfileBehavior {
+  tag: string
+  description: string
+  orderNos?: string[] | null
+}
+
+/** 骗子画像 GET /api/cashier/scam-profiles */
+export interface CashierScamProfile {
+  id: number
+  merchantId?: number | null
+  userName: string
+  blacklistId?: number | null
+  triggerOrderNo?: string | null
+  status: CashierScamProfileStatus | string
+  model?: string | null
+  summary?: string | null
+  behaviors?: CashierScamProfileBehavior[] | null
+  orderCount?: number | null
+  error?: string | null
+  /** 仅详情返回；列表为 null */
+  material?: string | null
+  promptTokens?: number | null
+  completionTokens?: number | null
+  elapsedMs?: number | null
+  createdBy?: string | null
+  createdAt?: string | null
+  updatedAt?: string | null
+}
+
+export interface CashierScamProfileQuery {
+  pageNumber?: number
+  pageSize?: number
+  userName?: string
+  merchantId?: number
+  status?: string
+  from?: string
+  to?: string
+}
+
+export interface CashierScamRiskParamSuggestion {
+  ruleType: string
+  label: string
+  params: Record<string, unknown>
+  current?: Record<string, unknown> | null
+  currentEnabled?: boolean | null
+  reason?: string | null
+  profileIds?: number[] | null
+}
+
+export interface CashierScamReviewRuleSuggestion {
+  title: string
+  content: string
+  app?: string | null
+  reason?: string | null
+  profileIds?: number[] | null
+}
+
+export interface CashierScamNewConditionSuggestion {
+  title: string
+  description: string
+  reason?: string | null
+  profileIds?: number[] | null
+}
+
+export interface CashierScamRuleSuggestResult {
+  from: string
+  to: string
+  model?: string | null
+  profileCount: number
+  tagCounts?: Record<string, number> | null
+  riskParams?: CashierScamRiskParamSuggestion[] | null
+  reviewRules?: CashierScamReviewRuleSuggestion[] | null
+  newConditions?: CashierScamNewConditionSuggestion[] | null
+}
+
 export interface CashierAiReviewTestResult {
   ok: boolean
   model?: string | null
@@ -3673,6 +3750,8 @@ export interface CashierUserBlacklist {
   cancelledOrderNos?: string[] | null
   /** 拉黑后未能自动关闭、需人工处理的订单号 */
   cancelFailedOrderNos?: string[] | null
+  /** 拉黑后自动创建的骗子画像 ID；未配置 AI 或创建失败时为 null */
+  scamProfileId?: number | null
 }
 
 export interface CashierUserBlacklistQuery {

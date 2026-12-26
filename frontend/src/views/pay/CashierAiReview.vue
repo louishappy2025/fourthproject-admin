@@ -17,6 +17,7 @@
             <div class="tab-actions">
               <el-button :icon="Refresh" :loading="rulesLoading" @click="loadRules">刷新</el-button>
               <el-button v-if="canManage" :loading="suggesting" @click="openSuggestDialog">生成规则建议</el-button>
+              <el-button v-if="canManage" @click="scamSuggestVisible = true">骗子规则提炼</el-button>
               <el-button v-if="canManage" :disabled="rules.length >= 30" :loading="importing" @click="pickImportFile">从 Word 导入</el-button>
               <el-button v-if="canManage" type="primary" :icon="Plus" :disabled="rules.length >= 30" @click="openRuleForm()">新增规则</el-button>
               <input ref="importInputRef" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden @change="onImportPicked">
@@ -393,6 +394,13 @@
     <el-dialog v-model="previewVisible" title="示例图" width="720px" append-to-body>
       <img v-if="previewUrl" :src="previewUrl" alt="示例图" class="preview-img">
     </el-dialog>
+    <CashierScamRuleSuggestDialog
+      ref="scamSuggestRef"
+      v-model="scamSuggestVisible"
+      @adopt-risk="adoptScamRisk"
+      @adopt-rule="adoptScamRule"
+      @open-profile="openScamProfile"
+    />
     <PayOrderDetail ref="suggestDetailRef" />
   </div>
 </template>
@@ -400,9 +408,11 @@
 <script setup lang="ts">
 defineOptions({ name: 'CashierAiReview' })
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh } from '@element-plus/icons-vue'
 import CashierAiAccuracy from '@/views/pay/CashierAiAccuracy.vue'
+import CashierScamRuleSuggestDialog from '@/views/pay/CashierScamRuleSuggestDialog.vue'
 import PayOrderDetail from '@/views/pay/PayOrderDetail.vue'
 import { cashierAiApi } from '@/api/cashierAi'
 import { payMerchantApi } from '@/api/merchant'
@@ -419,6 +429,8 @@ import type {
   CashierAiRuleImportPreview,
   CashierAiRuleSuggestion,
   CashierAiRuleSuggestResult,
+  CashierScamReviewRuleSuggestion,
+  CashierScamRiskParamSuggestion,
   MerchantOption,
 } from '@/types'
 
@@ -431,6 +443,7 @@ type ImportRuleDraft = {
 }
 
 const authStore = useAuthStore()
+const router = useRouter()
 const { canWrite, hasPermission } = useTenantBusinessWrite()
 const canManage = computed(() => canWrite.value && hasPermission('cashier.ai_rule.manage'))
 
@@ -449,6 +462,10 @@ const suggestResult = ref<CashierAiRuleSuggestResult | null>(null)
 const suggestItems = ref<CashierAiRuleSuggestion[]>([])
 const adoptingSuggestionIndex = ref<number | null>(null)
 const suggestDetailRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
+const scamSuggestVisible = ref(false)
+const scamSuggestRef = ref<InstanceType<typeof CashierScamRuleSuggestDialog> | null>(null)
+const adoptingScamRuleIndex = ref<number | null>(null)
+const adoptingScamRiskIndex = ref<number | null>(null)
 
 const ruleVisible = ref(false)
 const ruleSaving = ref(false)
@@ -665,8 +682,42 @@ function adoptSuggestion(item: CashierAiRuleSuggestion, index: number) {
   adoptingSuggestionIndex.value = index
 }
 
+function openScamProfile(id: number) {
+  void router.push({ path: '/pay/cashier-scam-profiles', query: { id: String(id) } })
+}
+
+function adoptScamRule(item: CashierScamReviewRuleSuggestion, index: number) {
+  if (rules.value.length >= 30) {
+    ElMessage.warning('规则已满 30 条，请先删除不用的规则')
+    return
+  }
+  openRuleForm()
+  ruleForm.title = item.title || ''
+  ruleForm.content = item.content || ''
+  ruleForm.app = item.app || 'all'
+  adoptingScamRuleIndex.value = index
+}
+
+function adoptScamRisk(item: CashierScamRiskParamSuggestion, index: number) {
+  const existing = riskRules.value.find(rule => rule.ruleType === item.ruleType)
+  if (existing) {
+    openRiskForm(existing)
+  } else {
+    if (!riskTypes.value.some(type => type.ruleType === item.ruleType)) {
+      ElMessage.warning('当前系统没有这种风控条件，无法直接采用')
+      return
+    }
+    openRiskForm()
+    riskForm.ruleType = item.ruleType
+  }
+  fillRiskParams(riskTypes.value.find(type => type.ruleType === item.ruleType) || null, item.params)
+  if (item.currentEnabled != null) riskForm.enabled = item.currentEnabled
+  adoptingScamRiskIndex.value = index
+}
+
 function openRuleForm(row?: CashierAiRule) {
   adoptingSuggestionIndex.value = null
+  adoptingScamRuleIndex.value = null
   ruleForm.id = row?.id || 0
   ruleForm.title = row?.title || ''
   ruleForm.content = row?.content || ''
@@ -704,6 +755,10 @@ async function saveRule() {
     if (adoptingSuggestionIndex.value != null) {
       ignoreSuggestion(adoptingSuggestionIndex.value)
       adoptingSuggestionIndex.value = null
+    }
+    if (adoptingScamRuleIndex.value != null) {
+      scamSuggestRef.value?.removeAdoptedRule(adoptingScamRuleIndex.value)
+      adoptingScamRuleIndex.value = null
     }
     await loadRules()
   } finally {
@@ -1029,6 +1084,7 @@ function onRiskTypeChange() {
 }
 
 function openRiskForm(row?: CashierAiRiskRule) {
+  adoptingScamRiskIndex.value = null
   riskForm.id = row?.id || 0
   riskForm.ruleType = row?.ruleType || unusedRiskTypes.value[0]?.ruleType || ''
   riskForm.enabled = row?.enabled ?? true
@@ -1099,6 +1155,10 @@ async function saveRisk() {
     else await cashierAiApi.createRiskRule(payload)
     ElMessage.success('保存成功')
     riskVisible.value = false
+    if (adoptingScamRiskIndex.value != null) {
+      scamSuggestRef.value?.removeAdoptedRisk(adoptingScamRiskIndex.value)
+      adoptingScamRiskIndex.value = null
+    }
     await loadRisk()
   } finally {
     riskSaving.value = false

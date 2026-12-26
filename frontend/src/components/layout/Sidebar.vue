@@ -54,6 +54,7 @@
           <el-menu-item index="/pay/cashier-events">会员行为</el-menu-item>
           <el-menu-item index="/pay/cashier-review">实时审单</el-menu-item>
           <el-menu-item index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
+          <el-menu-item index="/pay/cashier-scam-profiles">骗子画像</el-menu-item>
           <el-menu-item index="/pay/cashier-members">收银台会员</el-menu-item>
           <el-menu-item index="/pay/receipt-mails">支付宝回单</el-menu-item>
           <el-menu-item index="/pay/merchants">支付商户</el-menu-item>
@@ -163,6 +164,7 @@
           <el-menu-item v-if="showCashierReview" index="/pay/cashier-review">实时审单</el-menu-item>
           <el-menu-item v-if="showCashierAiRules" index="/pay/cashier-ai-rules">AI 审单</el-menu-item>
           <el-menu-item v-if="showCashierBlacklist" index="/pay/cashier-blacklist">付款方黑名单</el-menu-item>
+          <el-menu-item v-if="showCashierBlacklist" index="/pay/cashier-scam-profiles">骗子画像</el-menu-item>
           <el-menu-item v-if="showCashierMember" index="/pay/cashier-members">收银台会员</el-menu-item>
           <el-menu-item v-if="showReceiptMail" index="/pay/receipt-mails">支付宝回单</el-menu-item>
           <el-menu-item v-if="showPayMerchants" index="/pay/merchants">支付商户</el-menu-item>

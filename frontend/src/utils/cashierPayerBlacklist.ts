@@ -1,5 +1,6 @@
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { cashierBlacklistApi } from '@/api/cashierBlacklist'
+import router from '@/router'
 import type { CashierUserBlacklist, PayOrder } from '@/types'
 
 const CLOSE_UNFINISHED_HINT = '该用户未完成的订单将一并关闭并备注骗子订单'
@@ -34,7 +35,7 @@ export async function confirmCashierPayerBlacklist(payer: string) {
 
 export function notifyCashierPayerBlacklistResult(
   payer: string,
-  result?: Pick<CashierUserBlacklist, 'cancelledOrderNos' | 'cancelFailedOrderNos'> | null,
+  result?: Pick<CashierUserBlacklist, 'cancelledOrderNos' | 'cancelFailedOrderNos' | 'scamProfileId'> | null,
 ) {
   const cancelled = cashierBlacklistOrderNos(result?.cancelledOrderNos)
   const failed = cashierBlacklistOrderNos(result?.cancelFailedOrderNos)
@@ -45,6 +46,18 @@ export function notifyCashierPayerBlacklistResult(
   }
   if (failed.length) {
     ElMessage.warning(`以下订单未能自动关闭，请手动处理：${failed.join('、')}`)
+  }
+  const profileId = Number(result?.scamProfileId)
+  if (Number.isFinite(profileId) && profileId > 0) {
+    ElNotification({
+      title: '骗子画像',
+      message: 'AI 正在分析该用户行为，查看',
+      type: 'info',
+      duration: 10000,
+      onClick: () => {
+        void router.push({ path: '/pay/cashier-scam-profiles', query: { id: String(profileId) } })
+      },
+    })
   }
   return { cancelled, failed }
 }

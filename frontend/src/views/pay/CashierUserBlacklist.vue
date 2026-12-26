@@ -2,7 +2,10 @@
   <div class="page-container">
     <div class="page-title-bar">
       <h2>付款方黑名单</h2>
-      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm">新增黑名单</el-button>
+      <div class="title-actions">
+        <el-button @click="goScamProfiles">骗子画像</el-button>
+        <el-button v-if="canManage" type="primary" :icon="Plus" @click="openForm">新增黑名单</el-button>
+      </div>
     </div>
 
     <p class="page-desc">拉黑后，该付款方在收银台点开始支付时会被拒绝，并提示联系客服。连续多笔超时或取消后再发起支付时，系统会按「连续未付款自动拉黑」自动加入。删除后，连续未付款从删除时重新计算。</p>
@@ -97,6 +100,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -107,6 +111,7 @@ import { useAuthStore } from '@/stores/auth'
 import type { CashierUserBlacklist, CashierUserBlacklistQuery, MerchantOption } from '@/types'
 
 const authStore = useAuthStore()
+const router = useRouter()
 const canManage = computed(() => authStore.hasPermission('cashier.blacklist.manage'))
 
 const list = ref<CashierUserBlacklist[]>([])
@@ -199,6 +204,10 @@ function onReset() {
 }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
 
+function goScamProfiles() {
+  void router.push('/pay/cashier-scam-profiles')
+}
+
 function openForm() {
   form.merchantId = undefined
   form.userName = ''
@@ -264,6 +273,7 @@ onMounted(() => {
 
 <style scoped>
 .page-desc { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
+.title-actions { display: flex; gap: 8px; }
 .form-hint { margin: 4px 0 0; font-size: 12px; color: #334155; line-height: 1.4; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
 .text-muted { color: #334155; }

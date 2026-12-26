@@ -66,6 +66,12 @@ const router = createRouter({
           meta: { title: '付款方黑名单', icon: 'Warning', group: '支付管理' },
         },
         {
+          path: 'pay/cashier-scam-profiles',
+          name: 'CashierScamProfileList',
+          component: () => import('@/views/pay/CashierScamProfileList.vue'),
+          meta: { title: '骗子画像', icon: 'Warning', group: '支付管理' },
+        },
+        {
           path: 'pay/cashier-members',
           name: 'CashierMemberList',
           component: () => import('@/views/pay/CashierMemberList.vue'),
