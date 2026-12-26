@@ -1175,15 +1175,56 @@
 
         <div v-if="showExpireWarn" class="overlay overlay-remind overlay-expire">
           <div class="expire-warn-card">
-            <img class="expire-warn-bg" src="/cashier/expire-warn-bg.png" alt="">
-            <button type="button" class="expire-warn-close" aria-label="关闭" @click="dismissExpireWarn"></button>
+            <div class="expire-warn-clock" aria-hidden="true">
+              <svg viewBox="0 0 140 124" width="108" height="96">
+                <defs>
+                  <linearGradient id="ewBell" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#7ec8ff"/>
+                    <stop offset="1" stop-color="#2b86f5"/>
+                  </linearGradient>
+                  <linearGradient id="ewRim" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#6ec4ff"/>
+                    <stop offset="0.45" stop-color="#2f8fff"/>
+                    <stop offset="1" stop-color="#1560e0"/>
+                  </linearGradient>
+                  <radialGradient id="ewFace" cx="38%" cy="32%" r="70%">
+                    <stop offset="0" stop-color="#ffffff"/>
+                    <stop offset="1" stop-color="#d9eeff"/>
+                  </radialGradient>
+                </defs>
+                <path d="M32 36c-10-12-6-24 8-26" fill="none" stroke="#9ad4ff" stroke-width="6" stroke-linecap="round"/>
+                <path d="M108 36c10-12 6-24-8-26" fill="none" stroke="#9ad4ff" stroke-width="6" stroke-linecap="round"/>
+                <ellipse cx="38" cy="26" rx="16" ry="12" fill="url(#ewBell)"/>
+                <ellipse cx="102" cy="26" rx="16" ry="12" fill="url(#ewBell)"/>
+                <ellipse cx="38" cy="23" rx="9" ry="5.5" fill="#b7e4ff"/>
+                <ellipse cx="102" cy="23" rx="9" ry="5.5" fill="#b7e4ff"/>
+                <circle cx="70" cy="68" r="40" fill="url(#ewRim)"/>
+                <circle cx="70" cy="68" r="32" fill="url(#ewFace)"/>
+                <circle cx="70" cy="68" r="32" fill="none" stroke="#eef7ff" stroke-width="2.4"/>
+                <path d="M70 68V44" stroke="#1a6ef0" stroke-width="5.5" stroke-linecap="round"/>
+                <path d="M70 68l18 12" stroke="#1a6ef0" stroke-width="5.5" stroke-linecap="round"/>
+                <circle cx="70" cy="68" r="4.6" fill="#1a6ef0"/>
+                <path d="M44 104l-8 12M96 104l8 12" stroke="#1f73ea" stroke-width="7" stroke-linecap="round"/>
+                <path d="M18 48l-10-7M22 60l-12 1M122 48l10-7M118 60l12 1" stroke="#b7e4ff" stroke-width="4" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <button type="button" class="expire-warn-close" aria-label="关闭" @click="dismissExpireWarn">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M6 6l12 12M18 6L6 18"/>
+              </svg>
+            </button>
             <div class="expire-warn-body">
-              <h3>【即将超时】</h3>
+              <h3>
+                <i class="expire-warn-spark is-left" aria-hidden="true"></i>
+                【即将超时】
+                <i class="expire-warn-spark is-right" aria-hidden="true"></i>
+              </h3>
               <div class="expire-warn-box">
-                <span class="cancel-warn-ico">!</span>
-                <p>充值订单倒计时仅剩 <em>1 分钟</em>，<br>请立即处理！</p>
+                <span class="expire-warn-ico">!</span>
+                <span class="expire-warn-split" aria-hidden="true"></span>
+                <p><span class="expire-warn-line">充值订单倒计时仅剩 <em>1 分钟</em>，</span><br>请立即处理！</p>
               </div>
-              <div class="expire-warn-actions">
+              <div class="expire-warn-actions" :class="{ 'is-two': proofNotRequired }">
                 <button type="button" class="expire-warn-ghost" @click="dismissExpireWarn">我已知晓</button>
                 <button type="button" class="expire-warn-ghost" :disabled="extending" @click="extendPayTime">
                   {{ extending ? '延长中…' : '延长5分钟' }}
@@ -5797,131 +5838,219 @@ onBeforeUnmount(() => {
 }
 
 .overlay-expire {
-  padding: 28px 18px;
+  padding: 36px 16px 24px;
   align-items: center;
 }
 
 .expire-warn-card {
   position: relative;
-  width: min(360px, 100%);
+  width: min(372px, 100%);
   flex: 0 0 auto;
   align-self: center;
+  margin-top: 34px;
+  padding: 10px;
+  border-radius: 32px;
+  background: linear-gradient(180deg, #8fd4ff 0%, #4aa8ff 38%, #2b86f0 100%);
+  box-shadow:
+    0 0 0 4px rgba(186, 226, 255, 0.7),
+    0 20px 40px rgba(12, 62, 150, 0.34),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 0 rgba(20, 90, 190, 0.28);
 }
 
-.expire-warn-bg {
-  display: block;
-  width: 100%;
-  height: auto;
+.expire-warn-card::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #d7efff 0%, #f4fbff 28%, #eef7ff 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
   pointer-events: none;
-  user-select: none;
+}
+
+.expire-warn-card::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 12px;
+  height: 86px;
+  border-radius: 22px 22px 46% 46%;
+  background: linear-gradient(180deg, rgba(74, 168, 255, 0.38), rgba(74, 168, 255, 0));
+  pointer-events: none;
+}
+
+.expire-warn-clock {
+  position: absolute;
+  top: -52px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 10px 12px rgba(16, 78, 176, 0.32));
+  pointer-events: none;
 }
 
 .expire-warn-close {
   position: absolute;
-  top: 16%;
-  right: 2%;
-  width: 12%;
-  height: 14%;
+  top: 22px;
+  right: 22px;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
   border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
   background: transparent;
+  color: #3d5f86;
   cursor: pointer;
 }
 
 .expire-warn-body {
-  position: absolute;
-  top: 33%;
-  left: 11%;
-  right: 11%;
-  bottom: 11%;
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding: 50px 14px 16px;
 }
 
 .expire-warn-body h3 {
-  margin: 0;
-  flex-shrink: 0;
-  font-size: 18px;
+  position: relative;
+  margin: 0 0 16px;
+  font-size: 30px;
   font-weight: 900;
-  line-height: 1.1;
-  color: #1636d6;
-  letter-spacing: 0;
+  line-height: 1.15;
+  color: #1450e0;
+  letter-spacing: 1px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
 }
+
+.expire-warn-spark {
+  position: absolute;
+  top: 8px;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
+}
+
+.expire-warn-spark.is-left { left: -18px; }
+.expire-warn-spark.is-right { right: -18px; top: 2px; width: 12px; height: 12px; }
 
 .expire-warn-box {
+  position: relative;
   width: 100%;
-  max-width: 100%;
   box-sizing: border-box;
-  flex-shrink: 0;
-  margin-top: 6px;
-  padding: 6px 8px;
+  overflow: hidden;
+  padding: 16px 16px 18px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  border-radius: 12px;
-  background: #fdf3d7;
+  gap: 12px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fff8dc 0%, #ffe7a0 58%, #ffd56a 100%);
+  border: 1.5px solid #f3c85a;
+  box-shadow: 0 8px 16px rgba(214, 150, 20, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
-.expire-warn-box .cancel-warn-ico {
-  width: 22px;
-  height: 22px;
-  margin-top: 0;
-  font-size: 14px;
-  line-height: 22px;
+.expire-warn-box::after {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 6%;
+  bottom: -10px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 244, 196, 0.95), rgba(255, 214, 96, 0.35));
+  pointer-events: none;
+}
+
+.expire-warn-ico {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffb14a, #ff7a12 70%);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 36px;
+  text-align: center;
+  box-shadow: 0 3px 6px rgba(214, 96, 8, 0.28);
+}
+
+.expire-warn-split {
+  flex-shrink: 0;
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(180deg, transparent, #e0a63a, transparent);
 }
 
 .expire-warn-box p {
   margin: 0;
-  font-size: 13px;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
   font-weight: 800;
-  line-height: 1.35;
-  color: #10243f;
+  line-height: 1.45;
+  color: #16325c;
+  text-align: center;
+}
+
+.expire-warn-line {
+  white-space: nowrap;
 }
 
 .expire-warn-box em {
   font-style: normal;
-  color: #e10600;
+  color: #ef1d1d;
+  font-size: 20px;
   font-weight: 900;
 }
 
 .expire-warn-actions {
   width: 100%;
-  margin-top: auto;
-  padding-bottom: 2px;
-  flex-shrink: 0;
+  margin-top: 16px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .expire-warn-ghost,
 .expire-warn-go {
-  height: 32px;
+  height: 44px;
   flex: 1 1 0;
   min-width: 0;
-  border-radius: 16px;
-  font-size: 13px;
+  border-radius: 22px;
+  font-size: 15px;
   font-weight: 800;
   cursor: pointer;
-  padding: 0 4px;
+  padding: 0 6px;
   white-space: nowrap;
 }
 
 .expire-warn-ghost {
-  border: 1.5px solid #8eb6f5;
-  background: #fff;
-  color: #1a2744;
+  border: 1.5px solid #8cbcff;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f9ff 100%);
+  color: #1a5fe0;
+  box-shadow: 0 4px 10px rgba(47, 123, 255, 0.14), inset 0 1px 0 #fff;
 }
 
 .expire-warn-go {
-  flex: 1.15 1 0;
+  flex: 1.2 1 0;
   border: 0;
-  background: linear-gradient(90deg, #2f7bff 0%, #1554ea 100%);
+  background: linear-gradient(180deg, #4aa0ff 0%, #1d6fff 58%, #1558e6 100%);
   color: #fff;
+  box-shadow: 0 8px 16px rgba(29, 111, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .expire-warn-ghost:disabled {
   opacity: 0.7;
+}
+
+.expire-warn-actions.is-two .expire-warn-ghost {
+  flex: 1 1 0;
 }
 
 .pending-order-card {
@@ -6016,11 +6145,13 @@ onBeforeUnmount(() => {
 
 @media (max-width: 360px) {
   .cancel-card { width: min(320px, 92%); }
-  .expire-warn-card { width: min(332px, 100%); }
-  .expire-warn-body h3 { font-size: 16px; }
-  .expire-warn-box p { font-size: 12px; }
+  .expire-warn-card { width: min(340px, 100%); }
+  .expire-warn-body { padding: 46px 10px 14px; }
+  .expire-warn-body h3 { font-size: 24px; }
+  .expire-warn-box p { font-size: 13px; }
+  .expire-warn-box em { font-size: 18px; }
   .expire-warn-ghost,
-  .expire-warn-go { height: 30px; font-size: 12px; }
+  .expire-warn-go { height: 40px; font-size: 13px; }
   .pending-order-body h3 { font-size: 16px; }
   .pending-order-body p { font-size: 12px; }
   .pending-order-body em { font-size: 14px; }
