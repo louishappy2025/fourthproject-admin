@@ -34,7 +34,10 @@
             </div>
             <div class="detail-row">
               <span class="label">订单状态</span>
-              <StatusTag :status="order.status" :status-name="order.statusName" :fail-reason="order.failReason" />
+              <span class="status-with-scam">
+                <StatusTag :status="order.status" :status-name="order.statusName" :fail-reason="order.failReason" />
+                <el-tag v-if="order.scamMarkedAt" type="danger" size="small">骗单</el-tag>
+              </span>
             </div>
             <div class="detail-row">
               <span class="label">通知状态</span>
@@ -1180,6 +1183,7 @@ async function handleMarkScammer() {
     const closed = await blacklistCashierPayer(current)
     if (closed && order.value) {
       order.value.payerBlacklisted = true
+      if (current.status === 'success') order.value.scamMarkedAt = order.value.scamMarkedAt || new Date().toISOString()
       emit('refreshList')
       if (closed.cancelled.includes(current.platformOrderNo)) await reload()
     }
@@ -1268,7 +1272,8 @@ defineExpose({ open })
 </script>
 
 <style scoped>
-.order-no-with-mail {
+.order-no-with-mail,
+.status-with-scam {
   display: inline-flex;
   align-items: center;
   gap: 4px;

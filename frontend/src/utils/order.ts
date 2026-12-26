@@ -264,6 +264,11 @@ export function formatAvgSuccessSeconds(seconds?: number | null): string {
   return `${m} 分 ${s} 秒`
 }
 
+export function formatScamRate(rate?: number | null): string {
+  if (rate == null || !Number.isFinite(Number(rate))) return '0.00%'
+  return `${Number(rate).toFixed(2)}%`
+}
+
 /**
  * 代收/代付手动转发（docs 3.4 / 3.11）
  * created / forward_failed；历史兼容 waiting_callback 且 channelId 为空。

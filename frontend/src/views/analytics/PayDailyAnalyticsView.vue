@@ -110,6 +110,15 @@
         <el-table-column label="成功率" width="100" align="center">
           <template #default="{ row }">{{ formatRate(row.successRate) }}</template>
         </el-table-column>
+        <el-table-column v-if="activeTab === 'merchant'" label="收银台成功笔数" min-width="120" align="right">
+          <template #default="{ row }">{{ row.cashierSuccessCount ?? 0 }}</template>
+        </el-table-column>
+        <el-table-column v-if="activeTab === 'merchant'" label="骗单笔数" width="90" align="right">
+          <template #default="{ row }">{{ row.scamCount ?? 0 }}</template>
+        </el-table-column>
+        <el-table-column v-if="activeTab === 'merchant'" label="骗单率" width="100" align="center">
+          <template #default="{ row }">{{ formatRate(row.scamRate) }}</template>
+        </el-table-column>
         <el-table-column v-if="activeTab === 'merchantProduct' && canViewMerchant" label="操作" width="100" fixed="right" align="center">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="goMerchantRate(row)">费率明细</el-button>
@@ -198,6 +207,11 @@ const summaryItems = computed(() => {
   if (s.platformIncome != null) items.push({ label: '平台净收益', value: formatCnyYuan(s.platformIncome) })
   if (s.merchantIncome != null) items.push({ label: '商户实收', value: formatCnyYuan(s.merchantIncome) })
   if (s.successRate != null) items.push({ label: '成功率', value: formatRate(s.successRate) })
+  if (activeTab.value === 'merchant') {
+    items.push({ label: '收银台成功笔数', value: String(s.cashierSuccessCount ?? 0) })
+    items.push({ label: '骗单笔数', value: String(s.scamCount ?? 0) })
+    items.push({ label: '骗单率', value: formatRate(s.scamRate) })
+  }
   return items
 })
 

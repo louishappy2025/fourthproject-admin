@@ -440,6 +440,8 @@ export interface PayOrder {
   callbackPayload?: string | null
   /** 收银台：商户下单透传的付款方标识（会员 ID） */
   payerUserName?: string | null
+  /** 本单被标为骗单的时间；null 表示不是骗单 */
+  scamMarkedAt?: string | null
   /** 付款方是否已在收银台黑名单；无会员 ID 时为 null */
   payerBlacklisted?: boolean | null
   /** 付款人姓名与其他已拉黑 userId 同名；未填姓名时为 null */
@@ -625,6 +627,10 @@ export interface CashierOrderStats {
   failedNoMatch?: CashierOrderStatsGroup | null
   /** 收款成功订单平均处理时长（秒）；无成功订单时为 null */
   avgSuccessSeconds?: number | null
+  /** 收款成功且被点过「骗子」的订单，是 success 的子集 */
+  scam?: CashierOrderStatsGroup | null
+  /** 骗单率（百分比，两位小数）；无成功订单时为 0 */
+  scamRate?: number | null
 }
 
 export type CashierOrderStatsQuery = Omit<PayOrderQuery, 'pageNumber' | 'pageSize'>
@@ -1021,6 +1027,10 @@ export interface Merchant {
   todaySuccessAmount?: number
   todayPlatformIncome?: number
   last1hSuccessRate?: number
+  /** 今日收银台成功订单中被点「骗子」的笔数 */
+  todayScamCount?: number | null
+  /** 今日骗单率（百分比，两位小数） */
+  todayScamRate?: number | null
   extendMode?: string
   monitorAmount?: number
   /** 代付商户：超时撤单时间（分钟），0 表示不做超时处理 */
@@ -2362,6 +2372,9 @@ export interface PayDailySummary {
   channelCost?: number
   agentCommission?: number
   merchantIncome?: number
+  cashierSuccessCount?: number
+  scamCount?: number
+  scamRate?: number
 }
 
 export interface PayDailyRow {
@@ -2384,6 +2397,9 @@ export interface PayDailyRow {
   channelCost?: number
   agentCommission?: number
   merchantIncome?: number
+  cashierSuccessCount?: number
+  scamCount?: number
+  scamRate?: number
 }
 
 export interface PayDailyResp {

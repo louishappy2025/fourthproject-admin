@@ -256,7 +256,7 @@ async function handleReasonSave() {
 
 async function handleDelete(row: CashierUserBlacklist) {
   await ElMessageBox.confirm(
-    `确认将付款方「${row.userName}」移出黑名单？删除后连续未付款从现在重新计算。`,
+    `确认将付款方「${row.userName}」移出黑名单？删除后连续未付款从现在重新计算，该会员的骗单标记也会清除。`,
     '删除确认',
     { type: 'warning' },
   )

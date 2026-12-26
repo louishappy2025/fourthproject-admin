@@ -151,7 +151,7 @@ async function handleBlacklist() {
 
 async function handleUnblacklist(row: CashierMember) {
   await ElMessageBox.confirm(
-    `确认解除付款方「${row.userName}」的拉黑？解除后连续未付款从现在重新计算。`,
+    `确认解除付款方「${row.userName}」的拉黑？解除后连续未付款从现在重新计算，该会员的骗单标记也会清除。`,
     '解除拉黑',
     { type: 'warning' },
   )

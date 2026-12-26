@@ -112,6 +112,14 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
+        <el-table-column label="今日骗单" min-width="120" align="center">
+          <template #default="{ row }">
+            <span v-if="row.todayScamCount != null || row.todayScamRate != null" :class="Number(row.todayScamRate) > 0 ? 'rate-bad' : ''">
+              {{ row.todayScamCount ?? 0 }} 笔 / {{ formatScamRate(row.todayScamRate) }}
+            </span>
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="text-muted">{{ row.remark || '-' }}</span>
@@ -325,6 +333,7 @@ import { cashierLineApi } from '@/api/cashierLine'
 import { agentApi, merchantGroupApi } from '@/api/system'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { formatCnyYuan } from '@/utils/amountFormat'
+import { formatScamRate } from '@/utils/order'
 import { parseSettleCount, parseSettleTime } from '@/utils/settleTime'
 import { rejectLongPassword } from '@/utils/password'
 import { resetMerchantApiSecret } from '@/utils/merchantSecret'
