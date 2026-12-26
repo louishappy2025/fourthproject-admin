@@ -423,6 +423,10 @@ export interface PayOrder {
   income?: number
   status: OrderStatus
   statusName?: string
+  /** 成功方式 code；未成功过的订单为 null */
+  successSource?: string | null
+  /** 成功方式中文名；successSource 为 null 时为 null */
+  successSourceName?: string | null
   notifyStatus?: string | null
   notifyStatusName?: string | null
   isTest: number
@@ -575,6 +579,8 @@ export interface PayOrderQuery {
   withdrawAccountName?: string
   /** 收银台订单：代付来源，精确匹配 */
   withdrawTenantId?: number
+  /** 收银台订单：成功方式大类 receipt / proof，或具体方式 code */
+  successSource?: string
   /** 完成时间起，筛选 finished_at */
   finishedStartAt?: string
   /** 完成时间止，筛选 finished_at */
@@ -631,6 +637,26 @@ export interface CashierOrderStats {
   scam?: CashierOrderStatsGroup | null
   /** 骗单率（百分比，两位小数）；无成功订单时为 0 */
   scamRate?: number | null
+  /** 回单完成，是 success 的子集 */
+  successReceipt?: CashierOrderStatsGroup | null
+  /** 凭证完成，是 success 的子集 */
+  successProof?: CashierOrderStatsGroup | null
+  /** 回单完成占比（百分比，两位小数）；无成功订单时为 0 */
+  successReceiptRate?: number | null
+  /** 凭证完成占比（百分比，两位小数）；无成功订单时为 0 */
+  successProofRate?: number | null
+  /** 成功方式明细，固定 6 项 */
+  successBySource?: CashierOrderSuccessSourceStat[] | null
+}
+
+export interface CashierOrderSuccessSourceStat {
+  successSource: string
+  name: string
+  group: string
+  count: number
+  totalAmount: number
+  totalFee: number
+  rate: number
 }
 
 export type CashierOrderStatsQuery = Omit<PayOrderQuery, 'pageNumber' | 'pageSize'>

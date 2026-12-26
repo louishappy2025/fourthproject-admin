@@ -39,6 +39,10 @@
                 <el-tag v-if="order.scamMarkedAt" type="danger" size="small">骗单</el-tag>
               </span>
             </div>
+            <div v-if="cashierOrder || order.successSourceName" class="detail-row">
+              <span class="label">成功方式</span>
+              <span class="value">{{ order.successSourceName || '-' }}</span>
+            </div>
             <div class="detail-row">
               <span class="label">通知状态</span>
               <el-tag

@@ -34,6 +34,17 @@
           <el-option label="已冲正" value="reversed" />
         </el-select>
       </el-form-item>
+      <el-form-item label="成功方式">
+        <el-select v-model="query.successSource" placeholder="全部" clearable style="width: 180px">
+          <el-option-group label="大类">
+            <el-option label="回单完成" value="receipt" />
+            <el-option label="凭证完成" value="proof" />
+          </el-option-group>
+          <el-option-group label="具体方式">
+            <el-option v-for="item in SUCCESS_SOURCE_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+          </el-option-group>
+        </el-select>
+      </el-form-item>
       <el-form-item label="是否测试">
         <el-select v-model="query.isTest" placeholder="全部" clearable style="width: 100px">
           <el-option label="正式" :value="0" />
@@ -118,6 +129,18 @@
           <span>手续费 <em class="fee-text">{{ formatMoney(card.group.totalFee) }}</em></span>
           <span v-if="card.key === 'success'">平均速度 <em>{{ formatAvgSuccessSeconds(stats.avgSuccessSeconds) }}</em></span>
           <span v-if="card.key === 'success'">骗单 <em>{{ stats.scam?.count ?? 0 }}</em> 笔（骗单率 {{ formatScamRate(stats.scamRate) }}）</span>
+          <span v-if="card.key === 'success'">回单完成 <em>{{ stats.successReceipt?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successReceiptRate) }}）</span>
+          <span v-if="card.key === 'success'">凭证完成 <em>{{ stats.successProof?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successProofRate) }}）</span>
+          <el-tooltip v-if="card.key === 'success'" placement="bottom" :show-after="200">
+            <template #content>
+              <div class="success-source-tip">
+                <div v-for="item in successSourceStats" :key="item.successSource">
+                  {{ item.name }} {{ item.count }} 笔（{{ formatScamRate(item.rate) }}）
+                </div>
+              </div>
+            </template>
+            <span class="success-source-more">成功方式明细</span>
+          </el-tooltip>
           <span v-if="card.key === 'failed'">拉空单 <em>{{ stats.failedNoMatch?.count ?? 0 }}</em> 笔</span>
         </div>
       </div>
@@ -184,6 +207,9 @@
         <el-table-column label="商户" prop="merchantName" min-width="96" show-overflow-tooltip />
         <el-table-column label="产品" min-width="120" show-overflow-tooltip>
           <template #default="{ row }">{{ row.productName || '-' }}</template>
+        </el-table-column>
+        <el-table-column label="成功方式" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.successSourceName || '-' }}</template>
         </el-table-column>
         <el-table-column label="订单金额" prop="amount" min-width="100" align="right">
           <template #default="{ row }">
@@ -498,6 +524,15 @@ const productOptions = ref<ProductOption[]>([])
 const agentOptions = ref<AgentOption[]>([])
 const sourceOptions = ref<{ id: number; label: string }[]>([])
 
+const SUCCESS_SOURCE_OPTIONS = [
+  { value: 'receipt_auto', label: '回单自动通过' },
+  { value: 'receipt_manual', label: '回单核对后人工通过' },
+  { value: 'proof_ai', label: '凭证 AI 自动通过' },
+  { value: 'proof_manual', label: '凭证人工审核通过' },
+  { value: 'forced', label: '强制成功 / 补单' },
+  { value: 'code_confirm', label: '码商确认收款' },
+]
+
 const statCards = computed(() => [
   { key: 'matched', title: '待付款', group: stats.value.matched ?? EMPTY_GROUP },
   { key: 'pendingReview', title: '待审核', group: stats.value.pendingReview ?? EMPTY_GROUP },
@@ -505,6 +540,20 @@ const statCards = computed(() => [
   { key: 'success', title: '收款成功', group: stats.value.success ?? EMPTY_GROUP },
   { key: 'failed', title: '收款失败', group: stats.value.failed ?? EMPTY_GROUP },
 ])
+
+const successSourceStats = computed(() => {
+  const rows = stats.value.successBySource
+  if (rows?.length) return rows
+  return SUCCESS_SOURCE_OPTIONS.map(item => ({
+    successSource: item.value,
+    name: item.label,
+    group: '',
+    count: 0,
+    totalAmount: 0,
+    totalFee: 0,
+    rate: 0,
+  }))
+})
 
 function formatMoney(n: number) {
   return withMoney(formatBackendCny(Number(n ?? 0)))
@@ -529,6 +578,7 @@ const query = reactive<PayOrderQuery>({
   withdrawOrderNo: '',
   withdrawAccountName: '',
   withdrawTenantId: undefined,
+  successSource: undefined,
   startAt: normalizeRangeStart(initialCreatedRange[0]),
   endAt: normalizeRangeEnd(initialCreatedRange[1]),
   finishedStartAt: undefined,
@@ -605,6 +655,7 @@ function onReset() {
     withdrawOrderNo: '',
     withdrawAccountName: '',
     withdrawTenantId: undefined,
+    successSource: undefined,
     startAt: normalizeRangeStart(today[0]),
     endAt: normalizeRangeEnd(today[1]),
     finishedStartAt: undefined,
@@ -921,6 +972,18 @@ onUnmounted(() => {
   color: #dc2626;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.success-source-more {
+  color: #2563eb;
+  cursor: default;
+}
+
+.success-source-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.45;
 }
 
 .status-line {
