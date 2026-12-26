@@ -357,8 +357,13 @@ html, body {
   grid-template-columns: repeat(5, 1fr);
 }
 
+.order-stats--cols-6 {
+  grid-template-columns: repeat(6, 1fr);
+}
+
 @media (max-width: 1440px) {
-  .order-stats--cols-5 {
+  .order-stats--cols-5,
+  .order-stats--cols-6 {
     grid-template-columns: repeat(3, 1fr);
   }
 }
@@ -368,7 +373,8 @@ html, body {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .order-stats--cols-5 {
+  .order-stats--cols-5,
+  .order-stats--cols-6 {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -376,7 +382,8 @@ html, body {
 @media (max-width: 960px) {
   .order-stats--cols-3,
   .order-stats--cols-4,
-  .order-stats--cols-5 {
+  .order-stats--cols-5,
+  .order-stats--cols-6 {
     grid-template-columns: 1fr;
   }
 }
@@ -421,6 +428,10 @@ html, body {
 
 .order-stat-card--failed {
   border-left-color: #f87171;
+}
+
+.order-stat-card--successBreakdown {
+  border-left-color: #6366f1;
 }
 
 .order-stat-title {
@@ -1038,7 +1049,8 @@ html, body {
 
   .order-stats--cols-3,
   .order-stats--cols-4,
-  .order-stats--cols-5 {
+  .order-stats--cols-5,
+  .order-stats--cols-6 {
     grid-template-columns: 1fr;
   }
 

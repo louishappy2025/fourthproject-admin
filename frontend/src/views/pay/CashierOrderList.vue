@@ -115,7 +115,7 @@
       </el-form-item>
     </SearchBar>
 
-    <div v-loading="statsLoading" class="order-stats order-stats--cols-5">
+    <div v-loading="statsLoading" class="order-stats order-stats--cols-6">
       <div
         v-for="card in statCards"
         :key="card.key"
@@ -128,10 +128,16 @@
           <span>金额 <em class="amount-text">{{ formatMoney(card.group.totalAmount) }}</em></span>
           <span>手续费 <em class="fee-text">{{ formatMoney(card.group.totalFee) }}</em></span>
           <span v-if="card.key === 'success'">平均速度 <em>{{ formatAvgSuccessSeconds(stats.avgSuccessSeconds) }}</em></span>
-          <span v-if="card.key === 'success'">骗单 <em>{{ stats.scam?.count ?? 0 }}</em> 笔（骗单率 {{ formatScamRate(stats.scamRate) }}）</span>
-          <span v-if="card.key === 'success'">回单完成 <em>{{ stats.successReceipt?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successReceiptRate) }}）</span>
-          <span v-if="card.key === 'success'">凭证完成 <em>{{ stats.successProof?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successProofRate) }}）</span>
-          <el-tooltip v-if="card.key === 'success'" placement="bottom" :show-after="200">
+          <span v-if="card.key === 'failed'">拉空单 <em>{{ stats.failedNoMatch?.count ?? 0 }}</em> 笔</span>
+        </div>
+      </div>
+      <div class="order-stat-card order-stat-card--successBreakdown">
+        <div class="order-stat-title">成功构成</div>
+        <div class="order-stat-metrics">
+          <span>骗单 <em>{{ stats.scam?.count ?? 0 }}</em> 笔（骗单率 {{ formatScamRate(stats.scamRate) }}）</span>
+          <span>回单完成 <em>{{ stats.successReceipt?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successReceiptRate) }}）</span>
+          <span>凭证完成 <em>{{ stats.successProof?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successProofRate) }}）</span>
+          <el-tooltip placement="bottom" :show-after="200">
             <template #content>
               <div class="success-source-tip">
                 <div v-for="item in successSourceStats" :key="item.successSource">
@@ -141,7 +147,6 @@
             </template>
             <span class="success-source-more">成功方式明细</span>
           </el-tooltip>
-          <span v-if="card.key === 'failed'">拉空单 <em>{{ stats.failedNoMatch?.count ?? 0 }}</em> 笔</span>
         </div>
       </div>
     </div>
