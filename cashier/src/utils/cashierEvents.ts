@@ -14,6 +14,11 @@ export type CashierClientEventType =
   | 'page_hide'
   | 'page_show'
   | 'page_close'
+  | 'receipt_guide'
+  | 'view_receipt_tutorial'
+  | 'copy_receipt_email'
+  | 'open_alipay_receipt'
+  | 'receipt_sent'
 
 interface QueuedEvent {
   id: string

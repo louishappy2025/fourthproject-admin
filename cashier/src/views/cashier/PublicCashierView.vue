@@ -68,7 +68,7 @@
                   </svg>
                 </span>
                 <strong>{{ receiptEmail }}</strong>
-                <button type="button" @click="copyText(receiptEmail)">
+                <button type="button" @click="copyReceiptEmailAddress(receiptEmail)">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true">
                     <rect x="8" y="8" width="11" height="12" rx="2" />
                     <path d="M6 15V6a2 2 0 0 1 2-2h9" />
@@ -77,7 +77,7 @@
                 </button>
               </div>
             </div>
-            <button v-if="showReceiptUpload" type="button" class="abnormal-open-ali" @click="openAlipayApp">
+            <button v-if="showReceiptUpload" type="button" class="abnormal-open-ali" @click="openAlipayForReceipt">
               <img src="/cashier/icon-ali-on-blue.svg" alt="">
               打开支付宝
             </button>
@@ -270,11 +270,11 @@
                 </span>
                 <span class="receipt-mail-label">回单邮箱</span>
                 <i class="receipt-mail-split"></i>
-                <strong>{{ REVIEW_RECEIPT_EMAIL }}</strong>
-                <button type="button" @click="copyText(REVIEW_RECEIPT_EMAIL)">复制</button>
+                <strong>{{ reviewReceiptEmail }}</strong>
+                <button type="button" @click="copyReceiptEmailAddress(reviewReceiptEmail)">复制</button>
               </div>
               <div class="receipt-nudge-actions">
-                <button type="button" class="receipt-open" @click="openAlipayApp">
+                <button type="button" class="receipt-open" @click="openAlipayForReceipt">
                   <svg viewBox="0.7 1 30.1 47.1" width="24" height="24" fill="none" stroke="#2448d8" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true">
                     <path d="M2 40.6V5.8a3.5 3.5 0 0 1 3.5-3.5H26a3.5 3.5 0 0 1 3.5 3.5v34.8" />
                     <path d="M2 40.6h11.1v3.7a2.6 2.6 0 0 1-2.6 2.5H4.6A2.6 2.6 0 0 1 2 44.3zM29.5 40.6H18.9v3.7a2.6 2.6 0 0 0 2.6 2.5h5.4a2.6 2.6 0 0 0 2.6-2.5z" />
@@ -516,7 +516,7 @@
                 v-if="showRecommendReceipt"
                 type="button"
                 class="receipt-apply-card"
-                @click="showReceiptApply = true"
+                @click="openReceiptApplyGuide"
               >
                 <span class="receipt-apply-badge">
                   <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true">
@@ -1217,7 +1217,7 @@
             </div>
             <div class="receipt-apply-steps-head">
               <div class="receipt-apply-steps-title">操作步骤</div>
-              <button type="button" class="receipt-apply-tutorial-btn" @click="showReceiptApplyTutorial = true">教程图</button>
+              <button type="button" class="receipt-apply-tutorial-btn" @click="openReceiptApplyTutorial">教程图</button>
             </div>
             <ol class="receipt-apply-steps">
               <li>
@@ -1273,10 +1273,10 @@
             <div class="receipt-pop-mail">
               <span>回单邮箱</span>
               <i></i>
-              <strong>{{ REVIEW_RECEIPT_EMAIL }}</strong>
-              <button type="button" @click="copyText(REVIEW_RECEIPT_EMAIL)">复制</button>
+              <strong>{{ reviewReceiptEmail }}</strong>
+              <button type="button" @click="copyReceiptEmailAddress(reviewReceiptEmail)">复制</button>
             </div>
-            <button type="button" class="receipt-pop-hit receipt-pop-open" aria-label="打开支付宝App发送电子回单" @click="openAlipayApp"></button>
+            <button type="button" class="receipt-pop-hit receipt-pop-open" aria-label="打开支付宝App发送电子回单" @click="openAlipayForReceipt"></button>
             <button type="button" class="receipt-pop-hit receipt-pop-sent" aria-label="我已发送回单" @click="confirmPopupReceiptSent"></button>
             <button type="button" class="receipt-pop-hit receipt-pop-tutorial" aria-label="查看操作教程" @click="openReceiptTutorial"></button>
           </div>
@@ -1297,7 +1297,7 @@
               <li>打开支付宝，进入「我的」-「账单」。</li>
               <li>找到刚才这笔转账，点进账单详情。</li>
               <li>滑到详情最底部，点击「申请电子回单」。</li>
-              <li>接收邮箱填写 {{ REVIEW_RECEIPT_EMAIL }}，然后发送。</li>
+              <li>接收邮箱填写 {{ reviewReceiptEmail }}，然后发送。</li>
               <li>回到本页，点击「我已发送回单」。</li>
             </ol>
             <button type="button" class="receipt-tutorial-ok" @click="showReceiptTutorial = false">我知道了</button>
@@ -1412,6 +1412,7 @@ const showReceiptApply = ref(false)
 const showReceiptApplyTutorial = ref(false)
 const receiptEmailCopied = ref(false)
 const REVIEW_RECEIPT_EMAIL = 'didipay88@gmail.com'
+const rememberedReceiptEmail = ref('')
 const showProofRequired = ref(false)
 const showCancelConfirm = ref(false)
 const cancelPick = ref('')
@@ -1991,10 +1992,7 @@ function applySession(next: PublicCashierSession) {
     allowResubmit: next.phase === 'abnormal' ? next.allowResubmit !== false : false,
     showReceiptUpload: next.phase === 'abnormal' ? next.showReceiptUpload === true : false,
     recommendReceipt: next.phase === 'matched' && next.proofRequired !== false ? next.recommendReceipt === true : false,
-    receiptEmail: (
-      (next.phase === 'abnormal' && next.showReceiptUpload === true)
-      || (next.phase === 'matched' && next.recommendReceipt === true)
-    ) ? (next.receiptEmail?.trim() || null) : null,
+    receiptEmail: resolveReceiptEmail(next, prev),
     suggestedAmounts: next.phase === 'failed' ? sanitizeSuggestedAmounts(next.suggestedAmounts) : [],
   }
   if (next.phase === 'abnormal') restoreResubmitPayee()
@@ -2097,6 +2095,11 @@ const showRecommendReceipt = computed(() =>
 )
 const recommendReceiptEmail = computed(() =>
   showRecommendReceipt.value ? session.value?.receiptEmail?.trim() ?? '' : '',
+)
+const reviewReceiptEmail = computed(() =>
+  session.value?.receiptEmail?.trim()
+  || rememberedReceiptEmail.value
+  || REVIEW_RECEIPT_EMAIL,
 )
 const abnormalAtText = computed(() => {
   const ms = parseDateMs(session.value?.abnormalAt)
@@ -2291,7 +2294,46 @@ function openNativePay() {
 }
 
 function confirmReceiptSent() {
+  trackCashierEvent('receipt_sent')
   ElMessage.success('已记录。回单到达后会自动核对，请保持页面打开')
+}
+
+function receiptEmailStorageKey() {
+  return token.value ? `cashier-receipt-email:${token.value}` : ''
+}
+
+function rememberReceiptEmail(email: string) {
+  const value = email.trim()
+  if (!value) return
+  rememberedReceiptEmail.value = value
+  const key = receiptEmailStorageKey()
+  if (!key) return
+  try { sessionStorage.setItem(key, value) } catch { /* ignore quota / private mode */ }
+}
+
+function readRememberedReceiptEmail() {
+  if (rememberedReceiptEmail.value) return rememberedReceiptEmail.value
+  const key = receiptEmailStorageKey()
+  if (!key) return ''
+  try {
+    const stored = sessionStorage.getItem(key)?.trim() || ''
+    if (stored) rememberedReceiptEmail.value = stored
+    return stored
+  } catch {
+    return ''
+  }
+}
+
+function resolveReceiptEmail(next: PublicCashierSession, prev: PublicCashierSession | null) {
+  const incoming = next.receiptEmail?.trim() || ''
+  if (incoming) {
+    rememberReceiptEmail(incoming)
+    return incoming
+  }
+  if (next.phase === 'pending_review' || next.phase === 'abnormal' || next.phase === 'matched') {
+    return prev?.receiptEmail?.trim() || readRememberedReceiptEmail() || null
+  }
+  return null
 }
 
 function startReceiptCheckCooldown() {
@@ -2344,15 +2386,37 @@ function openAlipayApp() {
   openPayTarget('alipays://platformapi/startapp')
 }
 
+function openAlipayForReceipt() {
+  trackCashierEvent('open_alipay_receipt')
+  openPayTarget('alipays://platformapi/startapp')
+}
+
+function openReceiptApplyGuide() {
+  showReceiptApply.value = true
+  trackCashierEvent('receipt_guide')
+}
+
+function openReceiptApplyTutorial() {
+  showReceiptApplyTutorial.value = true
+  trackCashierEvent('view_receipt_tutorial')
+}
+
 function openReceiptApplyAlipay() {
   void maybeExtendAfterReceiptCopy()
-  openAlipayApp()
+  openAlipayForReceipt()
+}
+
+async function copyReceiptEmailAddress(email: string) {
+  const value = email.trim()
+  if (!value) return false
+  trackCashierEvent('copy_receipt_email')
+  return copyText(value)
 }
 
 async function copyReceiptEmail() {
   const email = recommendReceiptEmail.value
   if (!email) return
-  const copied = await copyText(email)
+  const copied = await copyReceiptEmailAddress(email)
   if (copied) receiptEmailCopied.value = true
 }
 
@@ -2404,7 +2468,7 @@ async function confirmRematch() {
 
 function openReceiptTutorial() {
   showReceiptTutorial.value = true
-  trackCashierEvent('view_tutorial')
+  trackCashierEvent('view_receipt_tutorial')
 }
 
 let saveQrAt = 0
