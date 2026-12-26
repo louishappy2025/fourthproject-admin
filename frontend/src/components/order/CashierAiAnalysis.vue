@@ -12,7 +12,11 @@
         >重新分析</el-button>
       </div>
     </div>
-    <pre v-if="order.matchAiAnalysis" class="cashier-ai-text">{{ order.matchAiAnalysis }}</pre>
+    <CashierAiAnalysisText
+      v-if="order.matchAiAnalysis"
+      :text="order.matchAiAnalysis"
+      @compare="openCompare"
+    />
     <p v-else-if="order.matchAiStatus === 'pending'" class="cashier-ai-pending">正在分析付款截图，通常需要 10 到 30 秒</p>
     <div v-if="primaryReview" class="cashier-ai-primary">
       <el-button text type="primary" size="small" @click="primaryOpen = !primaryOpen">
@@ -20,9 +24,13 @@
       </el-button>
       <div v-if="primaryOpen" class="cashier-ai-primary-body">
         <p class="cashier-ai-primary-model">初审模型 {{ primaryReview.model || '-' }}</p>
-        <pre class="cashier-ai-text">{{ primaryReview.analysis || '无分析内容' }}</pre>
+        <CashierAiAnalysisText
+          :text="primaryReview.analysis || '无分析内容'"
+          @compare="openCompare"
+        />
       </div>
     </div>
+    <CashierSimilarProofDialog ref="compareRef" />
   </div>
 </template>
 
@@ -30,6 +38,8 @@
 import { ref, watch } from 'vue'
 import type { PayOrder, PayOrderAiReview } from '@/types'
 import CashierAiBadge from '@/components/order/CashierAiBadge.vue'
+import CashierAiAnalysisText from '@/components/order/CashierAiAnalysisText.vue'
+import CashierSimilarProofDialog from '@/components/order/CashierSimilarProofDialog.vue'
 import { payApi } from '@/api/pay'
 import { cashierAiTagType, showCashierAi } from '@/utils/cashierAi'
 
@@ -43,6 +53,7 @@ defineEmits<{ retry: [] }>()
 
 const primaryOpen = ref(false)
 const primaryReview = ref<PayOrderAiReview | null>(null)
+const compareRef = ref<InstanceType<typeof CashierSimilarProofDialog> | null>(null)
 let loadSeq = 0
 
 function findPrimaryReview(records: PayOrderAiReview[]) {
@@ -66,6 +77,10 @@ async function loadPrimaryReview() {
     if (seq !== loadSeq) return
     primaryReview.value = null
   }
+}
+
+function openCompare(orderNo: string) {
+  compareRef.value?.open(props.order.platformOrderNo, orderNo)
 }
 
 watch(
@@ -109,15 +124,6 @@ watch(
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.cashier-ai-text {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #1e293b;
 }
 .cashier-ai-pending {
   margin: 0;

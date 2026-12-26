@@ -98,3 +98,29 @@ export function cashierAiStageLabel(stage?: string | null): string {
   if (stage === 'primary') return '初审'
   return stage || '-'
 }
+
+export type CashierAiAnalysisPart = { text: string; orderNo?: string }
+
+export function isCashierAiHintLine(line: string): boolean {
+  return line.trimStart().startsWith('ⓘ')
+}
+
+export function splitCashierAiAnalysisLine(line: string): CashierAiAnalysisPart[] {
+  if (!isCashierAiHintLine(line)) return [{ text: line }]
+  const parts: CashierAiAnalysisPart[] = []
+  const re = /订单\s+([A-Za-z0-9_-]+)/g
+  let last = 0
+  let match: RegExpExecArray | null
+  while ((match = re.exec(line))) {
+    if (match.index > last) parts.push({ text: line.slice(last, match.index) })
+    parts.push({ text: match[0], orderNo: match[1] })
+    last = match.index + match[0].length
+  }
+  if (last < line.length) parts.push({ text: line.slice(last) })
+  return parts.length ? parts : [{ text: line }]
+}
+
+export function cashierAiAnalysisLines(text?: string | null): string[] {
+  if (!text) return []
+  return text.replace(/\r\n/g, '\n').split('\n')
+}

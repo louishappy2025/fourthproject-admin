@@ -183,6 +183,7 @@ function titleOf(item: SysConfig) {
   if (item.configKey === 'ai_review.reasoning_effort') return 'AI 推理等级'
   if (item.configKey === 'ai_review.review_model') return 'AI 复审模型'
   if (item.configKey === 'ai_review.review_reasoning_effort') return 'AI 复审推理等级'
+  if (item.configKey === 'ai_review.receipt_required_amount') return '大额回单核实金额'
   return item.configName || item.configKey
 }
 
@@ -207,6 +208,7 @@ function descOf(item: SysConfig) {
     || item.configKey === 'ai_review.reasoning_effort'
     || item.configKey === 'ai_review.review_model'
     || item.configKey === 'ai_review.review_reasoning_effort'
+    || item.configKey === 'ai_review.receipt_required_amount'
     || item.configKey === 'alipay_receipt.enabled'
     || item.configKey === 'alipay_receipt.gmail_address'
     || item.configKey === 'alipay_receipt.gmail_app_password'
@@ -231,6 +233,8 @@ function widgetOf(item: SysConfig) {
     || item.configKey === 'cashier.api_probe_alert_fail_rate'
     || item.configKey === 'cashier.api_probe_alert_min_samples'
     || item.configKey === 'ai_review.timeout_seconds'
+    || item.configKey === 'ai_review.receipt_required_amount'
+    || item.configKey === 'alipay_receipt.amount_tolerance'
   ) return 'number'
   if (item.configKey === 'ai_review.api_key') return 'password'
   if (item.configKey === 'ai_review.enabled' || item.configKey === 'ai_review.auto_approve') return 'switch'
@@ -261,6 +265,9 @@ function propsOf(item: SysConfig): Record<string, unknown> {
 function numberProps(item: SysConfig) {
   if (item.configKey === 'ai_review.timeout_seconds') {
     return { min: 10, max: 240, step: 1 }
+  }
+  if (item.configKey === 'ai_review.receipt_required_amount' || item.configKey === 'alipay_receipt.amount_tolerance') {
+    return { min: 0, step: 0.01, precision: 2 }
   }
   const p = propsOf(item)
   const fallbackMin = item.configKey === 'cashier.auto_blacklist_unpaid_count'
@@ -305,6 +312,7 @@ function unitOf(item: SysConfig) {
   if (typeof unit === 'string' && unit) return unit
   if (item.configKey === 'cashier.auto_blacklist_unpaid_count' || item.configKey === 'cashier.max_unfinished_orders') return '笔'
   if (item.configKey === 'ai_review.timeout_seconds') return '秒'
+  if (item.configKey === 'ai_review.receipt_required_amount' || item.configKey === 'alipay_receipt.amount_tolerance') return '元'
   return ''
 }
 
@@ -400,7 +408,7 @@ function templateHintOf(item: SysConfig): string {
     return '回单只命中一笔待审核订单时是否自动审核通过。通过后会在订单备注末尾追加流水号、付款人、金额和付款时间。付款人一致但收款账号、收款人、银行、账户类型、付款时间或金额不一致，且只对应一笔订单时，也会把该订单标为异常并推送进审单列表。核对通过但本开关关闭、或自动审核失败时，订单同样进入审单列表。和人工同时点审核时，先完成的生效，后到的会提示刷新。关闭后只留下核对记录，不自动通过，也不自动标异常'
   }
   if (item.configKey === 'alipay_receipt.amount_tolerance') {
-    return '回单金额允许比订单金额少的差额（元）。支付宝付款有优惠时实付会变少；其他信息都一致、且少付不超过该值时仍算一致，订单按订单金额入账，备注写明少了多少。0 表示金额须完全一致。银行卡回单的转账手续费不受此项影响，始终允许'
+    return '回单金额允许比订单金额少的差额（元）。支付宝付款有优惠时实付会变少；其他信息都一致、少付不超过该值，且凭证 AI 识别出的优惠正好等于少付金额时仍算一致，订单按订单金额入账，备注写明少了多少。凭证没识别到优惠、或未开启 AI 凭证分析时不放宽。0 表示金额须完全一致。银行卡回单的转账手续费不受此项影响，始终允许'
   }
   if (item.configKey === 'alipay_receipt.recommend') {
     return '开启后，需要上传凭证的收银台付款页会提示会员申请支付宝电子回单并发送到上方邮箱，方便加快审核。须同时开启回单自动核对并填写邮箱才生效。推荐发送回单不能代替上传付款截图'
@@ -409,7 +417,7 @@ function templateHintOf(item: SysConfig): string {
     return '开启后会员上传付款凭证时由 AI 识别截图，并与订单金额、收款人、时间等核对，结果显示在审单页供审核参考。须同时填写 AI 服务地址、密钥和模型才生效'
   }
   if (item.configKey === 'ai_review.auto_approve') {
-    return '须先开启「AI 凭证分析」。开启后核对全部通过且满足 AI 风控条件的订单自动通过；有疑点的订单标记异常并要求会员上传回单，未开启支付宝回单时交人工审核。AI 不会驳回订单'
+    return '须先开启「AI 凭证分析」。开启后核对全部通过且满足 AI 风控条件的订单自动通过；有疑点的订单标记异常并要求会员上传回单，未开启支付宝回单时交人工审核。订单金额达到「大额回单核实金额」时，即使核对通过也要求上传回单。AI 不会驳回订单'
   }
   if (item.configKey === 'ai_review.base_url') {
     return 'OpenAI 兼容接口地址，须为 https 公网地址，填到 /v1 为止，如 https://api.openai.com/v1。内网或本机地址会被拒绝。地址、密钥、模型都填写后 AI 凭证分析才生效'
@@ -431,6 +439,9 @@ function templateHintOf(item: SysConfig): string {
   }
   if (item.configKey === 'ai_review.review_reasoning_effort') {
     return '复审模型的推理等级，规则与「AI 推理等级」相同'
+  }
+  if (item.configKey === 'ai_review.receipt_required_amount') {
+    return 'AI 核对通过且风控条件都满足时，订单金额达到此值也不直接通过，改为要求会员上传支付宝电子回单，以回单上的真实付款金额为准。未开启支付宝回单时交人工审核。0 表示关闭'
   }
   if (item.configKey === 'cashier.base_url') {
     return '收银台 H5 域名根路径，用于拼接付款链接（商户下单响应 payData）。与本后台同项目时填后台域名，如 https://admin.example.com'

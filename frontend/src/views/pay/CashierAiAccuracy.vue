@@ -153,10 +153,14 @@
     </div>
 
     <el-dialog v-model="analysisVisible" title="当时的 AI 分析" width="640px">
-      <pre class="analysis-text">{{ analysisText || '无分析内容' }}</pre>
+      <CashierAiAnalysisText
+        :text="analysisText || '无分析内容'"
+        @compare="openSimilarCompare"
+      />
     </el-dialog>
     <ProofImageViewer ref="proofViewerRef" />
     <PayOrderDetail ref="detailDialogRef" />
+    <CashierSimilarProofDialog ref="similarProofRef" />
   </div>
 </template>
 
@@ -170,6 +174,8 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import VChart from 'vue-echarts'
 import PageTable from '@/components/common/PageTable.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
+import CashierAiAnalysisText from '@/components/order/CashierAiAnalysisText.vue'
+import CashierSimilarProofDialog from '@/components/order/CashierSimilarProofDialog.vue'
 import PayOrderDetail from '@/views/pay/PayOrderDetail.vue'
 import { cashierAiApi } from '@/api/cashierAi'
 import { payApi } from '@/api/pay'
@@ -216,8 +222,10 @@ const model = ref('')
 const stage = ref('')
 const analysisVisible = ref(false)
 const analysisText = ref('')
+const analysisOrderNo = ref('')
 const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
 const detailDialogRef = ref<InstanceType<typeof PayOrderDetail> | null>(null)
+const similarProofRef = ref<InstanceType<typeof CashierSimilarProofDialog> | null>(null)
 const proofUrls = ref<string[]>([])
 
 const modelOptions = computed(() =>
@@ -326,7 +334,13 @@ function openOrder(payOrderNo: string) {
 
 function openAnalysis(row: CashierAiReviewDisagreement) {
   analysisText.value = row.analysis || ''
+  analysisOrderNo.value = row.payOrderNo
   analysisVisible.value = true
+}
+
+function openSimilarCompare(orderNo: string) {
+  if (!analysisOrderNo.value) return
+  similarProofRef.value?.open(analysisOrderNo.value, orderNo)
 }
 
 function revokeProofs() {
