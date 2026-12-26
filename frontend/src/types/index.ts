@@ -3669,6 +3669,10 @@ export interface CashierUserBlacklist {
   source?: string | null
   createdBy?: string | null
   createdAt?: string
+  /** 拉黑付款方时一并关闭的未完成订单号 */
+  cancelledOrderNos?: string[] | null
+  /** 拉黑后未能自动关闭、需人工处理的订单号 */
+  cancelFailedOrderNos?: string[] | null
 }
 
 export interface CashierUserBlacklistQuery {

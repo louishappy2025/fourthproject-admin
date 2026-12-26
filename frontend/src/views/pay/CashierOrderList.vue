@@ -640,8 +640,11 @@ async function handleMarkScammer(row: PayOrder) {
   if (!(await confirmCashierPayerBlacklist(payer))) return
   blacklistingId.value = row.platformOrderNo
   try {
-    const ok = await blacklistCashierPayer(row)
-    if (ok) markPayerBlacklisted(row)
+    const closed = await blacklistCashierPayer(row)
+    if (closed) {
+      markPayerBlacklisted(row)
+      if (closed.cancelled.length) loadData()
+    }
   } finally {
     blacklistingId.value = null
   }

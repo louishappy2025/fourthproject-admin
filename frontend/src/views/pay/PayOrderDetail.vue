@@ -1172,10 +1172,11 @@ async function handleMarkScammer() {
   if (!(await confirmCashierPayerBlacklist(payer))) return
   blacklisting.value = true
   try {
-    const ok = await blacklistCashierPayer(current)
-    if (ok && order.value) {
+    const closed = await blacklistCashierPayer(current)
+    if (closed && order.value) {
       order.value.payerBlacklisted = true
       emit('refreshList')
+      if (closed.cancelled.includes(current.platformOrderNo)) await reload()
     }
   } finally {
     blacklisting.value = false

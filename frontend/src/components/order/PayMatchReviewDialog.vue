@@ -159,7 +159,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { payApi } from '@/api/pay'
 import { loadProofDisplayUrls, revokeProofUrls } from '@/utils/proofDisplay'
-import { cashierBlacklistApi } from '@/api/cashierBlacklist'
+import { blacklistCashierPayer, cashierPayerBlacklistCloseHint } from '@/utils/cashierPayerBlacklist'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
@@ -433,7 +433,7 @@ async function blacklistPayer() {
   let reason = ''
   try {
     const { value } = await ElMessageBox.prompt(
-      `确认将付款方「${payer}」加入黑名单？之后该付款方在此商户下无法继续支付。`,
+      `确认将付款方「${payer}」加入黑名单？之后该付款方在此商户下无法继续支付。${cashierPayerBlacklistCloseHint}。`,
       '拉黑付款方',
       {
         inputPlaceholder: '拉黑原因（可选）',
@@ -449,8 +449,14 @@ async function blacklistPayer() {
   }
   blacklisting.value = true
   try {
-    await cashierBlacklistApi.blacklistFromOrder(platformOrderNo, reason || undefined)
-    ElMessage.success(`已将 ${payer} 加入黑名单`)
+    const closed = await blacklistCashierPayer({ platformOrderNo, payerUserName: payer }, reason || undefined)
+    if (!closed) return
+    if (closed.cancelled.includes(platformOrderNo)) {
+      visible.value = false
+      emit('success')
+    } else if (closed.cancelled.length) {
+      emit('success')
+    }
   } finally {
     blacklisting.value = false
   }
