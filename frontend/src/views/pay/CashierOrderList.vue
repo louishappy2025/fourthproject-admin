@@ -210,6 +210,7 @@
                 <div v-if="row.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(row.payerStats.firstSuccessAt) }}</div>
               </div>
               <div class="payer-stats">最近3笔回单 <PayerRecentReceipts :uploaded="row.payerRecentReceiptUploaded" :orders="row.payerRecentOrders" /></div>
+              <CashierBehaviorHints :hints="row.behaviorHints" compact />
             </div>
           </template>
         </el-table-column>
@@ -401,6 +402,7 @@ import PayOrderDetail from './PayOrderDetail.vue'
 import PayMatchReviewDialog from '@/components/order/PayMatchReviewDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import PayerNameBlacklistHint from '@/components/order/PayerNameBlacklistHint.vue'
+import CashierBehaviorHints from '@/components/order/CashierBehaviorHints.vue'
 import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'

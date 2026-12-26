@@ -80,6 +80,7 @@
         </div>
         <div class="review-card-line"><span>创建时间</span><strong>{{ formatProofTime(row.createdAt) }}</strong></div>
         <div class="review-card-line"><span>上传凭证时间</span><strong>{{ row.matchProofAt ? formatProofTime(row.matchProofAt) : '未上传' }}</strong></div>
+        <CashierBehaviorHints v-if="row.behaviorHints?.length" :hints="row.behaviorHints" show-label />
         <el-button
           v-if="row.cashierUrl"
           class="review-card-btn"
@@ -175,6 +176,7 @@
                 <div v-if="row.payerStats.firstSuccessAt">首次成功 {{ formatCashierStatsTime(row.payerStats.firstSuccessAt) }}</div>
               </div>
               <div class="payer-stats">最近3笔回单 <PayerRecentReceipts :uploaded="row.payerRecentReceiptUploaded" :orders="row.payerRecentOrders" /></div>
+              <CashierBehaviorHints :hints="row.behaviorHints" compact />
             </div>
           </template>
         </el-table-column>
@@ -230,6 +232,7 @@ import CashierAiBadge from '@/components/order/CashierAiBadge.vue'
 import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import PayerNameBlacklistHint from '@/components/order/PayerNameBlacklistHint.vue'
+import CashierBehaviorHints from '@/components/order/CashierBehaviorHints.vue'
 import StatusTag from './components/StatusTag.vue'
 import { payApi } from '@/api/pay'
 import { BACKGROUND_REQUEST_HEADER, getApiBaseUrl, runInBackground } from '@/api/http'

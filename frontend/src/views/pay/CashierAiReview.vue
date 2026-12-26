@@ -211,6 +211,22 @@
             value-format="HH:mm"
             placeholder="选择时间"
           />
+          <el-select
+            v-else-if="param.kind === 'OPTIONS'"
+            v-model="riskOptions[param.key]"
+            multiple
+            collapse-tags
+            collapse-tags-tooltip
+            placeholder="请选择"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="item in param.options || []"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
           <el-input v-else v-model="riskTexts[param.key]" />
         </el-form-item>
         <el-form-item label="启用">
@@ -493,6 +509,7 @@ const riskNumbers = reactive<Record<string, number | undefined>>({})
 const riskTexts = reactive<Record<string, string>>({})
 const riskTimes = reactive<Record<string, string>>({})
 const riskMerchantIds = ref<number[]>([])
+const riskOptions = reactive<Record<string, string[]>>({})
 
 const previewVisible = ref(false)
 const previewUrl = ref('')
@@ -1054,10 +1071,13 @@ async function confirmImport() {
   }
 }
 
+const DEFAULT_BEHAVIOR_HINTS = ['page_not_opened', 'no_page_events', 'never_left', 'short_away']
+
 function resetRiskParams() {
   for (const key of Object.keys(riskNumbers)) delete riskNumbers[key]
   for (const key of Object.keys(riskTexts)) delete riskTexts[key]
   for (const key of Object.keys(riskTimes)) delete riskTimes[key]
+  for (const key of Object.keys(riskOptions)) delete riskOptions[key]
   riskMerchantIds.value = []
 }
 
@@ -1073,6 +1093,12 @@ function fillRiskParams(type: CashierAiRiskRuleType | null, params?: Record<stri
       riskMerchantIds.value = Array.isArray(raw) ? raw.map(item => Number(item)).filter(item => Number.isFinite(item)) : []
     } else if (param.kind === 'TIME') {
       riskTimes[param.key] = typeof raw === 'string' ? raw : ''
+    } else if (param.kind === 'OPTIONS') {
+      const allowed = new Set((param.options || []).map(item => item.value))
+      const picked = Array.isArray(raw) ? raw.map(item => String(item)).filter(item => allowed.has(item)) : []
+      riskOptions[param.key] = picked.length
+        ? picked
+        : (type.ruleType === 'behavior_hints' && !params ? DEFAULT_BEHAVIOR_HINTS.filter(item => allowed.has(item)) : [])
     } else {
       riskTexts[param.key] = raw == null ? '' : String(raw)
     }
@@ -1129,6 +1155,13 @@ function buildRiskParams(): Record<string, unknown> | null {
         return null
       }
       params[param.key] = value
+    } else if (param.kind === 'OPTIONS') {
+      const picked = (riskOptions[param.key] || []).filter(Boolean)
+      if (!picked.length) {
+        ElMessage.warning(`请至少选择一项${param.label}`)
+        return null
+      }
+      params[param.key] = picked
     } else {
       params[param.key] = riskTexts[param.key] || ''
     }
@@ -1181,6 +1214,10 @@ function riskParamText(row: CashierAiRiskRule) {
     if (param.kind === 'MERCHANT_IDS' && Array.isArray(raw)) {
       const names = raw.map((id) => merchantOptions.value.find(item => item.id === Number(id))?.merchantName || String(id))
       return `${param.label}：${names.join('、') || '-'}`
+    }
+    if (param.kind === 'OPTIONS' && Array.isArray(raw)) {
+      const labels = raw.map((value) => param.options?.find(item => item.value === value)?.label || String(value))
+      return `${param.label}：${labels.join('、') || '-'}`
     }
     return `${param.label}：${raw == null || raw === '' ? '-' : String(raw)}`
   }).join('；')

@@ -88,6 +88,12 @@ export interface CashierUserStats {
   firstSuccessAt?: string | null
 }
 
+/** 会员首次上传凭证前的可疑行为提示 */
+export interface CashierBehaviorHint {
+  code: string
+  text: string
+}
+
 /** 同一商户下、本单之前最近 3 笔已上传凭证的收银台订单 */
 export interface PayerRecentOrder {
   platformOrderNo: string
@@ -459,6 +465,8 @@ export interface PayOrder {
   matchProofImages?: MatchProofImage[] | null
   /** 凭证提交时间，审单队列按此升序 */
   matchProofAt?: string | null
+  /** 会员首次上传凭证前的可疑行为提示；没有可疑行为为空数组，不适用时为 null */
+  behaviorHints?: CashierBehaviorHint[] | null
   /** 响应生成时已等待的秒数，前端按 serverNow 本地递增 */
   reviewWaitingSeconds?: number | null
   matchExpireAt?: string | null
@@ -2622,12 +2630,19 @@ export interface CashierAiRuleImportConfirmRule {
   images?: CashierAiRuleImportImageRef[]
 }
 
-export type CashierAiRiskParamKind = 'AMOUNT' | 'COUNT' | 'CONFIDENCE' | 'MERCHANT_IDS' | 'TIME'
+export type CashierAiRiskParamKind = 'AMOUNT' | 'COUNT' | 'CONFIDENCE' | 'MERCHANT_IDS' | 'TIME' | 'OPTIONS'
+
+export interface CashierAiRiskParamOption {
+  value: string
+  label: string
+}
 
 export interface CashierAiRiskParamDef {
   key: string
   label: string
   kind: CashierAiRiskParamKind | string
+  /** 仅 OPTIONS 有值 */
+  options?: CashierAiRiskParamOption[] | null
 }
 
 export interface CashierAiRiskRuleType {

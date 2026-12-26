@@ -77,6 +77,10 @@
           <div v-if="order.createdAt" class="review-row"><span>创建时间</span><strong>{{ formatCashierStatsTime(order.createdAt) }}</strong></div>
           <div v-if="order.createdAt" class="review-row"><span>上传回单花费时间</span><strong>{{ proofSpend }}</strong></div>
           <div class="review-row"><span>上传凭证时间</span><strong>{{ order.matchProofAt ? formatCashierStatsTime(order.matchProofAt) : '未上传' }}</strong></div>
+          <div v-if="order.behaviorHints?.length" class="review-row behavior-hints-row">
+            <span>可疑行为</span>
+            <CashierBehaviorHints :hints="order.behaviorHints" />
+          </div>
           <CashierAiAnalysis
             :order="order"
             :can-retry="canRetryAi"
@@ -173,6 +177,7 @@ import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReaso
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import PayerNameBlacklistHint from '@/components/order/PayerNameBlacklistHint.vue'
+import CashierBehaviorHints from '@/components/order/CashierBehaviorHints.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import CashierAiAnalysis from '@/components/order/CashierAiAnalysis.vue'
 import type { CashierUserStats, PayOrder } from '@/types'
@@ -538,6 +543,7 @@ defineExpose({ open })
   color: #334155;
 }
 .review-row > span { white-space: nowrap; }
+.behavior-hints-row { align-items: flex-start; }
 .review-row strong { color: #0f172a; font-size: 16px; font-weight: 650; word-break: break-all; }
 .review-row strong.cancel-count { color: #b45309; }
 .review-row .emph { font-size: 18px; font-weight: 700; }

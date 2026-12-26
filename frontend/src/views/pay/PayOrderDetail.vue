@@ -178,6 +178,10 @@
             <div v-if="(order.withdrawCashierCancelCount ?? 0) > 0" class="detail-row"><span class="label">取消撮合</span><span class="value cancel-count">{{ order.withdrawCashierCancelCount }} 次</span></div>
             </template>
             <div class="detail-row"><span class="label">上传凭证时间</span><span class="value">{{ order.matchProofAt ? formatCashierStatsTime(order.matchProofAt) : '未上传' }}</span></div>
+            <div v-if="order.behaviorHints?.length" class="detail-row col">
+              <span class="label">可疑行为</span>
+              <CashierBehaviorHints :hints="order.behaviorHints" />
+            </div>
             <CashierAiAnalysis
               :order="order"
               :can-retry="canRetryAi"
@@ -586,6 +590,7 @@ import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import PayerRecentReceipts from '@/components/order/PayerRecentReceipts.vue'
 import PayerNameBlacklistHint from '@/components/order/PayerNameBlacklistHint.vue'
+import CashierBehaviorHints from '@/components/order/CashierBehaviorHints.vue'
 import CashierAbnormalReasonDialog from '@/components/order/CashierAbnormalReasonDialog.vue'
 import CashierRejectDialog from '@/components/order/CashierRejectDialog.vue'
 import CashierProofUploadDialog from '@/components/order/CashierProofUploadDialog.vue'
