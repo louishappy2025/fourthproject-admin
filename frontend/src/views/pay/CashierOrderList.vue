@@ -137,7 +137,7 @@
           <el-tooltip content="按下单时间统计" placement="top" :show-after="200">
             <span>骗单 <em>{{ stats.scam?.count ?? 0 }}</em> 笔（骗单率 {{ formatScamRate(stats.scamRate) }}）</span>
           </el-tooltip>
-          <span>损失 <em class="amount-text">{{ formatMoney(stats.scam?.totalAmount ?? 0) }}</em> / {{ stats.scam?.count ?? 0 }} 笔</span>
+          <span>损失 <em class="amount-text">{{ formatMoney(stats.scamLoss?.totalAmount ?? 0) }}</em> / {{ stats.scamLoss?.count ?? 0 }} 笔</span>
           <span>回单完成 <em>{{ stats.successReceipt?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successReceiptRate) }}）</span>
           <span>凭证完成 <em>{{ stats.successProof?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successProofRate) }}）</span>
           <el-tooltip placement="bottom" :show-after="200">
@@ -696,7 +696,7 @@ function markPayerBlacklisted(row: PayOrder) {
   for (const item of list.value) {
     if (cashierScammerPayer(item) === payer && item.merchantId === row.merchantId) {
       item.payerBlacklisted = true
-      if (item.status === 'success') item.scamMarkedAt = item.scamMarkedAt || markedAt
+      if (item.status === 'success' || item.status === 'reversed') item.scamMarkedAt = item.scamMarkedAt || markedAt
     }
   }
 }

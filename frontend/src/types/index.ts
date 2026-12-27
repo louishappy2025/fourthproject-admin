@@ -633,9 +633,11 @@ export interface CashierOrderStats {
   failedNoMatch?: CashierOrderStatsGroup | null
   /** 收款成功订单平均处理时长（秒）；无成功订单时为 null */
   avgSuccessSeconds?: number | null
-  /** 收款成功且被点过「骗子」的订单，是 success 的子集；totalAmount 为损失金额 */
+  /** 被点过「骗子」的收银台订单，含成功后已冲正的；按下单时间统计 */
   scam?: CashierOrderStatsGroup | null
-  /** 骗单率（百分比，两位小数）；无成功订单时为 0 */
+  /** scam 中仍为收款成功的部分；已冲正的不算损失 */
+  scamLoss?: CashierOrderStatsGroup | null
+  /** 骗单率（百分比，两位小数）；分子含已冲正骗单，分母为当前仍成功笔数；无成功订单时为 0 */
   scamRate?: number | null
   /** 回单完成，是 success 的子集 */
   successReceipt?: CashierOrderStatsGroup | null
@@ -1053,7 +1055,7 @@ export interface Merchant {
   todaySuccessAmount?: number
   todayPlatformIncome?: number
   last1hSuccessRate?: number
-  /** 今日收银台成功订单中被点「骗子」的笔数 */
+  /** 今日收银台成功订单（含成功后已冲正的）中被点「骗子」的笔数 */
   todayScamCount?: number | null
   /** 今日骗单率（百分比，两位小数） */
   todayScamRate?: number | null
@@ -2399,6 +2401,7 @@ export interface PayDailySummary {
   agentCommission?: number
   merchantIncome?: number
   cashierSuccessCount?: number
+  /** 收银台成功订单（含成功后已冲正的）中被点「骗子」的笔数 */
   scamCount?: number
   scamRate?: number
 }
@@ -2424,6 +2427,7 @@ export interface PayDailyRow {
   agentCommission?: number
   merchantIncome?: number
   cashierSuccessCount?: number
+  /** 收银台成功订单（含成功后已冲正的）中被点「骗子」的笔数 */
   scamCount?: number
   scamRate?: number
 }
