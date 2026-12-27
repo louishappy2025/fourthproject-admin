@@ -633,7 +633,7 @@ export interface CashierOrderStats {
   failedNoMatch?: CashierOrderStatsGroup | null
   /** 收款成功订单平均处理时长（秒）；无成功订单时为 null */
   avgSuccessSeconds?: number | null
-  /** 收款成功且被点过「骗子」的订单，是 success 的子集 */
+  /** 收款成功且被点过「骗子」的订单，是 success 的子集；totalAmount 为损失金额 */
   scam?: CashierOrderStatsGroup | null
   /** 骗单率（百分比，两位小数）；无成功订单时为 0 */
   scamRate?: number | null

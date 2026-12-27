@@ -137,6 +137,7 @@
           <el-tooltip content="按下单时间统计" placement="top" :show-after="200">
             <span>骗单 <em>{{ stats.scam?.count ?? 0 }}</em> 笔（骗单率 {{ formatScamRate(stats.scamRate) }}）</span>
           </el-tooltip>
+          <span>损失 <em class="amount-text">{{ formatMoney(stats.scam?.totalAmount ?? 0) }}</em> / {{ stats.scam?.count ?? 0 }} 笔</span>
           <span>回单完成 <em>{{ stats.successReceipt?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successReceiptRate) }}）</span>
           <span>凭证完成 <em>{{ stats.successProof?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successProofRate) }}）</span>
           <el-tooltip placement="bottom" :show-after="200">
