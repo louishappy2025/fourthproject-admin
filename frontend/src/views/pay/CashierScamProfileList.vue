@@ -4,7 +4,7 @@
       <h2>骗子画像</h2>
     </div>
 
-    <p class="page-desc">点击「骗子」拉黑后，系统会分析该会员最近 7 天的订单和行为，生成骗子画像。分析通常几十秒内完成。未配置 AI 服务时不会生成画像，拉黑仍然生效。</p>
+    <p class="page-desc">点击「骗子」拉黑后，系统会分析该会员最近 7 天的订单和行为，生成骗子画像。分析通常几十秒内完成。未配置 AI 服务时不会生成画像，拉黑仍然生效。生成日期按点「骗子」的时间筛选；收银台订单统计里的骗单按下单时间计算。解除拉黑后，该会员的画像会一并删除。</p>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
       <el-form-item label="商户">
@@ -134,7 +134,7 @@
 
 <script setup lang="ts">
 defineOptions({ name: 'CashierScamProfileList' })
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
@@ -328,10 +328,18 @@ watch(detailVisible, (visible) => {
   }
 })
 
+let profileListReady = false
+
 onMounted(() => {
   void loadMerchants()
   void loadData()
   openFromQuery()
+  profileListReady = true
+})
+
+onActivated(() => {
+  if (!profileListReady) return
+  void loadData()
 })
 
 onBeforeUnmount(() => { stopPoll() })

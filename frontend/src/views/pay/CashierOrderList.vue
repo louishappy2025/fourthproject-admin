@@ -134,7 +134,9 @@
       <div class="order-stat-card order-stat-card--successBreakdown">
         <div class="order-stat-title">成功构成</div>
         <div class="order-stat-metrics">
-          <span>骗单 <em>{{ stats.scam?.count ?? 0 }}</em> 笔（骗单率 {{ formatScamRate(stats.scamRate) }}）</span>
+          <el-tooltip content="按下单时间统计" placement="top" :show-after="200">
+            <span>骗单 <em>{{ stats.scam?.count ?? 0 }}</em> 笔（骗单率 {{ formatScamRate(stats.scamRate) }}）</span>
+          </el-tooltip>
           <span>回单完成 <em>{{ stats.successReceipt?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successReceiptRate) }}）</span>
           <span>凭证完成 <em>{{ stats.successProof?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successProofRate) }}）</span>
           <el-tooltip placement="bottom" :show-after="200">

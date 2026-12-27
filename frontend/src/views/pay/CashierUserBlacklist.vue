@@ -8,7 +8,7 @@
       </div>
     </div>
 
-    <p class="page-desc">拉黑后，该付款方在收银台点开始支付时会被拒绝，并提示联系客服。连续多笔超时或取消后再发起支付时，系统会按「连续未付款自动拉黑」自动加入。删除后，连续未付款从删除时重新计算。</p>
+    <p class="page-desc">拉黑后，该付款方在收银台点开始支付时会被拒绝，并提示联系客服。连续多笔超时或取消后再发起支付时，系统会按「连续未付款自动拉黑」自动加入。删除后，连续未付款从删除时重新计算，该会员的骗单标记会清除，骗子画像也会一并删除。</p>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
       <el-form-item label="商户">
@@ -256,7 +256,7 @@ async function handleReasonSave() {
 
 async function handleDelete(row: CashierUserBlacklist) {
   await ElMessageBox.confirm(
-    `确认将付款方「${row.userName}」移出黑名单？删除后连续未付款从现在重新计算，该会员的骗单标记也会清除。`,
+    `确认将付款方「${row.userName}」移出黑名单？删除后连续未付款从现在重新计算，该会员的骗单标记会清除，骗子画像也会一并删除。`,
     '删除确认',
     { type: 'warning' },
   )
