@@ -51,7 +51,7 @@ export async function confirmCashierPayerBlacklist(order: CashierScammerOrder) {
   const payer = cashierScammerPayer(order)
   const action = cashierScammerAction(order)
   const message = action === 'mark_scam'
-    ? '该用户已在黑名单，确定把本单标为骗单？'
+    ? '该用户已在黑名单，确定把他的成功订单标为骗单？'
     : action === 'close'
       ? `该用户已在黑名单，确定关闭本单？${CLOSE_UNFINISHED_HINT}。`
       : `确定将 ${payer} 加入黑名单？${CLOSE_UNFINISHED_HINT}。`
@@ -67,22 +67,32 @@ export async function confirmCashierPayerBlacklist(order: CashierScammerOrder) {
   }
 }
 
+function scamMarkedCountOf(result?: Pick<CashierUserBlacklist, 'scamMarkedCount'> | null) {
+  const count = Number(result?.scamMarkedCount)
+  return Number.isFinite(count) && count > 0 ? count : 0
+}
+
 export function notifyCashierPayerBlacklistResult(
   payer: string,
-  result?: Pick<CashierUserBlacklist, 'cancelledOrderNos' | 'cancelFailedOrderNos' | 'scamProfileId' | 'alreadyBlacklisted'> | null,
+  result?: Pick<CashierUserBlacklist, 'cancelledOrderNos' | 'cancelFailedOrderNos' | 'scamProfileId' | 'alreadyBlacklisted' | 'scamMarkedCount'> | null,
   options?: { markedScam?: boolean },
 ) {
   const cancelled = cashierBlacklistOrderNos(result?.cancelledOrderNos)
   const failed = cashierBlacklistOrderNos(result?.cancelFailedOrderNos)
   const alreadyBlacklisted = result?.alreadyBlacklisted === true
+  const markedCount = scamMarkedCountOf(result)
+  const markedText = markedCount > 0 ? `${markedCount} 笔成功订单已标为骗单` : ''
   if (alreadyBlacklisted && options?.markedScam) {
-    ElMessage.success(cancelled.length ? `已标记为骗单，并关闭 ${cancelled.length} 笔未完成订单` : '已标记为骗单')
+    const base = markedText || '已标记为骗单'
+    ElMessage.success(cancelled.length ? `${base}，并关闭 ${cancelled.length} 笔未完成订单` : base)
   } else if (alreadyBlacklisted) {
-    ElMessage.success(cancelled.length ? `已关闭 ${cancelled.length} 笔未完成订单` : '已处理该黑名单用户的订单')
+    const base = cancelled.length ? `已关闭 ${cancelled.length} 笔未完成订单` : '已处理该黑名单用户的订单'
+    ElMessage.success(markedText ? `${base}，${markedText}` : base)
   } else if (cancelled.length) {
-    ElMessage.success(`已将 ${payer} 加入黑名单，并关闭 ${cancelled.length} 笔未完成订单`)
+    const base = `已将 ${payer} 加入黑名单，并关闭 ${cancelled.length} 笔未完成订单`
+    ElMessage.success(markedText ? `${base}，${markedText}` : base)
   } else {
-    ElMessage.success(`已将 ${payer} 加入黑名单`)
+    ElMessage.success(markedText ? `已将 ${payer} 加入黑名单，${markedText}` : `已将 ${payer} 加入黑名单`)
   }
   if (failed.length) {
     ElMessage.warning(`以下订单未能自动关闭，请手动处理：${failed.join('、')}`)

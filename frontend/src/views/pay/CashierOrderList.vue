@@ -689,9 +689,11 @@ function viewDetail(platformOrderNo: string) {
 function markPayerBlacklisted(row: PayOrder) {
   const payer = cashierScammerPayer(row)
   if (!payer) return
+  const markedAt = new Date().toISOString()
   for (const item of list.value) {
     if (cashierScammerPayer(item) === payer && item.merchantId === row.merchantId) {
       item.payerBlacklisted = true
+      if (item.status === 'success') item.scamMarkedAt = item.scamMarkedAt || markedAt
     }
   }
 }
@@ -704,7 +706,6 @@ async function handleMarkScammer(row: PayOrder) {
     const closed = await blacklistCashierPayer(row)
     if (closed) {
       markPayerBlacklisted(row)
-      if (row.status === 'success') row.scamMarkedAt = row.scamMarkedAt || new Date().toISOString()
       loadData()
     }
   } finally {

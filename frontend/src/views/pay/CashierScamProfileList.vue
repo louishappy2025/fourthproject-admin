@@ -48,6 +48,12 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
+        <el-table-column label="订单状态" width="110" align="center">
+          <template #default="{ row }">
+            <StatusTag v-if="row.triggerOrderStatus" :status="row.triggerOrderStatus" :status-name="row.triggerOrderStatusName" />
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="statusTag(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
@@ -82,6 +88,7 @@
           <p v-if="detail.triggerOrderNo" class="detail-line">
             触发订单：
             <el-button text type="primary" size="small" @click="openOrder(detail.triggerOrderNo)">{{ detail.triggerOrderNo }}</el-button>
+            <StatusTag v-if="detail.triggerOrderStatus" :status="detail.triggerOrderStatus" :status-name="detail.triggerOrderStatusName" />
           </p>
           <div v-if="isAnalyzing(detail)" class="analyzing-box">
             <el-icon class="is-loading"><Loading /></el-icon>
@@ -134,6 +141,7 @@ import { Loading } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import PayOrderDetail from '@/views/pay/PayOrderDetail.vue'
+import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { cashierScamApi } from '@/api/cashierScam'
 import { payMerchantApi } from '@/api/merchant'
 import { runInBackground } from '@/api/http'
@@ -341,7 +349,15 @@ onBeforeUnmount(() => { stopPoll() })
   font-size: 13px;
   color: #334155;
 }
-.detail-line { margin: 0 0 12px; font-size: 13px; color: #334155; }
+.detail-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #334155;
+}
 .analyzing-box {
   display: flex;
   align-items: center;

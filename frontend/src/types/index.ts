@@ -2753,6 +2753,10 @@ export interface CashierScamProfile {
   userName: string
   blacklistId?: number | null
   triggerOrderNo?: string | null
+  /** 触发订单当前状态码；订单已不存在时为 null */
+  triggerOrderStatus?: string | null
+  /** 触发订单当前状态中文名；订单已不存在时为 null */
+  triggerOrderStatusName?: string | null
   status: CashierScamProfileStatus | string
   model?: string | null
   summary?: string | null
@@ -3811,6 +3815,8 @@ export interface CashierUserBlacklist {
   scamProfileId?: number | null
   /** 点击前付款方是否已在黑名单 */
   alreadyBlacklisted?: boolean | null
+  /** 本次新标为骗单的成功订单笔数；没有成功订单或都已标记过时为 0 */
+  scamMarkedCount?: number | null
 }
 
 export interface CashierUserBlacklistQuery {
