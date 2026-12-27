@@ -633,11 +633,11 @@ export interface CashierOrderStats {
   failedNoMatch?: CashierOrderStatsGroup | null
   /** 收款成功订单平均处理时长（秒）；无成功订单时为 null */
   avgSuccessSeconds?: number | null
-  /** 被点过「骗子」的收银台订单，含成功后已冲正的；按下单时间统计 */
+  /** 被点过「骗子」的收银台订单，含成功、已冲正、点骗子时关闭的失败单；按下单时间统计 */
   scam?: CashierOrderStatsGroup | null
-  /** scam 中仍为收款成功的部分；已冲正的不算损失 */
+  /** scam 中仍为收款成功的部分；已冲正和被关闭的失败单不算损失 */
   scamLoss?: CashierOrderStatsGroup | null
-  /** 骗单率（百分比，两位小数）；分子含已冲正骗单，分母为当前仍成功笔数；无成功订单时为 0 */
+  /** 骗单率（百分比，两位小数）；分子为全部骗单，分母为当前仍成功笔数，可能超过 100%；无成功订单时为 0 */
   scamRate?: number | null
   /** 回单完成，是 success 的子集 */
   successReceipt?: CashierOrderStatsGroup | null
@@ -1055,7 +1055,7 @@ export interface Merchant {
   todaySuccessAmount?: number
   todayPlatformIncome?: number
   last1hSuccessRate?: number
-  /** 今日收银台成功订单（含成功后已冲正的）中被点「骗子」的笔数 */
+  /** 今日被点「骗子」标记的收银台订单笔数，含成功、已冲正、点骗子时关闭的失败单 */
   todayScamCount?: number | null
   /** 今日骗单率（百分比，两位小数） */
   todayScamRate?: number | null
@@ -2401,7 +2401,7 @@ export interface PayDailySummary {
   agentCommission?: number
   merchantIncome?: number
   cashierSuccessCount?: number
-  /** 收银台成功订单（含成功后已冲正的）中被点「骗子」的笔数 */
+  /** 被点「骗子」标记的收银台订单笔数，含成功、已冲正、点骗子时关闭的失败单 */
   scamCount?: number
   scamRate?: number
 }
@@ -2427,7 +2427,7 @@ export interface PayDailyRow {
   agentCommission?: number
   merchantIncome?: number
   cashierSuccessCount?: number
-  /** 收银台成功订单（含成功后已冲正的）中被点「骗子」的笔数 */
+  /** 被点「骗子」标记的收银台订单笔数，含成功、已冲正、点骗子时关闭的失败单 */
   scamCount?: number
   scamRate?: number
 }
@@ -2783,6 +2783,8 @@ export interface CashierScamProfileQuery {
   userName?: string
   merchantId?: number
   status?: string
+  /** 触发订单当前状态，如 success / reversed / failed / pending_review */
+  orderStatus?: string
   from?: string
   to?: string
 }
@@ -3819,7 +3821,7 @@ export interface CashierUserBlacklist {
   scamProfileId?: number | null
   /** 点击前付款方是否已在黑名单 */
   alreadyBlacklisted?: boolean | null
-  /** 本次新标为骗单的成功订单笔数；没有成功订单或都已标记过时为 0 */
+  /** 本次新标为骗单的笔数：成功 / 已冲正、本次关闭的订单、被点的已失败订单；已标记过的不计 */
   scamMarkedCount?: number | null
 }
 

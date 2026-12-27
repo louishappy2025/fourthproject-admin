@@ -696,7 +696,13 @@ function markPayerBlacklisted(row: PayOrder) {
   for (const item of list.value) {
     if (cashierScammerPayer(item) === payer && item.merchantId === row.merchantId) {
       item.payerBlacklisted = true
-      if (item.status === 'success' || item.status === 'reversed') item.scamMarkedAt = item.scamMarkedAt || markedAt
+      if (
+        item.status === 'success'
+        || item.status === 'reversed'
+        || item.platformOrderNo === row.platformOrderNo
+      ) {
+        item.scamMarkedAt = item.scamMarkedAt || markedAt
+      }
     }
   }
 }

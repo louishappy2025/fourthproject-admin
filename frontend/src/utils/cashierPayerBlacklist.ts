@@ -81,7 +81,7 @@ export function notifyCashierPayerBlacklistResult(
   const failed = cashierBlacklistOrderNos(result?.cancelFailedOrderNos)
   const alreadyBlacklisted = result?.alreadyBlacklisted === true
   const markedCount = scamMarkedCountOf(result)
-  const markedText = markedCount > 0 ? `${markedCount} 笔成功订单已标为骗单` : ''
+  const markedText = markedCount > 0 ? `${markedCount} 笔订单已标为骗单` : ''
   if (alreadyBlacklisted && options?.markedScam) {
     const base = markedText || '已标记为骗单'
     ElMessage.success(cancelled.length ? `${base}，并关闭 ${cancelled.length} 笔未完成订单` : base)

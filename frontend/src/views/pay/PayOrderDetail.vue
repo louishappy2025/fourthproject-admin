@@ -1187,7 +1187,7 @@ async function handleMarkScammer() {
     const closed = await blacklistCashierPayer(current)
     if (closed && order.value) {
       order.value.payerBlacklisted = true
-      if (current.status === 'success' || current.status === 'reversed') order.value.scamMarkedAt = order.value.scamMarkedAt || new Date().toISOString()
+      order.value.scamMarkedAt = order.value.scamMarkedAt || new Date().toISOString()
       emit('refreshList')
       if (closed.cancelled.includes(current.platformOrderNo)) await reload()
     }

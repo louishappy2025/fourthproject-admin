@@ -15,9 +15,14 @@
       <el-form-item label="付款方">
         <el-input v-model="query.userName" placeholder="付款方标识" clearable style="width: 200px" />
       </el-form-item>
-      <el-form-item label="状态">
+      <el-form-item label="分析状态">
         <el-select v-model="query.status" placeholder="全部" clearable style="width: 140px">
           <el-option v-for="item in STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="订单状态">
+        <el-select v-model="query.orderStatus" placeholder="全部" clearable style="width: 140px">
+          <el-option v-for="item in ORDER_STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="生成日期">
@@ -146,6 +151,7 @@ import { cashierScamApi } from '@/api/cashierScam'
 import { payMerchantApi } from '@/api/merchant'
 import { runInBackground } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import { businessToday } from '@/utils/settlement'
 import type { CashierScamProfile, CashierScamProfileQuery, MerchantOption } from '@/types'
 
 const STATUS_OPTIONS = [
@@ -154,6 +160,19 @@ const STATUS_OPTIONS = [
   { value: 'done', label: '已完成' },
   { value: 'failed', label: '失败' },
 ] as const
+
+const ORDER_STATUS_OPTIONS = [
+  { value: 'success', label: '成功' },
+  { value: 'reversed', label: '已冲正' },
+  { value: 'failed', label: '失败' },
+  { value: 'pending_review', label: '待审核' },
+] as const
+
+function todayDateOnlyRange(): [string, string] {
+  const today = businessToday()
+  const ymd = `${today.year}-${String(today.month).padStart(2, '0')}-${String(today.day).padStart(2, '0')}`
+  return [ymd, ymd]
+}
 
 const authStore = useAuthStore()
 const route = useRoute()
@@ -164,8 +183,8 @@ const list = ref<CashierScamProfile[]>([])
 const total = ref(0)
 const loading = ref(false)
 const merchantOptions = ref<MerchantOption[]>([])
-const query = reactive<CashierScamProfileQuery>({ pageNumber: 1, pageSize: 20, userName: '', status: undefined })
-const dateRange = ref<[string, string] | null>(null)
+const query = reactive<CashierScamProfileQuery>({ pageNumber: 1, pageSize: 20, userName: '', status: undefined, orderStatus: undefined })
+const dateRange = ref<[string, string] | null>(todayDateOnlyRange())
 
 const detailVisible = ref(false)
 const detailLoading = ref(false)
@@ -228,6 +247,7 @@ async function loadData() {
       merchantId: query.merchantId || undefined,
       userName: userName || undefined,
       status: query.status || undefined,
+      orderStatus: query.orderStatus || undefined,
       from: from || undefined,
       to: to || undefined,
     })
@@ -245,7 +265,8 @@ function onReset() {
   query.merchantId = undefined
   query.userName = ''
   query.status = undefined
-  dateRange.value = null
+  query.orderStatus = undefined
+  dateRange.value = todayDateOnlyRange()
   loadData()
 }
 function onPageChange(page: number, size: number) { query.pageNumber = page; query.pageSize = size; loadData() }
