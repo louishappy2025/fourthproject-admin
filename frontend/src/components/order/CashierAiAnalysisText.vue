@@ -4,7 +4,7 @@
       v-for="(line, index) in lines"
       :key="index"
       class="cashier-ai-line"
-      :class="{ 'is-hint': isCashierAiHintLine(line) }"
+      :class="cashierAiLineClass(line)"
     >
       <template v-for="(part, partIndex) in splitCashierAiAnalysisLine(line)" :key="partIndex">
         <button
@@ -21,7 +21,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { cashierAiAnalysisLines, isCashierAiHintLine, splitCashierAiAnalysisLine } from '@/utils/cashierAi'
+import { cashierAiAnalysisLines, cashierAiLineClass, splitCashierAiAnalysisLine } from '@/utils/cashierAi'
 
 const props = defineProps<{ text: string }>()
 defineEmits<{ compare: [orderNo: string] }>()
@@ -41,6 +41,9 @@ const lines = computed(() => cashierAiAnalysisLines(props.text))
   white-space: pre-wrap;
   word-break: break-word;
 }
+.cashier-ai-line.is-fail { color: #e5484d; }
+.cashier-ai-line.is-unknown { color: #c2410c; }
+.cashier-ai-line.is-pass { color: #15803d; }
 .cashier-ai-line.is-hint {
   margin-top: 8px;
   padding: 8px 10px;

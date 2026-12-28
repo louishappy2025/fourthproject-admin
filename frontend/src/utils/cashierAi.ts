@@ -105,6 +105,16 @@ export function isCashierAiHintLine(line: string): boolean {
   return line.trimStart().startsWith('ⓘ')
 }
 
+/** 按行首符号给 AI 分析逐行着色。历史 ⓘ 行仍按提示样式展示。 */
+export function cashierAiLineClass(line: string): string {
+  const text = line.trimStart()
+  if (text.startsWith('ⓘ')) return 'is-hint'
+  if (text.startsWith('✗') || text.startsWith('×') || text.startsWith('【发现问题】')) return 'is-fail'
+  if (text.startsWith('?') || text.startsWith('【需人工核实】')) return 'is-unknown'
+  if (text.startsWith('✓') || text.startsWith('【核对通过】')) return 'is-pass'
+  return ''
+}
+
 export function splitCashierAiAnalysisLine(line: string): CashierAiAnalysisPart[] {
   if (!isCashierAiHintLine(line)) return [{ text: line }]
   const parts: CashierAiAnalysisPart[] = []
