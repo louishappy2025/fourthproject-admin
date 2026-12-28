@@ -2,7 +2,7 @@
   <el-dialog
     v-model="visible"
     title="审核支付凭证"
-    width="min(1180px, 96vw)"
+    width="min(1480px, 96vw)"
     top="4vh"
     append-to-body
     :fullscreen="appStore.isMobile"
@@ -10,7 +10,7 @@
     destroy-on-close
     @closed="reset"
   >
-    <div v-loading="loading" class="review-body">
+    <div v-loading="loading" class="review-body" :class="{ 'has-ai': order && showCashierAi(order) }">
       <template v-if="order">
         <div class="review-info">
           <div v-if="order.matchProofResubmittedAt" class="resubmit-tip">
@@ -81,12 +81,6 @@
             <span>可疑行为</span>
             <CashierBehaviorHints :hints="order.behaviorHints" />
           </div>
-          <CashierAiAnalysis
-            :order="order"
-            :can-retry="canRetryAi"
-            :retrying="retryingAi"
-            @retry="retryAi"
-          />
           <div v-if="order.matchAbnormalRemark" class="abnormal-box">
             <p>已标记异常{{ order.matchAbnormalAt ? `（${order.matchAbnormalAt}）` : '' }}</p>
             <strong>{{ order.matchAbnormalRemark }}</strong>
@@ -134,6 +128,14 @@
               <img :src="url" alt="" referrerpolicy="no-referrer">
             </button>
           </div>
+        </div>
+        <div v-if="showCashierAi(order)" class="review-ai">
+          <CashierAiAnalysis
+            :order="order"
+            :can-retry="canRetryAi"
+            :retrying="retryingAi"
+            @retry="retryAi"
+          />
         </div>
       </template>
     </div>
@@ -187,7 +189,7 @@ import { useAuthStore } from '@/stores/auth'
 import { formatCnyYuan } from '@/utils/amountFormat'
 import { copyText } from '@/utils/clipboard'
 import { formatCashierStatsTime, hasMatchReviewAction, isOrderConcurrentConflict, isHttpLink, lastAbnormalRemark, matchApproveConfirmText, matchRejectHint, withdrawSourceLabel } from '@/utils/order'
-import { canRetryCashierAi } from '@/utils/cashierAi'
+import { canRetryCashierAi, showCashierAi } from '@/utils/cashierAi'
 import { parseCstMs } from '@/utils/serverClock'
 import StatusTag from '@/views/pay/components/StatusTag.vue'
 import { withdrawPayMethodLabel } from '@/utils/product'
@@ -606,9 +608,12 @@ defineExpose({ open })
   height: calc(100vh - 4vh - 168px);
   min-height: 320px;
   display: grid;
-  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 16px;
   align-items: stretch;
+}
+.review-body.has-ai {
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) minmax(280px, 360px);
 }
 .review-info {
   display: flex;
@@ -667,6 +672,14 @@ defineExpose({ open })
   min-width: 0;
   min-height: 0;
   height: 100%;
+}
+.review-ai {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.review-ai :deep(.cashier-ai-analysis) {
+  margin-top: 0;
 }
 .proof-head {
   flex: none;
@@ -764,8 +777,28 @@ defineExpose({ open })
 .abnormal-box p { margin: 0 0 4px; font-size: 14px; }
 .abnormal-box strong { font-size: 16px; word-break: break-all; }
 
+@media (max-width: 1280px) {
+  .review-body.has-ai {
+    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .review-body.has-ai .review-info {
+    grid-row: 1 / span 2;
+  }
+  .review-body.has-ai .review-proof {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .review-body.has-ai .review-ai {
+    grid-column: 2;
+    grid-row: 2;
+    max-height: 240px;
+  }
+}
+
 @media (max-width: 768px) {
-  .review-body {
+  .review-body,
+  .review-body.has-ai {
     height: auto;
     min-height: 0;
     grid-template-columns: 1fr;
@@ -774,6 +807,16 @@ defineExpose({ open })
   .review-proof {
     order: -1;
     height: auto;
+  }
+  .review-body.has-ai .review-info,
+  .review-body.has-ai .review-proof,
+  .review-body.has-ai .review-ai {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .review-ai {
+    order: 0;
+    max-height: none;
   }
   .proof-stage {
     height: 46vh;
