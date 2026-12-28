@@ -107,13 +107,38 @@
       </el-tabs>
     </template>
 
-    <el-dialog v-model="ruleVisible" :title="ruleForm.id ? '编辑审单规则' : '新增审单规则'" width="640px" :close-on-click-modal="false">
+    <el-dialog v-model="ruleVisible" :title="ruleForm.id ? '编辑审单规则' : '新增审单规则'" width="720px" :close-on-click-modal="false" @closed="resetPolish">
       <el-form label-width="96px">
         <el-form-item label="标题" required>
           <el-input v-model="ruleForm.title" maxlength="50" show-word-limit placeholder="如：转账备注" />
         </el-form-item>
         <el-form-item label="说明" required>
-          <el-input v-model="ruleForm.content" type="textarea" :rows="5" maxlength="1000" show-word-limit placeholder="发给 AI 的判断说明" />
+          <div class="rule-content-field">
+            <el-input v-model="ruleForm.content" type="textarea" :rows="5" maxlength="1000" show-word-limit placeholder="发给 AI 的判断说明，可先写大概意思" />
+            <el-button
+              v-if="canManage"
+              :disabled="!ruleForm.content.trim() || polishing"
+              :loading="polishing"
+              @click="polishRule"
+            >AI 建议</el-button>
+          </div>
+          <div v-if="polishResult" class="polish-box">
+            <div class="polish-head">
+              <strong>AI 建议</strong>
+              <span v-if="polishResult.model" class="text-muted">{{ polishResult.model }}</span>
+            </div>
+            <p class="polish-row" :class="{ 'is-diff': polishTitleDiff }"><span>标题</span><strong>{{ polishResult.title || '-' }}</strong></p>
+            <p class="polish-row" :class="{ 'is-diff': polishAppDiff }"><span>付款方式</span><strong>{{ cashierAiAppLabel(polishResult.app) }}</strong></p>
+            <p class="polish-content" :class="{ 'is-diff': polishContentDiff }">{{ polishResult.content || '-' }}</p>
+            <ul v-if="polishResult.notes?.length" class="polish-notes">
+              <li v-for="(note, index) in polishResult.notes" :key="index">{{ note }}</li>
+            </ul>
+            <p v-if="polishResult.similarRuleId" class="polish-similar">与规则「{{ polishResult.similarRuleTitle || polishResult.similarRuleId }}」相似</p>
+            <div class="polish-actions">
+              <el-button type="primary" size="small" @click="adoptPolish">采用</el-button>
+              <el-button size="small" @click="resetPolish">忽略</el-button>
+            </div>
+          </div>
         </el-form-item>
         <el-form-item label="付款方式">
           <el-select v-model="ruleForm.app" style="width: 180px">
@@ -443,6 +468,7 @@ import type {
   CashierAiRuleImage,
   CashierAiRuleImportImage,
   CashierAiRuleImportPreview,
+  CashierAiRulePolishResult,
   CashierAiRuleSuggestion,
   CashierAiRuleSuggestResult,
   CashierScamReviewRuleSuggestion,
@@ -485,6 +511,9 @@ const adoptingScamRiskIndex = ref<number | null>(null)
 
 const ruleVisible = ref(false)
 const ruleSaving = ref(false)
+const polishing = ref(false)
+const polishResult = ref<CashierAiRulePolishResult | null>(null)
+let polishSeq = 0
 const uploading = ref(false)
 const uploadKind = ref('genuine')
 const fileInputRef = ref<HTMLInputElement | null>(null)
@@ -732,9 +761,47 @@ function adoptScamRisk(item: CashierScamRiskParamSuggestion, index: number) {
   adoptingScamRiskIndex.value = index
 }
 
+const polishTitleDiff = computed(() => !!polishResult.value && (polishResult.value.title || '') !== ruleForm.title.trim())
+const polishContentDiff = computed(() => !!polishResult.value && (polishResult.value.content || '') !== ruleForm.content.trim())
+const polishAppDiff = computed(() => !!polishResult.value && (polishResult.value.app || 'all') !== (ruleForm.app || 'all'))
+
+function resetPolish() {
+  polishSeq += 1
+  polishing.value = false
+  polishResult.value = null
+}
+
+async function polishRule() {
+  const content = ruleForm.content.trim()
+  if (!content || polishing.value) return
+  const seq = ++polishSeq
+  polishing.value = true
+  try {
+    const result = await cashierAiApi.polishRule({
+      content,
+      title: ruleForm.title.trim() || undefined,
+      app: ruleForm.app || 'all',
+      ruleId: ruleForm.id || undefined,
+    })
+    if (seq !== polishSeq || !ruleVisible.value) return
+    polishResult.value = result
+  } finally {
+    if (seq === polishSeq) polishing.value = false
+  }
+}
+
+function adoptPolish() {
+  if (!polishResult.value) return
+  ruleForm.title = polishResult.value.title || ''
+  ruleForm.content = polishResult.value.content || ''
+  ruleForm.app = polishResult.value.app || 'all'
+  resetPolish()
+}
+
 function openRuleForm(row?: CashierAiRule) {
   adoptingSuggestionIndex.value = null
   adoptingScamRuleIndex.value = null
+  resetPolish()
   ruleForm.id = row?.id || 0
   ruleForm.title = row?.title || ''
   ruleForm.content = row?.content || ''
@@ -1325,6 +1392,72 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.rule-content-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+}
+.rule-content-field .el-textarea,
+.rule-content-field :deep(.el-textarea) {
+  flex: 1;
+  min-width: 0;
+}
+.polish-box {
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background: #f8fbff;
+}
+.polish-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #1e293b;
+}
+.polish-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #334155;
+}
+.polish-row strong { color: #0f172a; font-weight: 650; }
+.polish-content {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #1e293b;
+  white-space: pre-wrap;
+}
+.polish-row.is-diff,
+.polish-content.is-diff {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fff7ed;
+}
+.polish-notes {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #334155;
+}
+.polish-similar {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #b45309;
+}
+.polish-actions {
+  display: flex;
+  gap: 8px;
 }
 .image-editor {
   display: flex;

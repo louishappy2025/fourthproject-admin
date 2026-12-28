@@ -6,6 +6,8 @@ import type {
   CashierAiRiskRuleType,
   CashierAiRule,
   CashierAiRuleForm,
+  CashierAiRulePolishForm,
+  CashierAiRulePolishResult,
   CashierAiRuleImportConfirmRule,
   CashierAiRuleImportImage,
   CashierAiRuleImportPreview,
@@ -85,6 +87,11 @@ export const cashierAiApi = {
     http.post<CashierAiRuleSuggestResult, CashierAiRuleSuggestResult>('/api/cashier/ai-rules/suggest', {}, {
       timeout: 800000,
       params,
+    }),
+
+  polishRule: (data: CashierAiRulePolishForm) =>
+    http.post<CashierAiRulePolishResult, CashierAiRulePolishResult>('/api/cashier/ai-rules/polish', data, {
+      timeout: 800000,
     }),
 
   listRiskTypes: () =>

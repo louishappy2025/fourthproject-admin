@@ -2642,6 +2642,23 @@ export interface CashierAiRuleForm {
   sortOrder?: number
 }
 
+export interface CashierAiRulePolishForm {
+  content: string
+  title?: string
+  app?: string
+  ruleId?: number
+}
+
+export interface CashierAiRulePolishResult {
+  model?: string | null
+  title: string
+  content: string
+  app: string
+  notes?: string[] | null
+  similarRuleId?: number | null
+  similarRuleTitle?: string | null
+}
+
 export interface CashierAiRuleImportImageRef {
   index: number
   kind?: string | null
