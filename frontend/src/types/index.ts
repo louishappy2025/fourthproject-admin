@@ -581,6 +581,8 @@ export interface PayOrderQuery {
   withdrawTenantId?: number
   /** 收银台订单：成功方式大类 receipt / proof，或具体方式 code */
   successSource?: string
+  /** 收银台订单：true 只看骗单；与 status=success 同时传即为损失明细 */
+  scam?: boolean
   /** 完成时间起，筛选 finished_at */
   finishedStartAt?: string
   /** 完成时间止，筛选 finished_at */
@@ -2761,6 +2763,8 @@ export interface CashierScamProfile {
   triggerOrderStatus?: string | null
   /** 触发订单当前状态中文名；订单已不存在时为 null */
   triggerOrderStatusName?: string | null
+  /** 该会员在该商户被标为骗单的订单数，不限时间 */
+  scamOrderCount?: number | null
   status: CashierScamProfileStatus | string
   model?: string | null
   summary?: string | null

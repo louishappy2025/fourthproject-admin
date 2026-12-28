@@ -115,6 +115,10 @@
       </el-form-item>
     </SearchBar>
 
+    <div v-if="query.scam" class="scam-filter-bar">
+      <el-tag closable type="danger" @close="clearScamFilter">仅看骗单</el-tag>
+    </div>
+
     <div v-loading="statsLoading" class="order-stats order-stats--cols-6">
       <div
         v-for="card in statCards"
@@ -134,10 +138,17 @@
       <div class="order-stat-card order-stat-card--successBreakdown">
         <div class="order-stat-title">成功构成</div>
         <div class="order-stat-metrics">
-          <el-tooltip content="按下单时间统计" placement="top" :show-after="200">
-            <span>骗单 <em>{{ stats.scam?.count ?? 0 }}</em> 笔（骗单率 {{ formatScamRate(stats.scamRate) }}）</span>
-          </el-tooltip>
-          <span>损失 <em class="amount-text">{{ formatMoney(stats.scamLoss?.totalAmount ?? 0) }}</em> / {{ stats.scamLoss?.count ?? 0 }} 笔</span>
+          <span class="scam-filter-link" @click="filterScamOrders()">
+            骗单 <em>{{ stats.scam?.count ?? 0 }}</em> 笔（按下单时间）
+            <el-tooltip placement="top" :show-after="200">
+              <template #content>
+                <div class="scam-help-tip">按订单下单时间统计：被点『骗子』/『拉黑付款方』的订单，及同一付款方被一并标记的成功、已冲正、被关闭的订单。今天点『骗子』标记的往日订单，算在下单那天。</div>
+              </template>
+              <el-icon class="scam-help-icon" @click.stop><QuestionFilled /></el-icon>
+            </el-tooltip>
+            ，骗单率 {{ formatScamRate(stats.scamRate) }}
+          </span>
+          <span class="scam-filter-link" @click="filterScamLossOrders()">损失 <em class="amount-text">{{ formatMoney(stats.scamLoss?.totalAmount ?? 0) }}</em> / {{ stats.scamLoss?.count ?? 0 }} 笔</span>
           <span>回单完成 <em>{{ stats.successReceipt?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successReceiptRate) }}）</span>
           <span>凭证完成 <em>{{ stats.successProof?.count ?? 0 }}</em> 笔（{{ formatScamRate(stats.successProofRate) }}）</span>
           <el-tooltip placement="bottom" :show-after="200">
@@ -426,10 +437,11 @@
 
 <script setup lang="ts">
 defineOptions({ name: 'PayCashierOrders' })
-import { ref, reactive, watch, onMounted, onUnmounted, computed } from 'vue'
+import { ref, reactive, watch, onMounted, onActivated, onUnmounted, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { copyText } from '@/utils/clipboard'
-import { Message, Refresh } from '@element-plus/icons-vue'
+import { Message, QuestionFilled, Refresh } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import PageTable from '@/components/common/PageTable.vue'
 import ListAutoRefresh from '@/components/common/ListAutoRefresh.vue'
@@ -587,6 +599,7 @@ const query = reactive<PayOrderQuery>({
   withdrawAccountName: '',
   withdrawTenantId: undefined,
   successSource: undefined,
+  scam: undefined,
   startAt: normalizeRangeStart(initialCreatedRange[0]),
   endAt: normalizeRangeEnd(initialCreatedRange[1]),
   finishedStartAt: undefined,
@@ -664,6 +677,7 @@ function onReset() {
     withdrawAccountName: '',
     withdrawTenantId: undefined,
     successSource: undefined,
+    scam: undefined,
     startAt: normalizeRangeStart(today[0]),
     endAt: normalizeRangeEnd(today[1]),
     finishedStartAt: undefined,
@@ -678,6 +692,59 @@ function onPageChange(page: number, size: number) {
   query.pageNumber = page
   query.pageSize = size
   loadData()
+}
+
+function filterScamOrders() {
+  query.scam = true
+  query.pageNumber = 1
+  loadData()
+}
+
+function filterScamLossOrders() {
+  query.scam = true
+  query.status = 'success'
+  query.pageNumber = 1
+  loadData()
+}
+
+function clearScamFilter() {
+  query.scam = undefined
+  query.pageNumber = 1
+  loadData()
+}
+
+const route = useRoute()
+let cashierListReady = false
+
+function routeQueryValue(value: unknown) {
+  return Array.isArray(value) ? value[0] : value
+}
+
+function applyRouteQuery() {
+  const scam = routeQueryValue(route.query.scam)
+  const payerUserName = routeQueryValue(route.query.payerUserName)
+  const merchantIdRaw = routeQueryValue(route.query.merchantId)
+  let changed = false
+  if (scam === 'true' || scam === '1') {
+    query.scam = true
+    changed = true
+  }
+  if (typeof payerUserName === 'string' && payerUserName.trim()) {
+    query.payerUserName = payerUserName.trim()
+    changed = true
+  }
+  const merchantId = Number(merchantIdRaw)
+  if (Number.isFinite(merchantId) && merchantId > 0) {
+    query.merchantId = merchantId
+    changed = true
+  }
+  if (changed && (scam === 'true' || scam === '1') && !route.query.startAt && !route.query.endAt) {
+    dateRange.value = null
+    query.startAt = undefined
+    query.endAt = undefined
+  }
+  if (changed) query.pageNumber = 1
+  return changed
 }
 
 function openReceipt(row: PayOrder) {
@@ -938,8 +1005,15 @@ function matchRemainLabel(row: PayOrder): string | null {
 
 onMounted(() => {
   remainTimer = setInterval(() => { nowMs.value = Date.now() }, 1000)
+  applyRouteQuery()
   loadData()
   loadOptions()
+  cashierListReady = true
+})
+
+onActivated(() => {
+  if (!cashierListReady) return
+  if (applyRouteQuery()) loadData()
 })
 
 onUnmounted(() => {
@@ -987,6 +1061,25 @@ onUnmounted(() => {
   color: #dc2626;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.scam-filter-bar {
+  margin: -4px 0 12px;
+}
+
+.scam-filter-link {
+  cursor: pointer;
+}
+
+.scam-help-icon {
+  margin-left: 2px;
+  color: #94a3b8;
+  vertical-align: middle;
+}
+
+.scam-help-tip {
+  max-width: 280px;
+  line-height: 1.5;
 }
 
 .success-source-more {

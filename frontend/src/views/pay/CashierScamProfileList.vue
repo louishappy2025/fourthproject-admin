@@ -25,7 +25,7 @@
           <el-option v-for="item in ORDER_STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="生成日期">
+      <el-form-item label="拉黑日期">
         <el-date-picker
           v-model="dateRange"
           type="daterange"
@@ -39,6 +39,7 @@
     </SearchBar>
 
     <div class="table-card">
+      <p class="list-count">共 {{ total }} 人（按点「骗子」时间）</p>
       <PageTable :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
         <el-table-column label="ID" prop="id" width="70" />
         <el-table-column label="商户" min-width="140" show-overflow-tooltip>
@@ -67,6 +68,11 @@
         <el-table-column label="订单数" width="80" align="center">
           <template #default="{ row }">{{ row.orderCount ?? '-' }}</template>
         </el-table-column>
+        <el-table-column label="骗单数" width="80" align="center">
+          <template #default="{ row }">
+            <el-button text type="primary" size="small" @click="openScamOrders(row)">{{ row.scamOrderCount ?? 0 }}</el-button>
+          </template>
+        </el-table-column>
         <el-table-column label="总结" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">{{ row.summary || (row.status === 'failed' ? row.error : '-') }}</template>
         </el-table-column>
@@ -88,6 +94,11 @@
             <span>商户 {{ merchantLabel(detail.merchantId) }}</span>
             <span>状态 <el-tag :type="statusTag(detail.status)" size="small">{{ statusLabel(detail.status) }}</el-tag></span>
             <span>订单 {{ detail.orderCount ?? '-' }} 笔</span>
+            <span>
+              骗单
+              <el-button text type="primary" size="small" @click="openScamOrders(detail)">{{ detail.scamOrderCount ?? 0 }}</el-button>
+              笔
+            </span>
             <span>生成 {{ detail.createdAt || '-' }}</span>
           </div>
           <p v-if="detail.triggerOrderNo" class="detail-line">
@@ -277,6 +288,15 @@ function openOrder(orderNo?: string | null) {
   detailDialogRef.value?.open(value, { cashier: true })
 }
 
+function openScamOrders(row: CashierScamProfile) {
+  const query: Record<string, string> = {
+    payerUserName: row.userName,
+    scam: 'true',
+  }
+  if (row.merchantId != null) query.merchantId = String(row.merchantId)
+  void router.push({ path: '/pay/cashier-orders', query })
+}
+
 function stopPoll() {
   if (pollTimer) window.clearInterval(pollTimer)
   pollTimer = 0
@@ -368,6 +388,7 @@ onBeforeUnmount(() => { stopPoll() })
 
 <style scoped>
 .page-desc { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
+.list-count { margin: 0 0 10px; font-size: 13px; color: #334155; }
 .mono-text { font-family: 'Courier New', monospace; font-size: 12px; color: #334155; }
 .text-muted { color: #334155; }
 .detail-meta {
