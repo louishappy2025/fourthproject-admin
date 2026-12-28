@@ -39,6 +39,7 @@ export const withdrawApi = {
     http.get<Blob, Blob>(`/api/withdraw/orders/${platformOrderNo}/proof-image`, {
       params: file ? { file } : undefined,
       responseType: 'blob',
+      timeout: 30000,
     }),
 
   notifyRetry: (platformOrderNo: string) =>

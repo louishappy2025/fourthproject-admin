@@ -21,6 +21,9 @@
             :key="url"
             :src="url"
             alt="当前订单凭证"
+            referrerpolicy="no-referrer"
+            decoding="async"
+            @error="onProofError('current', url)"
             @click="viewerRef?.open(currentUrls, url)"
           >
         </div>
@@ -37,6 +40,9 @@
             :key="url"
             :src="url"
             alt="相似订单凭证"
+            referrerpolicy="no-referrer"
+            decoding="async"
+            @error="onProofError('other', url)"
             @click="viewerRef?.open(otherUrls, url)"
           >
         </div>
@@ -48,9 +54,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { payApi } from '@/api/pay'
-import { loadProofDisplayUrls, revokeProofUrls } from '@/utils/proofDisplay'
+import {
+  fetchProofBlobUrl,
+  isDirectProofUrl,
+  loadProofDisplayEntries,
+  PROOF_DIRECT_TIMEOUT_MS,
+  revokeProofUrls,
+  type ProofDisplayEntry,
+} from '@/utils/proofDisplay'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import type { PayOrder } from '@/types'
 
@@ -58,15 +71,41 @@ const visible = ref(false)
 const loading = ref(false)
 const currentOrderNo = ref('')
 const otherOrderNo = ref('')
-const currentUrls = ref<string[]>([])
-const otherUrls = ref<string[]>([])
+const currentEntries = ref<ProofDisplayEntry[]>([])
+const otherEntries = ref<ProofDisplayEntry[]>([])
+const currentUrls = computed(() => currentEntries.value.map(item => item.url).filter(Boolean))
+const otherUrls = computed(() => otherEntries.value.map(item => item.url).filter(Boolean))
 const otherError = ref('')
 const viewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
 let loadSeq = 0
+let proofDirectTimers: number[] = []
 
-async function loadProofs(detail: PayOrder): Promise<string[]> {
+function clearProofDirectTimers() {
+  for (const timer of proofDirectTimers) window.clearTimeout(timer)
+  proofDirectTimers = []
+}
+
+function armProofDirectTimers() {
+  clearProofDirectTimers()
+  for (const entry of currentEntries.value) {
+    if (!isDirectProofUrl(entry.url)) continue
+    const url = entry.url
+    proofDirectTimers.push(window.setTimeout(() => {
+      void fallbackProof('current', url)
+    }, PROOF_DIRECT_TIMEOUT_MS))
+  }
+  for (const entry of otherEntries.value) {
+    if (!isDirectProofUrl(entry.url)) continue
+    const url = entry.url
+    proofDirectTimers.push(window.setTimeout(() => {
+      void fallbackProof('other', url)
+    }, PROOF_DIRECT_TIMEOUT_MS))
+  }
+}
+
+async function loadProofs(detail: PayOrder): Promise<ProofDisplayEntry[]> {
   if (!detail.matchProofPath && !detail.matchProofImages?.length) return []
-  return loadProofDisplayUrls({
+  return loadProofDisplayEntries({
     images: detail.matchProofImages,
     proofPath: detail.matchProofPath,
     fetchBlob: (file) => payApi.getProofImage(detail.platformOrderNo, file),
@@ -74,9 +113,41 @@ async function loadProofs(detail: PayOrder): Promise<string[]> {
   })
 }
 
-async function loadOrderProofs(orderNo: string): Promise<string[]> {
+async function loadOrderProofs(orderNo: string): Promise<ProofDisplayEntry[]> {
   const detail = await payApi.getOrderDetail(orderNo)
   return loadProofs(detail)
+}
+
+function onProofError(side: 'current' | 'other', url: string) {
+  void fallbackProof(side, url)
+}
+
+async function fallbackProof(side: 'current' | 'other', url: string) {
+  const entries = side === 'current' ? currentEntries : otherEntries
+  const orderNo = side === 'current' ? currentOrderNo.value : otherOrderNo.value
+  const current = entries.value.find(item => item.url === url)
+  if (!current || !orderNo || !isDirectProofUrl(current.url)) return
+  const seq = loadSeq
+  const blobUrl = await fetchProofBlobUrl(
+    (file) => payApi.getProofImage(orderNo, file),
+    current.file,
+  )
+  if (seq !== loadSeq) {
+    if (blobUrl) URL.revokeObjectURL(blobUrl)
+    return
+  }
+  const latest = entries.value.findIndex(item => item.url === url)
+  if (latest < 0) {
+    if (blobUrl) URL.revokeObjectURL(blobUrl)
+    return
+  }
+  if (!blobUrl) {
+    entries.value = entries.value.filter((_, i) => i !== latest)
+    return
+  }
+  const next = [...entries.value]
+  next[latest] = { file: current.file, url: blobUrl }
+  entries.value = next
 }
 
 async function open(currentNo: string, similarOrderNo: string) {
@@ -86,25 +157,27 @@ async function open(currentNo: string, similarOrderNo: string) {
   otherError.value = ''
   visible.value = true
   loading.value = true
-  revokeProofUrls(currentUrls.value)
-  revokeProofUrls(otherUrls.value)
-  currentUrls.value = []
-  otherUrls.value = []
+  clearProofDirectTimers()
+  revokeProofUrls(currentEntries.value.map(item => item.url))
+  revokeProofUrls(otherEntries.value.map(item => item.url))
+  currentEntries.value = []
+  otherEntries.value = []
   try {
     const [mine, theirs] = await Promise.all([
-      loadOrderProofs(currentNo).catch(() => [] as string[]),
+      loadOrderProofs(currentNo).catch(() => [] as ProofDisplayEntry[]),
       loadOrderProofs(similarOrderNo).catch(() => {
         otherError.value = '相似订单凭证加载失败'
-        return [] as string[]
+        return [] as ProofDisplayEntry[]
       }),
     ])
     if (seq !== loadSeq) {
-      revokeProofUrls(mine)
-      revokeProofUrls(theirs)
+      revokeProofUrls(mine.map(item => item.url))
+      revokeProofUrls(theirs.map(item => item.url))
       return
     }
-    currentUrls.value = mine
-    otherUrls.value = theirs
+    currentEntries.value = mine
+    otherEntries.value = theirs
+    armProofDirectTimers()
   } finally {
     if (seq === loadSeq) loading.value = false
   }
@@ -113,10 +186,11 @@ async function open(currentNo: string, similarOrderNo: string) {
 function reset() {
   loadSeq += 1
   loading.value = false
-  revokeProofUrls(currentUrls.value)
-  revokeProofUrls(otherUrls.value)
-  currentUrls.value = []
-  otherUrls.value = []
+  clearProofDirectTimers()
+  revokeProofUrls(currentEntries.value.map(item => item.url))
+  revokeProofUrls(otherEntries.value.map(item => item.url))
+  currentEntries.value = []
+  otherEntries.value = []
   otherError.value = ''
 }
 

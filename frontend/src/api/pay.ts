@@ -62,6 +62,7 @@ export const payApi = {
     http.get<Blob, Blob>(`/api/pay/orders/${platformOrderNo}/proof-image`, {
       params: file ? { file } : undefined,
       responseType: 'blob',
+      timeout: 30000,
     }),
 
   notifyRetry: (platformOrderNo: string) =>

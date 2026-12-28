@@ -104,12 +104,23 @@
             <span v-if="proofUrls.length > 1">{{ activeIndex + 1 }} / {{ proofUrls.length }}</span>
           </div>
           <div class="proof-stage">
-            <template v-if="activeUrl">
+            <p v-if="proofLoading && !activeUrl" class="proof-empty">凭证加载中</p>
+            <template v-else-if="activeUrl">
               <button v-if="proofUrls.length > 1" type="button" class="proof-arrow prev" aria-label="上一张" @click="showProof(-1)">‹</button>
-              <img :src="activeUrl" alt="转账凭证" class="proof-main" title="点击放大" @click="proofViewerRef?.open(proofUrls, activeUrl)">
+              <img
+                :src="activeUrl"
+                alt="转账凭证"
+                class="proof-main"
+                title="点击放大"
+                referrerpolicy="no-referrer"
+                decoding="async"
+                @load="onProofImageLoad"
+                @error="onProofImageError"
+                @click="proofViewerRef?.open(proofUrls, activeUrl)"
+              >
               <button v-if="proofUrls.length > 1" type="button" class="proof-arrow next" aria-label="下一张" @click="showProof(1)">›</button>
             </template>
-            <p v-else class="proof-empty">{{ order.matchProofPath ? '凭证加载失败' : '尚未上传凭证' }}</p>
+            <p v-else class="proof-empty">{{ order.matchProofPath || order.matchProofImages?.length ? '凭证加载失败' : '尚未上传凭证' }}</p>
           </div>
           <div v-if="proofUrls.length > 1" class="proof-thumbs">
             <button
@@ -120,7 +131,7 @@
               :class="{ active: index === activeIndex }"
               @click="activeIndex = index"
             >
-              <img :src="url" alt="">
+              <img :src="url" alt="" referrerpolicy="no-referrer">
             </button>
           </div>
         </div>
@@ -162,7 +173,14 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { payApi } from '@/api/pay'
-import { loadProofDisplayUrls, revokeProofUrls } from '@/utils/proofDisplay'
+import {
+  fetchProofBlobUrl,
+  isDirectProofUrl,
+  loadProofDisplayEntries,
+  PROOF_DIRECT_TIMEOUT_MS,
+  revokeProofUrls,
+  type ProofDisplayEntry,
+} from '@/utils/proofDisplay'
 import { blacklistCashierPayer, cashierPayerBlacklistCloseHint } from '@/utils/cashierPayerBlacklist'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
@@ -200,19 +218,80 @@ const renaming = ref(false)
 const acting = ref<'approve' | 'reject' | 'abnormal' | null>(null)
 const retryingAi = ref(false)
 const order = ref<PayOrder | null>(null)
-const proofUrls = ref<string[]>([])
+const proofEntries = ref<ProofDisplayEntry[]>([])
+const proofUrls = computed(() => proofEntries.value.map(item => item.url).filter(Boolean))
+const proofLoading = ref(false)
+const proofImageReady = ref(false)
 const activeIndex = ref(0)
 const activeUrl = computed(() => proofUrls.value[activeIndex.value] || '')
+let proofLoadSeq = 0
+let proofDirectTimer = 0
 const abnormalReasonDialogRef = ref<InstanceType<typeof CashierAbnormalReasonDialog> | null>(null)
 const rejectDialogRef = ref<InstanceType<typeof CashierRejectDialog> | null>(null)
 const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
 const proofSpend = computed(() => formatProofSpend(order.value?.createdAt, order.value?.matchProofAt))
 
+function clearProofDirectTimer() {
+  if (proofDirectTimer) window.clearTimeout(proofDirectTimer)
+  proofDirectTimer = 0
+}
+
 function revokeProof() {
+  proofLoadSeq += 1
+  clearProofDirectTimer()
   proofViewerRef.value?.close()
-  revokeProofUrls(proofUrls.value)
-  proofUrls.value = []
+  revokeProofUrls(proofEntries.value.map(item => item.url))
+  proofEntries.value = []
+  proofLoading.value = false
+  proofImageReady.value = false
   activeIndex.value = 0
+}
+
+function armProofDirectTimer() {
+  clearProofDirectTimer()
+  const url = activeUrl.value
+  if (!url || !isDirectProofUrl(url) || proofImageReady.value) return
+  proofDirectTimer = window.setTimeout(() => {
+    void fallbackActiveProof()
+  }, PROOF_DIRECT_TIMEOUT_MS)
+}
+
+function onProofImageLoad() {
+  proofImageReady.value = true
+  clearProofDirectTimer()
+}
+
+function onProofImageError() {
+  proofImageReady.value = false
+  void fallbackActiveProof()
+}
+
+async function fallbackActiveProof() {
+  const current = proofEntries.value[activeIndex.value]
+  const orderNo = order.value?.platformOrderNo
+  if (!current || !orderNo || !isDirectProofUrl(current.url)) {
+    proofImageReady.value = false
+    return
+  }
+  const seq = proofLoadSeq
+  const blobUrl = await fetchProofBlobUrl(
+    (file) => payApi.getProofImage(orderNo, file),
+    current.file,
+  )
+  if (seq !== proofLoadSeq) {
+    if (blobUrl) URL.revokeObjectURL(blobUrl)
+    return
+  }
+  if (!blobUrl) {
+    proofEntries.value = proofEntries.value.filter((_, index) => index !== activeIndex.value)
+    if (activeIndex.value >= proofEntries.value.length) activeIndex.value = 0
+    proofImageReady.value = false
+    return
+  }
+  const next = [...proofEntries.value]
+  next[activeIndex.value] = { file: current.file, url: blobUrl }
+  proofEntries.value = next
+  proofImageReady.value = false
 }
 
 function showProof(step: number) {
@@ -220,6 +299,11 @@ function showProof(step: number) {
   if (total <= 1) return
   activeIndex.value = (activeIndex.value + step + total) % total
 }
+
+watch(activeUrl, () => {
+  proofImageReady.value = false
+  armProofDirectTimer()
+})
 
 function onProofKey(event: KeyboardEvent) {
   if (!visible.value || proofUrls.value.length < 2) return
@@ -274,6 +358,7 @@ watch(visible, (open) => {
 onUnmounted(() => {
   window.removeEventListener('keydown', onProofKey)
   stopAiPoll()
+  clearProofDirectTimer()
 })
 
 function formatProofSpend(createdAt?: string | null, proofAt?: string | null): string {
@@ -322,12 +407,25 @@ async function retryAi() {
 
 async function loadProof(detail: PayOrder) {
   revokeProof()
-  proofUrls.value = await loadProofDisplayUrls({
-    images: detail.matchProofImages,
-    proofPath: detail.matchProofPath,
-    fetchBlob: (file) => payApi.getProofImage(detail.platformOrderNo, file),
-    fallbackFirst: true,
-  })
+  const seq = proofLoadSeq
+  proofLoading.value = true
+  try {
+    const entries = await loadProofDisplayEntries({
+      images: detail.matchProofImages,
+      proofPath: detail.matchProofPath,
+      fetchBlob: (file) => payApi.getProofImage(detail.platformOrderNo, file),
+      fallbackFirst: true,
+    })
+    if (seq !== proofLoadSeq) {
+      revokeProofUrls(entries.map(item => item.url))
+      return
+    }
+    proofEntries.value = entries
+    proofImageReady.value = false
+    armProofDirectTimer()
+  } finally {
+    if (seq === proofLoadSeq) proofLoading.value = false
+  }
 }
 
 async function open(platformOrderNo: string, payerStats?: CashierUserStats | null) {
@@ -337,8 +435,11 @@ async function open(platformOrderNo: string, payerStats?: CashierUserStats | nul
   try {
     const detail = await payApi.getOrderDetail(platformOrderNo)
     order.value = { ...detail, payerStats: detail.payerStats ?? payerStats ?? null }
-    if (detail.matchProofPath || detail.matchProofImages?.length) await loadProof(detail)
     startAiPoll()
+    if (detail.matchProofPath || detail.matchProofImages?.length) {
+      proofLoading.value = true
+      void loadProof(detail)
+    }
   } catch (err) {
     ElMessage.error((err as { response?: { data?: { message?: string } } })?.response?.data?.message || '加载审核信息失败')
     visible.value = false

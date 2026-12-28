@@ -207,11 +207,22 @@
             </div>
             <div v-if="order.cancelReason" class="detail-row"><span class="label">取消原因</span><span class="value">{{ order.cancelReason }}</span></div>
             <div v-if="order.remark" class="detail-row"><span class="label">备注</span><span class="value">{{ order.remark }}</span></div>
-            <div v-if="order.matchProofPath" class="detail-row col">
+            <div v-if="order.matchProofPath || order.matchProofImages?.length" class="detail-row col">
               <span class="label">转账凭证</span>
               <div v-if="proofUrls.length" class="proof-grid">
-                <img v-for="url in proofUrls" :key="url" :src="url" alt="转账凭证" class="proof-img" @click="proofViewerRef?.open(proofUrls, url)">
+                <img
+                  v-for="(url, index) in proofUrls"
+                  :key="`${url}-${index}`"
+                  :src="url"
+                  alt="转账凭证"
+                  class="proof-img"
+                  referrerpolicy="no-referrer"
+                  decoding="async"
+                  @error="onProofImageError(index)"
+                  @click="proofViewerRef?.open(proofUrls, url)"
+                >
               </div>
+              <p v-else-if="proofLoading" class="proof-empty">凭证加载中</p>
               <p v-else class="proof-empty">凭证加载失败</p>
             </div>
           </div>
@@ -607,7 +618,14 @@ import CashierAiAnalysis from '@/components/order/CashierAiAnalysis.vue'
 import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import CashierEventTimeline from '@/views/pay/components/CashierEventTimeline.vue'
 import { payApi } from '@/api/pay'
-import { loadProofDisplayUrls, revokeProofUrls } from '@/utils/proofDisplay'
+import {
+  fetchProofBlobUrl,
+  isDirectProofUrl,
+  loadProofDisplayEntries,
+  PROOF_DIRECT_TIMEOUT_MS,
+  revokeProofUrls,
+  type ProofDisplayEntry,
+} from '@/utils/proofDisplay'
 import { useAuthStore } from '@/stores/auth'
 import { paySupplierApi } from '@/api/supplier'
 import type { PayOrder, PayOrderRefund, AvailableChannel } from '@/types'
@@ -696,21 +714,90 @@ async function syncForwardBalance() {
 }
 const forwardChannelsLoading = ref(false)
 const forwarding = ref(false)
-const proofUrls = ref<string[]>([])
+const proofEntries = ref<ProofDisplayEntry[]>([])
+const proofUrls = computed(() => proofEntries.value.map(item => item.url).filter(Boolean))
+const proofLoading = ref(false)
+let proofLoadSeq = 0
+let proofDirectTimers: number[] = []
+
+function clearProofDirectTimers() {
+  for (const timer of proofDirectTimers) window.clearTimeout(timer)
+  proofDirectTimers = []
+}
 
 function revokeProof() {
+  proofLoadSeq += 1
+  clearProofDirectTimers()
   proofViewerRef.value?.close()
-  revokeProofUrls(proofUrls.value)
-  proofUrls.value = []
+  revokeProofUrls(proofEntries.value.map(item => item.url))
+  proofEntries.value = []
+  proofLoading.value = false
+}
+
+function armProofDirectTimers() {
+  clearProofDirectTimers()
+  for (const entry of proofEntries.value) {
+    if (!isDirectProofUrl(entry.url)) continue
+    const url = entry.url
+    proofDirectTimers.push(window.setTimeout(() => {
+      void fallbackProofByUrl(url)
+    }, PROOF_DIRECT_TIMEOUT_MS))
+  }
+}
+
+function onProofImageError(index: number) {
+  const url = proofEntries.value[index]?.url
+  if (url) void fallbackProofByUrl(url)
+}
+
+async function fallbackProofByUrl(url: string) {
+  const index = proofEntries.value.findIndex(item => item.url === url)
+  const current = index >= 0 ? proofEntries.value[index] : null
+  const orderNo = order.value?.platformOrderNo
+  if (!current || !orderNo || !isDirectProofUrl(current.url)) return
+  const seq = proofLoadSeq
+  const blobUrl = await fetchProofBlobUrl(
+    (file) => payApi.getProofImage(orderNo, file),
+    current.file,
+  )
+  if (seq !== proofLoadSeq) {
+    if (blobUrl) URL.revokeObjectURL(blobUrl)
+    return
+  }
+  const latest = proofEntries.value.findIndex(item => item.url === url)
+  if (latest < 0) {
+    if (blobUrl) URL.revokeObjectURL(blobUrl)
+    return
+  }
+  if (!blobUrl) {
+    proofEntries.value = proofEntries.value.filter((_, i) => i !== latest)
+    return
+  }
+  const next = [...proofEntries.value]
+  next[latest] = { file: current.file, url: blobUrl }
+  proofEntries.value = next
 }
 
 async function loadMatchExtras(detail: PayOrder) {
   revokeProof()
-  proofUrls.value = await loadProofDisplayUrls({
-    images: detail.matchProofImages,
-    proofPath: detail.matchProofPath,
-    fetchBlob: (file) => payApi.getProofImage(detail.platformOrderNo, file),
-  })
+  if (!detail.matchProofPath && !detail.matchProofImages?.length) return
+  const seq = proofLoadSeq
+  proofLoading.value = true
+  try {
+    const entries = await loadProofDisplayEntries({
+      images: detail.matchProofImages,
+      proofPath: detail.matchProofPath,
+      fetchBlob: (file) => payApi.getProofImage(detail.platformOrderNo, file),
+    })
+    if (seq !== proofLoadSeq) {
+      revokeProofUrls(entries.map(item => item.url))
+      return
+    }
+    proofEntries.value = entries
+    armProofDirectTimers()
+  } finally {
+    if (seq === proofLoadSeq) proofLoading.value = false
+  }
 }
 
 function openOpLogs() {
@@ -753,10 +840,9 @@ async function open(orderNo: string, opts?: { cashier?: boolean }) {
   try {
     order.value = await payApi.getOrderDetail(orderNo)
     if (order.value) {
-      await Promise.all([
-        loadMatchExtras(order.value),
-        loadRefunds(orderNo, order.value.status),
-      ])
+      if (order.value.matchProofPath || order.value.matchProofImages?.length) proofLoading.value = true
+      void loadMatchExtras(order.value)
+      await loadRefunds(orderNo, order.value.status)
       startAiPoll()
     }
   } catch {
@@ -1215,10 +1301,9 @@ async function reload() {
   try {
     order.value = await payApi.getOrderDetail(platformOrderNo.value)
     if (order.value) {
-      await Promise.all([
-        loadMatchExtras(order.value),
-        loadRefunds(platformOrderNo.value, order.value.status),
-      ])
+      if (order.value.matchProofPath || order.value.matchProofImages?.length) proofLoading.value = true
+      void loadMatchExtras(order.value)
+      await loadRefunds(platformOrderNo.value, order.value.status)
       startAiPoll()
     }
     emit('refreshList')

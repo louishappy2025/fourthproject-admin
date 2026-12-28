@@ -171,14 +171,18 @@
               <span class="label">转账凭证</span>
               <div v-if="proofUrls.length" class="proof-grid">
                 <img
-                  v-for="url in proofUrls"
-                  :key="url"
+                  v-for="(url, index) in proofUrls"
+                  :key="`${url}-${index}`"
                   :src="url"
                   alt="转账凭证"
                   class="proof-img"
+                  referrerpolicy="no-referrer"
+                  decoding="async"
+                  @error="onProofImageError(index)"
                   @click="proofViewerRef?.open(proofUrls, url)"
                 >
               </div>
+              <p v-else-if="proofLoading" class="proof-empty">凭证加载中</p>
               <p v-else class="proof-empty">凭证加载失败</p>
             </div>
           </div>
@@ -501,7 +505,14 @@ import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import WithdrawFailReasonDialog from '@/components/order/WithdrawFailReasonDialog.vue'
 import ProofImageViewer from '@/components/order/ProofImageViewer.vue'
 import { withdrawApi } from '@/api/withdraw'
-import { loadProofDisplayUrls, revokeProofUrls } from '@/utils/proofDisplay'
+import {
+  fetchProofBlobUrl,
+  isDirectProofUrl,
+  loadProofDisplayEntries,
+  PROOF_DIRECT_TIMEOUT_MS,
+  revokeProofUrls,
+  type ProofDisplayEntry,
+} from '@/utils/proofDisplay'
 import { withdrawSupplierApi } from '@/api/supplier'
 import { useAuthStore } from '@/stores/auth'
 import { parsePayeeExt } from '@/utils/payeeExt'
@@ -620,7 +631,11 @@ const opLogsDialogRef = ref<InstanceType<typeof OrderOpLogsDialog> | null>(null)
 const repairLogsDialogRef = ref<InstanceType<typeof OrderRepairLogsDialog> | null>(null)
 const repairing = ref(false)
 const proofViewerRef = ref<InstanceType<typeof ProofImageViewer> | null>(null)
-const proofUrls = ref<string[]>([])
+const proofEntries = ref<ProofDisplayEntry[]>([])
+const proofUrls = computed(() => proofEntries.value.map(item => item.url).filter(Boolean))
+const proofLoading = ref(false)
+let proofLoadSeq = 0
+let proofDirectTimers: number[] = []
 const failReasonDialogRef = ref<InstanceType<typeof WithdrawFailReasonDialog> | null>(null)
 const forwardDialogVisible = ref(false)
 const forwardChannelId = ref<number | undefined>(undefined)
@@ -687,19 +702,83 @@ async function handleRepair() {
   }
 }
 
+function clearProofDirectTimers() {
+  for (const timer of proofDirectTimers) window.clearTimeout(timer)
+  proofDirectTimers = []
+}
+
 function revokeProof() {
+  proofLoadSeq += 1
+  clearProofDirectTimers()
   proofViewerRef.value?.close()
-  revokeProofUrls(proofUrls.value)
-  proofUrls.value = []
+  revokeProofUrls(proofEntries.value.map(item => item.url))
+  proofEntries.value = []
+  proofLoading.value = false
+}
+
+function armProofDirectTimers() {
+  clearProofDirectTimers()
+  for (const entry of proofEntries.value) {
+    if (!isDirectProofUrl(entry.url)) continue
+    const url = entry.url
+    proofDirectTimers.push(window.setTimeout(() => {
+      void fallbackProofByUrl(url)
+    }, PROOF_DIRECT_TIMEOUT_MS))
+  }
+}
+
+function onProofImageError(index: number) {
+  const url = proofEntries.value[index]?.url
+  if (url) void fallbackProofByUrl(url)
+}
+
+async function fallbackProofByUrl(url: string) {
+  const current = proofEntries.value.find(item => item.url === url)
+  const orderNo = order.value?.platformOrderNo
+  if (!current || !orderNo || !isDirectProofUrl(current.url)) return
+  const seq = proofLoadSeq
+  const blobUrl = await fetchProofBlobUrl(
+    (file) => withdrawApi.getProofImage(orderNo, file),
+    current.file,
+  )
+  if (seq !== proofLoadSeq) {
+    if (blobUrl) URL.revokeObjectURL(blobUrl)
+    return
+  }
+  const latest = proofEntries.value.findIndex(item => item.url === url)
+  if (latest < 0) {
+    if (blobUrl) URL.revokeObjectURL(blobUrl)
+    return
+  }
+  if (!blobUrl) {
+    proofEntries.value = proofEntries.value.filter((_, i) => i !== latest)
+    return
+  }
+  const next = [...proofEntries.value]
+  next[latest] = { file: current.file, url: blobUrl }
+  proofEntries.value = next
 }
 
 async function loadProof(detail: WithdrawOrder) {
   revokeProof()
-  proofUrls.value = await loadProofDisplayUrls({
-    images: detail.matchProofImages,
-    proofPath: detail.matchProofPath,
-    fetchBlob: (file) => withdrawApi.getProofImage(detail.platformOrderNo, file),
-  })
+  if (!detail.matchProofPath && !detail.matchProofImages?.length) return
+  const seq = proofLoadSeq
+  proofLoading.value = true
+  try {
+    const entries = await loadProofDisplayEntries({
+      images: detail.matchProofImages,
+      proofPath: detail.matchProofPath,
+      fetchBlob: (file) => withdrawApi.getProofImage(detail.platformOrderNo, file),
+    })
+    if (seq !== proofLoadSeq) {
+      revokeProofUrls(entries.map(item => item.url))
+      return
+    }
+    proofEntries.value = entries
+    armProofDirectTimers()
+  } finally {
+    if (seq === proofLoadSeq) proofLoading.value = false
+  }
 }
 
 onBeforeUnmount(() => { revokeProof() })
@@ -712,7 +791,10 @@ async function open(orderNo: string) {
   loading.value = true
   try {
     order.value = await withdrawApi.getOrderDetail(orderNo)
-    if (order.value) await loadProof(order.value)
+    if (order.value) {
+      if (order.value.matchProofPath || order.value.matchProofImages?.length) proofLoading.value = true
+      void loadProof(order.value)
+    }
   } catch {
     ElMessage.error('加载订单详情失败')
   } finally {
@@ -1011,7 +1093,10 @@ async function reload() {
   loading.value = true
   try {
     order.value = await withdrawApi.getOrderDetail(platformOrderNo.value)
-    if (order.value) await loadProof(order.value)
+    if (order.value) {
+      if (order.value.matchProofPath || order.value.matchProofImages?.length) proofLoading.value = true
+      void loadProof(order.value)
+    }
     emit('refreshList')
   } catch {
     // ignore
