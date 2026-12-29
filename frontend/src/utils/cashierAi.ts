@@ -101,6 +101,15 @@ export function cashierAiStageLabel(stage?: string | null): string {
 
 export type CashierAiAnalysisPart = { text: string; orderNo?: string }
 
+export type CashierAiCheckResult = 'fail' | 'unknown' | 'pass'
+
+export type CashierAiAnalysisBlock =
+  | { kind: 'conclusion'; text: string; tone: 'fail' | 'unknown' | 'pass' | 'plain' }
+  | { kind: 'summary'; text: string }
+  | { kind: 'note'; text: string }
+  | { kind: 'check'; result: CashierAiCheckResult; title: string; detail: string; percent: string | null }
+  | { kind: 'hint'; text: string }
+
 export function isCashierAiHintLine(line: string): boolean {
   return line.trimStart().startsWith('ⓘ')
 }
@@ -116,7 +125,6 @@ export function cashierAiLineClass(line: string): string {
 }
 
 export function splitCashierAiAnalysisLine(line: string): CashierAiAnalysisPart[] {
-  if (!isCashierAiHintLine(line)) return [{ text: line }]
   const parts: CashierAiAnalysisPart[] = []
   const re = /订单\s+([A-Za-z0-9_-]+)/g
   let last = 0
@@ -133,4 +141,61 @@ export function splitCashierAiAnalysisLine(line: string): CashierAiAnalysisPart[
 export function cashierAiAnalysisLines(text?: string | null): string[] {
   if (!text) return []
   return text.replace(/\r\n/g, '\n').split('\n')
+}
+
+function conclusionTone(line: string): 'fail' | 'unknown' | 'pass' | 'plain' {
+  if (line.includes('【发现问题】')) return 'fail'
+  if (line.includes('【需人工核实】')) return 'unknown'
+  if (line.includes('【核对通过】')) return 'pass'
+  return 'plain'
+}
+
+function parseCheckLine(line: string, result: CashierAiCheckResult): CashierAiAnalysisBlock {
+  const body = line.replace(/^[✗×?✓]\s*/, '').trim()
+  const colon = body.search(/[：:]/)
+  const title = (colon >= 0 ? body.slice(0, colon) : body).trim()
+  const detail = colon >= 0 ? body.slice(colon + 1).trim() : ''
+  const percentMatch = `${title} ${detail}`.match(/占\s*(\d+(?:\.\d+)?)\s*%/)
+  return {
+    kind: 'check',
+    result,
+    title: title || body,
+    detail,
+    percent: percentMatch ? `${percentMatch[1]}%` : null,
+  }
+}
+
+/** 把 AI 分析多行文本拆成结论、摘要、核对项，便于按审单卡片展示。 */
+export function parseCashierAiAnalysis(text?: string | null): CashierAiAnalysisBlock[] {
+  const blocks: CashierAiAnalysisBlock[] = []
+  for (const raw of cashierAiAnalysisLines(text)) {
+    const line = raw.trim()
+    if (!line) continue
+    if (line.startsWith('【')) {
+      blocks.push({ kind: 'conclusion', text: line, tone: conclusionTone(line) })
+      continue
+    }
+    if (/^AI[：:]/.test(line)) {
+      blocks.push({ kind: 'summary', text: line.replace(/^AI[：:]\s*/, '') })
+      continue
+    }
+    if (line.startsWith('✗') || line.startsWith('×')) {
+      blocks.push(parseCheckLine(line, 'fail'))
+      continue
+    }
+    if (line.startsWith('?')) {
+      blocks.push(parseCheckLine(line, 'unknown'))
+      continue
+    }
+    if (line.startsWith('✓')) {
+      blocks.push(parseCheckLine(line, 'pass'))
+      continue
+    }
+    if (line.startsWith('ⓘ')) {
+      blocks.push({ kind: 'hint', text: line })
+      continue
+    }
+    blocks.push({ kind: 'note', text: line })
+  }
+  return blocks
 }

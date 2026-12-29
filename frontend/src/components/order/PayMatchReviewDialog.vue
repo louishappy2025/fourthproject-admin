@@ -792,7 +792,7 @@ defineExpose({ open })
   .review-body.has-ai .review-ai {
     grid-column: 2;
     grid-row: 2;
-    max-height: 240px;
+    max-height: 320px;
   }
 }
 

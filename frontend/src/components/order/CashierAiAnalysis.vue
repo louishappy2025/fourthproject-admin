@@ -19,9 +19,9 @@
     />
     <p v-else-if="order.matchAiStatus === 'pending'" class="cashier-ai-pending">正在分析付款截图，通常需要 10 到 30 秒</p>
     <div v-if="primaryReview" class="cashier-ai-primary">
-      <el-button text type="primary" size="small" @click="primaryOpen = !primaryOpen">
+      <button type="button" class="cashier-ai-primary-toggle" @click="primaryOpen = !primaryOpen">
         {{ primaryOpen ? '收起初审结果' : '查看初审结果' }}
-      </el-button>
+      </button>
       <div v-if="primaryOpen" class="cashier-ai-primary-body">
         <p class="cashier-ai-primary-model">初审模型 {{ primaryReview.model || '-' }}</p>
         <CashierAiAnalysisText
@@ -93,8 +93,8 @@ watch(
 <style scoped>
 .cashier-ai-analysis {
   margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
 }
@@ -107,8 +107,8 @@ watch(
   border-color: #fde68a;
 }
 .cashier-ai-analysis.is-danger {
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: #fff1f2;
+  border-color: #fecdd3;
 }
 .cashier-ai-head {
   display: flex;
@@ -116,9 +116,9 @@ watch(
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #334155;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
 }
 .cashier-ai-head-right {
   display: flex;
@@ -131,12 +131,23 @@ watch(
   color: #64748b;
 }
 .cashier-ai-primary {
-  margin-top: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #fda4af;
+}
+.cashier-ai-analysis.is-success .cashier-ai-primary { border-top-color: #86efac; }
+.cashier-ai-analysis.is-warning .cashier-ai-primary { border-top-color: #fcd34d; }
+.cashier-ai-analysis.is-info .cashier-ai-primary { border-top-color: #cbd5e1; }
+.cashier-ai-primary-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2563eb;
+  font-size: 13px;
+  cursor: pointer;
 }
 .cashier-ai-primary-body {
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px dashed #cbd5e1;
+  margin-top: 8px;
 }
 .cashier-ai-primary-model {
   margin: 0 0 6px;
