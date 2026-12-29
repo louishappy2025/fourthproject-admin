@@ -47,7 +47,15 @@
                       :title="cashierAiImageKindLabel(image.kind)"
                       @click="previewImage(row.id, image.id)"
                     >
-                      <img v-if="imageUrls[imageKey(row.id, image.id)]" :src="imageUrls[imageKey(row.id, image.id)]" alt="">
+                      <img
+                        v-if="imageUrls[imageKey(row.id, image.id)]"
+                        :src="imageUrls[imageKey(row.id, image.id)]"
+                        alt=""
+                        referrerpolicy="no-referrer"
+                        decoding="async"
+                        @load="onRuleImageLoad(row.id, image.id)"
+                        @error="onRuleImageError(row.id, image.id)"
+                      >
                       <span v-else>{{ cashierAiImageKindLabel(image.kind) }}</span>
                     </button>
                   </div>
@@ -157,7 +165,16 @@
         <el-form-item v-if="ruleForm.id" label="示例图">
           <div class="image-editor">
             <div v-for="image in editingImages" :key="image.id" class="image-card">
-              <img v-if="imageUrls[imageKey(ruleForm.id, image.id)]" :src="imageUrls[imageKey(ruleForm.id, image.id)]" alt="" @click="previewImage(ruleForm.id, image.id)">
+              <img
+                v-if="imageUrls[imageKey(ruleForm.id, image.id)]"
+                :src="imageUrls[imageKey(ruleForm.id, image.id)]"
+                alt=""
+                referrerpolicy="no-referrer"
+                decoding="async"
+                @load="onRuleImageLoad(ruleForm.id, image.id)"
+                @error="onRuleImageError(ruleForm.id, image.id)"
+                @click="previewImage(ruleForm.id, image.id)"
+              >
               <span>{{ cashierAiImageKindLabel(image.kind) }}</span>
               <el-button v-if="canManage" text type="danger" size="small" @click="removeImage(image.id)">删除</el-button>
             </div>
@@ -433,7 +450,16 @@
     </el-dialog>
 
     <el-dialog v-model="previewVisible" title="示例图" width="720px" append-to-body>
-      <img v-if="previewUrl" :src="previewUrl" alt="示例图" class="preview-img">
+      <img
+        v-if="previewUrl"
+        :src="previewUrl"
+        alt="示例图"
+        class="preview-img"
+        referrerpolicy="no-referrer"
+        decoding="async"
+        @load="onPreviewImageLoad"
+        @error="onPreviewImageError"
+      >
     </el-dialog>
     <CashierScamRuleSuggestDialog
       ref="scamSuggestRef"
@@ -460,6 +486,7 @@ import { payMerchantApi } from '@/api/merchant'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantBusinessWrite } from '@/composables/useTenantBusinessWrite'
 import { cashierAiAppLabel, cashierAiImageKindLabel } from '@/utils/cashierAi'
+import { isDirectProofUrl, PROOF_DIRECT_TIMEOUT_MS, revokeProofUrls } from '@/utils/proofDisplay'
 import { addCalendarDays, businessToday } from '@/utils/settlement'
 import type {
   CashierAiRiskRule,
@@ -497,6 +524,9 @@ const riskTypes = ref<CashierAiRiskRuleType[]>([])
 const riskLoading = ref(false)
 const merchantOptions = ref<MerchantOption[]>([])
 const imageUrls = reactive<Record<string, string>>({})
+const imageDirectTimers = new Map<string, number>()
+const imageFallbackTried = new Set<string>()
+let imageLoadSeq = 0
 const suggestVisible = ref(false)
 const suggesting = ref(false)
 const suggestRange = ref<[string, string]>(defaultSuggestRange())
@@ -596,21 +626,100 @@ function imageKey(ruleId: number, imageId: number) {
   return `${ruleId}-${imageId}`
 }
 
+function clearImageDirectTimer(key: string) {
+  const timer = imageDirectTimers.get(key)
+  if (timer != null) window.clearTimeout(timer)
+  imageDirectTimers.delete(key)
+}
+
 function revokeImages() {
-  for (const url of Object.values(imageUrls)) URL.revokeObjectURL(url)
+  imageLoadSeq += 1
+  for (const key of [...imageDirectTimers.keys()]) clearImageDirectTimer(key)
+  revokeProofUrls(Object.values(imageUrls))
   for (const key of Object.keys(imageUrls)) delete imageUrls[key]
+  imageFallbackTried.clear()
 }
 
 function isImageBlob(blob: unknown): blob is Blob {
   return blob instanceof Blob && blob.size > 0 && blob.type !== 'application/json'
 }
 
+function ruleImageCdnUrl(image: CashierAiRuleImage) {
+  const url = image.cdnUrl?.trim() || ''
+  return isDirectProofUrl(url) ? url : ''
+}
+
+function armRuleImageDirectTimer(ruleId: number, imageId: number) {
+  const key = imageKey(ruleId, imageId)
+  clearImageDirectTimer(key)
+  const url = imageUrls[key]
+  if (!url || !isDirectProofUrl(url)) return
+  imageDirectTimers.set(key, window.setTimeout(() => {
+    imageDirectTimers.delete(key)
+    void fallbackRuleImage(ruleId, imageId)
+  }, PROOF_DIRECT_TIMEOUT_MS))
+}
+
+async function fallbackRuleImage(ruleId: number, imageId: number) {
+  const key = imageKey(ruleId, imageId)
+  const current = imageUrls[key]
+  if (!current || !isDirectProofUrl(current) || imageFallbackTried.has(key)) return
+  imageFallbackTried.add(key)
+  clearImageDirectTimer(key)
+  const seq = imageLoadSeq
+  try {
+    const blob = await cashierAiApi.getImage(ruleId, imageId)
+    if (seq !== imageLoadSeq) return
+    if (!isImageBlob(blob)) return
+    const blobUrl = URL.createObjectURL(blob)
+    if (previewUrl.value === current) previewUrl.value = blobUrl
+    imageUrls[key] = blobUrl
+  } catch { /* 单张失败时继续展示其余示例图 */ }
+}
+
+function onRuleImageLoad(ruleId: number, imageId: number) {
+  clearImageDirectTimer(imageKey(ruleId, imageId))
+}
+
+function onRuleImageError(ruleId: number, imageId: number) {
+  void fallbackRuleImage(ruleId, imageId)
+}
+
+function findRuleImageByUrl(url: string) {
+  for (const rule of rules.value) {
+    for (const image of rule.images || []) {
+      if (imageUrls[imageKey(rule.id, image.id)] === url) return { ruleId: rule.id, imageId: image.id }
+    }
+  }
+  return null
+}
+
+function onPreviewImageLoad() {
+  const found = findRuleImageByUrl(previewUrl.value)
+  if (found) onRuleImageLoad(found.ruleId, found.imageId)
+}
+
+function onPreviewImageError() {
+  const found = findRuleImageByUrl(previewUrl.value)
+  if (found) onRuleImageError(found.ruleId, found.imageId)
+}
+
 async function loadRuleImages(list: CashierAiRule[]) {
   revokeImages()
+  const seq = imageLoadSeq
   await Promise.all(list.flatMap(rule => (rule.images || []).map(async (image) => {
+    const key = imageKey(rule.id, image.id)
+    const cdnUrl = ruleImageCdnUrl(image)
+    if (cdnUrl) {
+      if (seq !== imageLoadSeq) return
+      imageUrls[key] = cdnUrl
+      armRuleImageDirectTimer(rule.id, image.id)
+      return
+    }
     try {
       const blob = await cashierAiApi.getImage(rule.id, image.id)
-      if (isImageBlob(blob)) imageUrls[imageKey(rule.id, image.id)] = URL.createObjectURL(blob)
+      if (seq !== imageLoadSeq) return
+      if (isImageBlob(blob)) imageUrls[key] = URL.createObjectURL(blob)
     } catch { /* 单张失败时继续展示其余示例图 */ }
   })))
 }

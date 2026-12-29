@@ -2620,6 +2620,8 @@ export interface CashierAiRuleImage {
   kind: string
   fileSize?: number | null
   url?: string | null
+  /** 后台管理类型图片域名上的直接地址；为 null 时走 url 取 blob */
+  cdnUrl?: string | null
 }
 
 export interface CashierAiRule {
