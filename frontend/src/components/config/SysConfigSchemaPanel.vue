@@ -28,8 +28,9 @@
         </template>
         <template v-else-if="widgetOf(item) === 'number'">
           <el-input-number
-            :model-value="Number(draft[item.configKey]) || 0"
+            :model-value="numberDraft(item)"
             :disabled="!canWrite"
+            :value-on-clear="null"
             v-bind="numberProps(item)"
             @update:model-value="(v: number | undefined) => setDraft(item.configKey, v != null ? String(v) : '')"
           />
@@ -102,6 +103,22 @@
         >测试连接</el-button>
       </div>
 
+      <div v-if="item.configKey === 'ai_review.auto_approve' && autoApproveConfidenceItem" class="config-body auto-confidence">
+        <span class="required-label">AI 自动审单可信度</span>
+        <el-input-number
+          :model-value="numberDraft(autoApproveConfidenceItem)"
+          :disabled="!canWrite"
+          :value-on-clear="null"
+          :min="85"
+          :max="100"
+          :step="1"
+          :precision="0"
+          placeholder="85-100"
+          @update:model-value="(v: number | undefined) => setDraft(AUTO_APPROVE_CONFIDENCE_KEY, v != null ? String(v) : '')"
+        />
+        <span class="unit-hint">必填，85-100。达到此值才自动通过</span>
+      </div>
+
       <div v-if="item.defaultValue != null && item.defaultValue !== ''" class="config-footer">
         默认值：<span class="mono">{{ item.defaultValue }}</span>
       </div>
@@ -140,10 +157,17 @@ const testingAi = ref(false)
 const testingReviewAi = ref(false)
 const authStore = useAuthStore()
 const canTestAi = computed(() => !props.platform && authStore.hasPermission('cashier.ai_rule.manage'))
+const AUTO_APPROVE_CONFIDENCE_KEY = 'ai_review.auto_approve_min_confidence'
 
-const sortedItems = computed(() =>
-  [...props.items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.configKey.localeCompare(b.configKey)),
+const autoApproveConfidenceItem = computed(() =>
+  props.items.find(item => item.configKey === AUTO_APPROVE_CONFIDENCE_KEY) || null,
 )
+
+const sortedItems = computed(() => {
+  const rows = [...props.items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.configKey.localeCompare(b.configKey))
+  if (!rows.some(item => item.configKey === 'ai_review.auto_approve')) return rows
+  return rows.filter(item => item.configKey !== AUTO_APPROVE_CONFIDENCE_KEY)
+})
 
 watch(
   () => props.items,
@@ -176,6 +200,7 @@ function titleOf(item: SysConfig) {
   if (item.configKey === 'cashier.api_probe_alert_min_samples') return 'API 线路告警最少测速次数'
   if (item.configKey === 'ai_review.enabled') return 'AI 凭证分析'
   if (item.configKey === 'ai_review.auto_approve') return 'AI 自动审单'
+  if (item.configKey === AUTO_APPROVE_CONFIDENCE_KEY) return 'AI 自动审单可信度'
   if (item.configKey === 'ai_review.base_url') return 'AI 服务地址'
   if (item.configKey === 'ai_review.api_key') return 'AI 服务密钥'
   if (item.configKey === 'ai_review.model') return 'AI 模型'
@@ -201,6 +226,7 @@ function descOf(item: SysConfig) {
     || item.configKey === 'cashier.api_probe_alert_min_samples'
     || item.configKey === 'ai_review.enabled'
     || item.configKey === 'ai_review.auto_approve'
+    || item.configKey === AUTO_APPROVE_CONFIDENCE_KEY
     || item.configKey === 'ai_review.base_url'
     || item.configKey === 'ai_review.api_key'
     || item.configKey === 'ai_review.model'
@@ -234,6 +260,7 @@ function widgetOf(item: SysConfig) {
     || item.configKey === 'cashier.api_probe_alert_min_samples'
     || item.configKey === 'ai_review.timeout_seconds'
     || item.configKey === 'ai_review.receipt_required_amount'
+    || item.configKey === AUTO_APPROVE_CONFIDENCE_KEY
     || item.configKey === 'alipay_receipt.amount_tolerance'
   ) return 'number'
   if (item.configKey === 'ai_review.api_key') return 'password'
@@ -262,9 +289,27 @@ function propsOf(item: SysConfig): Record<string, unknown> {
   return parseJson<Record<string, unknown>>(item.uiProps, {})
 }
 
+function numberDraft(item: SysConfig) {
+  const raw = draft[item.configKey]
+  if (raw == null || String(raw).trim() === '') {
+    return item.configKey === AUTO_APPROVE_CONFIDENCE_KEY ? undefined : 0
+  }
+  const n = Number(raw)
+  return Number.isFinite(n) ? n : (item.configKey === AUTO_APPROVE_CONFIDENCE_KEY ? undefined : 0)
+}
+
+function isAutoApproveConfidence(value: string) {
+  if (!/^\d+$/.test(value.trim())) return false
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 85 && n <= 100
+}
+
 function numberProps(item: SysConfig) {
   if (item.configKey === 'ai_review.timeout_seconds') {
     return { min: 10, max: 240, step: 1 }
+  }
+  if (item.configKey === AUTO_APPROVE_CONFIDENCE_KEY) {
+    return { min: 85, max: 100, step: 1, precision: 0, placeholder: '85-100' }
   }
   if (item.configKey === 'ai_review.receipt_required_amount' || item.configKey === 'alipay_receipt.amount_tolerance') {
     return { min: 0, step: 0.01, precision: 2 }
@@ -417,7 +462,10 @@ function templateHintOf(item: SysConfig): string {
     return '开启后会员上传付款凭证时由 AI 识别截图，并与订单金额、收款人、时间等核对，结果显示在审单页供审核参考。须同时填写 AI 服务地址、密钥和模型才生效'
   }
   if (item.configKey === 'ai_review.auto_approve') {
-    return '须先开启「AI 凭证分析」。开启后核对全部通过且满足 AI 风控条件的订单自动通过；有疑点的订单标记异常并要求会员上传回单，未开启支付宝回单时交人工审核。订单金额达到「大额回单核实金额」时，即使核对通过也要求上传回单。AI 不会驳回订单'
+    return '须先开启「AI 凭证分析」，并填写「AI 自动审单可信度」。开启后核对全部通过、可信度达标且满足 AI 风控条件的订单自动通过；有疑点或可信度不够的订单标记异常并要求会员上传回单，未开启支付宝回单时交人工审核。订单金额达到「大额回单核实金额」时，即使核对通过也要求上传回单。AI 不会驳回订单'
+  }
+  if (item.configKey === AUTO_APPROVE_CONFIDENCE_KEY) {
+    return '开启「AI 自动审单」前必须填写，85-100 的整数。AI 可信度达到此值且核对全部通过的订单才自动通过；低于此值的要求会员上传回单，未开启支付宝回单时交人工审核。自动审单开启期间不能清空'
   }
   if (item.configKey === 'ai_review.base_url') {
     return 'OpenAI 兼容接口地址，须为 https 公网地址，填到 /v1 为止，如 https://api.openai.com/v1。内网或本机地址会被拒绝。地址、密钥、模型都填写后 AI 凭证分析才生效'
@@ -459,6 +507,12 @@ function setDraft(key: string, value: string) {
   draft[key] = value
 }
 
+async function persistConfig(configKey: string, configValue: string) {
+  const payload = { configKey, configValue }
+  if (props.platform) await sysConfigApi.savePlatform(payload)
+  else await sysConfigApi.saveTenant(payload)
+}
+
 async function saveItem(item: SysConfig) {
   const value = draft[item.configKey] ?? ''
   if (item.configKey === 'usdt_wallet_address') {
@@ -468,11 +522,45 @@ async function saveItem(item: SysConfig) {
       return
     }
   }
+  if (item.configKey === AUTO_APPROVE_CONFIDENCE_KEY) {
+    const confidence = value.trim()
+    if (confidence && !isAutoApproveConfidence(confidence)) {
+      ElMessage.warning('AI 自动审单可信度须为 85-100 的整数')
+      return
+    }
+    if (!confidence && draft['ai_review.auto_approve'] === 'true') {
+      ElMessage.warning('AI 自动审单已开启，「AI 自动审单可信度」不能为空；如需清空请先关闭 AI 自动审单')
+      return
+    }
+  }
   savingKey.value = item.configKey
   try {
-    const payload = { configKey: item.configKey, configValue: draft[item.configKey] ?? '' }
-    if (props.platform) await sysConfigApi.savePlatform(payload)
-    else await sysConfigApi.saveTenant(payload)
+    if (item.configKey === 'ai_review.auto_approve' && autoApproveConfidenceItem.value) {
+      const confidence = (draft[AUTO_APPROVE_CONFIDENCE_KEY] ?? '').trim()
+      const turningOn = draft[item.configKey] === 'true'
+      if (confidence && !isAutoApproveConfidence(confidence)) {
+        ElMessage.warning('AI 自动审单可信度须为 85-100 的整数')
+        return
+      }
+      if (turningOn && !confidence) {
+        const alreadyOn = props.items.find(row => row.configKey === 'ai_review.auto_approve')?.configValue === 'true'
+        ElMessage.warning(alreadyOn
+          ? 'AI 自动审单已开启，「AI 自动审单可信度」不能为空；如需清空请先关闭 AI 自动审单'
+          : '请先填写并保存「AI 自动审单可信度」（85-100），再开启 AI 自动审单')
+        return
+      }
+      if (turningOn) {
+        await persistConfig(AUTO_APPROVE_CONFIDENCE_KEY, confidence)
+        await persistConfig(item.configKey, draft[item.configKey] ?? '')
+      } else {
+        await persistConfig(item.configKey, draft[item.configKey] ?? '')
+        if (confidence || autoApproveConfidenceItem.value.configValue) {
+          await persistConfig(AUTO_APPROVE_CONFIDENCE_KEY, confidence)
+        }
+      }
+    } else {
+      await persistConfig(item.configKey, draft[item.configKey] ?? '')
+    }
     ElMessage.success('保存成功')
     emit('saved')
   } finally {
@@ -559,6 +647,21 @@ async function resetItem(item: SysConfig) {
 .unit-hint {
   font-size: 13px;
   color: #334155;
+}
+
+.auto-confidence {
+  margin-top: 14px;
+}
+
+.required-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.required-label::after {
+  content: ' *';
+  color: #dc2626;
 }
 
 .text-muted {

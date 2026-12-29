@@ -66,7 +66,7 @@
 
         <el-tab-pane label="风控条件" name="risk">
           <div class="tab-toolbar">
-            <p class="page-desc">启用的条件全部满足才自动通过。每种类型最多一条，创建后只能改参数。未设置可信度门槛时按 90 判断。会员历史驳回、异常、取消撮合和提交速度用这里的条件判断，不要写成发给 AI 的审单规则。</p>
+            <p class="page-desc">启用的条件全部满足才自动通过。每种类型最多一条，创建后只能改参数。未设置可信度门槛时，开启自动审单按「AI 自动审单可信度」判断，未开启时按 90 判断；自动审单时若这里填得更低，仍以自动审单可信度为准。会员历史驳回、异常、取消撮合和提交速度用这里的条件判断，不要写成发给 AI 的审单规则。</p>
             <div class="tab-actions">
               <el-button :icon="Refresh" :loading="riskLoading" @click="loadRisk">刷新</el-button>
               <el-button v-if="canManage" type="primary" :icon="Plus" :disabled="!unusedRiskTypes.length" @click="openRiskForm()">新增条件</el-button>
