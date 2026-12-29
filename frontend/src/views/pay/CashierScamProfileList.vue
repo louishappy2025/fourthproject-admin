@@ -4,7 +4,7 @@
       <h2>骗子画像</h2>
     </div>
 
-    <p class="page-desc">点击「骗子」拉黑后，系统会分析该会员最近 7 天的订单和行为，生成骗子画像。分析通常几十秒内完成。未配置 AI 服务时不会生成画像，拉黑仍然生效。生成日期按点「骗子」的时间筛选；收银台订单统计里的骗单按下单时间计算。解除拉黑后，该会员的画像会一并删除。</p>
+    <p class="page-desc">点击「骗子」拉黑后，系统会分析该会员最近 7 天的订单和行为，生成骗子画像。分析通常几十秒内完成。未配置 AI 服务时不会生成画像，拉黑仍然生效。生成日期按点「骗子」的时间筛选；收银台订单统计里的骗单按下单时间计算。骗单状态按该会员任一骗单的当前状态筛选，成功和已冲正的骗单即实际损失。解除拉黑后，该会员的画像会一并删除。</p>
 
     <SearchBar :model="query as Record<string, unknown>" @search="onSearch" @reset="onReset">
       <el-form-item label="商户">
@@ -20,7 +20,7 @@
           <el-option v-for="item in STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="订单状态">
+      <el-form-item label="骗单状态">
         <el-select v-model="query.orderStatus" placeholder="全部" clearable style="width: 140px">
           <el-option v-for="item in ORDER_STATUS_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
@@ -54,9 +54,21 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="订单状态" width="110" align="center">
+        <el-table-column label="触发状态" width="110" align="center">
           <template #default="{ row }">
             <StatusTag v-if="row.triggerOrderStatus" :status="row.triggerOrderStatus" :status-name="row.triggerOrderStatusName" />
+            <span v-else class="text-muted">-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="骗单明细" min-width="260">
+          <template #default="{ row }">
+            <div v-if="scamOrdersOf(row).length" class="scam-order-list">
+              <div v-for="item in scamOrdersOf(row)" :key="item.platformOrderNo" class="scam-order-item">
+                <el-button text type="primary" size="small" @click="openOrder(item.platformOrderNo)">{{ item.platformOrderNo }}</el-button>
+                <StatusTag v-if="item.status" :status="item.status" :status-name="item.statusName" />
+                <span class="scam-order-amount" :class="{ 'is-loss': isLossScam(item) }">{{ formatCnyYuan(item.amount) }}</span>
+              </div>
+            </div>
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
@@ -106,6 +118,15 @@
             <el-button text type="primary" size="small" @click="openOrder(detail.triggerOrderNo)">{{ detail.triggerOrderNo }}</el-button>
             <StatusTag v-if="detail.triggerOrderStatus" :status="detail.triggerOrderStatus" :status-name="detail.triggerOrderStatusName" />
           </p>
+          <div v-if="scamOrdersOf(detail).length" class="scam-order-detail">
+            <h3 class="detail-title">骗单明细</h3>
+            <div v-for="item in scamOrdersOf(detail)" :key="item.platformOrderNo" class="scam-order-item">
+              <el-button text type="primary" size="small" @click="openOrder(item.platformOrderNo)">{{ item.platformOrderNo }}</el-button>
+              <StatusTag v-if="item.status" :status="item.status" :status-name="item.statusName" />
+              <span class="scam-order-amount" :class="{ 'is-loss': isLossScam(item) }">{{ formatCnyYuan(item.amount) }}</span>
+              <span class="text-muted">{{ item.createdAt || '' }}</span>
+            </div>
+          </div>
           <div v-if="isAnalyzing(detail)" class="analyzing-box">
             <el-icon class="is-loading"><Loading /></el-icon>
             <span>分析中，通常几十秒内完成</span>
@@ -162,8 +183,9 @@ import { cashierScamApi } from '@/api/cashierScam'
 import { payMerchantApi } from '@/api/merchant'
 import { runInBackground } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import { formatCnyYuan } from '@/utils/amountFormat'
 import { businessToday } from '@/utils/settlement'
-import type { CashierScamProfile, CashierScamProfileQuery, MerchantOption } from '@/types'
+import type { CashierScamOrder, CashierScamProfile, CashierScamProfileQuery, MerchantOption } from '@/types'
 
 const STATUS_OPTIONS = [
   { value: 'pending', label: '排队中' },
@@ -207,6 +229,14 @@ let pollTimer = 0
 function merchantLabel(merchantId?: number | null) {
   if (merchantId == null) return '-'
   return merchantOptions.value.find(item => item.id === merchantId)?.merchantName || String(merchantId)
+}
+
+function scamOrdersOf(row?: CashierScamProfile | null) {
+  return row?.scamOrders || []
+}
+
+function isLossScam(order: CashierScamOrder) {
+  return order.status === 'success' || order.status === 'reversed'
 }
 
 function statusLabel(status?: string | null) {
@@ -440,4 +470,16 @@ onBeforeUnmount(() => { stopPoll() })
   color: #334155;
 }
 .detail-foot { margin: 12px 0 0; font-size: 12px; color: #64748b; }
+.scam-order-list,
+.scam-order-detail { display: flex; flex-direction: column; gap: 4px; }
+.scam-order-detail { margin: 0 0 12px; }
+.scam-order-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.scam-order-amount { color: #334155; }
+.scam-order-amount.is-loss { color: #dc2626; font-weight: 650; }
 </style>

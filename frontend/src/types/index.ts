@@ -2769,6 +2769,15 @@ export interface CashierScamProfileBehavior {
   orderNos?: string[] | null
 }
 
+/** 骗子画像 scamOrders 中的一笔骗单 */
+export interface CashierScamOrder {
+  platformOrderNo: string
+  status?: string | null
+  statusName?: string | null
+  amount?: number | null
+  createdAt?: string | null
+}
+
 /** 骗子画像 GET /api/cashier/scam-profiles */
 export interface CashierScamProfile {
   id: number
@@ -2782,6 +2791,8 @@ export interface CashierScamProfile {
   triggerOrderStatusName?: string | null
   /** 该会员在该商户被标为骗单的订单数，不限时间 */
   scamOrderCount?: number | null
+  /** 该会员在该商户被标为骗单的全部订单，按下单时间倒序 */
+  scamOrders?: CashierScamOrder[] | null
   status: CashierScamProfileStatus | string
   model?: string | null
   summary?: string | null
@@ -2804,7 +2815,7 @@ export interface CashierScamProfileQuery {
   userName?: string
   merchantId?: number
   status?: string
-  /** 触发订单当前状态，如 success / reversed / failed / pending_review */
+  /** 任一骗单的当前状态，如 success / reversed / failed / pending_review */
   orderStatus?: string
   from?: string
   to?: string
