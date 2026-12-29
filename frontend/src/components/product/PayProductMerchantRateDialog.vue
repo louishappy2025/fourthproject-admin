@@ -29,7 +29,7 @@
     <el-tabs v-model="activeTab">
       <el-tab-pane label="商户费率" name="bind">
         <p class="hint">
-          各行按百分比填写商户实际支付的总费率（如 13 表示 13%），已含代理佣金，不要再加。「代理」列只展示按点数代理分走的部分，按比例代理此列为空。须小于 100%；按点数不能低于代理佣金，按比例不限制费率，但单笔费须大于代理单笔费。未绑定行已按建议费率预填，下单金额默认跟随产品。可先按代理筛选，再勾选商户统一填充费率、单笔费和下单金额。
+          各行按百分比填写商户实际支付的总费率（如 13 表示 13%），已含代理佣金，不要再加。「代理」列只展示按点数代理分走的部分，按比例代理此列为空。须小于 100%；按点数不能低于代理佣金，按比例不限制费率，但单笔费须大于代理单笔费。未绑定行已按建议费率预填，下单金额默认跟随产品。可先按代理筛选并勾选商户，填好统一填充后点「填充到勾选行」或直接「确认保存」，都会写入勾选行。
         </p>
         <div v-if="canEdit" class="fill-bar">
           <span class="fill-label">统一填充</span>
@@ -63,6 +63,7 @@
             <el-option label="固定金额" value="fixed" />
             <el-option label="分档" value="tiered" />
           </el-select>
+          <el-button size="small" type="primary" plain @click="applyFill()">填充到勾选行</el-button>
           <div v-if="fillAmountMode === 'range'" class="limit-row fill-amount-fields">
             <el-input v-model="fillMinAmount" size="small" placeholder="最低，留空不限" />
             <el-input v-model="fillMaxAmount" size="small" placeholder="最高，留空不限" />
@@ -77,9 +78,9 @@
           <AmountTierEditor
             v-else-if="fillAmountMode === 'tiered'"
             v-model="fillTiers"
+            class="fill-tier-editor"
             hint="费率留空时，产品同金额档位设了费率则用产品费率，否则用本行商户费率。"
           />
-          <el-button size="small" :disabled="bindSelected.length === 0" @click="applyFill">填充到勾选行</el-button>
         </div>
         <el-table
           ref="bindTableRef"
@@ -233,7 +234,6 @@
         v-if="activeTab === 'bind'"
         type="primary"
         :loading="saving"
-        :disabled="bindSelected.length === 0"
         @click="handleBind"
       >
         确认保存（{{ bindSelected.length }}）
@@ -420,17 +420,27 @@ function cloneTiers(tiers: AmountTierDraft[]): AmountTierDraft[] {
   return tiers.map(tier => ({ ...tier }))
 }
 
-function applyFill() {
-  if (bindSelected.value.length === 0) {
+function selectedBindRows(): BindRow[] {
+  const ids = new Set(bindSelected.value.map(row => row.merchantId))
+  return bindRows.value.filter(row => ids.has(row.merchantId))
+}
+
+function fillPending() {
+  return fillRatePct.value != null || fillSingleFee.value != null || !!fillAmountMode.value
+}
+
+function applyFill(silent = false) {
+  const rows = selectedBindRows()
+  if (rows.length === 0) {
     ElMessage.warning('请先勾选要填充的商户')
-    return
+    return false
   }
   const hasRate = fillRatePct.value != null
   const hasFee = fillSingleFee.value != null
   const hasAmount = !!fillAmountMode.value
   if (!hasRate && !hasFee && !hasAmount) {
     ElMessage.warning('请填写要统一填充的费率、单笔费或下单金额')
-    return
+    return false
   }
   if (hasAmount && fillAmountMode.value) {
     try {
@@ -443,16 +453,10 @@ function applyFill() {
       })
     } catch (error) {
       ElMessage.warning(error instanceof Error ? error.message : '下单金额不正确')
-      return
+      return false
     }
   }
-  for (const row of bindSelected.value) {
-    if (hasRate && !rowRateLocked(row)) {
-      row.merchantRate = pctInputToRate(fillRatePct.value) ?? 0
-    }
-    if (hasFee) {
-      row.singleFee = roundPayMerchantSingleFee(fillSingleFee.value)
-    }
+  for (const row of rows) {
     if (hasAmount && fillAmountMode.value) {
       row.amountMode = fillAmountMode.value
       row.minAmount = fillMinAmount.value
@@ -460,8 +464,15 @@ function applyFill() {
       row.fixedText = fillFixedText.value
       row.tiers = cloneTiers(fillTiers.value)
     }
+    if (hasRate && !rowRateLocked(row)) {
+      row.merchantRate = pctInputToRate(fillRatePct.value) ?? 0
+    }
+    if (hasFee) {
+      row.singleFee = roundPayMerchantSingleFee(fillSingleFee.value)
+    }
   }
-  ElMessage.success(`已填充 ${bindSelected.value.length} 个商户`)
+  if (!silent) ElMessage.success(`已填充 ${rows.length} 个商户`)
+  return true
 }
 
 async function loadMerchants() {
@@ -492,11 +503,12 @@ async function loadMerchants() {
       }))
     await nextTick()
     bindTableRef.value?.clearSelection()
+    const selectAll = query.agentId != null
     for (const row of bindRows.value) {
-      if (!row.bound) bindTableRef.value?.toggleRowSelection(row, true)
+      if (selectAll || !row.bound) bindTableRef.value?.toggleRowSelection(row, true)
     }
     unbindTableRef.value?.clearSelection()
-    bindSelected.value = bindRows.value.filter(row => !row.bound)
+    bindSelected.value = selectAll ? [...bindRows.value] : bindRows.value.filter(row => !row.bound)
   } finally {
     loading.value = false
   }
@@ -580,13 +592,15 @@ async function handleRowUnbind(row: BindRow) {
 }
 
 async function handleBind() {
-  if (bindSelected.value.length === 0) {
+  const rows = selectedBindRows()
+  if (rows.length === 0) {
     ElMessage.warning('请至少勾选一个商户')
     return
   }
-  const invalid = bindSelected.value.find(row => warnRate(row))
+  if (fillPending() && !applyFill(true)) return
+  const invalid = rows.find(row => warnRate(row))
   if (invalid) return
-  for (const row of bindSelected.value) {
+  for (const row of rows) {
     try {
       rowAmountLimit(row)
     } catch (error) {
@@ -596,12 +610,13 @@ async function handleBind() {
     }
   }
   const payload: ProductMerchantBindForm = {
-    items: bindSelected.value.map(rowPayload),
+    items: rows.map(rowPayload),
   }
   saving.value = true
   try {
     await payProductApi.bindMerchants(props.productId, payload)
     ElMessage.success('批量保存成功')
+    resetFill()
     await loadMerchants()
   } finally {
     saving.value = false
@@ -684,6 +699,7 @@ async function handleUnbindAll() {
 .fill-fee { width: 120px; }
 .fill-amount-mode { width: 120px; }
 .fill-amount-fields { width: 240px; margin-top: 0; }
+.fill-tier-editor { flex: 1 1 100%; }
 .rate-input { display: flex; align-items: center; gap: 4px; width: 100%; }
 .rate-suffix { color: #334155; font-size: 12px; flex-shrink: 0; }
 .text-muted { color: #334155; font-size: 12px; }
