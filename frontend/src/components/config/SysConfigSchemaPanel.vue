@@ -209,6 +209,7 @@ function titleOf(item: SysConfig) {
   if (item.configKey === 'ai_review.review_model') return 'AI 复审模型'
   if (item.configKey === 'ai_review.review_reasoning_effort') return 'AI 复审推理等级'
   if (item.configKey === 'ai_review.receipt_required_amount') return '大额回单核实金额'
+  if (item.configKey === 'ai_review.amount_tolerance') return '凭证金额允许偏差'
   return item.configName || item.configKey
 }
 
@@ -235,6 +236,7 @@ function descOf(item: SysConfig) {
     || item.configKey === 'ai_review.review_model'
     || item.configKey === 'ai_review.review_reasoning_effort'
     || item.configKey === 'ai_review.receipt_required_amount'
+    || item.configKey === 'ai_review.amount_tolerance'
     || item.configKey === 'alipay_receipt.enabled'
     || item.configKey === 'alipay_receipt.gmail_address'
     || item.configKey === 'alipay_receipt.gmail_app_password'
@@ -260,6 +262,7 @@ function widgetOf(item: SysConfig) {
     || item.configKey === 'cashier.api_probe_alert_min_samples'
     || item.configKey === 'ai_review.timeout_seconds'
     || item.configKey === 'ai_review.receipt_required_amount'
+    || item.configKey === 'ai_review.amount_tolerance'
     || item.configKey === AUTO_APPROVE_CONFIDENCE_KEY
     || item.configKey === 'alipay_receipt.amount_tolerance'
   ) return 'number'
@@ -314,6 +317,9 @@ function numberProps(item: SysConfig) {
   if (item.configKey === 'ai_review.receipt_required_amount' || item.configKey === 'alipay_receipt.amount_tolerance') {
     return { min: 0, step: 0.01, precision: 2 }
   }
+  if (item.configKey === 'ai_review.amount_tolerance') {
+    return { min: 0, max: 10, step: 0.01, precision: 2 }
+  }
   const p = propsOf(item)
   const fallbackMin = item.configKey === 'cashier.auto_blacklist_unpaid_count'
     || item.configKey === 'cashier.max_unfinished_orders'
@@ -357,7 +363,11 @@ function unitOf(item: SysConfig) {
   if (typeof unit === 'string' && unit) return unit
   if (item.configKey === 'cashier.auto_blacklist_unpaid_count' || item.configKey === 'cashier.max_unfinished_orders') return '笔'
   if (item.configKey === 'ai_review.timeout_seconds') return '秒'
-  if (item.configKey === 'ai_review.receipt_required_amount' || item.configKey === 'alipay_receipt.amount_tolerance') return '元'
+  if (
+    item.configKey === 'ai_review.receipt_required_amount'
+    || item.configKey === 'ai_review.amount_tolerance'
+    || item.configKey === 'alipay_receipt.amount_tolerance'
+  ) return '元'
   return ''
 }
 
@@ -490,6 +500,9 @@ function templateHintOf(item: SysConfig): string {
   }
   if (item.configKey === 'ai_review.receipt_required_amount') {
     return 'AI 核对通过且风控条件都满足时，订单金额达到此值也不直接通过，改为要求会员上传支付宝电子回单，以回单上的真实付款金额为准。未开启支付宝回单时交人工审核。0 表示关闭'
+  }
+  if (item.configKey === 'ai_review.amount_tolerance') {
+    return 'AI 核对凭证时，实付金额比订单金额多或少不超过此值视为一致，同时不超过订单金额的 10%。0 表示金额须完全一致。转银行卡的转账手续费不受此项影响，始终允许。订单仍按订单金额入账'
   }
   if (item.configKey === 'cashier.base_url') {
     return '收银台 H5 域名根路径，用于拼接付款链接（商户下单响应 payData）。与本后台同项目时填后台域名，如 https://admin.example.com'
