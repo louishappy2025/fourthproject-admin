@@ -2542,7 +2542,7 @@ export interface MerchantGroupForm {
 /** 订单详情 matchProofImages 的一项 */
 export interface MatchProofImage {
   file: string
-  /** 图片域名上的直接地址；为 null 时仍走 proof-image 接口 */
+  /** 后台管理类型图片域名上的直接地址；为 null 时仍走 proof-image 接口 */
   url?: string | null
 }
 
@@ -2969,16 +2969,31 @@ export interface CashierApiLine {
   updatedAt?: string
 }
 
+/** 图片域名类型：1=收银台 2=后台管理 */
+export type CashierImageLineType = 1 | 2
+
 /** 收银台图片域名 GET /api/pay/cashier-image-lines */
 export interface CashierImageLine {
   id: number
   lineName: string
   domain: string
+  /** 1=收银台 2=后台管理 */
+  lineType?: CashierImageLineType | number | null
+  lineTypeName?: string | null
   /** 1=启用 0=停用 */
   status: number
   remark?: string | null
   createdAt?: string
   updatedAt?: string
+}
+
+export interface CashierImageLineForm {
+  lineName: string
+  domain: string
+  /** 1=收银台 2=后台管理；编辑和启停必须带上原值 */
+  lineType: CashierImageLineType
+  status?: number
+  remark?: string | null
 }
 
 /** 收银台加急客服 GET /api/system/cashier-support-staff */
