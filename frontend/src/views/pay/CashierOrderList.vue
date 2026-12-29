@@ -142,7 +142,7 @@
             骗单 <em>{{ stats.scam?.count ?? 0 }}</em> 笔（按下单时间）
             <el-tooltip placement="top" :show-after="200">
               <template #content>
-                <div class="scam-help-tip">按订单下单时间统计：被点『骗子』/『拉黑付款方』的订单，及同一付款方被一并标记的成功、已冲正、被关闭的订单。今天点『骗子』标记的往日订单，算在下单那天。</div>
+                <div class="scam-help-tip">按订单下单时间统计：被点『骗子』/『拉黑付款方』的订单，及点『骗子』时被一并关闭的订单（同一付款方的其它成功订单不算）。今天点『骗子』标记的往日订单，算在下单那天。</div>
               </template>
               <el-icon class="scam-help-icon" @click.stop><QuestionFilled /></el-icon>
             </el-tooltip>
@@ -458,7 +458,7 @@ import OrderOpLogsDialog from '@/components/order/OrderOpLogsDialog.vue'
 import OrderRepairLogsDialog from '@/components/order/OrderRepairLogsDialog.vue'
 import ReceiptMailPreviewDialog from '@/components/order/ReceiptMailPreviewDialog.vue'
 import { payApi } from '@/api/pay'
-import { blacklistCashierPayer, canShowCashierScammerButton, cashierScammerButtonDisabled, cashierScammerButtonLabel, cashierScammerPayer, cashierScammerShowBlacklistedTag, confirmCashierPayerBlacklist } from '@/utils/cashierPayerBlacklist'
+import { blacklistCashierPayer, canShowCashierScammerButton, cashierScammerButtonDisabled, cashierScammerButtonLabel, cashierScammerPayer, cashierScammerShouldMarkClicked, cashierScammerShowBlacklistedTag, confirmCashierPayerBlacklist } from '@/utils/cashierPayerBlacklist'
 import { payProductApi } from '@/api/product'
 import { payMerchantApi } from '@/api/merchant'
 import { agentApi } from '@/api/system'
@@ -756,20 +756,22 @@ function viewDetail(platformOrderNo: string) {
   detailDialogRef.value?.open(platformOrderNo, { cashier: true })
 }
 
-function markPayerBlacklisted(row: PayOrder) {
+function markPayerBlacklisted(row: PayOrder, cancelledOrderNos?: string[] | null) {
   const payer = cashierScammerPayer(row)
   if (!payer) return
   const markedAt = new Date().toISOString()
+  const cancelled = new Set((cancelledOrderNos || []).map(item => item.trim()).filter(Boolean))
   for (const item of list.value) {
-    if (cashierScammerPayer(item) === payer && item.merchantId === row.merchantId) {
-      item.payerBlacklisted = true
-      if (
-        item.status === 'success'
-        || item.status === 'reversed'
-        || item.platformOrderNo === row.platformOrderNo
-      ) {
+    if (cashierScammerPayer(item) !== payer || item.merchantId !== row.merchantId) continue
+    item.payerBlacklisted = true
+    if (item.platformOrderNo === row.platformOrderNo) {
+      if (cashierScammerShouldMarkClicked(row, cancelledOrderNos)) {
         item.scamMarkedAt = item.scamMarkedAt || markedAt
       }
+      continue
+    }
+    if (cancelled.has(item.platformOrderNo)) {
+      item.scamMarkedAt = item.scamMarkedAt || markedAt
     }
   }
 }
@@ -781,7 +783,7 @@ async function handleMarkScammer(row: PayOrder) {
   try {
     const closed = await blacklistCashierPayer(row)
     if (closed) {
-      markPayerBlacklisted(row)
+      markPayerBlacklisted(row, closed.cancelled)
       loadData()
     }
   } finally {

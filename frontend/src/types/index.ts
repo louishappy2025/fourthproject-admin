@@ -444,7 +444,7 @@ export interface PayOrder {
   callbackPayload?: string | null
   /** 收银台：商户下单透传的付款方标识（会员 ID） */
   payerUserName?: string | null
-  /** 本单被标为骗单的时间；null 表示不是骗单 */
+  /** 本单被标为骗单的时间；点骗子只标本单和本次关闭的订单。null 表示不是骗单 */
   scamMarkedAt?: string | null
   /** 付款方是否已在收银台黑名单；无会员 ID 时为 null */
   payerBlacklisted?: boolean | null
@@ -3868,7 +3868,7 @@ export interface CashierUserBlacklist {
   scamProfileId?: number | null
   /** 点击前付款方是否已在黑名单 */
   alreadyBlacklisted?: boolean | null
-  /** 本次新标为骗单的笔数：成功 / 已冲正、本次关闭的订单、被点的已失败订单；已标记过的不计 */
+  /** 本次新标为骗单的笔数：被点的这一单加上本次关闭的订单；已标记过的不计 */
   scamMarkedCount?: number | null
 }
 

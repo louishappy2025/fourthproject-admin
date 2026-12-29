@@ -51,7 +51,7 @@ export async function confirmCashierPayerBlacklist(order: CashierScammerOrder) {
   const payer = cashierScammerPayer(order)
   const action = cashierScammerAction(order)
   const message = action === 'mark_scam'
-    ? '该用户已在黑名单，确定把他的成功订单标为骗单？'
+    ? '该用户已在黑名单，确定把这笔成功订单标为骗单？'
     : action === 'close'
       ? `该用户已在黑名单，确定关闭本单？${CLOSE_UNFINISHED_HINT}。`
       : `确定将 ${payer} 加入黑名单？${CLOSE_UNFINISHED_HINT}。`
@@ -83,8 +83,7 @@ export function notifyCashierPayerBlacklistResult(
   const markedCount = scamMarkedCountOf(result)
   const markedText = markedCount > 0 ? `${markedCount} 笔订单已标为骗单` : ''
   if (alreadyBlacklisted && options?.markedScam) {
-    const base = markedText || '已标记为骗单'
-    ElMessage.success(cancelled.length ? `${base}，并关闭 ${cancelled.length} 笔未完成订单` : base)
+    ElMessage.success(cancelled.length ? `已标为骗单，并关闭 ${cancelled.length} 笔未完成订单` : '已标为骗单')
   } else if (alreadyBlacklisted) {
     const base = cancelled.length ? `已关闭 ${cancelled.length} 笔未完成订单` : '已处理该黑名单用户的订单'
     ElMessage.success(markedText ? `${base}，${markedText}` : base)
@@ -122,6 +121,16 @@ export async function blacklistCashierPayer(
   const result = await cashierBlacklistApi.blacklistFromOrder(order.platformOrderNo, reason)
   const closed = notifyCashierPayerBlacklistResult(payer, result, { markedScam })
   return { result, ...closed }
+}
+
+/** 被点的订单已是终态，或本次被关闭时，才应本地标为骗单。 */
+export function cashierScammerShouldMarkClicked(
+  order: Pick<PayOrder, 'platformOrderNo' | 'status'> | null | undefined,
+  cancelledOrderNos?: string[] | null,
+) {
+  if (!order?.platformOrderNo) return false
+  if (cashierBlacklistOrderNos(cancelledOrderNos).includes(order.platformOrderNo)) return true
+  return !!order.status && !UNFINISHED_STATUSES.has(order.status)
 }
 
 export const cashierPayerBlacklistCloseHint = CLOSE_UNFINISHED_HINT
