@@ -174,6 +174,17 @@
         :size="query.pageSize"
         @page-change="onPageChange"
       >
+        <el-table-column label="时间" min-width="190">
+          <template #default="{ row }">
+            <div class="time-col">
+              <span class="time-item"><span class="time-label">创建</span>{{ row.createdAt }}</span>
+              <span v-if="row.matchExpireAt" class="time-item"><span class="time-label">超时</span>{{ row.matchExpireAt }}</span>
+              <span v-if="matchRemainLabel(row)" class="time-item time-remain"><span class="time-label">剩余</span>{{ matchRemainLabel(row) }}</span>
+              <span v-if="row.finishedAt" class="time-item"><span class="time-label">完成</span>{{ row.finishedAt }}</span>
+              <span v-if="row.callbackAt" class="time-item"><span class="time-label">回调</span>{{ row.callbackAt }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="订单号" min-width="240">
           <template #default="{ row }">
             <div class="order-nos cashier-order-nos">
@@ -223,12 +234,14 @@
             <span v-else class="text-muted">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="商户" prop="merchantName" min-width="96" show-overflow-tooltip />
-        <el-table-column label="产品" min-width="120" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.productName || '-' }}</template>
-        </el-table-column>
-        <el-table-column label="成功方式" min-width="140" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.successSourceName || '-' }}</template>
+        <el-table-column label="商户" min-width="168">
+          <template #default="{ row }">
+            <div class="order-nos status-stack">
+              <span class="status-line"><span class="time-label">商户</span>{{ row.merchantName || '-' }}</span>
+              <span class="status-line"><span class="time-label">产品</span>{{ row.productName || '-' }}</span>
+              <span class="status-line"><span class="time-label">成功</span>{{ row.successSourceName || '-' }}</span>
+            </div>
+          </template>
         </el-table-column>
         <el-table-column label="订单金额" prop="amount" min-width="100" align="right">
           <template #default="{ row }">
@@ -258,6 +271,11 @@
               <div class="payer-stats">最近3笔回单 <PayerRecentReceipts :uploaded="row.payerRecentReceiptUploaded" :orders="row.payerRecentOrders" /></div>
               <CashierBehaviorHints :hints="row.behaviorHints" compact />
             </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="备注" prop="remark" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="text-muted">{{ row.remark || '-' }}</span>
           </template>
         </el-table-column>
         <el-table-column label="状态" min-width="168">
@@ -294,22 +312,6 @@
                   {{ isPayTestOrder(row.isTest) ? '测试' : '正式' }}
                 </el-tag>
               </span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="备注" prop="remark" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">
-            <span class="text-muted">{{ row.remark || '-' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="时间" min-width="190">
-          <template #default="{ row }">
-            <div class="time-col">
-              <span class="time-item"><span class="time-label">创建</span>{{ row.createdAt }}</span>
-              <span v-if="row.matchExpireAt" class="time-item"><span class="time-label">超时</span>{{ row.matchExpireAt }}</span>
-              <span v-if="matchRemainLabel(row)" class="time-item time-remain"><span class="time-label">剩余</span>{{ matchRemainLabel(row) }}</span>
-              <span v-if="row.finishedAt" class="time-item"><span class="time-label">完成</span>{{ row.finishedAt }}</span>
-              <span v-if="row.callbackAt" class="time-item"><span class="time-label">回调</span>{{ row.callbackAt }}</span>
             </div>
           </template>
         </el-table-column>
