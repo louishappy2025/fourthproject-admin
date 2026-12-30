@@ -393,6 +393,43 @@ export interface AvailableChannel {
   supplierBalance: number | null
 }
 
+/** 批量转发可用通道 POST /api/withdraw/orders/batch-available-channels */
+export interface WithdrawBatchChannel extends AvailableChannel {
+  availableCount: number
+  unavailableOrderNos: string[]
+}
+
+export interface WithdrawBatchBlockedOrder {
+  platformOrderNo: string
+  status: string | null
+  reason: string
+}
+
+export interface WithdrawBatchChannelResult {
+  total: number
+  forwardableCount: number
+  channels: WithdrawBatchChannel[]
+  blockedOrders: WithdrawBatchBlockedOrder[]
+}
+
+export type WithdrawBatchForwardResultCode = 'success' | 'failed' | 'unknown' | 'not_processed'
+
+export interface WithdrawBatchForwardItem {
+  platformOrderNo: string
+  result: WithdrawBatchForwardResultCode | string
+  status: string | null
+  message: string | null
+}
+
+export interface WithdrawBatchForwardResult {
+  total: number
+  successCount: number
+  failedCount: number
+  unknownCount: number
+  notProcessedCount: number
+  results: WithdrawBatchForwardItem[]
+}
+
 export interface PayOrder {
   id?: number
   platformOrderNo: string

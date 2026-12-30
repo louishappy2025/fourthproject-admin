@@ -16,6 +16,8 @@ import type {
   AvailableChannel,
   OpLog,
   SourceSystemOption,
+  WithdrawBatchChannelResult,
+  WithdrawBatchForwardResult,
 } from '@/types'
 
 export const withdrawApi = {
@@ -58,6 +60,19 @@ export const withdrawApi = {
 
   forward: (platformOrderNo: string, channelId: number, expectedStatus?: string | null) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/forward`, { channelId }, orderWriteConfig(expectedStatus)),
+
+  batchAvailableChannels: (platformOrderNos: string[]) =>
+    http.post<WithdrawBatchChannelResult, WithdrawBatchChannelResult>(
+      '/api/withdraw/orders/batch-available-channels',
+      { platformOrderNos },
+    ),
+
+  batchForward: (channelId: number, orders: { platformOrderNo: string; expectedStatus?: string }[]) =>
+    http.post<WithdrawBatchForwardResult, WithdrawBatchForwardResult>(
+      '/api/withdraw/orders/batch-forward',
+      { channelId, orders },
+      { timeout: 90000, skipErrorToast: true },
+    ),
 
   markSuccess: (platformOrderNo: string, expectedStatus?: string | null) =>
     http.post(`/api/withdraw/orders/${platformOrderNo}/mark-success`, {}, orderWriteConfig(expectedStatus)),

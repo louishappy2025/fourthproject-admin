@@ -4,6 +4,11 @@
       <h2>代付订单</h2>
       <div class="page-title-bar-actions">
         <ListAutoRefresh v-model:enabled="autoRefreshEnabled" v-model:interval="intervalSeconds" />
+        <el-button
+          v-if="canForward"
+          :disabled="!batchSelected.length || batchSubmitting"
+          @click="openBatchForward"
+        >批量转发{{ batchSelected.length ? `（${batchSelected.length}）` : '' }}</el-button>
         <el-button v-if="canExport" :loading="exporting" @click="onExport">导出 Excel</el-button>
         <el-button type="primary" :icon="Refresh" @click="loadData()">刷新</el-button>
       </div>
@@ -133,7 +138,19 @@
     <p class="order-stats-hint">待出款含已提交支付平台和收银台撮合中的订单；出款失败含失败、过期、取消和冲正。拆单父单不计入，只统计子单。</p>
 
     <div class="table-card">
-      <PageTable class="table-op-grid-table" :data="list" :total="total" :loading="loading" :page="query.pageNumber" :size="query.pageSize" @page-change="onPageChange">
+      <PageTable
+        ref="orderTableRef"
+        class="table-op-grid-table"
+        row-key="platformOrderNo"
+        :data="list"
+        :total="total"
+        :loading="loading"
+        :page="query.pageNumber"
+        :size="query.pageSize"
+        @page-change="onPageChange"
+        @selection-change="onBatchSelection"
+      >
+        <el-table-column v-if="canForward" type="selection" width="42" reserve-selection :selectable="canBatchSelect" />
         <el-table-column label="订单号" min-width="220" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="order-nos">
@@ -432,6 +449,84 @@
     </div>
   </div>
 
+  <el-dialog
+    v-model="batchDialogVisible"
+    title="批量转发"
+    width="720px"
+    :close-on-click-modal="false"
+    :close-on-press-escape="!batchSubmitting"
+    :show-close="!batchSubmitting"
+    append-to-body
+    @closed="onBatchDialogClosed"
+  >
+    <template v-if="!batchResult">
+      <p class="batch-summary">
+        已选 {{ batchOrders.length }} 笔，可转发 {{ batchPreview?.forwardableCount ?? '-' }} 笔，合计 {{ formatCnyYuan(batchSelectedAmount) }}
+      </p>
+      <div v-if="batchPreview?.blockedOrders?.length" class="batch-blocked">
+        <p v-for="item in batchPreview.blockedOrders" :key="item.platformOrderNo">
+          {{ item.platformOrderNo }}：{{ item.reason }}
+        </p>
+      </div>
+      <el-select
+        v-model="batchChannelId"
+        placeholder="请选择通道"
+        style="width: 100%"
+        :loading="batchChannelsLoading"
+        :disabled="batchSubmitting"
+      >
+        <el-option
+          v-for="channel in batchPreview?.channels || []"
+          :key="channel.id"
+          :value="channel.id"
+          :label="batchChannelLabel(channel)"
+          :disabled="channel.availableCount <= 0"
+        >
+          <div class="ch-option">
+            <span class="ch-name">{{ channel.channelName }}（{{ channel.supplierName }}）</span>
+            <span class="ch-meta">
+              可转 {{ channel.availableCount }}/{{ batchOrders.length }} 笔 · 合计 {{ formatCnyYuan(batchChannelAmount(channel)) }}
+              · 费率{{ (channel.rate * 100).toFixed(2) }}%
+              · 余额<b :class="channel.supplierBalance != null && channel.supplierBalance < 1000 ? 'ch-low' : 'ch-ok'">{{ channel.supplierBalance != null ? formatBackendCnyYuan(channel.supplierBalance) : '未知' }}</b>
+            </span>
+          </div>
+        </el-option>
+      </el-select>
+      <p v-if="!batchChannelsLoading && !(batchPreview?.channels || []).length" class="fp-empty">暂无可用通道</p>
+      <p v-else-if="selectedBatchChannel && batchSkippedOrders.length" class="batch-skip">
+        本次不提交 {{ batchSkippedOrders.length }} 笔：{{ batchSkippedOrders.join('、') }}
+      </p>
+    </template>
+    <template v-else>
+      <p class="batch-summary">
+        成功 {{ batchResult.successCount }} 笔，未出款 {{ batchResult.failedCount }} 笔，结果未知 {{ batchResult.unknownCount }} 笔，未提交 {{ batchResult.notProcessedCount }} 笔
+      </p>
+      <el-table :data="batchResult.results" max-height="360" size="small">
+        <el-table-column label="订单号" prop="platformOrderNo" min-width="180" />
+        <el-table-column label="结果" width="110">
+          <template #default="{ row }">
+            <span :class="batchResultClass(row.result)">{{ batchResultLabel(row.result) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="说明" min-width="240">
+          <template #default="{ row }">
+            <span :class="{ 'batch-unknown': row.result === 'unknown' }">{{ row.message || '-' }}</span>
+          </template>
+        </el-table-column>
+      </el-table>
+    </template>
+    <template #footer>
+      <el-button :disabled="batchSubmitting" @click="batchDialogVisible = false">{{ batchResult ? '关闭' : '取消' }}</el-button>
+      <el-button
+        v-if="!batchResult"
+        type="primary"
+        :disabled="!selectedBatchChannel || !batchForwardOrders.length"
+        :loading="batchSubmitting"
+        @click="submitBatchForward"
+      >确认转发</el-button>
+    </template>
+  </el-dialog>
+
   <!-- 拆单对话框 -->
   <el-dialog v-model="splitDialogVisible" title="拆单操作" width="680px" :close-on-click-modal="false">
     <div class="split-header">
@@ -535,7 +630,7 @@
 
 <script setup lang="ts">
 defineOptions({ name: 'WithdrawOrders' })
-import { ref, reactive, watch, onMounted, onUnmounted, computed, type Ref } from 'vue'
+import { ref, reactive, watch, onMounted, onUnmounted, computed, nextTick, type Ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, ArrowDown } from '@element-plus/icons-vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -570,6 +665,9 @@ import type {
   ChannelOption,
   AgentOption,
   AvailableChannel,
+  WithdrawBatchChannel,
+  WithdrawBatchChannelResult,
+  WithdrawBatchForwardResult,
 } from '@/types'
 import { dateTimeValueFormat, dateTimeDisplayFormat, normalizeRangeStart, normalizeRangeEnd, dateRangeShortcuts, todayDateRange, defaultDateRangeTime } from '@/utils/date'
 import {
@@ -595,6 +693,7 @@ import {
   isUpstreamResultUnknown,
   upstreamResultUnknownText,
   confirmUpstreamResultUnknownFail,
+  axiosErrorMessage,
   formatAvgSuccessSeconds,
   sourceSystemLabel,
 } from '@/utils/order'
@@ -706,6 +805,185 @@ const forwardChannels = ref<AvailableChannel[]>([])
 const forwardChannelsLoading = ref(false)
 const forwarding = ref(false)
 const syncingForwardBalance = ref(false)
+
+const BATCH_FORWARD_LIMIT = 50
+const orderTableRef = ref<{
+  clearSelection: () => void
+  toggleRowSelection: (row: WithdrawOrder, selected?: boolean) => void
+} | null>(null)
+const batchSelected = ref<WithdrawOrder[]>([])
+const batchOrders = ref<WithdrawOrder[]>([])
+const batchDialogVisible = ref(false)
+const batchChannelsLoading = ref(false)
+const batchSubmitting = ref(false)
+const batchPreview = ref<WithdrawBatchChannelResult | null>(null)
+const batchChannelId = ref<number | undefined>()
+const batchResult = ref<WithdrawBatchForwardResult | null>(null)
+const batchKeepSelectedNos = ref<string[]>([])
+const batchSubmitted = ref(false)
+
+const batchSelectedAmount = computed(() =>
+  batchOrders.value.reduce((sum, row) => sum + (Number(row.amount) || 0), 0),
+)
+const selectedBatchChannel = computed(() =>
+  (batchPreview.value?.channels || []).find(channel => channel.id === batchChannelId.value),
+)
+const batchForwardOrders = computed(() => {
+  const channel = selectedBatchChannel.value
+  if (!channel) return []
+  const skipped = new Set([
+    ...(channel.unavailableOrderNos || []),
+    ...(batchPreview.value?.blockedOrders || []).map(item => item.platformOrderNo),
+  ])
+  return batchOrders.value.filter(row => !skipped.has(row.platformOrderNo))
+})
+const batchSkippedOrders = computed(() => {
+  const forwarding = new Set(batchForwardOrders.value.map(row => row.platformOrderNo))
+  return batchOrders.value
+    .map(row => row.platformOrderNo)
+    .filter(no => !forwarding.has(no))
+})
+
+function canBatchSelect(row: WithdrawOrder) {
+  if (row.matchPaused === true) return false
+  return row.status === 'created' || row.status === 'forward_failed'
+}
+
+function onBatchSelection(rows: WithdrawOrder[]) {
+  batchSelected.value = rows
+}
+
+function batchChannelAmount(channel: WithdrawBatchChannel) {
+  const skipped = new Set([
+    ...(channel.unavailableOrderNos || []),
+    ...(batchPreview.value?.blockedOrders || []).map(item => item.platformOrderNo),
+  ])
+  return batchOrders.value
+    .filter(row => !skipped.has(row.platformOrderNo))
+    .reduce((sum, row) => sum + (Number(row.amount) || 0), 0)
+}
+
+function batchChannelLabel(channel: WithdrawBatchChannel) {
+  return `${channel.channelName}（${channel.supplierName}）可转 ${channel.availableCount}/${batchOrders.value.length} 笔 合计 ${formatCnyYuan(batchChannelAmount(channel))}`
+}
+
+function batchResultLabel(result: string) {
+  if (result === 'success') return '已提交'
+  if (result === 'failed') return '未出款'
+  if (result === 'unknown') return '结果未知'
+  if (result === 'not_processed') return '本次未提交'
+  return result
+}
+
+function batchResultClass(result: string) {
+  if (result === 'success') return 'batch-ok'
+  if (result === 'failed') return 'batch-fail'
+  if (result === 'unknown') return 'batch-unknown'
+  return 'batch-pending'
+}
+
+async function openBatchForward() {
+  const orders = batchSelected.value.filter(canBatchSelect)
+  if (!orders.length) {
+    ElMessage.warning('请先勾选可转发的订单')
+    return
+  }
+  if (orders.length > BATCH_FORWARD_LIMIT) {
+    ElMessage.warning('单次最多转发 50 笔，请分批操作')
+    return
+  }
+  batchOrders.value = orders
+  batchPreview.value = null
+  batchChannelId.value = undefined
+  batchResult.value = null
+  batchKeepSelectedNos.value = []
+  batchSubmitted.value = false
+  batchDialogVisible.value = true
+  batchChannelsLoading.value = true
+  try {
+    batchPreview.value = await withdrawApi.batchAvailableChannels(orders.map(row => row.platformOrderNo))
+  } catch {
+    batchPreview.value = { total: orders.length, forwardableCount: 0, channels: [], blockedOrders: [] }
+  } finally {
+    batchChannelsLoading.value = false
+  }
+}
+
+async function submitBatchForward() {
+  const channel = selectedBatchChannel.value
+  const orders = batchForwardOrders.value
+  if (!channel || !orders.length || batchSubmitting.value) return
+  try {
+    await ElMessageBox.confirm(
+      `确认把 ${orders.length} 笔、合计 ${formatCnyYuan(batchChannelAmount(channel))} 转到「${channel.channelName}」？`,
+      '确认批量转发',
+      { type: 'warning', confirmButtonText: '确认转发', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  batchSubmitting.value = true
+  try {
+    const result = await withdrawApi.batchForward(
+      channel.id,
+      orders.map(row => ({ platformOrderNo: row.platformOrderNo, expectedStatus: row.status })),
+    )
+    batchResult.value = result
+    batchSubmitted.value = true
+    batchKeepSelectedNos.value = result.results
+      .filter(item => item.result === 'not_processed')
+      .map(item => item.platformOrderNo)
+    if (result.unknownCount > 0) {
+      ElMessage.warning('有订单出款结果未知，请核实后再处理，不要再次转发')
+    }
+  } catch (err) {
+    const response = (err as { response?: { status?: number } })?.response
+    if (!response) {
+      ElMessage.warning('没有收到提交结果。订单可能仍在处理，已刷新列表，请按最新状态处理，不要重复转发。')
+      batchSubmitted.value = true
+      batchKeepSelectedNos.value = []
+      batchDialogVisible.value = false
+      return
+    }
+    const status = response.status
+    const message = axiosErrorMessage(err)
+    if (status === 403) ElMessage.error(message || '无权限执行此操作')
+    else ElMessage.error(message || '批量转发失败')
+    if (message.includes('所选通道不存在或未启用')) {
+      batchChannelsLoading.value = true
+      try {
+        batchPreview.value = await withdrawApi.batchAvailableChannels(batchOrders.value.map(row => row.platformOrderNo))
+        batchChannelId.value = undefined
+      } catch {
+        batchPreview.value = { total: batchOrders.value.length, forwardableCount: 0, channels: [], blockedOrders: [] }
+      } finally {
+        batchChannelsLoading.value = false
+      }
+    }
+  } finally {
+    batchSubmitting.value = false
+  }
+}
+
+async function onBatchDialogClosed() {
+  const keep = new Set(batchKeepSelectedNos.value)
+  const submitted = batchSubmitted.value
+  batchOrders.value = []
+  batchPreview.value = null
+  batchChannelId.value = undefined
+  batchResult.value = null
+  batchKeepSelectedNos.value = []
+  batchSubmitted.value = false
+  if (!submitted) return
+  await loadData()
+  await nextTick()
+  orderTableRef.value?.clearSelection()
+  for (const row of list.value) {
+    if (keep.has(row.platformOrderNo) && canBatchSelect(row)) {
+      orderTableRef.value?.toggleRowSelection(row, true)
+    }
+  }
+}
 
 const selectedForwardChannel = computed(() =>
   forwardChannels.value.find(c => c.id === forwardChannelId.value),
@@ -846,8 +1124,13 @@ async function onExport() {
   }
 }
 
-function onSearch() { query.pageNumber = 1; loadData() }
+function onSearch() {
+  query.pageNumber = 1
+  orderTableRef.value?.clearSelection()
+  loadData()
+}
 function onReset() {
+  orderTableRef.value?.clearSelection()
   const today = todayDateRange()
   Object.assign(query, {
     pageNumber: 1,
@@ -1386,6 +1669,22 @@ onUnmounted(() => { revokeProofUrls() })
 .split-summary-nums { display: flex; gap: 20px; font-size: 13px; }
 .split-remaining.ok { color: #10b981; font-weight: 600; }
 .split-remaining.err { color: #f87171; font-weight: 600; }
+.batch-summary { margin: 0 0 12px; font-size: 13px; color: #334155; }
+.batch-blocked {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: #fff7ed;
+  border-radius: 6px;
+  color: #9a3412;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.batch-blocked p { margin: 0; }
+.batch-skip { margin: 8px 0 0; font-size: 12px; color: #b45309; line-height: 1.5; white-space: normal; }
+.batch-ok { color: #16a34a; }
+.batch-fail { color: #d97706; }
+.batch-unknown { color: #dc2626; font-weight: 600; white-space: normal; }
+.batch-pending { color: #334155; }
 </style>
 
 <style>

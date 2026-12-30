@@ -66,13 +66,25 @@ function onPageChange() {
   emit('page-change', currentPage.value, pageSize.value)
 }
 
-const tableRef = ref<{ clearSort: () => void } | null>(null)
+const tableRef = ref<{
+  clearSort: () => void
+  clearSelection: () => void
+  toggleRowSelection: (row: unknown, selected?: boolean) => void
+} | null>(null)
 
 function clearSort() {
   tableRef.value?.clearSort()
 }
 
-defineExpose({ clearSort })
+function clearSelection() {
+  tableRef.value?.clearSelection()
+}
+
+function toggleRowSelection(row: unknown, selected?: boolean) {
+  tableRef.value?.toggleRowSelection(row, selected)
+}
+
+defineExpose({ clearSort, clearSelection, toggleRowSelection })
 </script>
 
 <style scoped>
