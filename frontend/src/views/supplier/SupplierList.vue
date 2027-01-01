@@ -218,8 +218,24 @@
           <ul class="mock-pay-hints">
             <li><strong>商户标识</strong>填商户号 mchId，<strong>密钥</strong>填 MD5 密钥</li>
             <li>下单填 <code>{siteurl}/Pay_SG.html</code>，查单填 <code>{siteurl}/Pay_Query.html</code>，余额填 <code>{siteurl}/Pay_Querybalance.html</code>（余额单位：元）</li>
-            <li>通道三方产品编号填 wayCode（如 901，咨询圣龙客服）。回调为 POST JSON，state=1 为成功</li>
+            <li>通道三方产品编号填 wayCode（如 901，咨询圣龙客服）。回调地址留空自动生成 <code>/api/thirdparty/pay/shenlong_pay/success-callback</code>，早期登记的 <code>/callback</code> 仍可用</li>
+            <li>回调为 POST JSON，state=1 为成功、2 为失败，应答大写 <code>SUCCESS</code></li>
             <li>签名：非空且非 "0" 的字段 ASCII 排序后 MD5 小写，后缀 <code>key=密钥</code></li>
+          </ul>
+        </el-alert>
+        <el-alert
+          v-if="isXinghuiPay"
+          type="info"
+          :closable="false"
+          show-icon
+          class="mock-pay-alert"
+          title="星汇代收（xinghui_pay）配置"
+        >
+          <ul class="mock-pay-hints">
+            <li>协议与圣龙相同，仅网关不同。<strong>商户标识</strong>填星汇分配的商户号 mchId，<strong>密钥</strong>填 MD5 密钥</li>
+            <li>下单填 <code>https://kx40rugk.gkudjggujdheja.com/Pay_SG</code>，查单填 <code>https://kx40rugk.gkudjggujdheja.com/Pay_Query</code>，余额填 <code>https://kx40rugk.gkudjggujdheja.com/Pay_Querybalance</code>（均不带 .html；余额单位：元）</li>
+            <li>通道三方产品编号填 wayCode（向星汇客服获取）。金额按分提交</li>
+            <li>回调地址留空自动生成 <code>/api/thirdparty/pay/xinghui_pay/success-callback</code>，回调金额（分）会与订单金额核对。state=1 成功、2 失败，应答大写 <code>SUCCESS</code></li>
           </ul>
         </el-alert>
         <el-alert
@@ -444,6 +460,7 @@ const CALLBACK_TYPE_LABELS: Record<string, string> = {
   huangchao_pay: 'huangchao_pay（皇朝）',
   aipowerpay: 'aipowerpay（AIPowerPay）',
   shenlong_pay: 'shenlong_pay（圣龙）',
+  xinghui_pay: 'xinghui_pay（星汇代收）',
   pn_pay: 'pn_pay（PN 代收）',
   jinbo_pay: 'jinbo_pay（金博代收）',
   xinghe_pay: 'xinghe_pay（星河支付）',
@@ -477,6 +494,7 @@ const isMockPay = computed(() => form.callbackType === 'mock_pay')
 const isHuangchaoPay = computed(() => form.callbackType === 'huangchao_pay')
 const isAipowerPay = computed(() => form.callbackType === 'aipowerpay')
 const isShenlongPay = computed(() => form.callbackType === 'shenlong_pay')
+const isXinghuiPay = computed(() => form.callbackType === 'xinghui_pay')
 const isPnPay = computed(() => form.callbackType === 'pn_pay')
 const isJinboPay = computed(() => form.callbackType === 'jinbo_pay')
 const isXinghePay = computed(() => form.callbackType === 'xinghe_pay')
@@ -493,7 +511,7 @@ const merchantIdentifierPlaceholder = computed(() => {
   if (isPnPay.value) return 'mchNo|appId，如 M1621873433953|60cc09bce4b0f1c0b83761c9'
   if (isAipowerPay.value) return 'appKey'
   if (isXinghePay.value || isDidiPay.value) return 'mchNo'
-  if (isJinboPay.value || isShenlongPay.value || isHuangchaoPay.value) return 'mchId'
+  if (isJinboPay.value || isShenlongPay.value || isXinghuiPay.value || isHuangchaoPay.value) return 'mchId'
   return '请输入'
 })
 

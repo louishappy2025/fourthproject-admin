@@ -53,6 +53,8 @@
             <div class="detail-row"><span class="label">IP 白名单</span><span class="value small">{{ merchant.orderIpWhitelist || '-' }}</span></div>
             <div class="detail-row"><span class="label">校验 IP</span><el-tag :type="merchant.ipWhitelistEnabled === 0 ? 'info' : 'success'" size="small">{{ merchant.ipWhitelistEnabled === 0 ? '关闭' : '开启' }}</el-tag></div>
             <div class="detail-row"><span class="label">支付宝兜底</span><el-tag :type="merchant.alipayBankFallbackDisabled === 1 ? 'warning' : 'success'" size="small">{{ merchant.alipayBankFallbackDisabled === 1 ? '只匹配支付宝' : '允许银行卡' }}</el-tag></div>
+            <div class="detail-row"><span class="label">新会员开关</span><el-tag :type="merchant.innerNewMemberEnabled === 1 ? 'success' : 'info'" size="small">{{ merchant.innerNewMemberEnabled === 1 ? '开启' : '关闭' }}</el-tag></div>
+            <div class="detail-row"><span class="label">空单开关</span><el-tag :type="merchant.innerEmptyOrderEnabled === 1 ? 'success' : 'info'" size="small">{{ merchant.innerEmptyOrderEnabled === 1 ? '开启' : '关闭' }}</el-tag></div>
             <div v-if="merchant.remark" class="detail-row"><span class="label">备注</span><span class="value">{{ merchant.remark }}</span></div>
             <div class="detail-row"><span class="label">创建时间</span><span class="value">{{ merchant.createdAt }}</span></div>
           </div>

@@ -1064,6 +1064,10 @@ export interface Merchant {
   ipWhitelistEnabled?: number | null
   /** 代收商户：1=支付宝产品不再兜底银行卡，0=允许（默认） */
   alipayBankFallbackDisabled?: number | null
+  /** 代收商户：1=内层支付宝新会员优先码商单和通道，0=关闭（默认） */
+  innerNewMemberEnabled?: number | null
+  /** 代收商户：1=内层支付宝没有代付单时继续码商单和通道，0=关闭（默认） */
+  innerEmptyOrderEnabled?: number | null
   /** 逗号分隔多个飞机群 ID（字符串，与供应商 airplaneGroupId 不同） */
   airplaneGroupIds?: string | null
   notifyPersons?: string | null
@@ -1281,6 +1285,10 @@ export interface MerchantForm {
   ipWhitelistEnabled?: number | null
   /** 代收商户：1=支付宝产品不再兜底银行卡，0=允许（默认） */
   alipayBankFallbackDisabled?: number | null
+  /** 代收商户：1=内层支付宝新会员优先码商单和通道，0=关闭（默认） */
+  innerNewMemberEnabled?: number | null
+  /** 代收商户：1=内层支付宝没有代付单时继续码商单和通道，0=关闭（默认） */
+  innerEmptyOrderEnabled?: number | null
   /** 逗号分隔多个飞机群 ID（字符串） */
   airplaneGroupIds?: string | null
   notifyPersons?: string | null

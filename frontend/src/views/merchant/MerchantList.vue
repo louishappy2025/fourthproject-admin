@@ -192,6 +192,14 @@
           />
           <div class="form-hint">支付宝产品先匹配支付宝代付单或码商收款号。开启后匹配不到时不再兜底银行卡，推荐金额也只保留支付宝。银行卡产品和向通道下单不受影响。修改后立即生效。</div>
         </el-form-item>
+        <el-form-item label="新会员开关">
+          <el-switch v-model="form.innerNewMemberEnabled" :active-value="1" :inactive-value="0" />
+          <div class="form-hint">仅对收银台（内层）的支付宝产品生效。开启后，新会员按码商单、通道、代付单匹配；老会员不受影响。修改后立即生效。</div>
+        </el-form-item>
+        <el-form-item label="空单开关">
+          <el-switch v-model="form.innerEmptyOrderEnabled" :active-value="1" :inactive-value="0" />
+          <div class="form-hint">仅对收银台（内层）的支付宝产品生效。开启后，没有代付单时继续尝试码商单和通道。两个开关都开启时，新会员按新会员开关，老会员按空单开关。修改后立即生效。</div>
+        </el-form-item>
         <el-form-item label="提醒金额">
           <el-input-number v-model="form.remindAmount" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
@@ -410,6 +418,7 @@ const query = reactive<MerchantQuery>({ pageNumber: 1, pageSize: 20 })
 const EMPTY_FORM: MerchantForm = {
   account: '', merchantName: '', agentId: null, groupId: null, orderIpWhitelist: '',
   ipWhitelistEnabled: 1, alipayBankFallbackDisabled: 0,
+  innerNewMemberEnabled: 0, innerEmptyOrderEnabled: 0,
   airplaneGroupIds: '', notifyPersons: '', remindAmount: null, usdtMarkup: '',
   status: 1, orderEnabled: 1, realtimeEnabled: 1, remark: '',
   loginUsername: '', loginPassword: '',
@@ -427,6 +436,8 @@ function assignFormFromDetail(detail: Merchant) {
     orderIpWhitelist: detail.orderIpWhitelist || '',
     ipWhitelistEnabled: detail.ipWhitelistEnabled === 0 ? 0 : 1,
     alipayBankFallbackDisabled: detail.alipayBankFallbackDisabled === 1 ? 1 : 0,
+    innerNewMemberEnabled: detail.innerNewMemberEnabled === 1 ? 1 : 0,
+    innerEmptyOrderEnabled: detail.innerEmptyOrderEnabled === 1 ? 1 : 0,
     airplaneGroupIds: detail.airplaneGroupIds ?? '',
     notifyPersons: detail.notifyPersons ?? '',
     remindAmount: detail.remindAmount ?? null,
@@ -457,6 +468,8 @@ function buildSavePayload(): MerchantForm {
   payload.groupId = payload.groupId ?? null
   payload.ipWhitelistEnabled = payload.ipWhitelistEnabled === 0 ? 0 : 1
   payload.alipayBankFallbackDisabled = payload.alipayBankFallbackDisabled === 1 ? 1 : 0
+  payload.innerNewMemberEnabled = payload.innerNewMemberEnabled === 1 ? 1 : 0
+  payload.innerEmptyOrderEnabled = payload.innerEmptyOrderEnabled === 1 ? 1 : 0
   return payload
 }
 
