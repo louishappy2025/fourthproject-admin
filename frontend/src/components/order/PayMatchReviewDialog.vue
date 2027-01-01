@@ -16,7 +16,6 @@
           <div v-if="order.matchProofResubmittedAt" class="resubmit-tip">
             已重新提交凭证（{{ order.matchProofResubmittedAt }}）
           </div>
-          <div class="review-row amount-row"><span>支付金额</span><strong>{{ formatCnyYuan(order.amount) }}</strong></div>
           <div class="review-row"><span>订单来源</span><strong>{{ order.merchantName || '-' }}</strong></div>
           <div class="review-row"><span>会员 ID</span><strong class="mono">{{ order.payerUserName || '-' }}</strong></div>
           <div v-if="order.cashierUrl" class="review-row">
@@ -58,6 +57,8 @@
             <span>代付来源</span>
             <strong>{{ withdrawSourceLabel(order) }}</strong>
           </div>
+          <div class="review-row amount-row"><span>支付金额</span><strong>{{ formatCnyYuan(order.amount) }}</strong></div>
+          <div class="review-row"><span>代收订单号</span><strong class="mono">{{ order.platformOrderNo || '-' }}</strong></div>
           <div v-if="order.withdrawPaymentMethod" class="review-row"><span>收款方式</span><strong>{{ withdrawPayMethodLabel(order.withdrawPaymentMethod) }}</strong></div>
           <div v-if="order.withdrawAccountName" class="review-row"><span>收款户名</span><strong class="payee-emph">{{ order.withdrawAccountName }}</strong></div>
           <div v-if="order.withdrawBankName" class="review-row"><span>收款银行</span><strong>{{ order.withdrawBankName }}</strong></div>
