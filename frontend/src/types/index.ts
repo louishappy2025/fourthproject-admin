@@ -2621,12 +2621,14 @@ export interface CashierLine {
   issuedCount?: number
   /** 付款人打开过页面的链接数 */
   openedCount?: number
-  /** 已过期且从未打开的链接数 */
+  /** 已过期、从未打开也没有生成订单的链接数 */
   failedCount?: number
-  /** 尚未打开、也未过期，不计入打开率 */
+  /** 尚未打开、没有生成订单、也未过期，不计入打开率 */
   waitingCount?: number
-  /** 生成了代收订单的链接数 */
+  /** 打开过页面并生成了代收订单的链接数 */
   orderedCount?: number
+  /** 没有打开页面、直接生成了代收订单的链接数，不计入打开率和下单率 */
+  directOrderCount?: number
   /** 打开率（%），分母为 0 时为 null */
   openRate?: number | null
   /** 下单率（%），打开数为 0 时为 null */

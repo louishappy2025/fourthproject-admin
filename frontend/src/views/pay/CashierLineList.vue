@@ -13,7 +13,7 @@
     </div>
     <el-tabs v-model="tab">
       <el-tab-pane label="收银台线路" name="page">
-    <p class="hint">商户收银台下单时，启用中的线路决定链接域名。未设置或线路停用时使用系统收银台域名；系统收银台域名也没配时，新链接无法生成。新建代收商户会自动使用默认线路。默认线路不能停用或删除，须先把其他启用线路设为默认。码商绑定的线路只用于拉单测试。会员上次链接超时仍未打开时，下次下单会自动换一条启用线路。域名被拦截时可以停用该线路，使用它的商户和码商会改用系统收银台域名。已经发出的链接不会变。页面请求或测速上报到达后台都算打开。打开率只统计已有结果的链接，尚未过期且未打开的不计入；低于 80% 标红。下单率只说明打开页面后有没有下单。</p>
+    <p class="hint">商户收银台下单时，启用中的线路决定链接域名。未设置或线路停用时使用系统收银台域名；系统收银台域名也没配时，新链接无法生成。新建代收商户会自动使用默认线路。默认线路不能停用或删除，须先把其他启用线路设为默认。码商绑定的线路只用于拉单测试。会员上次链接超时仍未打开时，下次下单会自动换一条启用线路。域名被拦截时可以停用该线路，使用它的商户和码商会改用系统收银台域名。已经发出的链接不会变。页面请求或测速上报到达后台都算打开。打开率只统计已有结果的链接，尚未过期且未打开的不计入；低于 80% 标红。下单率只说明打开页面后有没有下单。商户不打开页面、直接调接口下单的链接单独计入直接下单，不算访问成功、失败、待定，也不算下单数。刚下发的链接会员可能还没来得及下单，今日下单率会偏低，对比线路建议看最近24小时。</p>
 
     <div class="table-card">
       <el-table v-loading="loading" :data="list" stripe style="width: 100%">
@@ -44,6 +44,9 @@
         </el-table-column>
         <el-table-column label="下单" width="72" align="right">
           <template #default="{ row }">{{ row.orderedCount ?? 0 }}</template>
+        </el-table-column>
+        <el-table-column label="直接下单" width="90" align="right">
+          <template #default="{ row }">{{ row.directOrderCount ?? 0 }}</template>
         </el-table-column>
         <el-table-column label="打开率" width="100" align="right">
           <template #default="{ row }">
