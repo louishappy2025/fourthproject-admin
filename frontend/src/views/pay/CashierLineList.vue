@@ -13,11 +13,16 @@
     </div>
     <el-tabs v-model="tab">
       <el-tab-pane label="收银台线路" name="page">
-    <p class="hint">商户收银台下单时，启用中的线路决定链接域名。未设置或线路停用时使用系统收银台域名；系统收银台域名也没配时，新链接无法生成。码商绑定的线路只用于拉单测试。会员上次链接超时仍未打开时，下次下单会自动换一条启用线路。域名被拦截时可以停用该线路，使用它的商户和码商会改用系统收银台域名。已经发出的链接不会变。页面请求或测速上报到达后台都算打开。打开率只统计已有结果的链接，尚未过期且未打开的不计入；低于 80% 标红。下单率只说明打开页面后有没有下单。</p>
+    <p class="hint">商户收银台下单时，启用中的线路决定链接域名。未设置或线路停用时使用系统收银台域名；系统收银台域名也没配时，新链接无法生成。新建代收商户会自动使用默认线路。默认线路不能停用或删除，须先把其他启用线路设为默认。码商绑定的线路只用于拉单测试。会员上次链接超时仍未打开时，下次下单会自动换一条启用线路。域名被拦截时可以停用该线路，使用它的商户和码商会改用系统收银台域名。已经发出的链接不会变。页面请求或测速上报到达后台都算打开。打开率只统计已有结果的链接，尚未过期且未打开的不计入；低于 80% 标红。下单率只说明打开页面后有没有下单。</p>
 
     <div class="table-card">
       <el-table v-loading="loading" :data="list" stripe style="width: 100%">
-        <el-table-column label="线路" prop="lineName" min-width="120" show-overflow-tooltip />
+        <el-table-column label="线路" min-width="150">
+          <template #default="{ row }">
+            <span class="line-name">{{ row.lineName }}</span>
+            <el-tag v-if="row.isDefault === 1" size="small" type="success" class="default-tag">默认</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="域名" prop="domain" min-width="220" show-overflow-tooltip />
         <el-table-column label="使用商户" width="90" align="right">
           <template #default="{ row }">{{ row.merchantCount ?? 0 }}</template>
@@ -58,6 +63,7 @@
               :model-value="row.status"
               :active-value="1"
               :inactive-value="0"
+              :disabled="row.isDefault === 1"
               :loading="statusSavingId === row.id"
               @change="(val: string | number | boolean) => onToggleStatus(row, Number(val))"
             />
@@ -66,10 +72,19 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column v-if="canManage" label="操作" width="140" fixed="right">
+        <el-table-column v-if="canManage" label="操作" width="220" fixed="right">
           <template #default="{ row }">
+            <el-button
+              v-if="row.isDefault !== 1"
+              text
+              type="primary"
+              size="small"
+              :disabled="row.status !== 1"
+              :loading="defaultSavingId === row.id"
+              @click="handleSetDefault(row)"
+            >设为默认</el-button>
             <el-button text type="warning" size="small" @click="openForm(row)">编辑</el-button>
-            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <el-button text type="danger" size="small" :disabled="row.isDefault === 1" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -88,8 +103,8 @@
           <el-input v-model="form.remark" maxlength="255" placeholder="选填" />
         </el-form-item>
         <el-form-item label="状态">
-          <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="停用" />
-          <p class="field-hint">停用后，使用该线路的商户新订单、码商拉单测试立即改用系统收银台域名。重新启用后恢复。</p>
+          <el-switch v-model="form.status" :active-value="1" :inactive-value="0" :disabled="editingDefault" active-text="启用" inactive-text="停用" />
+          <p class="field-hint">{{ editingDefault ? '默认线路不能停用，请先将其他线路设为默认。' : '停用后，使用该线路的商户新订单、码商拉单测试立即改用系统收银台域名。重新启用后恢复。' }}</p>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -127,6 +142,8 @@ const tab = ref('page')
 const list = ref<CashierLine[]>([])
 const loading = ref(false)
 const statusSavingId = ref<number | null>(null)
+const defaultSavingId = ref<number | null>(null)
+const editingDefault = ref(false)
 const range = ref<CashierLineStatRange>('today')
 const OPEN_RATE_WARN = 80
 
@@ -176,6 +193,7 @@ async function loadData() {
 function openForm(row: CashierLine | null) {
   isEdit.value = !!row
   editId.value = row?.id ?? 0
+  editingDefault.value = row?.isDefault === 1
   form.lineName = row?.lineName ?? ''
   form.domain = row?.domain ?? ''
   form.remark = row?.remark ?? ''
@@ -206,11 +224,15 @@ async function handleSave() {
 async function onToggleStatus(row: CashierLine, status: number) {
   if (status !== 0 && status !== 1) return
   if (status === row.status) return
+  if (row.isDefault === 1 && status === 0) {
+    ElMessage.warning('默认线路不能停用，请先将其他线路设为默认')
+    return
+  }
   statusSavingId.value = row.id
   try {
     await cashierLineApi.update(row.id, toPayload(row, status))
-    row.status = status
     ElMessage.success(status === 1 ? '已启用' : '已停用')
+    await loadData()
   } catch {
     await loadData()
   } finally {
@@ -218,7 +240,27 @@ async function onToggleStatus(row: CashierLine, status: number) {
   }
 }
 
+async function handleSetDefault(row: CashierLine) {
+  if (row.isDefault === 1) return
+  if (row.status !== 1) {
+    ElMessage.warning('线路已停用，请先启用再设为默认')
+    return
+  }
+  defaultSavingId.value = row.id
+  try {
+    await cashierLineApi.setDefault(row.id)
+    ElMessage.success('已设为默认线路')
+    await loadData()
+  } finally {
+    defaultSavingId.value = null
+  }
+}
+
 async function handleDelete(row: CashierLine) {
+  if (row.isDefault === 1) {
+    ElMessage.warning('默认线路不能删除，请先将其他线路设为默认')
+    return
+  }
   const merchants = row.merchantCount ?? 0
   const codeMerchants = row.codeMerchantCount ?? 0
   if (merchants > 0 || codeMerchants > 0) {
@@ -245,6 +287,8 @@ onMounted(loadData)
 <style scoped>
 .hint { margin: 0 0 12px; font-size: 13px; color: #334155; line-height: 1.5; }
 .field-hint { margin: 6px 0 0; font-size: 12px; color: #334155; line-height: 1.5; }
+.line-name { margin-right: 6px; }
+.default-tag { vertical-align: middle; }
 .rate-open { font-weight: 700; font-size: 15px; color: #0f172a; }
 .rate-open.is-low { color: #e02020; }
 </style>

@@ -2593,6 +2593,8 @@ export interface CashierLine {
   domain: string
   /** 1=启用 0=停用 */
   status: number
+  /** 1=默认线路，新建代收商户自动使用 */
+  isDefault?: number
   remark?: string | null
   /** 仅列表接口有值 */
   merchantCount?: number
