@@ -1,6 +1,6 @@
 import http from './http'
 import { downloadExcelExport, toExportParams } from '@/utils/download'
-import type { FinanceReportRow, FinanceReportQuery } from '@/types'
+import type { BalanceReportLink, FinanceReportRow, FinanceReportQuery } from '@/types'
 
 export const financeReportApi = {
   getChannelReport: (params?: FinanceReportQuery) =>
@@ -20,4 +20,10 @@ export const financeReportApi = {
 
   exportAgentReport: (params?: FinanceReportQuery) =>
     downloadExcelExport('/api/finance/reports/agents/export', toExportParams(params ?? {}), '代理报表.xlsx'),
+
+  getBalanceReportLink: () =>
+    http.get<BalanceReportLink, BalanceReportLink>('/api/finance/balance-report/link'),
+
+  resetBalanceReportLink: () =>
+    http.post<BalanceReportLink, BalanceReportLink>('/api/finance/balance-report/link/reset'),
 }

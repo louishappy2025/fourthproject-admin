@@ -2203,6 +2203,15 @@ export interface FinanceReportRow {
   debitAmount?: number | string | null
 }
 
+/** 每日商户余额报表下载链接 GET /api/finance/balance-report/link */
+export interface BalanceReportLink {
+  url: string
+  urlTemplate: string
+  linkDate: string
+  balanceDate: string
+  updatedAt?: string | null
+}
+
 export interface MerchantUsdtRechargeCreateReq {
   merchantType: 'pay' | 'withdraw'
   usdtAmount?: string

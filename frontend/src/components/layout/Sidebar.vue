@@ -92,6 +92,7 @@
           <el-menu-item index="/bill/ledger-prepay">预付记录</el-menu-item>
           <el-menu-item index="/finance/supplier-prepay">供应商预付</el-menu-item>
           <el-menu-item index="/finance/reports">财务报表</el-menu-item>
+          <el-menu-item index="/finance/balance-report">每日余额报表</el-menu-item>
         </el-sub-menu>
 
         <!-- 数据分析 -->
@@ -204,6 +205,7 @@
           <el-menu-item v-if="showUsdtRecharge" index="/finance/usdt-recharge">U 充值</el-menu-item>
           <el-menu-item v-if="showSupplierPrepay" index="/finance/supplier-prepay">供应商预付</el-menu-item>
           <el-menu-item v-if="showFinanceReport" index="/finance/reports">财务报表</el-menu-item>
+          <el-menu-item v-if="showBalanceReport" index="/finance/balance-report">每日余额报表</el-menu-item>
         </el-sub-menu>
 
         <!-- 数据分析 -->
@@ -365,9 +367,10 @@ const showFinanceReport = computed(() =>
   authStore.hasPermission('finance.merchant_report.view') ||
   authStore.hasPermission('finance.agent_report.view'),
 )
+const showBalanceReport = computed(() => authStore.hasPermission('finance.balance_report.manage'))
 const showBillMenu   = computed(() =>
   showBillView.value || showLedgerView.value || showLedgerPrepay.value || showUsdtRecharge.value
-  || showSupplierPrepay.value || showFinanceReport.value,
+  || showSupplierPrepay.value || showFinanceReport.value || showBalanceReport.value,
 )
 
 // 数据分析 / 实时监控

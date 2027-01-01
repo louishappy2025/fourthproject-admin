@@ -238,6 +238,12 @@ const router = createRouter({
           component: () => import('@/views/finance/FinanceReportView.vue'),
           meta: { title: '财务报表', icon: 'DataAnalysis', group: '账单管理' },
         },
+        {
+          path: 'finance/balance-report',
+          name: 'FinanceBalanceReport',
+          component: () => import('@/views/finance/BalanceReportView.vue'),
+          meta: { title: '每日余额报表', icon: 'Document', group: '账单管理' },
+        },
         // 数据分析
         {
           path: 'analytics',
