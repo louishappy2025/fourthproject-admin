@@ -19,6 +19,9 @@
       <el-form-item label="付款方">
         <el-input v-model="query.userName" placeholder="付款方标识" clearable style="width: 200px" />
       </el-form-item>
+      <el-form-item label="姓名">
+        <el-input v-model="query.realName" placeholder="付款人姓名" clearable style="width: 160px" />
+      </el-form-item>
       <el-form-item label="原因">
         <el-input v-model="query.reason" placeholder="拉黑原因" clearable style="width: 200px" />
       </el-form-item>
@@ -118,7 +121,7 @@ const list = ref<CashierUserBlacklist[]>([])
 const total = ref(0)
 const loading = ref(false)
 const merchantOptions = ref<MerchantOption[]>([])
-const query = reactive<CashierUserBlacklistQuery>({ pageNumber: 1, pageSize: 20, userName: '', reason: '', source: undefined })
+const query = reactive<CashierUserBlacklistQuery>({ pageNumber: 1, pageSize: 20, userName: '', realName: '', reason: '', source: undefined })
 
 const SOURCE_OPTIONS = [
   { value: 'scam_button', label: '骗子按钮' },
@@ -176,12 +179,14 @@ async function loadData() {
   loading.value = true
   try {
     const userName = query.userName?.trim()
+    const realName = query.realName?.trim()
     const reason = query.reason?.trim()
     const res = await cashierBlacklistApi.getList({
       pageNumber: query.pageNumber,
       pageSize: query.pageSize,
       merchantId: query.merchantId || undefined,
       userName: userName || undefined,
+      realName: realName || undefined,
       reason: reason || undefined,
       source: query.source || undefined,
     })
@@ -198,6 +203,7 @@ function onReset() {
   query.pageSize = 20
   query.merchantId = undefined
   query.userName = ''
+  query.realName = ''
   query.reason = ''
   query.source = undefined
   loadData()

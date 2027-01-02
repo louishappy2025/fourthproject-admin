@@ -3937,6 +3937,8 @@ export interface CashierUserBlacklistQuery {
   pageSize?: number
   merchantId?: number
   userName?: string
+  /** 按付款人姓名关键词模糊搜索；空格和间隔点由后端忽略 */
+  realName?: string
   reason?: string
   source?: string
 }
